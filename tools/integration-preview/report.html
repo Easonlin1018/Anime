@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anime Tracker 本機資料核對</title>
+<style>
+:root { color-scheme: dark; font: 17px/1.65 system-ui, sans-serif; color: #f1f5f9; background: #111827; }
+body { max-width: 49rem; padding: clamp(1rem,5vw,2.5rem); margin: auto; }
+a { color: #a5e1ff; } h1 { line-height: 1.2; } label, input { display: block; max-width: 100%; }
+section { border: 1px solid #3b526a; padding: 1rem; border-radius: .6rem; margin: 1rem 0; }
+li { overflow-wrap: anywhere; }
+</style>
+<script defer src="/report/opencc.js"></script>
+<script src="/report/poster-fix-4-core.js"></script>
+<script>window.PosterFix4Core = window.AnimeTrackerV11;</script>
+<script src="/report/legacy-series-5-core.js"></script>
+<script>window.LegacySeries5Core = window.AnimeTrackerV11;</script>
+<script defer src="/report/v11-core.js"></script>
+<script defer src="/report/model.js"></script>
+<script defer src="/report/report.js"></script>
+</head>
+<body>
+<main>
+<p><a href="/">返回驗收入口</a> · <a href="/Anime/">開啟整合版 App</a></p>
+<h1>本機資料核對</h1>
+<p>在此選擇的檔案只用於目前頁面的比對。請在 App 的「資料管理」執行實際匯入。</p>
+<label for="original">匯入前的備份</label>
+<input id="original" type="file" accept="application/json,.json">
+<label for="exported">整合版匯入後匯出的備份（選填）</label>
+<input id="exported" type="file" accept="application/json,.json">
+<p id="status" role="status">請先選擇匯入前的備份。</p>
+<div id="families"></div>
+<div id="differences"></div>
+</main>
+</body>
+</html>

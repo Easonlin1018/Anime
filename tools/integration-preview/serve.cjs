@@ -1,0 +1,108 @@
+"use strict";
+
+const { execFileSync } = require("node:child_process");
+const { createHash } = require("node:crypto");
+const { readFileSync } = require("node:fs");
+const { createServer } = require("node:http");
+const path = require("node:path");
+
+const repo = path.resolve(__dirname, "../..");
+const currentRelease = "series-storage-integration-1";
+const base = "/Anime/";
+const mime = {
+    ".css":"text/css; charset=utf-8",
+    ".html":"text/html; charset=utf-8",
+    ".js":"text/javascript; charset=utf-8",
+    ".json":"application/json; charset=utf-8",
+    ".svg":"image/svg+xml",
+    ".webmanifest":"application/manifest+json"
+};
+
+function buildPreview() {
+    const read = file => readFileSync(path.join(repo,file),"utf8");
+    const readPreview = file => readFileSync(path.join(__dirname,file),"utf8");
+    const worker = read("sw.js");
+    const release = worker.match(/^const SHELL_RELEASE = "([^"]+)";/m)?.[1];
+    const cacheVersion = worker.match(/^const CACHE_VERSION = "([^"]+)";/m)?.[1];
+    const runtimeCache = worker.match(/^const DATA_CACHE = "([^"]+)";/m)?.[1];
+    const hashes = JSON.parse(worker.match(/^const SHELL_HASHES = (\{[\s\S]*?^\});/m)?.[1] || "null");
+    if (release !== currentRelease || !cacheVersion || !runtimeCache || !hashes?.["index.html"]) {
+        throw Error("The integrated app worker and preview release must match.");
+    }
+    const versionRoot = `releases/${release}/`;
+    const files = {};
+    const add = (route, body, type = mime[path.extname(route)] || mime[".html"]) => {
+        files[route] = {body,type};
+    };
+    for (const [file, expected] of Object.entries(hashes)) {
+        const body = read(versionRoot + file);
+        const digest = createHash("sha256").update(body.replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n")).digest("hex");
+        if (digest !== expected) throw Error("Integration shell hash mismatch: " + file);
+        add(base + versionRoot + file,body);
+    }
+    add(base,files[base + versionRoot + "index.html"].body);
+    add(base + "index.html", files[base].body);
+    add(base + "sw.js",worker);
+    add(base + "icons/app-icon.svg",read("icons/app-icon.svg"));
+    add(base + "sync-config.js",readPreview("sync-config.js"));
+    add(base + "spotify-config.js","/* Integration preview: media account configuration is absent. */\n");
+    add(base + "events.json",JSON.stringify({events:[],archive:[]}));
+    add(base + "manifest.webmanifest",JSON.stringify({
+        name:"Anime Tracker 整合驗收",short_name:"追番整合驗收",id:"/anime-series-storage-qa",
+        scope:base,start_url:base,display:"standalone",theme_color:"#111827",background_color:"#111827",
+        icons:[{src:base+"icons/app-icon.svg",type:"image/svg+xml",sizes:"any",purpose:"any"}]
+    }));
+    add("/",readPreview("home.html"));
+    add("/prepare.js",`const preview = ${JSON.stringify({base,versionRoot,cacheVersion,runtimeCache,hashes})};\n`
+        + readPreview("prepare.js"));
+    add("/fixture.json",JSON.stringify(require("./fixture.cjs"),null,2));
+    add("/report/",readPreview("report.html"));
+    add("/report/report.js",readPreview("report.js"));
+    add("/report/opencc.js",read(versionRoot + "vendor/opencc-js-1.4.1-full.js"));
+    add("/report/v11-core.js",read(versionRoot + "v11-core.js"));
+    add("/report/poster-fix-4-core.js",read("releases/poster-fix-4/v11-core.js"));
+    add("/report/legacy-series-5-core.js",read("releases/legacy-series-5/v11-core.js"));
+    add("/report/model.js",read("tools/private-series-preview/model.js"));
+    const revision = execFileSync("git",["rev-parse","HEAD"],{cwd:repo,encoding:"utf8"}).trim();
+    return {files,revision,release};
+}
+
+// Serialized into the hosted Worker so hosted and loopback response policies agree.
+function respond(preview, method, url) {
+    const browserPolicy = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+        + "img-src data: blob:; connect-src 'none'; worker-src 'self'; manifest-src 'self'; "
+        + "font-src 'self' data:; frame-src 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'; base-uri 'none'";
+    const initializerPolicy = browserPolicy.replace("connect-src 'none'","connect-src 'self'");
+    const workerPolicy = "default-src 'none'; connect-src 'self'; script-src 'self'";
+    const headers = {
+        "Cache-Control":"no-store, no-transform", "Referrer-Policy":"no-referrer",
+        "X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow, noarchive",
+        "X-Anime-Preview-Commit":preview.revision,"X-Anime-Preview-Release":preview.release
+    };
+    if (method !== "GET" && method !== "HEAD") {
+        return {status:405,headers:{...headers,Allow:"GET, HEAD"},body:null};
+    }
+    if (url.search) return {status:404,headers,body:null};
+    if (url.pathname === "/Anime") return {status:308,headers:{...headers,Location:"/Anime/"},body:null};
+    const asset = Object.hasOwn(preview.files,url.pathname) ? preview.files[url.pathname] : null;
+    if (!asset) return {status:404,headers,body:null};
+    headers["Content-Type"] = asset.type;
+    headers["Content-Security-Policy"] = url.pathname === "/Anime/sw.js" ? workerPolicy
+        : url.pathname === "/" ? initializerPolicy : browserPolicy;
+    if (asset.type.startsWith("text/html")) headers["Content-Disposition"] = "inline";
+    if (url.pathname === "/fixture.json") headers["Content-Disposition"] = 'attachment; filename="anime-integration-synthetic.json"';
+    return {status:200,headers,body:method === "HEAD" ? null : asset.body};
+}
+
+if (require.main === module) {
+    const port = Number(process.argv[2] || 43236);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("Expected a valid loopback port.");
+    const preview = buildPreview();
+    createServer((request,response) => {
+        const result = respond(preview,request.method,new URL(request.url,"http://127.0.0.1"));
+        response.writeHead(result.status,result.headers);
+        response.end(result.body ?? undefined);
+    }).listen(port,"127.0.0.1",() => console.log(`Integration preview ${preview.revision} on http://127.0.0.1:${port}/`));
+}
+
+module.exports = {buildPreview,respond};

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anime Tracker 系列與儲存整合驗收</title>
+<style>
+:root { color-scheme: dark; font: 17px/1.65 system-ui, sans-serif; color: #f1f5f9; background: #111827; }
+body { max-width: 42rem; padding: clamp(1rem,5vw,2.5rem); margin: auto; }
+h1 { font-size: clamp(1.45rem,5vw,2rem); line-height: 1.25; }
+a { color: #a5e1ff; } button { padding: .65rem 1rem; border: 0; border-radius: .4rem; font: inherit; }
+section { padding: 1rem; border-radius: .6rem; border: 1px solid #3b526a; background: #172438; margin: 1.25rem 0; }
+li + li { margin-top: .45rem; }
+</style>
+<script defer src="/prepare.js"></script>
+</head>
+<body>
+<main>
+<h1>Anime Tracker 系列與儲存整合驗收</h1>
+<p>這個網址使用獨立的瀏覽器儲存空間。備份由裝置讀取，雲端同步與外部圖片停用。</p>
+<section aria-labelledby="start-heading">
+<h2 id="start-heading">在 iPhone Safari 驗收</h2>
+<button id="prepare" type="button">準備離線驗收</button>
+<p id="status" role="status">請先保持連線，讓瀏覽器下載整合版本。</p>
+<p><a id="open-app" href="/Anime/" hidden>開啟整合版 App</a></p>
+<ol>
+<li>顯示「離線資源已就緒」後，開啟整合版 App。</li>
+<li>在「資料管理」選擇備份。先驗證檔案，再用「合併」匯入這個裝置上的副本。</li>
+<li>核對系列、分類與觀看資料。測離線時，在 App 分頁切到飛航模式，再關閉重開或重新整理同一網址。</li>
+</ol>
+</section>
+<p><a href="/fixture.json" download>下載合成驗收備份</a> · <a href="/report/">核對系列與匯入前後資料</a></p>
+</main>
+</body>
+</html>
