@@ -21,10 +21,16 @@ const rows = [
 ];
 const at = "2025-01-01T00:00:00.000Z";
 const categories = ["backlog","review","completed","waiting","watching"];
+const categoryCases = new Map([
+    [103572,{category:"completed",watched:12}],
+    [109261,{category:"completed",watched:12}],
+    [211709,{category:"waiting",watched:0}]
+]);
 const animeList = rows.map(([id,title,format,year],index) => ({
     id:`synthetic-${id}`,title,format,year,source:"anilist",sourceId:id,anilistId:id,
     category:categories[index % categories.length],categorySource:"manual",
-    watched:index % 4,episodes:12,notes:"合成紀錄，僅供整合測試",rating:8,createdAt:at,updatedAt:at
+    watched:index % 4,episodes:12,notes:"合成紀錄，僅供整合測試",rating:8,createdAt:at,updatedAt:at,
+    ...categoryCases.get(id)
 }));
 animeList.push({id:"synthetic-deleted",title:"合成刪除標記",category:"_deleted",deletedFromCategory:"completed",deletedAt:at,createdAt:at});
 module.exports = {

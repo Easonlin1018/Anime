@@ -7,7 +7,8 @@ const { createServer } = require("node:http");
 const path = require("node:path");
 
 const repo = path.resolve(__dirname, "../..");
-const currentRelease = "series-storage-integration-1";
+const currentRelease = "series-storage-integration-2";
+const previousRelease = "series-storage-integration-1";
 const base = "/Anime/";
 const mime = {
     ".css":"text/css; charset=utf-8",
@@ -39,6 +40,8 @@ function buildPreview() {
         const digest = createHash("sha256").update(body.replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n")).digest("hex");
         if (digest !== expected) throw Error("Integration shell hash mismatch: " + file);
         add(base + versionRoot + file,body);
+        const previousFile = `releases/${previousRelease}/${file}`;
+        add(base + previousFile,read(previousFile));
     }
     add(base,files[base + versionRoot + "index.html"].body);
     add(base + "index.html", files[base].body);
@@ -82,12 +85,14 @@ function respond(preview, method, url) {
     if (method !== "GET" && method !== "HEAD") {
         return {status:405,headers:{...headers,Allow:"GET, HEAD"},body:null};
     }
-    if (url.search) return {status:404,headers,body:null};
+    const workerRequest = url.pathname === "/Anime/sw.js";
+    const supportedWorkerVersion = /^\?v=series-storage-integration-[12]$/u.test(url.search);
+    if (url.search && !(workerRequest && supportedWorkerVersion)) return {status:404,headers,body:null};
     if (url.pathname === "/Anime") return {status:308,headers:{...headers,Location:"/Anime/"},body:null};
     const asset = Object.hasOwn(preview.files,url.pathname) ? preview.files[url.pathname] : null;
     if (!asset) return {status:404,headers,body:null};
     headers["Content-Type"] = asset.type;
-    headers["Content-Security-Policy"] = url.pathname === "/Anime/sw.js" ? workerPolicy
+    headers["Content-Security-Policy"] = workerRequest ? workerPolicy
         : url.pathname === "/" ? initializerPolicy : browserPolicy;
     if (asset.type.startsWith("text/html")) headers["Content-Disposition"] = "inline";
     if (url.pathname === "/fixture.json") headers["Content-Disposition"] = 'attachment; filename="anime-integration-synthetic.json"';

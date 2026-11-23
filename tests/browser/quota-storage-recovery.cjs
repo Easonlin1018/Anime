@@ -327,18 +327,23 @@ async function assertIntegratedSeries(page,backup) {
 
     await page.locator('[data-v11-page="anime"]').click();
     for (const [key, items] of grouped) {
-        const mainGroup = page.locator(`details.series-group[data-groupkey="${key}"]`);
-        const inside = await mainGroup.locator(".anime-item[data-anime-id]").evaluateAll(nodes=>nodes.map(node=>node.dataset.animeId).sort());
-        assert.deepEqual(inside,items.filter(item=>item.category !== "watching").map(item=>item.id).sort());
-        await mainGroup.locator('[data-v11-series-link="currently-watching"]').waitFor({state:"attached"});
-        assert.equal(await page.locator(`#list-review [data-v11-series-link="anime"][data-series-key="${key}"]`).count(),1);
+        const mainGroups = page.locator(`[data-groupkey="${key}"][data-series-category]`);
+        const mainItems = items.filter(item => !V.isAnimeCurrentlyWatching(item));
+        const displayedCategories = new Set(mainItems.map(item => item.category));
+        assert.equal(await mainGroups.count(), displayedCategories.size);
+        for (const category of displayedCategories) {
+            const mainGroup = page.locator(`#list-${category} [data-groupkey="${key}"][data-series-category="${category}"]`);
+            const inside = await mainGroup.locator(".anime-item[data-anime-id]").evaluateAll(nodes=>nodes.map(node=>node.dataset.animeId).sort());
+            assert.deepEqual(inside,mainItems.filter(item=>item.category === category).map(item=>item.id).sort());
+            await mainGroup.locator('[data-v11-series-link="currently-watching"]').waitFor({state:"attached"});
+        }
     }
     await page.locator('[data-v11-page="currently-watching"]').click();
     for (const [key, items] of grouped) {
         const viewing = page.locator(`[id="watch-series-${key}"]`);
         const inside = await viewing.locator(".v11-currently-cover[data-open-detail]").evaluateAll(nodes=>nodes.map(node=>node.dataset.openDetail).sort());
-        assert.deepEqual(inside,items.filter(item=>item.category === "watching").map(item=>item.id).sort());
-        await viewing.locator('[data-v11-series-link="anime"]').waitFor({state:"visible"});
+        assert.deepEqual(inside,items.filter(V.isAnimeCurrentlyWatching).map(item=>item.id).sort());
+        await viewing.locator('[data-v11-series-link="anime"][data-series-category="review"]').waitFor({state:"visible"});
     }
 }
 
