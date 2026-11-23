@@ -14,7 +14,7 @@ const sourceOf = (start, end) => {
     assert.ok(from >= 0 && to > from, start);
     return html.slice(from, to);
 };
-const listRenderer = sourceOf("function renderList(", "function exportData()")
+const listRenderer = sourceOf("const MAIN_ANIME_CATEGORIES", "function exportData()")
     + sourceOf("function normalizeAnimeSearchText", "function animeProgress");
 
 const related = (relationType, id) => ({ relationType, node:{ id, type:"ANIME", format:"MOVIE" } });
@@ -42,7 +42,7 @@ const fixture = () => V.assignAnimeSeriesIdentity([
     })
 ]).list;
 
-function render(list, { query = "", expanded = [], collapsed = [], fullList = list } = {}) {
+function render(list, { query = "", expanded = [], collapsed = [], hidden = [] } = {}) {
     const nodes = Object.fromEntries([
         "list-watching", "list-backlog", "list-review", "list-waiting", "list-completed",
         "anime-list-summary", "anime-list-no-results", "anime-title-options"
@@ -51,7 +51,7 @@ function render(list, { query = "", expanded = [], collapsed = [], fullList = li
         AnimeTrackerV11:V,
         animeList:list,
         animeListQuery:query,
-        originalRows:fullList,
+        hiddenIds:new Set(hidden),
         document:{
             querySelectorAll:() => [
                 ...expanded.map(id => ({ id, open:true })),
@@ -68,7 +68,8 @@ function render(list, { query = "", expanded = [], collapsed = [], fullList = li
         buildAnimeItem:anime => `<article data-test-id="${anime.id}"><div class="anime-meta">${anime.title}</div></article>`,
         renderAiringCalendar() {}
     };
-    vm.runInNewContext(listRenderer + "\nrenderList(originalRows);", context);
+    vm.runInNewContext(listRenderer + "\nconst view = AnimeTrackerV11.projectAnimeSeries(animeList);\n"
+        + "renderList(view, getMainAnimeListEntries(view, animeListQuery, item => !hiddenIds.has(item.id)));", context);
     return nodes;
 }
 
@@ -100,8 +101,7 @@ test("an alias or category filter leaves hidden series members outside the cards
     assert.doesNotMatch(nodes["list-backlog"].innerHTML, /series-group/u);
     assert.equal(nodes["anime-list-summary"].textContent,"顯示 1／5 部");
 
-    const filtered = rows.map(row => row.category === "completed" ? { ...row, category:"_v11_filtered" } : row);
-    const moved = render(filtered, { fullList:rows });
+    const moved = render(rows, { hidden:["first-tv"] });
     assert.deepEqual(cardIds(moved["list-backlog"]), ["first-film","june-film"]);
     assert.deepEqual(cardIds(moved["list-review"]), ["december-film"]);
     assert.deepEqual(cardIds(moved["list-completed"]), []);
@@ -141,11 +141,11 @@ test("hidden active relations can connect visible cards while deleted-only bridg
     const first = record("first",9001,"第一部","completed",{ year:2020 }, {
         relations:[related("SEQUEL",9002)], watched:12
     });
-    const bridge = record("bridge",9002,"第二部","_v11_filtered",{ year:2021 }, {
+    const bridge = record("bridge",9002,"第二部","waiting",{ year:2021 }, {
         relations:[related("SEQUEL",9003)]
     });
     const third = record("third",9003,"第三部","backlog",{ year:2022 });
-    const fromHidden = render([first,bridge,third]);
+    const fromHidden = render([first,bridge,third], { hidden:["bridge"] });
     assert.deepEqual(cardIds(fromHidden["list-completed"]), ["first"]);
     assert.deepEqual(cardIds(fromHidden["list-backlog"]), ["third"]);
     assert.match(fromHidden["list-backlog"].innerHTML, /在「已追完」查看 1 部/u);
@@ -174,15 +174,16 @@ test("AniList 211709 shows its full waiting card with verified relations or lega
     assert.deepEqual(cardIds(render([past,legacy], { query:"春夏秋冬" })["list-waiting"]), ["quints-next"]);
 });
 
-test("a category group with several announced entries opens by default and remembers an explicit collapse", () => {
+test("every card for several announced entries stays directly available, even with stale open state and progress", () => {
     const rows = [
-        record("announced-one",9101,"第一部","waiting",null,{relations:[related("SEQUEL",9102)]}),
+        record("announced-one",9101,"第一部","waiting",null,{relations:[related("SEQUEL",9102)],watched:6}),
         record("announced-two",9102,"第二部","waiting",null)
     ];
     const key = V.getAnimeSeriesKey(V.projectAnimeSeries(rows)[0]);
     const ready = render(rows)["list-waiting"];
-    assert.match(ready.innerHTML, /data-series-category="waiting" open/u);
+    assert.doesNotMatch(ready.innerHTML, /<details/u);
     assert.deepEqual(cardIds(ready), ["announced-one","announced-two"]);
     const collapsed = render(rows, {collapsed:[`anime-series-waiting-${key}`]})["list-waiting"];
-    assert.doesNotMatch(collapsed.innerHTML, /data-series-category="waiting" open/u);
+    assert.doesNotMatch(collapsed.innerHTML, /<details/u);
+    assert.deepEqual(cardIds(collapsed), ["announced-one","announced-two"]);
 });

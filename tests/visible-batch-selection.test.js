@@ -32,6 +32,8 @@ function anime(id, extra = {}) {
         watched:0, currentEpisode:0, episodes:12, totalEpisodes:12, notes:"keep notes", rating:8,
         updatedAt:at, categorySource:"manual", categoryManuallyEdited:true, ...extra }, at);
 }
+const currentlyWatching = (id = "current", extra = {}) =>
+    anime(id, { category:"watching", watched:1, currentEpisode:1, ...extra });
 function runtime(list, options = {}) {
     const data = new Map(Object.entries({ [V.STORAGE_KEY]:JSON.stringify(list),
         [V.HISTORY_KEY]:JSON.stringify(list.map(item => ({ id:`history-${item.id}`, animeId:item.id, delta:1, at }))),
@@ -54,7 +56,8 @@ function runtime(list, options = {}) {
         showToast:message => toasts.push(message), setTimeout:() => 1, clearTimeout:() => {},
         confirm:message => { confirms.push(message); options.onConfirm?.(context); return true; },
         buildAnimeItem:item => `<div class="anime-item"><div class="anime-meta">${item.title}</div></div>`,
-        renderList:() => rendered.push(context.animeList.filter(item => item.category !== "_v11_filtered").map(item => item.id)),
+        renderList:(_series, visible) => rendered.push(visible.map(item => item.id)),
+        toTraditionalAnimeTitle:V.toTraditionalChinese,
         renderCurrentlyWatching:() => {}, renderEvents:() => {}, refreshV11:() => {},
         renderReminders:() => {}, renderCalendar:() => {}, renderStats:() => {}, renderRestorePoints:() => {}, renderSyncStatus:() => {},
         openAnimeDetail:() => {}, activeWorkSearch:{ animeId:"" },
@@ -63,7 +66,9 @@ function runtime(list, options = {}) {
     context.window.runAnimeStorageWrite = operation => operation();
     context.window.assertAnimeStartupWritable = () => { if (context.window.__ANIME_STARTUP_STORAGE__.recoveryPending) throw Error("Recovery pending"); };
     const indexFunctions = ["escapeHtml", "cleanupAnimeAuxiliaryReferences", "restoreAnimeStartupStorage", "isAnimeStartupSnapshot", "commitAnimeStartupChanges"].map(name => productionFunction(html, name));
-    vm.runInContext(indexFunctions.join("\n"), context);
+    const mainEntries = block(html, "const MAIN_ANIME_CATEGORIES", "function renderList(");
+    const search = block(html, "function normalizeAnimeSearchText", "function animeProgress");
+    vm.runInContext(indexFunctions.join("\n") + "\n" + search + "\n" + mainEntries, context);
     const prefix = ui.slice(0, ui.indexOf("    const originalSaveAndRender"));
     const wrappers = block(ui, "    const originalBuildAnimeItem", "    function animeCategoryLabel");
     const functions = ["delegatedClick", "delegatedChange", "persistViewFilters", "renderFilterChips", "batchStorageFields", "batchMutationTimestamp", "readBatchStoredState", "commitBatchState", "publishBatchState", "reportBatchStorageFailure", "runBatch", "runBatchLocked", "undoScopedBatch", "undoLast", "undoLastLocked", "showPage"].map(name => productionFunction(ui, name, "    "));
@@ -81,7 +86,7 @@ function runtime(list, options = {}) {
 }
 
 test("select current results shares the main renderer's raw currently-watching split and search scope", () => {
-    const run = runtime([anime("visible"), anime("other"), anime("current", { category:"watching", watched:5, currentEpisode:5 })], { query:"visible" });
+    const run = runtime([anime("visible"), anime("other"), currentlyWatching("current", { watched:5, currentEpisode:5 })], { query:"visible" });
     run.click("[data-select-visible]");
     assert.deepEqual(run.selected(), ["visible"]);
     assert.deepEqual(Array.from(run.rendered.at(-1)), ["visible"]);
@@ -91,7 +96,7 @@ test("select current results shares the main renderer's raw currently-watching s
 test("all selection is explicitly scoped to the currently filtered main-page results", () => {
     assert.match(ui, /data-select-all>全選目前主頁結果<\/button>/);
     assert.match(ui, /選取及批次操作僅限「我的動漫」目前顯示結果/);
-    const run=runtime([anime("visible"), anime("other"), anime("current", { watched:1, currentEpisode:1 })], { query:"visible" });
+    const run=runtime([anime("visible"), anime("other"), currentlyWatching()], { query:"visible" });
     run.click("[data-select-all]");
     assert.deepEqual(run.selected(), ["visible"]);
 });
@@ -109,7 +114,7 @@ test("changing a filter removes hidden selections before any batch action", () =
 });
 
 test("a changed search, cleared selection mode and newly started progress cannot leave hidden selections", () => {
-    const run=runtime([anime("one"), anime("two")]);
+    const run=runtime([anime("one", { category:"watching" }), anime("two")]);
     run.click("[data-select-visible]");
     run.context.animeListQuery="one"; run.context.renderList();
     assert.deepEqual(run.selected(), ["one"]);
@@ -121,7 +126,7 @@ test("a changed search, cleared selection mode and newly started progress cannot
 });
 
 test("switching sections clears selection and rejects a forged checkbox on the independent page", () => {
-    const run=runtime([anime("one"), anime("current", { watched:1, currentEpisode:1 })]);
+    const run=runtime([anime("one"), currentlyWatching()]);
     run.click("[data-select-visible]"); run.api.showPage("currently-watching");
     assert.deepEqual(run.selected(), []);
     const checkbox=run.change("[data-select-anime]", { dataset:{ selectAnime:"one" }, checked:true });
@@ -131,14 +136,14 @@ test("switching sections clears selection and rejects a forged checkbox on the i
 });
 
 test("current-page cards cannot expose an active batch checkbox", () => {
-    const current=anime("current", { watched:1, currentEpisode:1 }), run=runtime([anime("one"),current]);
+    const current=currentlyWatching(), run=runtime([anime("one"),current]);
     run.click("[data-batch-toggle]");
     assert.match(run.context.buildAnimeItem(current), /data-select-anime="current" hidden disabled/);
     assert.doesNotMatch(run.context.buildAnimeItem(run.context.animeList[0]), /data-select-anime="one" hidden disabled/);
 });
 
 test("duplicate active IDs and category-only tombstones are not batch-selectable", () => {
-    const run=runtime([anime("duplicate"), anime("duplicate", { anilistId:999, watched:1, currentEpisode:1 }), anime("tombstone", { category:"_deleted" }), anime("safe")]);
+    const run=runtime([anime("duplicate"), currentlyWatching("duplicate", { anilistId:999 }), anime("tombstone", { category:"_deleted" }), anime("safe")]);
     run.click("[data-select-visible]");
     assert.deepEqual(run.selected(), ["safe"]);
     assert.ok(!run.rendered.at(-1).includes("tombstone"));
@@ -148,7 +153,7 @@ test("duplicate active IDs and category-only tombstones are not batch-selectable
 });
 
 test("batch deletion and undo preserve a hidden current-viewing season and its history", () => {
-    const list=[anime("visible"), anime("current", { watched:5, currentEpisode:5, notes:"hidden note", rating:9 })], run=runtime(list);
+    const list=[anime("visible"), currentlyWatching("current", { watched:5, currentEpisode:5, notes:"hidden note", rating:9 })], run=runtime(list);
     const hiddenBefore=clone(run.context.animeList[1]), historyBefore=clone(run.history());
     run.click("[data-select-visible]");
     run.api.state.selected.add("current"); // A stale selection from an older rendering must be rejected at execution.
@@ -164,7 +169,7 @@ test("batch deletion and undo preserve a hidden current-viewing season and its h
 });
 
 test("no visible result and off-page batch execution cannot mutate any work or create an undo", () => {
-    const run=runtime([anime("current", { watched:1, currentEpisode:1 })]);
+    const run=runtime([currentlyWatching()]);
     run.api.state.selected.add("current"); run.click("[data-run-batch]");
     assert.deepEqual(run.trace,[]); assert.deepEqual(run.selected(),[]);
     run.api.showPage("stats"); run.api.state.selected.add("current"); run.click("[data-run-batch]");
@@ -180,7 +185,7 @@ test("a result that becomes hidden during delete confirmation is not deleted", (
 
 test("batch status projects only its required fields and preserves raw progress, review and user metadata", () => {
     const target={...anime("one"),currentEpisode:true,watched:true,reviewWatched:"7",createdAt:"legacy date",customField:{ keep:true }};
-    const hidden=anime("current", { currentEpisode:5, watched:5, reviewWatched:"4", customField:{ untouched:true } });
+    const hidden=currentlyWatching("current", { currentEpisode:5, watched:5, reviewWatched:"4", customField:{ untouched:true } });
     const run=runtime([target,hidden]), before=clone(run.stored());
     run.node("v11-batch-action").value="status"; run.click("[data-select-visible]"); run.click("[data-run-batch]");
     const changed=run.stored()[0];
@@ -191,7 +196,7 @@ test("batch status projects only its required fields and preserves raw progress,
 
 test("batch undo preserves newer hidden work data, source cache, theme undo, cross-media entries and watch history", () => {
     const works=[{ workId:"work", title:"Synthetic", aliases:[], updatedAt:at, mediaEntries:[{ id:"one", mediaType:"anime", sourceId:"103", notes:"selected" }, { id:"current", mediaType:"anime", sourceId:"107", notes:"hidden" }] }];
-    const run=runtime([anime("one"),anime("current",{ currentEpisode:5,watched:5 })],{ seed:{
+    const run=runtime([anime("one"),currentlyWatching("current",{ currentEpisode:5,watched:5 })],{ seed:{
         [V.WORKS_KEY]:JSON.stringify(works), anime_theme_lookup_cache_v1:JSON.stringify({"source:one":{old:true}}),
         anime_theme_last_undo_v1:JSON.stringify({animeId:"one",before:{old:true}}) } });
     run.click("[data-select-visible]"); run.click("[data-run-batch]");
@@ -223,7 +228,7 @@ test("undo safely refuses to overwrite later notes or progress on a selected wor
 
 test("multiple selected histories retain their original interleaving with hidden work history after delete and undo", () => {
     const history=[{id:"a1",animeId:"aaa"},{id:"b1",animeId:"bbb"},{id:"a2",animeId:"aaa"},{id:"b2",animeId:"bbb"},{id:"h",animeId:"current"}];
-    const run=runtime([anime("aaa"),anime("bbb"),anime("current",{currentEpisode:1,watched:1})],{seed:{[V.HISTORY_KEY]:JSON.stringify(history)}});
+    const run=runtime([anime("aaa"),anime("bbb"),currentlyWatching()],{seed:{[V.HISTORY_KEY]:JSON.stringify(history)}});
     run.click("[data-select-visible]");run.click("[data-run-batch]");run.click("[data-undo]");
     assert.deepEqual(run.history(),history);
 });
@@ -237,7 +242,7 @@ test("batch changes and undo use increasing update versions even with a future s
 
 for(const failKey of ["anime_tracker_startup_pending_v1","anime_tracker_last_undo_v11",V.STORAGE_KEY,V.HISTORY_KEY,"anime_event_overrides_v10",V.WORKS_KEY,"anime_theme_lookup_cache_v1","anime_theme_last_undo_v1"]) {
     test(`batch delete failure at ${failKey} retains memory, raw storage, history and prior undo`,()=>{
-        const run=runtime([anime("one"),anime("current",{currentEpisode:1,watched:1})],{failKey,seed:{
+        const run=runtime([anime("one"),currentlyWatching()],{failKey,seed:{
             anime_event_overrides_v10:JSON.stringify({event:{includeAnimeIds:["one","current"]}}),
             [V.WORKS_KEY]:JSON.stringify([{workId:"work",mediaEntries:[{id:"one",mediaType:"anime"}]}]),
             anime_theme_lookup_cache_v1:JSON.stringify({"source:one":{keep:true}}),
@@ -251,7 +256,7 @@ for(const failKey of ["anime_tracker_startup_pending_v1","anime_tracker_last_und
 
 for(const failKey of ["anime_tracker_startup_pending_v1","anime_tracker_last_undo_v11",V.STORAGE_KEY,V.HISTORY_KEY]) {
     test(`batch undo failure at ${failKey} keeps the successful deletion and its usable undo`,()=>{
-        const run=runtime([anime("one"),anime("current",{currentEpisode:1,watched:1})]);
+        const run=runtime([anime("one"),currentlyWatching()]);
         run.click("[data-select-visible]");run.click("[data-run-batch]");
         const before=run.snapshot(),memory=clone(run.context.animeList);run.options.failKey=failKey;
         assert.doesNotThrow(()=>run.click("[data-undo]"));
@@ -273,7 +278,7 @@ test("cross-media hydrate supplies legacy display defaults without changing or s
 });
 
 test("batch rollback failure retains a valid journal whose originals stay readable on repeated startup", () => {
-    const run=runtime([anime("one"),anime("current",{currentEpisode:1,watched:1})],{failKey:V.HISTORY_KEY,failRollback:true});
+    const run=runtime([anime("one"),currentlyWatching()],{failKey:V.HISTORY_KEY,failRollback:true});
     const before=run.snapshot(),memory=clone(run.context.animeList);
     run.click("[data-select-visible]");run.click("[data-run-batch]");
     assert.deepEqual(clone(run.context.animeList),memory);assert.equal(run.context.window.__ANIME_STARTUP_STORAGE__.recoveryPending,true);

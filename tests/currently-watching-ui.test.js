@@ -79,7 +79,11 @@ function runtime(list = [], options = {}) {
         console:{ warn:(...args) => traces.warnings.push(args) }, scrollTo:() => {},
         setTimeout:callback => { const id=Symbol();timers.set(id, callback);return id; }, clearTimeout:id => timers.delete(id),
         showToast:message => traces.toasts.push(message), matchingAnime:() => [],
-        renderList:() => { traces.mainRenders.push(clone(context.animeList.filter(item => item.category !== "_v11_filtered"))); if (options.renderFailure) throw Error("Synthetic render failure"); },
+        renderList:(_series, visible) => {
+            traces.mainRenders.push(clone(visible));
+            if (options.renderFailure) throw Error("Synthetic render failure");
+        },
+        toTraditionalAnimeTitle:V.toTraditionalChinese,
         renderReminders:() => {}, renderCalendar:() => {}, renderRestorePoints:() => {}, renderSyncStatus:() => {},
         saveAndRender:() => {}, updateProgress:() => {},
         handleSync:(action, config) => traces.uploads.push({ action, config:clone(config) }),
@@ -93,7 +97,9 @@ function runtime(list = [], options = {}) {
     context.window.warnAnimeStartupStorage = context.warnAnimeStartupStorage;
     const indexFunctions = ["escapeHtml", "getAniListMediaId", "getAnimeTitlePresentation", "formatAiringDateTime", "buildAnimeItem", "getAnimeSeriesHeading",
         "restoreAnimeStartupStorage", "isAnimeStartupSnapshot", "commitAnimeStartupChanges"].map(name => productionFunction(html, name));
-    vm.runInContext(indexFunctions.join("\n"), context);
+    const mainEntries = between(html, "const MAIN_ANIME_CATEGORIES", "function renderList(");
+    const search = between(html, "function normalizeAnimeSearchText", "function animeProgress");
+    vm.runInContext(indexFunctions.join("\n") + "\n" + search + "\n" + mainEntries, context);
     const prefix = ui.slice(0, ui.indexOf("    const originalSaveAndRender"));
     const uiFunctions = ["animeCategoryLabel", "animeCategoryOptions", "currentlyWatchingPage", "renderCurrentlyWatching", "showPage", "renderFilterChips", "renderStats"].map(name => productionFunction(ui, name, "    "));
     const poster = between(ui, "    const ANIME_POSTER_PLACEHOLDER", "    function renderReminders");
@@ -250,7 +256,7 @@ test("the standalone page ignores main search/filters and keeps the original cat
     assert.equal(run.api.animeList[0].category,"watching");
 });
 
-test("main rendering excludes in-progress entries and restores the unfiltered memory list even on render failure", () => {
+test("main rendering excludes in-progress entries and leaves the memory list intact even on render failure", () => {
     const list=[anime(),anime("two",{watched:0,currentEpisode:0})],run=runtime(list);
     run.api.renderList();assert.deepEqual(run.traces.mainRenders[0].map(item=>item.id),["two"]);
     assert.equal(run.node("anime-list-summary").textContent,"顯示 1／1 部");
@@ -275,6 +281,17 @@ test("invalid legacy progress cannot disappear from both pages through filter no
     assert.doesNotMatch(run.node("v11-currently-list").innerHTML, /Synthetic one/u);
     assert.deepEqual(clone(run.api.animeList), before);
     assert.deepEqual(run.localStorage.trace, []);
+});
+
+test("a waiting record keeps its main card even with incomplete legacy viewing progress", () => {
+    const waiting = anime("one", { category:"waiting", watched:3, currentEpisode:3 });
+    const run = runtime([waiting], { seed:{ anime_tracker_filters_v11:JSON.stringify({ status:["waiting"] }) } });
+    const before = clone(run.api.animeList);
+    run.api.renderList();
+    assert.deepEqual(run.traces.mainRenders.at(-1).map(item => [item.id,item.category]), [["one","waiting"]]);
+    assert.doesNotMatch(run.node("v11-currently-list").innerHTML,/Synthetic one/u);
+    assert.deepEqual(clone(run.api.animeList),before);
+    assert.deepEqual(run.localStorage.trace,[]);
 });
 
 test("normal progress 0->1,1->5,11->12 and1->0 updates membership without changing broadcast timestamps", () => {

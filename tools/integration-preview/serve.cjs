@@ -5,10 +5,11 @@ const { createHash } = require("node:crypto");
 const { readFileSync } = require("node:fs");
 const { createServer } = require("node:http");
 const path = require("node:path");
+const { buildAuditFrame } = require("./category-audit-renderer.cjs");
 
 const repo = path.resolve(__dirname, "../..");
-const currentRelease = "series-storage-integration-2";
-const previousRelease = "series-storage-integration-1";
+const currentRelease = "series-storage-integration-3";
+const previousReleases = ["series-storage-integration-2","series-storage-integration-1"];
 const base = "/Anime/";
 const mime = {
     ".css":"text/css; charset=utf-8",
@@ -40,8 +41,10 @@ function buildPreview() {
         const digest = createHash("sha256").update(body.replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n")).digest("hex");
         if (digest !== expected) throw Error("Integration shell hash mismatch: " + file);
         add(base + versionRoot + file,body);
-        const previousFile = `releases/${previousRelease}/${file}`;
-        add(base + previousFile,read(previousFile));
+        for (const previous of previousReleases) {
+            const previousFile = `releases/${previous}/${file}`;
+            add(base + previousFile,read(previousFile));
+        }
     }
     add(base,files[base + versionRoot + "index.html"].body);
     add(base + "index.html", files[base].body);
@@ -66,6 +69,14 @@ function buildPreview() {
     add("/report/poster-fix-4-core.js",read("releases/poster-fix-4/v11-core.js"));
     add("/report/legacy-series-5-core.js",read("releases/legacy-series-5/v11-core.js"));
     add("/report/model.js",read("tools/private-series-preview/model.js"));
+    add("/category-audit/",readPreview("category-audit.html"));
+    add("/category-audit/audit.js",readPreview("category-audit.js"));
+    add("/category-audit/model.js",readPreview("category-audit-model.js"));
+    add("/category-audit/opencc.js",read(versionRoot + "vendor/opencc-js-1.4.1-full.js"));
+    add("/category-audit/v11-core.js",read(versionRoot + "v11-core.js"));
+    add("/category-audit/renderer-before.html",buildAuditFrame(read,previousReleases[0],base));
+    add("/category-audit/renderer-after.html",buildAuditFrame(read,release,base));
+    add("/category-audit/fixture.json",JSON.stringify(require("../../tests/browser/fixtures/series-category-audit.cjs").backup));
     const revision = execFileSync("git",["rev-parse","HEAD"],{cwd:repo,encoding:"utf8"}).trim();
     return {files,revision,release};
 }
@@ -86,16 +97,22 @@ function respond(preview, method, url) {
         return {status:405,headers:{...headers,Allow:"GET, HEAD"},body:null};
     }
     const workerRequest = url.pathname === "/Anime/sw.js";
-    const supportedWorkerVersion = /^\?v=series-storage-integration-[12]$/u.test(url.search);
+    const supportedWorkerVersion = /^\?v=series-storage-integration-[123]$/u.test(url.search);
     if (url.search && !(workerRequest && supportedWorkerVersion)) return {status:404,headers,body:null};
     if (url.pathname === "/Anime") return {status:308,headers:{...headers,Location:"/Anime/"},body:null};
     const asset = Object.hasOwn(preview.files,url.pathname) ? preview.files[url.pathname] : null;
     if (!asset) return {status:404,headers,body:null};
     headers["Content-Type"] = asset.type;
-    headers["Content-Security-Policy"] = workerRequest ? workerPolicy
-        : url.pathname === "/" ? initializerPolicy : browserPolicy;
+    const auditFrame = /^\/category-audit\/renderer-(?:before|after)\.html$/u.test(url.pathname);
+    const auditPolicy = url.pathname === "/category-audit/" ? browserPolicy.replace("frame-src 'none'", "frame-src 'self'")
+        : auditFrame ? browserPolicy.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+            .replace("script-src 'self' 'unsafe-inline'", "script-src 'self' 'nonce-anime-category-audit-v1'")
+            .replace("worker-src 'self'", "worker-src 'none'") + "; sandbox allow-scripts"
+        : null;
+    headers["Content-Security-Policy"] = auditPolicy || (workerRequest ? workerPolicy
+        : url.pathname === "/" ? initializerPolicy : browserPolicy);
     if (asset.type.startsWith("text/html")) headers["Content-Disposition"] = "inline";
-    if (url.pathname === "/fixture.json") headers["Content-Disposition"] = 'attachment; filename="anime-integration-synthetic.json"';
+    if (url.pathname.endsWith("/fixture.json")) headers["Content-Disposition"] = 'attachment; filename="anime-integration-synthetic.json"';
     return {status:200,headers,body:method === "HEAD" ? null : asset.body};
 }
 
