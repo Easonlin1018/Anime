@@ -88,6 +88,7 @@ async function staleEvidence(app) {
             cards.push({id:card.dataset.animeId || control?.dataset.openDetail,category,container:selector,
                 title:title?.textContent || "",complete:Boolean(title && control && card.querySelector(".anime-meta")
                     && card.querySelector(".btn-group button")),visible,operable:Boolean(control && !control.disabled),
+                seriesKey:card.closest("[data-groupkey]")?.dataset.groupkey || null,
                 hiddenBy:collapsed ? "closed-series" : pageHidden ? "page-hidden" : visible ? "" : "not-visible"});
         }
     }
@@ -167,8 +168,8 @@ function collectCards(src, rows) {
             } catch (error) { finish(error); }
         }, {once:true});
         channel.port1.onmessage = event => {
-            const {cards,error} = event.data || {};
-            if (Array.isArray(cards)) finish(null,cards);
+            const {cards,trace,error} = event.data || {};
+            if (Array.isArray(cards)) finish(null,{cards,trace});
             else finish(Error(typeof error === "string" ? error : "收到不完整的分類畫面。"));
         };
         frame.src = src;
@@ -349,10 +350,100 @@ function collectionChanges(expected, live) {
 
 function cardLocation(card) {
     const container = card.container || card.containerId || containers[card.category] || "沒有分類容器";
-    return `${label(card.category)} ${container}｜${card.visible ? "直接可見" : visibilityReason(card.hiddenBy || "not-visible")}｜${card.complete ? "完整卡片" : "不完整卡片"}｜${card.operable === true ? "有可操作控制" : card.operable === false ? "控制不可操作" : "操作未驗證"}`;
+    return `${label(card.category)} ${container}｜${card.visible ? "直接可見" : visibilityReason(card.hiddenBy || "not-visible")}｜${card.complete ? "完整卡片" : "不完整卡片"}｜${card.operable === true ? "有可操作控制" : card.operable === false ? "控制不可操作" : "操作未驗證"}｜DOM 群組鍵 ${card.seriesKey || "無"}`;
 }
 
-function traceReport(rows, live, comparisons) {
+const relationReasons = {
+    "duplicate-card":"同一作品出現多張卡片",
+    "missing-complete-card":"找不到完整卡片",
+    "no-dom-series-key":"卡片沒有可核對的 DOM 群組鍵",
+    "split-dom-series-keys":"可信連通群被分到不同的 DOM 群組鍵",
+    "manual-choice":"有明確的手動分組設定",
+    "no-confirmed-continuation-in-collection":"收藏中沒有可確認的前後作",
+    "no-confirmed-identity":"缺少可確認的 AniList 身分",
+    "deleted-record":"刪除紀錄不參與分組",
+    "ambiguous-local-id":"本機 ID 重複或無法辨識",
+    "conflicting-provider-identity":"作品的 AniList 身分欄位互相衝突",
+    "duplicate-provider-identity":"多筆有效紀錄指向同一 AniList ID",
+    "unverified-provider-identity":"現有資料不足以確認 AniList 身分",
+    "no-verified-provider-identity":"沒有可確認的 AniList 身分",
+    "confirmed-provider-identity":"AniList 身分欄位已確認",
+    "catalogue-corroborated-identity":"既有 AniList 資料可核對身分",
+    "provider-labelled-legacy-identity":"舊紀錄明確標示 AniList 來源",
+    "reciprocal-provider-evidence":"舊紀錄的來源及雙向前後作關聯一致",
+    "provider-continuation":"AniList 前後作關聯可用",
+    "invalid-relation-target":"關聯缺少有效的 AniList 目標 ID",
+    "non-anime-relation-target":"關聯目標不是動畫",
+    "deleted-source-record":"來源作品已刪除",
+    "blocked-source-identity":"來源有 ID 衝突，關聯未採用",
+    "blocked-target-identity":"目標有 ID 衝突，關聯未採用",
+    "unverified-source-identity":"來源作品的 AniList 身分未確認",
+    "unverified-target-identity":"目標作品的 AniList 身分未確認",
+    "reciprocal-evidence-required":"舊紀錄還需要另一方向的關聯佐證",
+    "unverified-target-media-type":"無法確認收藏外的關聯目標為動畫"
+};
+const relationReason = reason => relationReasons[reason] || reason || "未提供原因";
+const evidenceLabels = {
+    "stored-relation":"備份保存的關聯", "provider-snapshot":"已核實的 AniList 資料", "provider-catalogue":"已收錄的 AniList 資料"
+};
+
+function relationEdgeEntry(edge) {
+    const type = edge.relationType || edge.type || "關聯";
+    const evidence = [].concat(edge.evidence || []).map(value => evidenceLabels[value] || value).join("、");
+    const reason = relationReason(edge.reason);
+    return element("li",`AniList ${edge.sourceId || "無"} → ${edge.targetId || "無"} · ${type} · ${edge.accepted ? "接受" : "拒絕"} · ${reason}${typeof evidence === "string" && evidence ? `（${evidence}）` : ""}`);
+}
+
+function relationGroupEntry(group) {
+    const box = element("li");
+    const name = group.members[0]?.title || group.key;
+    box.append(element("strong",`${name} · ${group.members.length} 部`));
+    const stages = [["before","上一版 DOM"],["after","新版隔離 DOM"],["live","實際 App DOM"]];
+    for (const [key,stage] of stages) {
+        const measure = group.measures[key] || {};
+        const reasons = [...new Set((measure.issues || []).map(issue => relationReason(issue.reason)))];
+        box.append(element("p",`${stage}｜${!measure.measured ? "未能驗證" : measure.grouped ? "同組" : "未完整同組"}${reasons.length ? `｜${reasons.join("、")}` : ""}`));
+    }
+    const workList = element("ul");
+    for (const work of group.members) {
+        const member = element("li",`${work.title || "未命名作品"} · AniList ${work.mediaId || "未確認"} · 本機 ID ${work.id || "無"}${work.manual ? " · 手動設定" : ""}`);
+        const location = element("ul");
+        for (const [key,stage] of stages) {
+            const cards = group.measures[key]?.evidence?.find(entry => entry.member.index === work.index)?.cards;
+            if (cards) location.append(element("li",`${stage} ${cards.length ? cards.map(cardLocation).join("｜") : "沒有卡片"}`));
+        }
+        if (location.childElementCount) member.append(location);
+        workList.append(member);
+    }
+    box.append(workList);
+    return box;
+}
+
+function relationSection(result, graph) {
+    const section = element("section");
+    section.id = "anime-series-relation-report";
+    section.append(element("h2","可信 AniList 前後作與實際畫面群組"));
+    section.append(element("p",`共有 ${result.components.length} 組至少包含兩部收藏作品的 PREQUEL／SEQUEL 連通群。${result.manual.length ? `其中 ${result.manual.length} 組有手動設定，手動設定的成員仍列在明細。` : ""}`));
+    const isolated = result.beforeMeasured && result.afterMeasured
+        ? `上一版漏分 ${result.originallySplit.length} 組，新版隔離重跑恢復 ${result.simulatedRecovered.length} 組。`
+        : "隔離重跑未取得足夠資料，無法計算上一版漏分與恢復數。";
+    const current = result.liveMeasured ? (result.beforeMeasured
+        ? `實際 App 自動恢復 ${result.recovered.length} 組，仍漏分 ${result.stillSplit.length} 組。`
+        : `實際 App 仍漏分 ${result.stillSplit.length} 組。`)
+        : "尚未取得可比對的實際 App 畫面。";
+    section.append(element("p",isolated + current));
+    section.append(details("實際 App 已恢復的系列",result.recovered,relationGroupEntry,result.recovered.length > 0));
+    section.append(details("實際 App 仍漏分的系列",result.stillSplit,relationGroupEntry,result.stillSplit.length > 0));
+    section.append(details("全部可信前後作連通群",result.components,relationGroupEntry));
+    section.append(details("有手動設定的連通群",result.manual,relationGroupEntry));
+    section.append(details("仍獨立或未能完整分組的作品",result.ungrouped,work =>
+        element("li",`${work.title || "未命名作品"} · AniList ${work.mediaId || "未確認"} · 本機 ID ${work.id || "無"} · ${work.reasons.map(relationReason).join("、")}`)));
+    section.append(details("已接受的關聯",graph.edges.filter(edge => edge.accepted),relationEdgeEntry));
+    section.append(details("被拒絕的關聯",graph.edges.filter(edge => !edge.accepted),relationEdgeEntry));
+    return section;
+}
+
+function traceReport(rows, live, comparisons, graph) {
     const section = element("section");
     section.append(element("h2","逐筆 AniList 資料與 DOM 追蹤"));
     const wanted = [...new Set(traceIds.value.split(/[^0-9]+/u).filter(Boolean))];
@@ -366,25 +457,44 @@ function traceReport(rows, live, comparisons) {
         const matches = (cards || []).filter(card => String(card.id) === id);
         return `${heading} ${matches.length ? matches.map(cardLocation).join("；") : "未找到作品卡片"}`;
     };
+    const identityByIndex = new Map(graph.identities.map(identity => [identity.index,identity]));
+    const liveIdentities = new Map((live.relationAudit?.identities || []).map(identity => [String(identity.localId),identity]));
     for (const needle of wanted) {
-        const matches = rows.filter(row => String(core.getConfirmedAnimeAniListId(row) || row.anilistId || "") === needle);
+        const matches = [...rows.entries()].filter(([index,row]) => {
+            const identity = identityByIndex.get(index);
+            const ids = [identity?.mediaId, core.getConfirmedAnimeAniListId(row), row.anilistId, row.sourceId];
+            return ids.some(id => String(id ?? "") === needle);
+        });
         if (!matches.length) {
             section.append(element("p",`AniList ${needle} 未出現在這次選取的資料。`));
             continue;
         }
-        for (const row of matches) {
+        for (const [index,row] of matches) {
             const id = String(row.id ?? "");
             const trace = liveTrace.find(entry => String(entry.id) === id);
+            const identity = identityByIndex.get(index);
+            const liveIdentity = liveIdentities.get(id);
             const box = element("details");
             box.append(element("summary",`${row.title || "未命名作品"} · AniList ${needle} · 本機 ID ${id || "無"}`));
             const list = element("ul");
-            list.append(element("li",`輸入資料 ${label(row.category)}｜觀看 ${row.watched ?? row.currentEpisode ?? "無資料"} 集`));
+            list.append(element("li",`輸入資料 ${label(row.category)}｜觀看 ${row.watched ?? row.currentEpisode ?? "無資料"} 集｜原始系列鍵 ${row.seriesKey || "無"}`));
+            list.append(element("li",`AniList 身分 ${identity?.accepted ? "已確認" : "未確認"}｜${relationReason(identity?.reason)}`));
             if (trace) {
-                list.append(element("li",`實際 App 原始分類 ${label(trace.rawCategory)}｜投影分類 ${label(trace.projectedCategory)}｜系列鍵 ${trace.seriesKey || "無"}｜正在看 ${trace.currentlyWatching ? "是" : "否"}`));
+                list.append(element("li",`實際 App 原始分類 ${label(trace.rawCategory)}｜投影分類 ${label(trace.projectedCategory)}｜原始系列鍵 ${trace.rawSeriesKey || "無"}｜投影系列鍵 ${trace.seriesKey || "無"}｜正在看 ${trace.currentlyWatching ? "是" : "否"}`));
             } else list.append(element("li","實際 App 未提供作品投影紀錄。"));
-            for (const [name,cards] of comparisons) list.append(element("li",format(name,cards,id)));
+            if (liveIdentity) list.append(element("li",`實際 App AniList 身分 ${liveIdentity.accepted ? "已確認" : "未確認"}｜${relationReason(liveIdentity.reason)}`));
+            for (const [name,snapshot] of comparisons) {
+                const source = snapshot.trace?.find(entry => String(entry.id) === id);
+                list.append(element("li",format(name,snapshot.cards,id) + (source ? `｜投影系列鍵 ${source.seriesKey || "無"}` : "")));
+            }
             list.append(element("li",format("實際 App DOM",live.cards,id)));
-            box.append(list);
+            const edges = graph.edges.filter(edge => edge.sourceIndex === index || edge.targetIndex === index);
+            box.append(list,details("這部作品收到或指向的前後作關聯",edges,relationEdgeEntry));
+            if (liveIdentity) {
+                const appliedEdges = (live.relationAudit?.edges || []).filter(edge =>
+                    edge.sourceIndex === liveIdentity.index || edge.targetIndex === liveIdentity.index);
+                box.append(details("實際 App 的前後作關聯判定",appliedEdges,relationEdgeEntry));
+            }
             section.append(box);
         }
     }
@@ -410,15 +520,21 @@ async function run(source) {
         if (!rows.length) throw Error("目前沒有作品可以核對。");
         const [live, ...runtimes] = await Promise.all([
             collectLive(app),
-            ...Object.values(frames).map(frame => collectCards(frame,rows).then(cards => ({cards}),error => ({error})))
+            ...Object.values(frames).map(frame => collectCards(frame,rows).catch(error => ({error})))
         ]);
         const model = window.AnimeCategoryAudit;
         const audit = cards => model.audit(rows,cards,{core:window.AnimeTrackerV11});
         const [legacy,before,after] = runtimes.map(runtime => runtime.cards ? audit(runtime.cards) : null);
         const actual = Array.isArray(live.cards) ? audit(live.cards) : null;
+        const changes = Array.isArray(live.rows) ? collectionChanges(rows,live.rows) : [];
+        const graph = window.AnimeTrackerV11.describeAnimeSeriesProjection(rows).relationAudit;
+        const relationReport = window.AnimeSeriesRelationAudit.analyze(rows,graph,{
+            before:runtimes[1].cards, after:runtimes[2].cards,
+            live:live.version?.verified && live.filters?.active === false && !changes.length ? live.cards : null
+        });
         report.append(liveVersion(live.version,live.error,live.filters));
         if (actual) report.append(revisionReport("實際 App DOM",actual));
-        const changes = Array.isArray(live.rows) ? collectionChanges(rows,live.rows) : [];
+        report.append(relationSection(relationReport,graph));
         if (changes.length) report.append(details("選取資料與實際 App 資料不同",changes,entry =>
             element("li",`${entry.title || "未命名作品"} · 本機 ID ${entry.id || "無"} · ${entry.reason}`),true));
         const waiting = new Map();
@@ -440,7 +556,7 @@ async function run(source) {
         if (legacy) report.append(revisionReport("早期連結式畫面重跑",legacy));
         const replayErrors = runtimes.flatMap(entry => entry.error ? [entry.error.message] : []);
         if (replayErrors.length) report.append(details("隔離重跑錯誤",replayErrors,error => element("li",error),true));
-        report.append(traceReport(rows,live,[["早期 DOM",runtimes[0].cards],["上一版 DOM",runtimes[1].cards],["新版 DOM",runtimes[2].cards]]));
+        report.append(traceReport(rows,live,[["早期 DOM",runtimes[0]],["上一版 DOM",runtimes[1]],["新版 DOM",runtimes[2]]],graph));
 
         if (actual?.totals.errors || unready.length && actual) {
             status.textContent = `實際 App 驗收失敗。DOM 有 ${actual.totals.errors} 項異常，${unready.length} 張等待開播卡片無法直接操作。`;
@@ -448,7 +564,9 @@ async function run(source) {
             status.textContent = "實際 App 驗收未通過。版本、資源或 DOM 證據不完整，隔離重跑結果只供比對。";
         } else if (live.filters?.active !== false) {
             status.textContent = "實際 App 驗收未通過。請先在 App 清除搜尋和進階篩選，再重新掃描。";
-        } else if (changes.length || replayErrors.length || after?.totals.errors) {
+        } else if (relationReport.stillSplit.length) {
+            status.textContent = `實際 App 驗收失敗。${relationReport.stillSplit.length} 組可信前後作未在實際 DOM 分成同一系列。`;
+        } else if (changes.length || replayErrors.length || after?.totals.errors || relationReport.replaySplit.length) {
             status.textContent = "實際 App 驗收未通過。資料副本或隔離重跑與這次的驗收條件不一致，請查看明細。";
         } else {
             status.textContent = `實際 App 驗收通過。已核對 ${actual.totals.active} 部有效作品，實際 DOM 共 0 項分類或卡片異常。`;

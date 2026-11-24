@@ -9,7 +9,7 @@ const { origin } = destination;
 assert.match(origin, /^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/anime-series-storage-qa\.belovedquail1\.chatgpt\.site)$/u,
     "Run this synthetic data test only on the isolated integration preview.");
 const baseline = process.argv.includes("--baseline");
-const version = "series-storage-integration-" + (baseline ? "2" : "4");
+const version = "series-storage-integration-" + (baseline ? "2" : "5");
 const rowsKey = "anime_list_v8_8";
 const historyKey = "anime_tracker_watch_history_v1";
 const categories = ["waiting", "completed", "watching", "backlog", "review", "currently-watching"];

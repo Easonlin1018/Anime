@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="anime-audit-expected" content="series-storage-integration-4">
-<title>Anime Tracker 全收藏分類稽核</title>
+<meta name="anime-audit-expected" content="series-storage-integration-5">
+<title>Anime Tracker 全收藏系列與分類稽核</title>
 <style>
 :root { color-scheme: dark; font: 16px/1.65 system-ui, sans-serif; color: #f1f5f9; background: #111827; }
 body { max-width: 60rem; margin: auto; padding: clamp(1rem, 5vw, 2.5rem); }
@@ -30,13 +30,14 @@ th, td { text-align: left; padding: .4rem .55rem; border-bottom: 1px solid #344c
 <script defer src="/category-audit/opencc.js"></script>
 <script defer src="/category-audit/v11-core.js"></script>
 <script defer src="/category-audit/model.js"></script>
+<script defer src="/category-audit/relation-model.js"></script>
 <script defer src="/category-audit/audit.js"></script>
 </head>
 <body>
 <main>
 <nav aria-label="驗收導覽"><a href="/">返回驗收入口</a> · <a href="/Anime/">開啟整合版 App</a></nav>
-<h1>全收藏分類稽核</h1>
-<p>稽核會檢查實際開啟的整合版 App，再以同一份清單重跑各版本做比對。版本、快取或 App 卡片無法核實時，報告會顯示未通過。</p>
+<h1>全收藏系列與分類稽核</h1>
+<p>稽核會用同一份收藏驗證 AniList 前後作關聯，比對上一版與目前 App 的實際群組和卡片。版本、快取或 App 卡片無法核實時，報告會顯示未通過。</p>
 <p>請在 App 的「我的動漫」清除搜尋和進階篩選。從本頁掃描時，Safari 可能會開啟 App 分頁，請回到稽核分頁看結果。若選取本機備份，請先把同一份備份匯入隔離 App，讓報告能核對正在顯示的收藏。</p>
 <fieldset>
 <legend>選擇要檢查的資料</legend>
@@ -45,9 +46,9 @@ th, td { text-align: left; padding: .4rem .55rem; border-bottom: 1px solid #344c
 <input id="audit-file" type="file" accept="application/json,.json" disabled>
 <button id="audit-backup" type="button" disabled>掃描選取的備份</button>
 <label for="audit-trace-ids">逐筆追蹤的 AniList ID（可自行修改）</label>
-<input id="audit-trace-ids" type="text" inputmode="text" value="209827, 185515, 181641, 209762, 217434, 209939">
+<input id="audit-trace-ids" type="text" inputmode="text" value="6586, 9441, 101921, 112641, 125367, 151384, 194884, 205081, 209827, 185515, 181641, 209762, 217434, 209939">
 <p>備份只由目前裝置讀取。掃描不會匯入檔案、傳送資料或修改已儲存的副本。</p>
-<p><a href="/category-audit/fixture.json" download>下載六種分類情境的合成備份</a> · <a href="/category-audit/fixture-six.json" download>下載六筆等待開播重現資料</a></p>
+<p><a href="/category-audit/fixture-relations.json" download>下載前後作分組重現資料</a> · <a href="/category-audit/fixture.json" download>下載六種分類情境的合成備份</a> · <a href="/category-audit/fixture-six.json" download>下載六筆等待開播重現資料</a></p>
 </fieldset>
 <p id="audit-status" role="status" aria-live="polite">正在載入分類稽核工具…</p>
 <div id="audit-report"></div>

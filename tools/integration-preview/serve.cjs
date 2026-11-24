@@ -8,8 +8,8 @@ const path = require("node:path");
 const { buildAuditFrame } = require("./category-audit-renderer.cjs");
 
 const repo = path.resolve(__dirname, "../..");
-const currentRelease = "series-storage-integration-4";
-const previousReleases = ["series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
+const currentRelease = "series-storage-integration-5";
+const previousReleases = ["series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
 const base = "/Anime/";
 const mime = {
     ".css":"text/css; charset=utf-8",
@@ -75,13 +75,15 @@ function buildPreview() {
     add("/category-audit/",readPreview("category-audit.html"));
     add("/category-audit/audit.js",readPreview("category-audit.js"));
     add("/category-audit/model.js",readPreview("category-audit-model.js"));
+    add("/category-audit/relation-model.js",readPreview("series-relation-audit-model.js"));
     add("/category-audit/opencc.js",read(versionRoot + "vendor/opencc-js-1.4.1-full.js"));
     add("/category-audit/v11-core.js",read(versionRoot + "v11-core.js"));
     add("/category-audit/renderer-before.html",buildAuditFrame(read,previousReleases[0],base));
     add("/category-audit/renderer-after.html",buildAuditFrame(read,release,base));
-    add("/category-audit/renderer-legacy.html",buildAuditFrame(read,previousReleases[2],base));
+    add("/category-audit/renderer-legacy.html",buildAuditFrame(read,previousReleases.at(-1),base));
     add("/category-audit/fixture.json",JSON.stringify(require("../../tests/browser/fixtures/series-category-audit.cjs").backup));
     add("/category-audit/fixture-six.json",JSON.stringify(require("../../tests/browser/fixtures/six-waiting-reproductions.cjs").backup));
+    add("/category-audit/fixture-relations.json",JSON.stringify(require("../../tests/browser/fixtures/relation-chain-cases.cjs").backup));
     const revision = execFileSync("git",["rev-parse","HEAD"],{cwd:repo,encoding:"utf8"}).trim();
     return {files,revision,release};
 }
@@ -102,7 +104,7 @@ function respond(preview, method, url) {
         return {status:405,headers:{...headers,Allow:"GET, HEAD"},body:null};
     }
     const workerRequest = url.pathname === "/Anime/sw.js";
-    const supportedWorkerVersion = /^\?v=series-storage-integration-[1234]$/u.test(url.search);
+    const supportedWorkerVersion = /^\?v=series-storage-integration-[12345]$/u.test(url.search);
     if (url.search && !(workerRequest && supportedWorkerVersion)) return {status:404,headers,body:null};
     if (url.pathname === "/Anime") return {status:308,headers:{...headers,Location:"/Anime/"},body:null};
     const asset = Object.hasOwn(preview.files,url.pathname) ? preview.files[url.pathname] : null;
@@ -117,7 +119,7 @@ function respond(preview, method, url) {
     headers["Content-Security-Policy"] = auditPolicy || (workerRequest ? workerPolicy
         : url.pathname === "/" ? initializerPolicy : browserPolicy);
     if (asset.type.startsWith("text/html")) headers["Content-Disposition"] = "inline";
-    if (url.pathname.endsWith("/fixture.json") || url.pathname.endsWith("/fixture-six.json")) {
+    if (/\/fixture(?:-six|-relations)?\.json$/u.test(url.pathname)) {
         headers["Content-Disposition"] = 'attachment; filename="anime-integration-synthetic.json"';
     }
     return {status:200,headers,body:method === "HEAD" ? null : asset.body};

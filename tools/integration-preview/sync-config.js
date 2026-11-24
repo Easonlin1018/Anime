@@ -74,8 +74,11 @@ function categoryAuditCards() {
                 const style = getComputedStyle(card);
                 const visible = !group && card.getClientRects().length > 0
                     && style.visibility !== "hidden" && style.visibility !== "collapse";
+                const series = card.closest("[data-groupkey], [id^='watch-series-']");
                 cards.push({ id:card.dataset.animeId || "", title:title?.textContent || "", category,
                     container:selector, visible,
+                    seriesKey:series?.dataset.groupkey
+                        || (series?.id.startsWith("watch-series-") ? series.id.slice("watch-series-".length) : null),
                     complete:Boolean(title?.textContent && card.querySelector(".anime-meta")
                         && card.querySelector(".btn-group button") && detail),
                     hiddenBy:group ? "closed-series" : visible ? undefined : "not-visible",
@@ -95,20 +98,21 @@ async function snapshotLiveCategoryAudit() {
     if (!Array.isArray(rows) || rows.some(row => !row || typeof row !== "object" || Array.isArray(row))) {
         throw Error("無法讀取實際 App 的收藏副本");
     }
-    const projection = core.projectAnimeSeries(animeList);
+    const { projected:projection, relationAudit } = core.describeAnimeSeriesProjection(animeList);
     const byId = new Map(projection.map(row => [String(row.id),row]));
     const trace = rows.map(row => {
         const projected = byId.get(String(row.id));
         return { id:String(row.id ?? ""), anilistId:String(core.getConfirmedAnimeAniListId(row) || row.anilistId || ""),
             title:String(row.title || ""), rawCategory:row.category || null, projectedCategory:projected?.category || null,
-            seriesKey:projected ? core.getAnimeSeriesKey(projected) : null,
+            rawSeriesKey:row.seriesKey || null, seriesKey:projected ? core.getAnimeSeriesKey(projected) : null,
+            seriesKeySource:projected?.seriesKeySource || null,
             currentlyWatching:Boolean(projected && core.isAnimeCurrentlyWatching(projected)) };
     });
     const query = document.getElementById("anime-list-search")?.value.trim() || "";
     const details = [...document.querySelectorAll("#v11-filter-chips .v11-chip")].map(chip => chip.textContent.trim());
     const filters = { query, details, active:Boolean(query || details.length) };
     const cards = categoryAuditCards();
-    return { rows, trace, filters, cards, version:await categoryAuditVersion() };
+    return { rows, trace, relationAudit, filters, cards, version:await categoryAuditVersion() };
 }
 
 window.AnimeLiveCategoryAudit = Object.freeze({ snapshot:snapshotLiveCategoryAudit, version:categoryAuditVersion });
