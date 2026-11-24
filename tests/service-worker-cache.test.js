@@ -9,15 +9,15 @@ const { webcrypto } = require("node:crypto");
 
 const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-const RELEASE = "series-storage-integration-3";
-const VERSION = "anime-tracker-v11-series-storage-integration-3";
+const RELEASE = "series-storage-integration-4";
+const VERSION = "anime-tracker-v11-series-storage-integration-4";
 const LEGACY = "anime-tracker-v11-currently-watching-1";
 const base = "https://isolated.example/Anime/";
 const release = "releases/" + RELEASE + "/";
 const absolute = value => new URL(typeof value === "string" ? value : value.url, base).href;
 const releaseFile = url => new URL(url).pathname.slice(new URL(release, base).pathname.length);
 const mime = file => file.endsWith(".html") ? "text/html" : file.endsWith(".css") ? "text/css" : "text/javascript";
-const shellText = file => fs.readFileSync(path.join(root, release, file), "utf8").replace(/^\uFEFF/u, "");
+const shellText = file => fs.readFileSync(path.join(root, release, file), "utf8").replace(/^\uFEFF/u, "").replace(/\r\n/g,"\n");
 
 function runtime(options = {}) {
     const listeners = new Map(), stores = new Map();
@@ -113,6 +113,34 @@ test("the root remains legacy and the immutable release references only its own 
     }
     assert.match(html, /href="manifest\.webmanifest"/);
     assert.equal(JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8")).start_url, "./index.html");
+});
+
+test("the active Worker attests exact cache bytes and exposes a mixed payload without repairing it during the audit", async () => {
+    const run = runtime();
+    await run.dispatch("install");
+    const readReport = async () => {
+        let result;
+        await run.dispatch("message", {
+            data:{type:"GET_ACTIVE_SHELL_AUDIT"}, ports:[{postMessage(report) { result = report; }}]
+        });
+        return result;
+    };
+    const original = await readReport();
+    assert.equal(original.release, RELEASE);
+    assert.equal(original.cacheVersion, VERSION);
+    assert.equal(original.assets.length, run.config.shellFiles.length);
+    for (const asset of original.assets) {
+        assert.equal(asset.sha256, asset.expectedSha256);
+        if (!asset.file.endsWith(".js")) continue;
+        const integrity = "sha256-" + Buffer.from(asset.sha256,"hex").toString("base64");
+        assert.ok(shellText("index.html").includes(`src="${release}${asset.file}" integrity="${integrity}"`));
+    }
+    const downloads = run.trace.requests.length;
+    run.seed(run.shells()[0], release + "v11-ui.js", "/* stale audit test */", {"Content-Type":"text/javascript"});
+    const changed = (await readReport()).assets.find(asset => asset.file === "v11-ui.js");
+    assert.notEqual(changed.sha256, changed.expectedSha256);
+    assert.equal(run.trace.requests.length, downloads);
+    assert.deepEqual(run.storedUserData, run.originalUserData);
 });
 
 test("an original-query worker installs the verified release without replacing live legacy documents", async () => {

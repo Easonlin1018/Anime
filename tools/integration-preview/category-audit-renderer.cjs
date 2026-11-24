@@ -25,6 +25,7 @@ function auditFrame() {
             // allows to collapse, keeping the same interaction in both runs.
             document.querySelectorAll("#list-waiting details.series-group").forEach(group => { group.open = false; });
             const cards = [];
+            const waitingLinks = [...document.querySelectorAll("#list-waiting .series-category-link")].map(link => link.textContent.trim());
             for (const [category, selector] of Object.entries({
                 watching:"#list-watching", backlog:"#list-backlog", waiting:"#list-waiting",
                 review:"#list-review", completed:"#list-completed", "currently-watching":"#v11-currently-list"
@@ -50,7 +51,7 @@ function auditFrame() {
                     });
                 }
             }
-            port.postMessage({ cards });
+            port.postMessage({ cards, waitingLinks });
         } catch (error) {
             port.postMessage({ error:error instanceof Error ? error.message : String(error) });
         } finally {
@@ -83,7 +84,7 @@ function buildAuditFrame(read, release, base) {
     const sanitized = replaceRequired(html, "window.animeStorageReady = startAnimeStorage();", startup)
         .replace(/<link\b[^>]*href="[^"]*"[^>]*>/giu, tag =>
             tag.includes(root + "v11-styles.css") ? tag.replace(root,base + root) : "")
-        .replace(/<script src="([^"]+)"><\/script>/gu, (_, src) => {
+        .replace(/<script src="([^"]+)"[^>]*><\/script>/gu, (_, src) => {
             if (src === root + "v11-ui.js") return `<script>${auditUi}</script>`;
             if (src === root + "v11-core.js" || src === root + "vendor/opencc-js-1.4.1-full.js") {
                 return `<script src="${base + src}"></script>`;

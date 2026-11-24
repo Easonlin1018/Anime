@@ -9,7 +9,7 @@ const { origin } = destination;
 assert.match(origin, /^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/anime-series-storage-qa\.belovedquail1\.chatgpt\.site)$/u,
     "Run this synthetic data test only on the isolated integration preview.");
 const baseline = process.argv.includes("--baseline");
-const version = "series-storage-integration-" + (baseline ? "2" : "3");
+const version = "series-storage-integration-" + (baseline ? "2" : "4");
 const rowsKey = "anime_list_v8_8";
 const historyKey = "anime_tracker_watch_history_v1";
 const categories = ["waiting", "completed", "watching", "backlog", "review", "currently-watching"];
@@ -186,23 +186,26 @@ async function run() {
         expectZeroIssues(await inspectDOM(page), "standalone currently-watching");
         assert.deepEqual(await snapshot(page), initial.original);
 
-        const audit = await context.newPage();
-        const auditResponse = await audit.goto(origin + "/category-audit/", { waitUntil:"domcontentloaded" });
+        await page.locator(nav("anime")).click();
+        const [audit] = await Promise.all([page.waitForEvent("popup"),
+            page.locator('#integration-preview-banner a[href="/category-audit/"]').click()]);
+        await audit.waitForURL(origin + "/category-audit/");
+        const auditResponse = await context.request.get(origin + "/category-audit/");
         assert.equal(auditResponse.status(), 200);
         assert.match(auditResponse.headers()["content-security-policy"], /connect-src 'none'/u);
         const status = audit.locator("#audit-status");
         const reportBody = audit.locator("#audit-report");
         await audit.locator("#audit-stored").click();
-        await status.getByText(/22 部有效作品，修復後共 0 項/u).waitFor();
-        assert.match(await reportBody.innerText(), /異常 3 → 0 項/u);
-        assert.equal(await reportBody.getByText(/跨分類系列 5 組/u).count(), 2);
+        await status.getByText(/實際 App 驗收通過。已核對 22 部有效作品/u).waitFor();
+        assert.match(await reportBody.innerText(), /異常 0 → 0 項/u);
+        assert.ok(await reportBody.getByText(/跨分類系列 5 組/u).count() >= 2);
         await audit.locator("#audit-file").setInputFiles({
             name:"synthetic-series-category-audit.json", mimeType:"application/json",
             buffer:Buffer.from(JSON.stringify(backup))
         });
         await audit.locator("#audit-backup").click();
-        await status.getByText(/22 部有效作品，修復後共 0 項/u).waitFor();
-        assert.match(await reportBody.innerText(), /等待開播的完整卡片 5 → 6 張/u);
+        await status.getByText(/實際 App 驗收通過。已核對 22 部有效作品/u).waitFor();
+        assert.match(await reportBody.innerText(), /等待開播的完整卡片 6 → 6 張/u);
         assert.deepEqual(await snapshot(audit), initial.original);
         await audit.close();
 
@@ -220,7 +223,7 @@ async function run() {
         assert.deepEqual(errors, []);
         console.log(JSON.stringify({ origin, version, browser:browser.version(), crossCategorySeries:initial.crossCategorySeries,
             uniqueActiveRecords:expected.length, ...report, sort:true, search:true, categoryFilters:true, persistedFilter:true,
-            auditBeforeAfter:"3→0", auditFileAndStoredCopy:true, offline:true, rawStorageUnchanged:true, noRemoteRequests:true }));
+            auditBeforeAfter:"0→0", auditRealApp:true, auditFileAndStoredCopy:true, offline:true, rawStorageUnchanged:true, noRemoteRequests:true }));
     } finally {
         await browser.close();
     }

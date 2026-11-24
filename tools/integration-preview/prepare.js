@@ -29,19 +29,19 @@ async function readyCache() {
 }
 
 async function checkActiveVersion(worker) {
-    let listener;
+    const channel = new MessageChannel();
     try {
         return await withDeadline(new Promise(resolve => {
-            listener = event => {
-                if (event.source?.scriptURL !== worker.scriptURL || event.data?.type !== "ANIME_SW_CACHE_STATUS") return;
-                resolve(event.data.cacheVersion === preview.cacheVersion);
+            channel.port1.onmessage = event => {
+                const report = event.data;
+                const assets = report?.assets || [];
+                resolve(report?.cacheVersion === preview.cacheVersion && Object.entries(preview.hashes)
+                    .every(([file,expected]) => assets.some(asset => asset.file === file && asset.sha256 === expected)));
             };
-            navigator.serviceWorker.addEventListener("message",listener);
-            worker.postMessage({type:"GET_CACHE_STATUS"});
-        }),3000);
-    } finally {
-        if (listener) navigator.serviceWorker.removeEventListener("message",listener);
-    }
+            worker.postMessage({type:"GET_ACTIVE_SHELL_AUDIT"},[channel.port2]);
+        }),2500);
+    } catch { return false; }
+    finally { channel.port1.close(); }
 }
 
 prepare.addEventListener("click",async () => {
@@ -55,12 +55,17 @@ prepare.addEventListener("click",async () => {
         const registration = await withDeadline(navigator.serviceWorker.register(preview.base + "sw.js",{
             scope:preview.base,updateViaCache:"none"
         }),15000);
-        for (let attempt = 0; attempt < 120; attempt++) {
+        void registration.update().catch(() => {});
+        const deadline = Date.now() + 30000;
+        for (;;) {
             const active = registration.active;
             if (active?.state === "activated" && !registration.installing && !registration.waiting && await readyCache()) {
                 if (await checkActiveVersion(active)) break;
             }
-            if (attempt === 119) throw new Error("離線 App 尚未完成安裝。請關閉舊的驗收分頁後重試。");
+            if (registration.waiting) {
+                throw new Error("新版已下載，仍有舊版驗收 App 開啟。請關閉本驗收站的 App 分頁及主畫面 App，再在此重試。");
+            }
+            if (Date.now() >= deadline) throw new Error("無法確認新版離線資源。請確認連線，關閉舊版驗收 App 後重試。");
             await new Promise(resolve => setTimeout(resolve,250));
         }
         // Cache stable settings/manifest before first launch so the isolated
@@ -73,7 +78,7 @@ prepare.addEventListener("click",async () => {
             if (!response.ok) throw new Error("離線資源不完整：" + file);
             await runtime.put(key,response);
         })),15000);
-        status.textContent = "離線資源已就緒。請開啟整合版 App。";
+        status.textContent = `離線資源已就緒 · ${preview.versionRoot.split("/")[1]}。開啟 App 後可核對實際運行版本。`;
         openApp.hidden = false;
     } catch (error) {
         status.textContent = error.message || String(error);

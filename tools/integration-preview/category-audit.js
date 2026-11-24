@@ -1,6 +1,7 @@
 "use strict";
 
 const frames = {
+    legacy: "/category-audit/renderer-legacy.html",
     before: "/category-audit/renderer-before.html",
     after: "/category-audit/renderer-after.html"
 };
@@ -21,11 +22,19 @@ const report = document.getElementById("audit-report");
 const stored = document.getElementById("audit-stored");
 const input = document.getElementById("audit-file");
 const backup = document.getElementById("audit-backup");
+const traceIds = document.getElementById("audit-trace-ids");
+const expectedRelease = document.querySelector('meta[name="anime-audit-expected"]').content;
+const containers = {
+    waiting:"#list-waiting", watching:"#list-watching", backlog:"#list-backlog",
+    review:"#list-review", completed:"#list-completed", "currently-watching":"#v11-currently-list"
+};
 let running = false;
+let openedApp;
 
 const label = category => Object.hasOwn(labels,category) ? labels[category]
     : category == null ? "不顯示" : String(category);
 const visibilityReason = reason => reason === "closed-series" ? "已收合的系列群組"
+    : reason === "page-hidden" ? "分頁未開啟"
     : reason === "not-visible" ? "畫面不可見" : reason;
 
 function element(tag, text) {
@@ -42,6 +51,94 @@ function readRecords(text) {
         throw Error("找不到可讀取的 Anime Tracker 作品清單。");
     }
     return rows;
+}
+
+function isPreviewApp(candidate) {
+    try {
+        return candidate && !candidate.closed && candidate.location.origin === location.origin
+            && ["/Anime/","/Anime/index.html"].includes(candidate.location.pathname);
+    } catch { return false; }
+}
+
+function openPreviewApp() {
+    if (isPreviewApp(window.opener)) return window.opener;
+    if (isPreviewApp(openedApp)) return openedApp;
+    openedApp = window.open("/Anime/", "anime-integration-live");
+    return openedApp;
+}
+
+async function staleEvidence(app) {
+    if (!isPreviewApp(app)) return {};
+    const doc = app.document;
+    const workers = app.navigator.serviceWorker;
+    const controller = workers?.controller;
+    const scripts = [...doc.scripts].filter(script => script.src && new URL(script.src).origin === location.origin);
+    const ui = scripts.find(script => new URL(script.src).pathname.endsWith("/v11-ui.js"));
+    const cards = [];
+    for (const [category,selector] of Object.entries(containers)) {
+        const container = doc.querySelector(selector);
+        for (const card of container?.querySelectorAll(".anime-item") || []) {
+            const title = card.querySelector(".anime-display-title");
+            const control = card.querySelector("button[data-open-detail]");
+            const collapsed = card.closest("details:not([open])");
+            const pageHidden = card.closest("[hidden]");
+            const style = app.getComputedStyle(card);
+            const visible = !collapsed && !pageHidden && style.display !== "none"
+                && style.visibility === "visible" && card.getClientRects().length > 0;
+            cards.push({id:card.dataset.animeId || control?.dataset.openDetail,category,container:selector,
+                title:title?.textContent || "",complete:Boolean(title && control && card.querySelector(".anime-meta")
+                    && card.querySelector(".btn-group button")),visible,operable:Boolean(control && !control.disabled),
+                hiddenBy:collapsed ? "closed-series" : pageHidden ? "page-hidden" : visible ? "" : "not-visible"});
+        }
+    }
+    const [cacheNames,registration] = await Promise.all([
+        Promise.race([app.caches?.keys().catch(() => []),pause(1200)]),
+        Promise.race([workers?.getRegistration("/Anime/").catch(() => undefined),pause(1200)])
+    ]);
+    const workersByState = {};
+    for (const state of ["active","waiting","installing"]) {
+        const worker = registration?.[state];
+        if (worker) workersByState[state] = {scriptURL:worker.scriptURL,state:worker.state};
+    }
+    return {cards,version:{
+        shell:doc.querySelector('meta[name="anime-shell-release"]')?.content,
+        ui:ui?.src,
+        controller:controller?.scriptURL,
+        cacheVersion:doc.documentElement?.dataset.swCacheVersion,
+        cacheNames,
+        registration:workersByState,
+        assets:scripts.map(script => ({url:script.src,status:"未驗證雜湊"}))
+    }};
+}
+
+const pause = delay => new Promise(resolve => setTimeout(resolve,delay));
+
+async function collectLive(app) {
+    if (!app) return {error:"Safari 未開啟 App 分頁。請允許彈出視窗，或從整合 App 開啟這份稽核。"};
+    try {
+        const end = Date.now() + 15000;
+        while (Date.now() < end && !app.closed) {
+            if (isPreviewApp(app)) {
+                const hook = app.AnimeLiveCategoryAudit;
+                if (typeof hook?.snapshot === "function") {
+                    // All data stays in the two same-origin preview documents.
+                    return await Promise.race([
+                        Promise.resolve().then(() => hook.snapshot()),
+                        pause(15000).then(async () => ({ ...await staleEvidence(app),error:"實際 App 的版本或 DOM 資料逾時。" }))
+                    ]);
+                }
+                if (app.document.readyState === "complete" && app.animeUiReady) {
+                    const ready = await Promise.race([Promise.resolve(app.animeUiReady).then(() => true),pause(1200)]);
+                    const release = app.document.querySelector('meta[name="anime-shell-release"]')?.content;
+                    if (ready && release !== expectedRelease && !app.AnimeLiveCategoryAudit) break;
+                }
+            }
+            await pause(200);
+        }
+        return {...await staleEvidence(app),error:"實際分頁無法提供完整的版本和卡片證據。請查看已讀到的版本，再從驗收首頁更新。"};
+    } catch (error) {
+        return {error:"無法讀取實際 App 分頁。 " + error.message};
+    }
 }
 
 function collectCards(src, rows) {
@@ -158,9 +255,9 @@ function revisionReport(title, result) {
     return section;
 }
 
-function differenceReport(before, after, comparison) {
+function differenceReport(before, after, comparison, title = "修復前後差異") {
     const section = element("section");
-    section.append(element("h2","修復前後差異"));
+    section.append(element("h2",title));
     section.append(element("p",`異常 ${before.totals.errors} → ${after.totals.errors} 項，受影響作品 ${before.totals.affected} → ${after.totals.affected} 筆。`));
     const counts = element("ul");
     for (const entry of comparison.counts) {
@@ -174,29 +271,188 @@ function differenceReport(before, after, comparison) {
     return section;
 }
 
+function liveVersion(version = {}, failure, filters) {
+    const section = element("section");
+    const registration = version.registration || {};
+    const values = [
+        ["要求版本",expectedRelease],
+        ["實際 HTML",version.shell],
+        ["實際 App JavaScript",version.ui],
+        ["控制 Service Worker",version.controller],
+        ["控制端回報版本",version.cacheVersion],
+        ["已啟用 Worker",registration.active],
+        ["等待啟用 Worker",registration.waiting],
+        ["安裝中 Worker",registration.installing]
+    ];
+    const valuesList = element("dl");
+    for (const [name,value] of values) {
+        valuesList.append(element("dt",name),element("dd",typeof value === "object" && value
+            ? [value.scriptURL,value.state].filter(Boolean).join(" · ") || "未取得"
+            : value || "未取得"));
+    }
+    section.append(element("h2","實際 App 的版本與快取"),valuesList);
+    if (failure) section.append(element("p",failure));
+    if (filters?.active) {
+        section.append(element("p",`實際畫面有套用搜尋或篩選${filters.details?.length ? `（${filters.details.join("、")}）` : ""}。`));
+    }
+    if (Array.isArray(version.errors) && version.errors.length) {
+        section.append(details("版本檢查異常",version.errors,error => element("li",String(error)),true));
+    }
+    section.append(details("實際資源與 SHA-256",version.assets || [],asset => {
+        const row = element("li");
+        row.append(element("div",asset.url || asset.file || "未標示資源"),
+            element("div",`狀態 ${asset.status || "未取得"}`),
+            element("code",`實際 ${asset.sha256 || "未取得"}`),element("br"),
+            element("code",`預期 ${asset.expectedSha256 || "未取得"}`));
+        return row;
+    },true));
+    section.append(details("此站快取",version.cacheNames || [],name => element("li",String(name))));
+    return section;
+}
+
+function collectionChanges(expected, live) {
+    const fields = {
+        category: row => row.category ?? null,
+        watched: row => String(row.watched ?? row.currentEpisode ?? 0),
+        currentEpisode: row => String(row.currentEpisode ?? row.watched ?? 0),
+        categorySource: row => row.categorySource ?? null,
+        note: row => row.note || row.notes || "",
+        notes: row => row.notes || row.note || "",
+        rating: row => String(row.rating ?? ""),
+        deletedAt: row => row.deletedAt || null
+    };
+    const sortIds = rows => {
+        const lookup = new Map();
+        for (const row of rows) {
+            const id = String(row.id ?? "");
+            if (!lookup.has(id)) lookup.set(id,[]);
+            lookup.get(id).push(row);
+        }
+        return lookup;
+    };
+    const source = sortIds(expected), saved = sortIds(live);
+    const changes = [];
+    for (const id of new Set([...source.keys(),...saved.keys()])) {
+        const oldRows = source.get(id) || [], liveRows = saved.get(id) || [];
+        const first = oldRows[0] || liveRows[0];
+        if (oldRows.length !== liveRows.length) {
+            changes.push({id,title:first?.title,reason:`備份 ${oldRows.length} 筆，實際 App ${liveRows.length} 筆`});
+        } else if (oldRows.length === 1) {
+            const changedFields = Object.entries(fields).filter(([,value]) => value(oldRows[0]) !== value(liveRows[0]));
+            if (changedFields.length) {
+                changes.push({id,title:first?.title,reason:`資料欄位不同（${changedFields.map(([key]) => key).join("、")}）`});
+            }
+        }
+    }
+    return changes;
+}
+
+function cardLocation(card) {
+    const container = card.container || card.containerId || containers[card.category] || "沒有分類容器";
+    return `${label(card.category)} ${container}｜${card.visible ? "直接可見" : visibilityReason(card.hiddenBy || "not-visible")}｜${card.complete ? "完整卡片" : "不完整卡片"}｜${card.operable === true ? "有可操作控制" : card.operable === false ? "控制不可操作" : "操作未驗證"}`;
+}
+
+function traceReport(rows, live, comparisons) {
+    const section = element("section");
+    section.append(element("h2","逐筆 AniList 資料與 DOM 追蹤"));
+    const wanted = [...new Set(traceIds.value.split(/[^0-9]+/u).filter(Boolean))];
+    if (!wanted.length) {
+        section.append(element("p","輸入要追蹤的 AniList ID 後重跑，可核對單一作品的資料到卡片。"));
+        return section;
+    }
+    const core = window.AnimeTrackerV11;
+    const liveTrace = Array.isArray(live.trace) ? live.trace : [];
+    const format = (heading,cards,id) => {
+        const matches = (cards || []).filter(card => String(card.id) === id);
+        return `${heading} ${matches.length ? matches.map(cardLocation).join("；") : "未找到作品卡片"}`;
+    };
+    for (const needle of wanted) {
+        const matches = rows.filter(row => String(core.getConfirmedAnimeAniListId(row) || row.anilistId || "") === needle);
+        if (!matches.length) {
+            section.append(element("p",`AniList ${needle} 未出現在這次選取的資料。`));
+            continue;
+        }
+        for (const row of matches) {
+            const id = String(row.id ?? "");
+            const trace = liveTrace.find(entry => String(entry.id) === id);
+            const box = element("details");
+            box.append(element("summary",`${row.title || "未命名作品"} · AniList ${needle} · 本機 ID ${id || "無"}`));
+            const list = element("ul");
+            list.append(element("li",`輸入資料 ${label(row.category)}｜觀看 ${row.watched ?? row.currentEpisode ?? "無資料"} 集`));
+            if (trace) {
+                list.append(element("li",`實際 App 原始分類 ${label(trace.rawCategory)}｜投影分類 ${label(trace.projectedCategory)}｜系列鍵 ${trace.seriesKey || "無"}｜正在看 ${trace.currentlyWatching ? "是" : "否"}`));
+            } else list.append(element("li","實際 App 未提供作品投影紀錄。"));
+            for (const [name,cards] of comparisons) list.append(element("li",format(name,cards,id)));
+            list.append(element("li",format("實際 App DOM",live.cards,id)));
+            box.append(list);
+            section.append(box);
+        }
+    }
+    return section;
+}
+
 function disableControls(disabled) {
     running = disabled;
     input.disabled = disabled;
     stored.disabled = disabled;
     backup.disabled = disabled || !input.files[0];
+    traceIds.disabled = disabled;
 }
 
 async function run(source) {
     if (running) return;
+    const app = openPreviewApp();
     disableControls(true);
     report.replaceChildren();
     status.textContent = "正在裝置內核對所有作品的分類與卡片…";
     try {
         const rows = await source();
         if (!rows.length) throw Error("目前沒有作品可以核對。");
-        const snapshots = await Promise.all([collectCards(frames.before,rows),collectCards(frames.after,rows)]);
+        const [live, ...runtimes] = await Promise.all([
+            collectLive(app),
+            ...Object.values(frames).map(frame => collectCards(frame,rows).then(cards => ({cards}),error => ({error})))
+        ]);
         const model = window.AnimeCategoryAudit;
-        const [before,after] = snapshots.map(cards => model.audit(rows,cards,{core:window.AnimeTrackerV11}));
-        report.append(differenceReport(before,after,model.compare(before,after)),
-            revisionReport("修復後",after),revisionReport("修復前",before));
-        status.textContent = after.totals.errors
-            ? `掃描完成。全收藏仍有 ${after.totals.errors} 項異常，請查看明細。`
-            : `已核對全收藏的 ${after.totals.active} 部有效作品，修復後共 0 項分類或卡片異常。`;
+        const audit = cards => model.audit(rows,cards,{core:window.AnimeTrackerV11});
+        const [legacy,before,after] = runtimes.map(runtime => runtime.cards ? audit(runtime.cards) : null);
+        const actual = Array.isArray(live.cards) ? audit(live.cards) : null;
+        report.append(liveVersion(live.version,live.error,live.filters));
+        if (actual) report.append(revisionReport("實際 App DOM",actual));
+        const changes = Array.isArray(live.rows) ? collectionChanges(rows,live.rows) : [];
+        if (changes.length) report.append(details("選取資料與實際 App 資料不同",changes,entry =>
+            element("li",`${entry.title || "未命名作品"} · 本機 ID ${entry.id || "無"} · ${entry.reason}`),true));
+        const waiting = new Map();
+        for (const card of Array.isArray(live.cards) ? live.cards : []) {
+            if (card.category === "waiting") waiting.set(String(card.id),card);
+        }
+        const unready = rows.filter(row => {
+            if (row.category !== "waiting" || row.deletedAt) return false;
+            const card = waiting.get(String(row.id));
+            return !card || card.visible !== true || card.complete !== true || card.operable !== true;
+        });
+        if (unready.length) report.append(details("實際 App 無法直接操作的等待開播卡片",unready,row =>
+            element("li",`${row.title || "未命名作品"} · 本機 ID ${row.id ?? "無"} · AniList ${row.anilistId ?? "無"}`),true));
+
+        if (legacy && after) report.append(differenceReport(legacy,after,model.compare(legacy,after),"早期連結式畫面與新版差異"));
+        if (before && after) report.append(differenceReport(before,after,model.compare(before,after)));
+        if (after) report.append(revisionReport("新版隔離重跑",after));
+        if (before) report.append(revisionReport("上一版隔離重跑",before));
+        if (legacy) report.append(revisionReport("早期連結式畫面重跑",legacy));
+        const replayErrors = runtimes.flatMap(entry => entry.error ? [entry.error.message] : []);
+        if (replayErrors.length) report.append(details("隔離重跑錯誤",replayErrors,error => element("li",error),true));
+        report.append(traceReport(rows,live,[["早期 DOM",runtimes[0].cards],["上一版 DOM",runtimes[1].cards],["新版 DOM",runtimes[2].cards]]));
+
+        if (actual?.totals.errors || unready.length && actual) {
+            status.textContent = `實際 App 驗收失敗。DOM 有 ${actual.totals.errors} 項異常，${unready.length} 張等待開播卡片無法直接操作。`;
+        } else if (!actual || !Array.isArray(live.rows) || live.error || live.version?.verified !== true || live.version.shell !== expectedRelease) {
+            status.textContent = "實際 App 驗收未通過。版本、資源或 DOM 證據不完整，隔離重跑結果只供比對。";
+        } else if (live.filters?.active !== false) {
+            status.textContent = "實際 App 驗收未通過。請先在 App 清除搜尋和進階篩選，再重新掃描。";
+        } else if (changes.length || replayErrors.length || after?.totals.errors) {
+            status.textContent = "實際 App 驗收未通過。資料副本或隔離重跑與這次的驗收條件不一致，請查看明細。";
+        } else {
+            status.textContent = `實際 App 驗收通過。已核對 ${actual.totals.active} 部有效作品，實際 DOM 共 0 項分類或卡片異常。`;
+        }
     } catch (error) {
         status.textContent = "無法完成分類稽核。 " + error.message;
     } finally {

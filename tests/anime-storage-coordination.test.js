@@ -37,7 +37,7 @@ function fixture() {
         const controller = {
             postMessage(message, [port]) {
                 assert.equal(message.type, "CHECK_STORAGE_CLIENTS");
-                queueMicrotask(() => port.reply({ type:"ANIME_SW_STORAGE_CLIENTS", release:"series-storage-integration-3", safe }));
+                queueMicrotask(() => port.reply({ type:"ANIME_SW_STORAGE_CLIENTS", release:"series-storage-integration-4", safe }));
             }
         };
         class Channel {

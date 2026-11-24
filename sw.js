@@ -1,5 +1,5 @@
-const SHELL_RELEASE = "series-storage-integration-3";
-const CACHE_VERSION = "anime-tracker-v11-series-storage-integration-3";
+const SHELL_RELEASE = "series-storage-integration-4";
+const CACHE_VERSION = "anime-tracker-v11-series-storage-integration-4";
 const SHELL_CACHE_PREFIX = `${CACHE_VERSION}-shell-`;
 const LEGACY_CACHE = "anime-tracker-v11-currently-watching-1";
 const DATA_CACHE = "anime-tracker-runtime-v1";
@@ -12,10 +12,10 @@ const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
-    "index.html": "23d637f25da93c57a1713718afb7d071833b2d64b85ce5bd1099334a0e52543c",
+    "index.html": "1f94ae0a425a8ee68277d0a50789891210b858f06162f79768d31897ef7b2cb9",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "0c7b2b97effde0c4d84619a85f848789ac296453d5058acf36568f0e861c2f30",
-    "v11-ui.js": "8d98ad04a123b474220c5569a9bedb48d422c3a135ae6b29c155bf30c3bfe9b2",
+    "v11-ui.js": "539ce1b4043612f3a478d5f2c9464a8c084cffc40cbdf5c1bec3824f791f872d",
     "v11-styles.css": "8adb744d039b17dcd0b3471bb046a74f66d18611fb16478f831ec43a349b6f6a",
     "cross-media.js": "43717652508d44b16d6b192c49c82acedd3530bad71f2bf611532dfcf127ea01",
     "spotify-themes.js": "2dd7675165a560fa08c8484aed89216ca4dcbe83d550baab19251f286f87c301"
@@ -115,7 +115,26 @@ async function storageClientsAreSafe(sender) {
     } catch { return false; }
 }
 
+async function getActiveShellAudit() {
+    const cache = await findCompleteRelease();
+    const assets = await Promise.all(shellFiles.map(async file => {
+        const response = await cache?.match(releaseUrl(file));
+        const digest = response && await crypto.subtle.digest("SHA-256", await response.arrayBuffer());
+        return {
+            file, url:releaseUrl(file), expectedSha256:SHELL_HASHES[file],
+            sha256:digest ? Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,"0")).join("") : null
+        };
+    }));
+    return { release:SHELL_RELEASE, cacheVersion:CACHE_VERSION, cacheNames:await caches.keys(), assets };
+}
+
 self.addEventListener("message", event => {
+    if (event.data?.type === "GET_ACTIVE_SHELL_AUDIT" && event.ports?.[0]) {
+        const port = event.ports[0];
+        event.waitUntil(getActiveShellAudit().then(report => port.postMessage(report),
+            () => port.postMessage({ release:SHELL_RELEASE, cacheVersion:CACHE_VERSION, error:"無法讀取目前版本的快取" })));
+        return;
+    }
     if (event.data?.type === "CHECK_STORAGE_CLIENTS" && event.ports?.[0]) {
         event.waitUntil(storageClientsAreSafe(event.source).then(safe => event.ports[0].postMessage({
             type:"ANIME_SW_STORAGE_CLIENTS", release:SHELL_RELEASE, safe

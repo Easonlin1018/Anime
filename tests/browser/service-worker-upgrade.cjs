@@ -16,11 +16,12 @@ const predecessors = new Map([
     ["legacy-series-7","ab9722649361d2a2468faf3eb191ec096aa39ac0"],
     ["storage-quota-1","7c6fe3d300a4f79a3baee3e1091771ae2d5baf01"],
     ["series-storage-integration-1","033c531c7516182334dab6f05d7b5c46f664527b"],
-    ["series-storage-integration-2","492f6ec883f2f78ee45bac27f2466c30330269e2"]
+    ["series-storage-integration-2","492f6ec883f2f78ee45bac27f2466c30330269e2"],
+    ["series-storage-integration-3","f1549d5c80bfebb57b995214b89d143b92c0d116"]
 ]);
 const old = "currently-watching-1";
 const legacyCache = "anime-tracker-v11-" + old;
-const version = "series-storage-integration-3";
+const version = "series-storage-integration-4";
 const release = "releases/" + version + "/";
 const currentCache = "anime-tracker-v11-" + version;
 const area = "/Anime/";
@@ -33,7 +34,8 @@ const legacySource = file => sourceAt(legacySha,file);
 const legacyWorker = legacySource("sw.js");
 const previousWorkers = new Map([...predecessors].map(([version,sha])=>[version,sourceAt(sha,"sw.js")]));
 const root = Object.fromEntries(rootFiles.map(file => [file,fs.readFileSync(path.join(repo,file))]));
-const immutable = Object.fromEntries(releaseFiles.map(file => [file,fs.readFileSync(path.join(repo,release,file))]));
+const immutable = Object.fromEntries(releaseFiles.map(file => [file,Buffer.from(
+    fs.readFileSync(path.join(repo,release,file),"utf8").replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n"))]));
 const previousAssets = Object.fromEntries([...predecessors].flatMap(([version,sha]) => releaseFiles.map(file => {
     const name = "releases/" + version + "/" + file;
     const oldBytes = sourceAt(sha,name);
