@@ -40,16 +40,16 @@ th, td { text-align: left; padding: .4rem .55rem; border-bottom: 1px solid #344c
 <p>請在 App 的「我的動漫」清除搜尋和進階篩選。從本頁掃描時，Safari 可能會開啟 App 分頁，請回到稽核分頁看結果。若選取本機備份，請先把同一份備份匯入隔離 App，讓報告能核對正在顯示的收藏。</p>
 <fieldset>
 <legend>選擇要檢查的資料</legend>
-<button id="audit-stored" type="button">掃描驗收站已儲存的副本</button>
+<button id="audit-stored" type="button" disabled>掃描驗收站已儲存的副本</button>
 <label for="audit-file">本機 JSON 備份</label>
-<input id="audit-file" type="file" accept="application/json,.json">
+<input id="audit-file" type="file" accept="application/json,.json" disabled>
 <button id="audit-backup" type="button" disabled>掃描選取的備份</button>
 <label for="audit-trace-ids">逐筆追蹤的 AniList ID（可自行修改）</label>
 <input id="audit-trace-ids" type="text" inputmode="text" value="209827, 185515, 181641, 209762, 217434, 209939">
 <p>備份只由目前裝置讀取。掃描不會匯入檔案、傳送資料或修改已儲存的副本。</p>
 <p><a href="/category-audit/fixture.json" download>下載六種分類情境的合成備份</a> · <a href="/category-audit/fixture-six.json" download>下載六筆等待開播重現資料</a></p>
 </fieldset>
-<p id="audit-status" role="status" aria-live="polite">請選擇驗收副本或本機備份。</p>
+<p id="audit-status" role="status" aria-live="polite">正在載入分類稽核工具…</p>
 <div id="audit-report"></div>
 </main>
 </body>

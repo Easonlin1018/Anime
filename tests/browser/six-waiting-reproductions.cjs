@@ -162,6 +162,7 @@ async function run() {
         }
         const [auditPage] = await Promise.all([page.waitForEvent("popup"),
             page.locator('#integration-preview-banner a[href="/category-audit/"]').click()]);
+        await auditPage.waitForLoadState("domcontentloaded");
         const auditStatus = auditPage.locator("#audit-status");
         await auditPage.locator("#audit-stored").click();
         await auditStatus.getByText(/實際 App 驗收|無法完成分類稽核/u).waitFor();

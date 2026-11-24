@@ -467,3 +467,5 @@ stored.addEventListener("click", () => run(() => {
     return readRecords(saved);
 }));
 backup.addEventListener("click", () => run(async () => readRecords(await input.files[0].text())));
+disableControls(false);
+status.textContent = "請選擇驗收副本或本機備份。";
