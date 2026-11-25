@@ -54,41 +54,6 @@ async function categoryAuditVersion() {
         loadedScriptUrls:runtimeScripts.map(script => script.src), assets, errors, verified:errors.length === 0 };
 }
 
-function categoryAuditCards() {
-    const cards = [];
-    const sections = {
-        watching:"#list-watching", backlog:"#list-backlog", waiting:"#list-waiting",
-        review:"#list-review", completed:"#list-completed", "currently-watching":"#v11-currently-list"
-    };
-    for (const [category, selector] of Object.entries(sections)) {
-        const section = document.querySelector(selector);
-        if (!section) throw Error("實際 App 缺少分類容器 " + selector);
-        const page = section.closest("[data-v11-page-group]");
-        const selectedElsewhere = Boolean(page?.hidden);
-        if (selectedElsewhere) page.hidden = false;
-        try {
-            for (const card of section.querySelectorAll(".anime-item")) {
-                const group = card.closest("details:not([open])");
-                const title = card.querySelector(".anime-display-title");
-                const detail = card.querySelector("button[data-open-detail]:not([disabled])");
-                const style = getComputedStyle(card);
-                const visible = !group && card.getClientRects().length > 0
-                    && style.visibility !== "hidden" && style.visibility !== "collapse";
-                const series = card.closest("[data-groupkey], [id^='watch-series-']");
-                cards.push({ id:card.dataset.animeId || "", title:title?.textContent || "", category,
-                    container:selector, visible,
-                    seriesKey:series?.dataset.groupkey
-                        || (series?.id.startsWith("watch-series-") ? series.id.slice("watch-series-".length) : null),
-                    complete:Boolean(title?.textContent && card.querySelector(".anime-meta")
-                        && card.querySelector(".btn-group button") && detail),
-                    hiddenBy:group ? "closed-series" : visible ? undefined : "not-visible",
-                    operable:Boolean(detail) });
-            }
-        } finally { if (selectedElsewhere) page.hidden = true; }
-    }
-    return cards;
-}
-
 async function snapshotLiveCategoryAudit() {
     await window.animeUiReady;
     const core = window.AnimeTrackerV11;
@@ -111,8 +76,8 @@ async function snapshotLiveCategoryAudit() {
     const query = document.getElementById("anime-list-search")?.value.trim() || "";
     const details = [...document.querySelectorAll("#v11-filter-chips .v11-chip")].map(chip => chip.textContent.trim());
     const filters = { query, details, active:Boolean(query || details.length) };
-    const cards = categoryAuditCards();
-    return { rows, trace, relationAudit, filters, cards, version:await categoryAuditVersion() };
+    const dom = readCategoryAuditDom();
+    return { rows, trace, relationAudit, filters, ...dom, version:await categoryAuditVersion() };
 }
 
 window.AnimeLiveCategoryAudit = Object.freeze({ snapshot:snapshotLiveCategoryAudit, version:categoryAuditVersion });

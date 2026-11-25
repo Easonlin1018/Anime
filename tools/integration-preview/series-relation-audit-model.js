@@ -20,10 +20,12 @@
         const keys = new Set();
         const issues = [];
         const evidence = [];
+        let cardBlocked = false;
         for (const member of members) {
             const cards = byId.get(member.id) || [];
             evidence.push({ member, cards });
             if (cards.length !== 1 || cards[0].complete !== true) {
+                cardBlocked = true;
                 issues.push({ member, reason:cards.length > 1 ? "duplicate-card" : "missing-complete-card" });
                 continue;
             }
@@ -35,10 +37,42 @@
             keys.add(key);
         }
         if (keys.size > 1) issues.push({ reason:"split-dom-series-keys" });
-        return { measured:true, grouped:keys.size === 1 && issues.length === 0, keys:[...keys], issues, evidence };
+        const grouped = keys.size > 1 ? false : cardBlocked ? null : keys.size === 1 && issues.length === 0;
+        return { measured:true, grouped, cardBlocked, keys:[...keys], issues, evidence };
     }
 
-    function analyze(rows, relationAudit, snapshots) {
+    function inspectMerges(rows, byId, member, projectedKeys) {
+        if (!byId) return [];
+        const idCounts = new Map();
+        for (const row of rows) {
+            const id = String(row.id ?? "");
+            idCounts.set(id,(idCounts.get(id) || 0) + 1);
+        }
+        const groups = new Map();
+        for (const [index,row] of rows.entries()) {
+            if (row.deletedAt || row.category === "_deleted") continue;
+            const id = String(row.id ?? "");
+            const cards = byId.get(id) || [];
+            if (!id || idCounts.get(id) !== 1 || cards.length !== 1 || cards[0].complete !== true || !cards[0].seriesKey) continue;
+            const card = cards[0];
+            if (!groups.has(card.seriesKey)) groups.set(card.seriesKey,[]);
+            groups.get(card.seriesKey).push({ ...member(index), card, projectedKey:projectedKeys?.[index] || null });
+        }
+        const incorrect = [];
+        for (const [key,members] of groups) {
+            if (members.length < 2) continue;
+            const reasons = [];
+            if (members.some(work => work.manual === "separate")) reasons.push("ignored-manual-separation");
+            const distinctProjected = new Set(members.map(work => work.projectedKey).filter(Boolean));
+            if (distinctProjected.size > 1) reasons.push("mixed-projected-series");
+            if (members.some(work => !work.manual && ["conflicting-provider-identity","duplicate-provider-identity"]
+                .includes(work.identityReason))) reasons.push("grouped-conflicting-identity");
+            if (reasons.length) incorrect.push({ key,members,reasons });
+        }
+        return incorrect;
+    }
+
+    function analyze(rows, relationAudit, snapshots, {projectedKeys} = {}) {
         if (!relationAudit || !Array.isArray(relationAudit.components)
             || !Array.isArray(relationAudit.identities) || !Array.isArray(relationAudit.edges)) {
             throw Error("無法取得完整的 AniList 關聯驗證紀錄。");
@@ -51,7 +85,8 @@
             const mode = row.seriesMembership?.mode;
             return { index, id:String(row.id ?? ""), title:row.title,
                 mediaId:identity?.mediaId || String(row.anilistId ?? row.sourceId ?? ""),
-                rawSeriesKey:row.seriesKey, manual:mode === "link" || mode === "separate" ? mode : null };
+                rawSeriesKey:row.seriesKey, identityReason:identity?.reason || null,
+                manual:mode === "link" || mode === "separate" ? mode : null };
         };
         const involved = new Set();
         const components = relationAudit.components.map(component => {
@@ -104,6 +139,8 @@
             simulatedRecovered:checkable.filter(component => component.measures.before.grouped === false && component.measures.after.grouped === true),
             stillSplit:checkable.filter(component => component.measures.live.grouped === false),
             replaySplit:checkable.filter(component => component.measures.after.grouped === false),
+            unverified:checkable.filter(component => component.measures.live.cardBlocked),
+            incorrectMerges:inspectMerges(rows,activeCards,member,projectedKeys),
             manual:components.filter(component => component.manual.length),
             ungrouped:[...remaining.values()].map(work => ({ ...work, reasons:[...work.reasons] }))
         };

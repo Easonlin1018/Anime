@@ -26,18 +26,21 @@
         return Boolean(row.deletedAt || row.category === "_deleted");
     }
 
-    function audit(records, cards, { core } = {}) {
+    function audit(records, cards, { core, expandedCards } = {}) {
         if (!core || !Array.isArray(cards) || !Array.isArray(records)
             || records.some(row => !row || typeof row !== "object" || Array.isArray(row))) {
             throw TypeError("需要有效的 Anime Tracker 作品記錄、卡片與系列檢查工具。");
         }
 
         const projected = core.projectAnimeSeries(records);
+        const hasExpandedCards = Array.isArray(expandedCards);
+        const measuredCards = hasExpandedCards ? expandedCards : cards;
         const sourceById = new Map();
         const cardsById = new Map();
         const groups = new Map();
+        const renderedGroups = new Map();
         const issues = [];
-        const counts = displayCategories.map(category => ({ category, expected:0, actual:0, visible:0 }));
+        const counts = displayCategories.map(category => ({ category, expected:0, actual:0, visible:0, expandedVisible:0 }));
         const byCategory = new Map(counts.map(count => [count.category,count]));
         const rows = records.map((row, sourceIndex) => {
             const id = idText(row.id);
@@ -54,14 +57,21 @@
             return work;
         });
 
-        for (const card of cards) {
+        const complete = card => hasExpandedCards ? card.complete === true : card.complete !== false;
+        const available = card => complete(card) && card.visible === true && card.operable === true;
+        for (const card of measuredCards) {
             const id = idText(card.id);
             append(cardsById,id,card);
+            if (card.seriesKey) append(renderedGroups,card.seriesKey,id);
             const count = byCategory.get(card.category);
-            if (count && card.complete !== false) {
+            if (count && complete(card)) {
                 count.actual++;
-                if (card.visible !== false) count.visible++;
+                if (card.visible !== false) count.expandedVisible++;
             }
+        }
+        for (const card of cards) {
+            const count = byCategory.get(card.category);
+            if (count && complete(card) && card.visible !== false) count.visible++;
         }
 
         const actualFor = work => (work.id && cardsById.get(work.id)) || [];
@@ -90,13 +100,17 @@
                 continue;
             }
             if (matches.length > 1) issue("duplicate",work,matches);
-            if (matches.some(card => card.complete === false)) issue("incomplete-card",work,matches);
+            if (matches.some(card => !complete(card))) issue("incomplete-card",work,matches);
             if (work.expectedCategory) {
                 if (!matches.length) issue("missing",work,matches);
                 if (matches.some(card => card.category !== work.expectedCategory)) issue("misplaced",work,matches);
-                const hidden = matches.filter(card => card.category === work.expectedCategory && card.visible === false
-                    && (work.expectedCategory === "waiting" || card.hiddenBy !== "closed-series"));
+                const correct = matches.filter(card => card.category === work.expectedCategory && complete(card));
+                const hidden = correct.filter(card => card.visible === false
+                    && (hasExpandedCards || card.hiddenBy !== "closed-series"));
                 if (hidden.length) issue("hidden",work,matches,hidden.map(card => card.hiddenBy || "not-visible"));
+                if (hasExpandedCards && correct.some(card => card.visible === true && card.operable !== true)) {
+                    issue("inoperable-card",work,matches);
+                }
             }
         }
         for (const [id, matches] of cardsById) {
@@ -106,28 +120,53 @@
             }
         }
 
-        const crossCategorySeries = [];
+        const crossCategorySeries = [], normalGroups = [], normalCrossCategorySeries = [];
         for (const [key, members] of groups) {
+            if (members.length < 2) continue;
             const categories = sourceCategories.filter(category => members.some(work => work.category === category));
-            if (categories.length < 2) continue;
-            crossCategorySeries.push({ key, categories,
-                members:members.map(work => ({ ...work, actualCategories:categoriesOf(actualFor(work)) })) });
+            const entry = { key, categories,
+                members:members.map(work => ({ ...work, actualCategories:categoriesOf(actualFor(work)) })) };
+            if (categories.length >= 2) crossCategorySeries.push(entry);
+            if (!hasExpandedCards || !members.every(work => {
+                const matches = actualFor(work);
+                return matches.length === 1 && matches[0].category === work.expectedCategory && available(matches[0]);
+            })) continue;
+            const observedKeys = new Set(members.map(work => actualFor(work)[0].seriesKey));
+            const [observed] = observedKeys;
+            const memberIds = new Set(members.map(work => work.id));
+            const rendered = renderedGroups.get(observed);
+            if (observedKeys.size !== 1 || !rendered || rendered.length !== members.length
+                || rendered.some(id => !memberIds.has(id))) continue;
+            const verified = { ...entry, renderedKey:observed };
+            normalGroups.push(verified);
+            if (categories.length >= 2) normalCrossCategorySeries.push(verified);
         }
 
-        const hiddenCards = cards.filter(card => card.complete !== false && card.visible === false).map(card => {
+        const cardInfo = card => {
             const id = idText(card.id);
             const candidates = sourceById.get(id);
             const work = candidates?.length === 1 ? candidates[0] : null;
             return { id, title:work?.title || idText(card.title),
                 anilistId:work?.anilistId || idText(card.anilistId), expectedCategory:work?.expectedCategory || null,
-                category:card.category || null, hiddenBy:card.hiddenBy || "not-visible" };
-        });
-        return { counts, crossCategorySeries, hiddenCards, issues, totals:{
+                category:card.category || null, seriesKey:card.seriesKey || null, hiddenBy:card.hiddenBy || "not-visible" };
+        };
+        const normalCollapsed = hasExpandedCards ? cards.filter(card => {
+            if (card.hiddenBy !== "closed-series") return false;
+            const members = sourceById.get(idText(card.id));
+            const [work] = members || [];
+            const matches = work ? actualFor(work) : [];
+            return members?.length === 1 && work.expectedCategory === card.category
+                && matches.length === 1 && matches[0].category === card.category && available(matches[0]);
+        }).map(cardInfo) : [];
+        const hiddenCards = measuredCards.filter(card => complete(card) && card.visible === false
+            && (hasExpandedCards || card.hiddenBy !== "closed-series")).map(cardInfo);
+        return { counts, crossCategorySeries, normalCollapsed, normalGroups, normalCrossCategorySeries, hiddenCards, issues, totals:{
             active:rows.filter(work => !work.deleted).length,
             deleted:rows.filter(work => work.deleted).length,
             expected:counts.reduce((sum,count) => sum + count.expected,0),
-            actual:cards.filter(card => card.complete !== false).length,
-            visible:cards.filter(card => card.complete !== false && card.visible !== false).length,
+            actual:measuredCards.filter(complete).length,
+            visible:cards.filter(card => complete(card) && card.visible !== false).length,
+            expandedVisible:measuredCards.filter(card => complete(card) && card.visible !== false).length,
             errors:issues.length,
             affected:new Set(issues.map(entry => entry.sourceIndex ?? entry.id)).size
         } };

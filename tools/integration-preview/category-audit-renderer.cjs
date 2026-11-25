@@ -1,5 +1,7 @@
 "use strict";
 
+const { readCategoryAuditDom } = require("./category-audit-dom.cjs");
+
 // Audit frames run the release's actual renderer with an opaque origin,
 // ephemeral rows and no startup, persistence, or network services.
 function auditFrame() {
@@ -33,38 +35,8 @@ function auditFrame() {
             // Exercise collapsing every waiting series that the release
             // allows to collapse, keeping the same interaction in both runs.
             document.querySelectorAll("#list-waiting details.series-group").forEach(group => { group.open = false; });
-            const cards = [];
             const waitingLinks = [...document.querySelectorAll("#list-waiting .series-category-link")].map(link => link.textContent.trim());
-            for (const [category, selector] of Object.entries({
-                watching:"#list-watching", backlog:"#list-backlog", waiting:"#list-waiting",
-                review:"#list-review", completed:"#list-completed", "currently-watching":"#v11-currently-list"
-            })) {
-                const section = document.querySelector(selector);
-                if (!section) throw Error("分類容器未完成載入");
-                // Main and currently-watching live on separate pages. Read the
-                // painted geometry with the relevant page selected.
-                const page = section.closest("[data-v11-page-group]");
-                if (page) page.hidden = false;
-                for (const card of section.querySelectorAll(".anime-item")) {
-                    const title = card.querySelector(".anime-display-title");
-                    const group = card.closest("details:not([open])");
-                    const series = card.closest("[data-groupkey], [id^='watch-series-']");
-                    cards.push({
-                        id:card.dataset.animeId || "",
-                        title:title?.textContent || "",
-                        category,
-                        container:selector,
-                        seriesKey:series?.dataset.groupkey
-                            || (series?.id.startsWith("watch-series-") ? series.id.slice("watch-series-".length) : null),
-                        visible:!group && card.getClientRects().length > 0,
-                        complete:Boolean(title && card.querySelector(".anime-meta")
-                            && card.querySelector(".btn-group button")
-                            && card.querySelector("[data-open-detail]")),
-                        hiddenBy:group ? "closed-series" : undefined
-                    });
-                }
-            }
-            port.postMessage({ cards, waitingLinks, trace });
+            port.postMessage({ ...readCategoryAuditDom(), waitingLinks, trace });
         } catch (error) {
             port.postMessage({ error:error instanceof Error ? error.message : String(error) });
         } finally {
@@ -104,7 +76,8 @@ function buildAuditFrame(read, release, base) {
             }
             return "";
         });
-    return replaceRequired(sanitized, "<head>", `<head><script>(${auditFrame.toString()})();</script>`)
+    return replaceRequired(sanitized, "<head>",
+        `<head><script>${readCategoryAuditDom.toString()}\n(${auditFrame.toString()})();</script>`)
         .replace(/<script(?=[\s>])/gu, '<script nonce="anime-category-audit-v1"');
 }
 

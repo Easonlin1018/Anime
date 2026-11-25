@@ -6,6 +6,7 @@ const { readFileSync } = require("node:fs");
 const { createServer } = require("node:http");
 const path = require("node:path");
 const { buildAuditFrame } = require("./category-audit-renderer.cjs");
+const { readCategoryAuditDom } = require("./category-audit-dom.cjs");
 
 const repo = path.resolve(__dirname, "../..");
 const currentRelease = "series-storage-integration-5";
@@ -53,6 +54,7 @@ function buildPreview() {
     const integrity = Object.fromEntries(Object.entries(hashes).filter(([file]) => file.endsWith(".js"))
         .map(([file,digest]) => [file,"sha256-" + Buffer.from(digest,"hex").toString("base64")]));
     add(base + "sync-config.js",`const integrationAuditBuild = ${JSON.stringify({release,cacheVersion,hashes,integrity})};\n`
+        + readCategoryAuditDom.toString() + "\n"
         + readPreview("sync-config.js"));
     add(base + "spotify-config.js","/* Integration preview: media account configuration is absent. */\n");
     add(base + "events.json",JSON.stringify({events:[],archive:[]}));

@@ -11,7 +11,8 @@ const labels = {
 };
 const issueLabels = {
     missing:"缺少卡片", duplicate:"重複顯示", misplaced:"顯示在錯誤分類",
-    hidden:"卡片無法直接看見", "incomplete-card":"缺少完整卡片",
+    hidden:"展開後無法看見卡片", "incomplete-card":"展開後缺少完整卡片",
+    "inoperable-card":"展開後無法操作卡片",
     "deleted-card":"已刪除作品仍有卡片", "unexpected-card":"卡片找不到原始作品",
     "duplicate-source-id":"備份中有重複本機 ID", "invalid-category":"原始分類無法辨識",
     "missing-source-id":"資料缺少本機 ID"
@@ -168,8 +169,8 @@ function collectCards(src, rows) {
             } catch (error) { finish(error); }
         }, {once:true});
         channel.port1.onmessage = event => {
-            const {cards,trace,error} = event.data || {};
-            if (Array.isArray(cards)) finish(null,{cards,trace});
+            const {cards,expandedCards,expansionVerified,trace,error} = event.data || {};
+            if (Array.isArray(cards)) finish(null,{cards,expandedCards,expansionVerified,trace});
             else finish(Error(typeof error === "string" ? error : "收到不完整的分類畫面。"));
         };
         frame.src = src;
@@ -183,18 +184,21 @@ function cardCounts(result) {
     const table = element("table");
     table.append(element("caption","各分類的作品數量"));
     const headers = element("tr");
-    for (const title of ["分類","預期","實際完整卡片","可直接看見"]) {
+    const columns = ["分類","預期","原畫面可見",result.expandedChecked ? "展開後完整卡片" : "原畫面完整卡片"];
+    if (result.expandedChecked) columns.push("展開後可見");
+    for (const title of columns) {
         const cell = element("th",title);
         cell.scope = "col";
         headers.append(cell);
     }
     const head = element("thead"), body = element("tbody");
     head.append(headers);
-    for (const {category,expected,actual,visible,complete} of result.counts) {
+    for (const {category,expected,actual,visible,expandedVisible} of result.counts) {
         const row = element("tr");
         const title = element("th",label(category));
         title.scope = "row";
-        row.append(title,element("td",expected),element("td",complete ?? actual),element("td",visible));
+        row.append(title,element("td",expected),element("td",visible),element("td",actual));
+        if (result.expandedChecked) row.append(element("td",expandedVisible ?? visible));
         body.append(row);
     }
     table.append(head,body);
@@ -229,30 +233,38 @@ function issueEntry(issue) {
 
 function groupEntry(group) {
     const row = element("li");
-    const locations = group.categories.map(label).join("、");
+    const locations = (group.categories || []).map(label).join("、");
     const members = element("ul");
     for (const member of group.members) {
         const actual = (member.actualCategories || []).map(label).join("、") || "沒有卡片";
         members.append(element("li",`${member.title || "未命名作品"} · 本機 ID ${member.id || "無"} · AniList ${member.anilistId || "未提供"} · 預期 ${label(member.expectedCategory ?? member.category)} · 實際 ${actual}`));
     }
-    row.append(element("strong",`${group.members[0]?.title || group.key} · ${locations}`),members);
+    row.append(element("strong",`${group.members[0]?.title || group.key}${locations ? " · " + locations : ""}`),members);
     return row;
 }
 
-function hiddenEntry(card) {
-    const {id,anilistId,title,category,hiddenBy} = card;
-    return element("li",`${title || "未命名作品"} · 本機 ID ${id || "無"} · AniList ${anilistId || "未提供"} · ${label(category)} · ${visibilityReason(hiddenBy)}`);
+function collapsedEntry(card) {
+    const {id,anilistId,title,category} = card;
+    return element("li",`${title || "未命名作品"} · 本機 ID ${id || "無"} · AniList ${anilistId || "未提供"} · ${label(category)} · 展開後可見且可操作`);
 }
 
-function revisionReport(title, result) {
+function revisionReport(title, result, incorrectMerges = []) {
     const section = element("section");
     const {active,deleted,errors,affected} = result.totals;
     section.append(element("h2",title),element("p",
-        `有效作品 ${active} 部，刪除標記 ${deleted} 筆，${errors} 項異常（涉及 ${affected} 筆作品），跨分類系列 ${result.crossCategorySeries.length} 組。`));
+        `有效作品 ${active} 部，刪除標記 ${deleted} 筆，${errors} 項異常（涉及 ${affected} 筆作品），預期跨分類系列 ${result.crossCategorySeries.length} 組。`));
+    if (!result.expandedChecked) section.append(element("p","此畫面尚未驗證展開後的完整卡片與操作。"));
     section.append(cardCounts(result));
-    section.append(details("完整異常明細", result.issues, issueEntry, errors > 0));
-    section.append(details("位於收合群組的卡片", result.hiddenCards || [], hiddenEntry));
-    section.append(details("所有跨分類系列", result.crossCategorySeries, groupEntry));
+    const misplaced = new Set(["misplaced","invalid-category"]);
+    const missingOrDuplicate = new Set(["missing","duplicate","incomplete-card","duplicate-source-id","missing-source-id","deleted-card","unexpected-card"]);
+    const incorrectKeys = new Set(incorrectMerges.map(group => group.key));
+    section.append(details("正常分組",(result.normalGroups || []).filter(group => !incorrectKeys.has(group.renderedKey)),groupEntry));
+    section.append(details("正常收合",result.normalCollapsed || [],collapsedEntry));
+    section.append(details("正常跨分類",(result.normalCrossCategorySeries || []).filter(group => !incorrectKeys.has(group.renderedKey)),groupEntry));
+    section.append(details("分類錯置",result.issues.filter(issue => misplaced.has(issue.type)),issueEntry,errors > 0));
+    section.append(details("卡片缺失或重複",result.issues.filter(issue => missingOrDuplicate.has(issue.type)),issueEntry,errors > 0));
+    section.append(details("展開後的顯示或操作異常",result.issues.filter(issue =>
+        !misplaced.has(issue.type) && !missingOrDuplicate.has(issue.type)),issueEntry,errors > 0));
     return section;
 }
 
@@ -314,6 +326,8 @@ function liveVersion(version = {}, failure, filters) {
 function collectionChanges(expected, live) {
     const fields = {
         category: row => row.category ?? null,
+        anilistId: row => String(row.anilistId ?? row.aniListId ?? ""),
+        seriesMembership: row => JSON.stringify([row.seriesMembership?.mode || "automatic",row.seriesMembership?.anchor || null]),
         watched: row => String(row.watched ?? row.currentEpisode ?? 0),
         currentEpisode: row => String(row.currentEpisode ?? row.watched ?? 0),
         categorySource: row => row.categorySource ?? null,
@@ -358,6 +372,9 @@ const relationReasons = {
     "missing-complete-card":"找不到完整卡片",
     "no-dom-series-key":"卡片沒有可核對的 DOM 群組鍵",
     "split-dom-series-keys":"可信連通群被分到不同的 DOM 群組鍵",
+    "ignored-manual-separation":"實際分組忽略了手動單獨顯示",
+    "mixed-projected-series":"實際 DOM 共用了群組鍵，但投影屬於不同系列",
+    "grouped-conflicting-identity":"有衝突或重複的 AniList 身分仍被自動歸入系列",
     "manual-choice":"有明確的手動分組設定",
     "no-confirmed-continuation-in-collection":"收藏中沒有可確認的前後作",
     "no-confirmed-identity":"缺少可確認的 AniList 身分",
@@ -402,7 +419,7 @@ function relationGroupEntry(group) {
     for (const [key,stage] of stages) {
         const measure = group.measures[key] || {};
         const reasons = [...new Set((measure.issues || []).map(issue => relationReason(issue.reason)))];
-        box.append(element("p",`${stage}｜${!measure.measured ? "未能驗證" : measure.grouped ? "同組" : "未完整同組"}${reasons.length ? `｜${reasons.join("、")}` : ""}`));
+        box.append(element("p",`${stage}｜${measure.grouped == null ? "未能驗證" : measure.grouped ? "同組" : "未完整同組"}${reasons.length ? `｜${reasons.join("、")}` : ""}`));
     }
     const workList = element("ul");
     for (const work of group.members) {
@@ -419,6 +436,17 @@ function relationGroupEntry(group) {
     return box;
 }
 
+function incorrectMergeEntry(group) {
+    const entry = element("li");
+    entry.append(element("strong",group.key),element("p",group.reasons.map(relationReason).join("、")));
+    const workList = element("ul");
+    for (const work of group.members) {
+        workList.append(element("li",`${work.title || "未命名作品"} · 本機 ID ${work.id} · AniList ${work.mediaId || "未確認"} · 投影群組鍵 ${work.projectedKey || "無"} · ${cardLocation(work.card)}`));
+    }
+    entry.append(workList);
+    return entry;
+}
+
 function relationSection(result, graph) {
     const section = element("section");
     section.id = "anime-series-relation-report";
@@ -433,7 +461,9 @@ function relationSection(result, graph) {
         : "尚未取得可比對的實際 App 畫面。";
     section.append(element("p",isolated + current));
     section.append(details("實際 App 已恢復的系列",result.recovered,relationGroupEntry,result.recovered.length > 0));
-    section.append(details("實際 App 仍漏分的系列",result.stillSplit,relationGroupEntry,result.stillSplit.length > 0));
+    section.append(details("真正漏分",result.stillSplit,relationGroupEntry,result.stillSplit.length > 0));
+    section.append(details("錯誤合併",result.incorrectMerges,incorrectMergeEntry,result.incorrectMerges.length > 0));
+    section.append(details("因卡片缺失或重複而無法核對的系列",result.unverified,relationGroupEntry,result.unverified.length > 0));
     section.append(details("全部可信前後作連通群",result.components,relationGroupEntry));
     section.append(details("有手動設定的連通群",result.manual,relationGroupEntry));
     section.append(details("仍獨立或未能完整分組的作品",result.ungrouped,work =>
@@ -485,9 +515,12 @@ function traceReport(rows, live, comparisons, graph) {
             if (liveIdentity) list.append(element("li",`實際 App AniList 身分 ${liveIdentity.accepted ? "已確認" : "未確認"}｜${relationReason(liveIdentity.reason)}`));
             for (const [name,snapshot] of comparisons) {
                 const source = snapshot.trace?.find(entry => String(entry.id) === id);
-                list.append(element("li",format(name,snapshot.cards,id) + (source ? `｜投影系列鍵 ${source.seriesKey || "無"}` : "")));
+                list.append(element("li",format(name,snapshot.expandedCards || snapshot.cards,id) + (source ? `｜投影系列鍵 ${source.seriesKey || "無"}` : "")));
             }
-            list.append(element("li",format("實際 App DOM",live.cards,id)));
+            list.append(element("li",format("實際 App DOM（原始畫面）",live.cards,id)));
+            if (live.expansionVerified === true) {
+                list.append(element("li",format("實際 App DOM（展開檢查）",live.expandedCards,id)));
+            }
             const edges = graph.edges.filter(edge => edge.sourceIndex === index || edge.targetIndex === index);
             box.append(list,details("這部作品收到或指向的前後作關聯",edges,relationEdgeEntry));
             if (liveIdentity) {
@@ -523,26 +556,41 @@ async function run(source) {
             ...Object.values(frames).map(frame => collectCards(frame,rows).catch(error => ({error})))
         ]);
         const model = window.AnimeCategoryAudit;
-        const audit = cards => model.audit(rows,cards,{core:window.AnimeTrackerV11});
-        const [legacy,before,after] = runtimes.map(runtime => runtime.cards ? audit(runtime.cards) : null);
-        const actual = Array.isArray(live.cards) ? audit(live.cards) : null;
+        const core = window.AnimeTrackerV11;
+        const expanded = snapshot => snapshot.expansionVerified === true && Array.isArray(snapshot.expandedCards)
+            ? snapshot.expandedCards : null;
+        const audit = snapshot => {
+            if (!Array.isArray(snapshot.cards)) return null;
+            const expandedCards = expanded(snapshot);
+            return {
+                ...model.audit(rows,snapshot.cards,{core,expandedCards:expandedCards || undefined}),
+                expandedChecked:Boolean(expandedCards)
+            };
+        };
+        const [legacy,before,after] = runtimes.map(audit);
+        const liveExpanded = live.auditProtocol === 2 ? expanded(live) : null;
+        const verifiedLive = Boolean(liveExpanded && Array.isArray(live.cards) && Array.isArray(live.rows)
+            && !live.error && live.version?.verified === true && live.version.shell === expectedRelease);
         const changes = Array.isArray(live.rows) ? collectionChanges(rows,live.rows) : [];
-        const graph = window.AnimeTrackerV11.describeAnimeSeriesProjection(rows).relationAudit;
+        const unfiltered = live.filters?.active === false;
+        const actual = verifiedLive && unfiltered && !changes.length ? audit(live) : null;
+        const {relationAudit:graph,projected} = core.describeAnimeSeriesProjection(rows);
+        const liveKeys = new Map((live.trace || []).map(work => [String(work.id),work.seriesKey]));
         const relationReport = window.AnimeSeriesRelationAudit.analyze(rows,graph,{
-            before:runtimes[1].cards, after:runtimes[2].cards,
-            live:live.version?.verified && live.filters?.active === false && !changes.length ? live.cards : null
-        });
+            before:expanded(runtimes[1]), after:expanded(runtimes[2]),
+            live:actual ? liveExpanded : null
+        },{projectedKeys:projected.map(item => liveKeys.get(String(item.id)) || core.getAnimeSeriesKey(item))});
         report.append(liveVersion(live.version,live.error,live.filters));
-        if (actual) report.append(revisionReport("實際 App DOM",actual));
+        if (actual) report.append(revisionReport("實際 App DOM",actual,relationReport.incorrectMerges));
         report.append(relationSection(relationReport,graph));
         if (changes.length) report.append(details("選取資料與實際 App 資料不同",changes,entry =>
             element("li",`${entry.title || "未命名作品"} · 本機 ID ${entry.id || "無"} · ${entry.reason}`),true));
         const waiting = new Map();
-        for (const card of Array.isArray(live.cards) ? live.cards : []) {
+        for (const card of liveExpanded || []) {
             if (card.category === "waiting") waiting.set(String(card.id),card);
         }
         const unready = rows.filter(row => {
-            if (row.category !== "waiting" || row.deletedAt) return false;
+            if (!actual || row.category !== "waiting" || row.deletedAt) return false;
             const card = waiting.get(String(row.id));
             return !card || card.visible !== true || card.complete !== true || card.operable !== true;
         });
@@ -558,15 +606,19 @@ async function run(source) {
         if (replayErrors.length) report.append(details("隔離重跑錯誤",replayErrors,error => element("li",error),true));
         report.append(traceReport(rows,live,[["早期 DOM",runtimes[0]],["上一版 DOM",runtimes[1]],["新版 DOM",runtimes[2]]],graph));
 
-        if (actual?.totals.errors || unready.length && actual) {
-            status.textContent = `實際 App 驗收失敗。DOM 有 ${actual.totals.errors} 項異常，${unready.length} 張等待開播卡片無法直接操作。`;
-        } else if (!actual || !Array.isArray(live.rows) || live.error || live.version?.verified !== true || live.version.shell !== expectedRelease) {
-            status.textContent = "實際 App 驗收未通過。版本、資源或 DOM 證據不完整，隔離重跑結果只供比對。";
-        } else if (live.filters?.active !== false) {
+        if (!verifiedLive) {
+            status.textContent = "實際 App 驗收未通過。版本、資源或展開後的 DOM 證據不完整，隔離重跑結果只供比對。";
+        } else if (!unfiltered) {
             status.textContent = "實際 App 驗收未通過。請先在 App 清除搜尋和進階篩選，再重新掃描。";
+        } else if (!actual) {
+            status.textContent = "實際 App 驗收未通過。選取的收藏與實際 App 的副本不同，請查看明細。";
+        } else if (actual.totals.errors || unready.length) {
+            status.textContent = `實際 App 驗收失敗。DOM 有 ${actual.totals.errors} 項異常，${unready.length} 張等待開播卡片無法直接操作。`;
         } else if (relationReport.stillSplit.length) {
             status.textContent = `實際 App 驗收失敗。${relationReport.stillSplit.length} 組可信前後作未在實際 DOM 分成同一系列。`;
-        } else if (changes.length || replayErrors.length || after?.totals.errors || relationReport.replaySplit.length) {
+        } else if (relationReport.incorrectMerges.length) {
+            status.textContent = `實際 App 驗收失敗。${relationReport.incorrectMerges.length} 組實際 DOM 錯誤合併。`;
+        } else if (replayErrors.length || !expanded(runtimes[2]) || after?.totals.errors || relationReport.replaySplit.length) {
             status.textContent = "實際 App 驗收未通過。資料副本或隔離重跑與這次的驗收條件不一致，請查看明細。";
         } else {
             status.textContent = `實際 App 驗收通過。已核對 ${actual.totals.active} 部有效作品，實際 DOM 共 0 項分類或卡片異常。`;

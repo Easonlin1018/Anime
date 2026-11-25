@@ -61,14 +61,43 @@ test("rejected links and identity conflicts stay in the reason list without revi
     ]);
 });
 
-test("missing, incomplete and duplicated cards cannot produce a pass, and an unavailable snapshot is unmeasured", () => {
+test("missing, incomplete and duplicated cards block grouping verification without implying a split", () => {
     for (const live of [after.slice(1),[card(0,"verified",{complete:false}),...after.slice(1)],[...after,after[0]]]) {
         const result = analyze(rows,graph,{before,after,live});
         assert.equal(result.recovered.length,0);
-        assert.equal(result.stillSplit.length,1);
+        assert.equal(result.stillSplit.length,0);
+        assert.equal(result.unverified.length,1);
+        assert.equal(result.components[0].measures.live.grouped,null);
     }
     const absent = analyze(rows,graph,{before:undefined,after,live:null});
     assert.equal(absent.beforeMeasured,false);
     assert.equal(absent.liveMeasured,false);
     assert.equal(absent.components[0].measures.live.grouped,null);
+});
+
+test("actual DOM collisions contradict independently projected series without relying on AniList guesses", () => {
+    const correct = [...after.slice(0,3),card(3,"own")];
+    const mixed = [...after.slice(0,3),card(3,"verified")];
+    const preferences = {projectedKeys:["verified","verified","own-separate","own"]};
+    assert.equal(analyze(rows,graph,{before,after,live:correct},preferences).incorrectMerges.length,0);
+    const collision = analyze(rows,graph,{before,after,live:mixed},preferences);
+    assert.equal(collision.stillSplit.length,0);
+    assert.deepEqual(collision.incorrectMerges.map(group => [group.key,group.reasons]),[
+        ["verified",["mixed-projected-series"]]
+    ]);
+    const withManual = [after[0],after[1],card(2,"verified"),after[3]];
+    assert.deepEqual(analyze(rows,graph,{before,after,live:withManual}).incorrectMerges[0].reasons,[
+        "ignored-manual-separation"
+    ]);
+});
+
+test("weak identity evidence alone does not label a DOM series an incorrect merge", () => {
+    const live = [...after.slice(0,3),card(3,"verified")];
+    const evidence = {projectedKeys:["verified","verified","own-separate","verified"]};
+    assert.equal(analyze(rows,graph,{before,after,live},evidence).incorrectMerges.length,0);
+    const conflict = {...graph,identities:graph.identities.map((identity,index) => index === 3
+        ? {...identity,reason:"conflicting-provider-identity"} : identity)};
+    assert.deepEqual(analyze(rows,conflict,{before,after,live},evidence).incorrectMerges[0].reasons,[
+        "grouped-conflicting-identity"
+    ]);
 });

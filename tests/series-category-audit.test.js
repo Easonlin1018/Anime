@@ -12,8 +12,8 @@ function row(id, anilistId, category, extra = {}) {
 }
 
 const link = (id, format = "TV") => ({ relationType:"SEQUEL",node:{ id,type:"ANIME",format } });
-const card = (id,category,extra = {}) => ({ id,category,visible:true,...extra });
-const inspect = (records,cards) => audit(records,cards,{core});
+const card = (id,category,extra = {}) => ({ id,category,visible:true,complete:true,operable:true,...extra });
+const inspect = (records,cards,expandedCards) => audit(records,cards,{core,expandedCards});
 const issueTypes = report => report.issues.map(item => `${item.id}:${item.type}`).sort();
 
 test("audits every raw category and uses verified cross-category series independently of input order", () => {
@@ -39,7 +39,7 @@ test("audits every raw category and uses verified cross-category series independ
     ];
     for (const source of [records, [...records].reverse()]) {
         const report = inspect(source,cards);
-        assert.deepEqual(report.totals,{ active:9,deleted:2,expected:9,actual:9,visible:9,errors:0,affected:0 });
+        assert.deepEqual(report.totals,{ active:9,deleted:2,expected:9,actual:9,visible:9,expandedVisible:9,errors:0,affected:0 });
         assert.deepEqual(report.counts.map(({ expected,actual }) => [expected,actual]),
             [[1,1],[1,1],[3,3],[1,1],[2,2],[1,1]]);
         assert.equal(report.crossCategorySeries.length,1);
@@ -49,12 +49,13 @@ test("audits every raw category and uses verified cross-category series independ
     assert.deepEqual(records,original);
 });
 
-test("separates wrong placements, repeated and absent cards, unchanged tombstones, and hidden waiting widgets", () => {
+test("separates wrong placements, repeated and absent cards, and items still unavailable after expansion", () => {
     const rows = [
         row("moves",920001,"waiting"),row("duplicate",920002,"review"),
         row("omitted",920003,"watching"),row("collapsed",920004,"waiting"),
         row("collapsed neighboring",920005,"completed"),row("tombstone",920006,"_deleted"),
-        row("only-link",920007,"backlog"),row("hidden outside a group",920008,"review")
+        row("only-link",920007,"backlog"),row("hidden outside a group",920008,"review"),
+        row("broken control",920009,"watching")
     ];
     const observed = [
         card("moves","completed",{ visible:false,hiddenBy:"closed-series" }),
@@ -63,23 +64,48 @@ test("separates wrong placements, repeated and absent cards, unchanged tombstone
         card("collapsed neighboring","completed",{ visible:false,hiddenBy:"closed-series" }),
         card("tombstone","review"),
         card("only-link","backlog",{ complete:false }),
-        card("stray","review"),card("hidden outside a group","review",{ visible:false })
+        card("stray","review"),card("hidden outside a group","review",{ visible:false }),
+        card("broken control","watching",{operable:false})
     ];
-    const report = inspect(rows,observed);
+    const expanded = observed.map(item => {
+        if (item.id === "collapsed") return {...item,hiddenBy:"not-visible"};
+        if (item.hiddenBy === "closed-series") return {...item,visible:true,hiddenBy:undefined};
+        return item;
+    });
+    const report = inspect(rows,observed,expanded);
     assert.deepEqual(issueTypes(report),[
-        "collapsed:hidden","duplicate:duplicate","hidden outside a group:hidden","moves:misplaced","omitted:missing",
+        "broken control:inoperable-card","collapsed:hidden","duplicate:duplicate","hidden outside a group:hidden","moves:misplaced","omitted:missing",
         "only-link:incomplete-card","stray:unexpected-card","tombstone:deleted-card"
     ]);
     assert.deepEqual(report.issues.find(issue => issue.id === "moves").actualCategories,["completed"]);
-    assert.deepEqual(report.issues.find(issue => issue.id === "moves").hiddenBy,["closed-series"]);
-    assert.deepEqual(report.hiddenCards.map(entry => entry.anilistId),["920001","920004","920005","920008"]);
+    assert.deepEqual(report.issues.find(issue => issue.id === "moves").hiddenBy,[]);
+    assert.deepEqual(report.hiddenCards.map(entry => entry.anilistId),["920004","920008"]);
+    assert.deepEqual(report.normalCollapsed.map(entry => entry.anilistId),["920005"]);
     assert.deepEqual(report.counts.find(entry => entry.category === "waiting"),{
-        category:"waiting",expected:2,actual:1,visible:0
+        category:"waiting",expected:2,actual:1,visible:0,expandedVisible:0
     });
     assert.deepEqual(report.counts.find(entry => entry.category === "backlog"),{
-        category:"backlog",expected:1,actual:0,visible:0
+        category:"backlog",expected:1,actual:0,visible:0,expandedVisible:0
     });
-    assert.equal(report.totals.affected,8);
+    assert.equal(report.totals.affected,9);
+});
+
+test("only records already in the right category and usable after opening count as normal collapses and cross-category groups", () => {
+    const records = [row("previous",950001,"completed",{relations:[link(950002)]}),row("next",950002,"waiting")];
+    const expanded = [card("previous","completed",{seriesKey:"actual-series"}),card("next","waiting",{seriesKey:"actual-series"})];
+    const folded = expanded.map(value => ({...value,visible:false,operable:false,hiddenBy:"closed-series"}));
+    const result = inspect(records,folded,expanded);
+    assert.deepEqual(result.issues,[]);
+    assert.deepEqual(result.normalCollapsed.map(card => card.id),["previous","next"]);
+    assert.equal(result.normalGroups.length,1);
+    assert.equal(result.normalCrossCategorySeries.length,1);
+    assert.equal(result.totals.visible,0);
+    assert.equal(result.totals.expandedVisible,2);
+    assert.equal(inspect(records,folded).normalCollapsed.length,0);
+    const missing = inspect(records,folded,expanded.slice(1));
+    assert.deepEqual(issueTypes(missing),["previous:missing"]);
+    assert.deepEqual(missing.normalCollapsed.map(card => card.id),["next"]);
+    assert.equal(missing.normalCrossCategorySeries.length,0);
 });
 
 test("reports ambiguous local IDs and invalid classifications instead of certifying an incomplete source", () => {
