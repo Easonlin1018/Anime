@@ -9,7 +9,7 @@ const { origin } = destination;
 assert.match(origin, /^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/anime-series-storage-qa\.belovedquail1\.chatgpt\.site)$/u,
     "Run this synthetic data test only on the isolated integration preview.");
 const baseline = process.argv.includes("--baseline");
-const version = "series-storage-integration-" + (baseline ? "2" : "5");
+const version = "series-storage-integration-" + (baseline ? "2" : "6");
 const rowsKey = "anime_list_v8_8";
 const historyKey = "anime_tracker_watch_history_v1";
 const categories = ["waiting", "completed", "watching", "backlog", "review", "currently-watching"];
@@ -196,7 +196,7 @@ async function run() {
         const status = audit.locator("#audit-status");
         const reportBody = audit.locator("#audit-report");
         await audit.locator("#audit-stored").click();
-        await status.getByText(/實際 App 驗收通過。已核對 22 部有效作品/u).waitFor();
+        await status.getByText(/實際 App(?: DOM)? 驗收通過。已核對 22 部有效作品/u).waitFor();
         assert.match(await reportBody.innerText(), /異常 0 → 0 項/u);
         assert.ok(await reportBody.getByText(/跨分類系列 5 組/u).count() >= 2);
         await audit.locator("#audit-file").setInputFiles({
@@ -204,7 +204,7 @@ async function run() {
             buffer:Buffer.from(JSON.stringify(backup))
         });
         await audit.locator("#audit-backup").click();
-        await status.getByText(/實際 App 驗收通過。已核對 22 部有效作品/u).waitFor();
+        await status.getByText(/實際 App(?: DOM)? 驗收通過。已核對 22 部有效作品/u).waitFor();
         assert.match(await reportBody.innerText(), /等待開播的完整卡片 6 → 6 張/u);
         assert.deepEqual(await snapshot(audit), initial.original);
         await audit.close();

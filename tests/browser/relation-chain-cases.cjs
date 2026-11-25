@@ -7,7 +7,7 @@ const { backup, rowsKey, families, unrelated, deleted, suggestion } = require(".
 const { origin } = new URL(process.argv[2] || "http://127.0.0.1:43250/");
 assert.match(origin,/^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/anime-series-storage-qa\.belovedquail1\.chatgpt\.site)$/u,
     "Use only the isolated integration preview for this synthetic-data test.");
-const release = "series-storage-integration-5";
+const release = "series-storage-integration-6";
 const historyKey = "anime_tracker_watch_history_v1";
 const card = (page,row) => page.locator(`.anime-item[data-anime-id="${row.id}"]`);
 const nav = page => page.locator('[data-v11-page="anime"]');
@@ -117,16 +117,16 @@ async function checkWholeCollectionAudit(page, groupKey) {
     await audit.waitForLoadState("domcontentloaded");
     const status = audit.locator("#audit-status");
     const stored = audit.locator("#audit-stored");
-    const summary = audit.getByText(/上一版漏分 2 組，新版隔離重跑恢復 2 組/u);
+    const summary = audit.getByText(/上一版漏分 0 組，新版隔離重跑恢復 0 組/u);
     await stored.click();
-    await status.getByText(/實際 App 驗收通過/u).waitFor();
-    assert.match(await summary.innerText(), /實際 App 自動恢復 2 組，仍漏分 0 組/u);
+    await status.getByText(/實際 App(?: DOM)? 驗收通過/u).waitFor();
+    assert.match(await summary.innerText(), /實際 App 自動恢復 0 組，仍漏分 0 組/u);
     const waitingGroup = card(page,waiting).locator("xpath=ancestor::*[@data-groupkey][1]");
     await waitingGroup.evaluate(node => { node.dataset.groupkey = "synthetic-split-dom-key"; });
     try {
         await stored.click();
         await status.getByText(/1 組可信前後作未在實際 DOM 分成同一系列/u).waitFor();
-        assert.match(await summary.innerText(), /實際 App 自動恢復 1 組，仍漏分 1 組/u);
+        assert.match(await summary.innerText(), /實際 App 自動恢復 0 組，仍漏分 1 組/u);
     } finally {
         await waitingGroup.evaluate((node,key) => { node.dataset.groupkey = key; },groupKey);
         await audit.close();
@@ -182,7 +182,7 @@ async function main() {
         console.log(JSON.stringify({origin,browser:browser.version(),release,restoredFamilies:[2,6],
             perCategory:before.groupSizes, waitingCardVisible:true, waitingLinkOperable:true,
             userFieldsAndHistoryPreserved:true, weakRelationSuggestion:true, search:true, offline:true,
-            actualDomAudit:{previouslySplit:2,recovered:2,incorrectGroupDetected:true},uploadRequests:0}));
+            actualDomAudit:{alreadyGroupedInV5:2,incorrectGroupDetected:true},uploadRequests:0}));
     } finally {
         await browser.close();
     }

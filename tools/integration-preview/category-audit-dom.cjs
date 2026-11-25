@@ -56,7 +56,7 @@ function readCategoryAuditDom() {
             if (pageWasHidden) page.hidden = true;
         }
     }
-    return { auditProtocol:2, cards, expandedCards, expansionVerified:true };
+    return { auditProtocol:3, cards, expandedCards, expansionVerified:true };
 }
 
 module.exports = { readCategoryAuditDom };

@@ -21,6 +21,7 @@ function auditFrame() {
         window.removeEventListener("message", render);
         try {
             if (!Array.isArray(event.data.rows)) throw Error("沒有可驗收的作品資料");
+            window.AnimeTrackerV11.configureAnimeContinuationEvidence?.(event.data.providerEvidence);
             request(event.data.rows);
             await window.animeUiReady;
             const core = window.AnimeTrackerV11;

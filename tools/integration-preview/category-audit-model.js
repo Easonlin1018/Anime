@@ -36,6 +36,7 @@
         const hasExpandedCards = Array.isArray(expandedCards);
         const measuredCards = hasExpandedCards ? expandedCards : cards;
         const sourceById = new Map();
+        const originalCardsById = new Map();
         const cardsById = new Map();
         const groups = new Map();
         const renderedGroups = new Map();
@@ -70,12 +71,24 @@
             }
         }
         for (const card of cards) {
+            append(originalCardsById,idText(card.id),card);
             const count = byCategory.get(card.category);
             if (count && complete(card) && card.visible !== false) count.visible++;
         }
 
         const actualFor = work => (work.id && cardsById.get(work.id)) || [];
+        const originalFor = work => originalCardsById.get(work.id) || [];
         const categoriesOf = matches => matches.map(card => card.category || null);
+        function directWaitingProblem(matches) {
+            if (!matches.length) return "no-card-before-expansion";
+            if (matches.length > 1) return "duplicate-before-expansion";
+            const [card] = matches;
+            if (card.category !== "waiting") return "misplaced-before-expansion";
+            if (card.complete !== true) return "incomplete-before-expansion";
+            if (card.visible !== true) return card.hiddenBy || "not-visible";
+            if (card.operable !== true) return "inoperable-before-expansion";
+            return null;
+        }
         function issue(type, work, matches, hiddenBy = matches
             .filter(card => card.visible === false).map(card => card.hiddenBy || "not-visible")) {
             issues.push({ type, ...work, actualCategories:categoriesOf(matches),
@@ -111,6 +124,12 @@
                 if (hasExpandedCards && correct.some(card => card.visible === true && card.operable !== true)) {
                     issue("inoperable-card",work,matches);
                 }
+                if (hasExpandedCards && work.expectedCategory === "waiting"
+                    && matches.length === 1 && correct.length === 1 && available(correct[0])) {
+                    const original = originalFor(work);
+                    const problem = directWaitingProblem(original);
+                    if (problem) issue("waiting-not-direct",work,original,[problem]);
+                }
             }
         }
         for (const [id, matches] of cardsById) {
@@ -129,7 +148,8 @@
             if (categories.length >= 2) crossCategorySeries.push(entry);
             if (!hasExpandedCards || !members.every(work => {
                 const matches = actualFor(work);
-                return matches.length === 1 && matches[0].category === work.expectedCategory && available(matches[0]);
+                return matches.length === 1 && matches[0].category === work.expectedCategory && available(matches[0])
+                    && (work.expectedCategory !== "waiting" || !directWaitingProblem(originalFor(work)));
             })) continue;
             const observedKeys = new Set(members.map(work => actualFor(work)[0].seriesKey));
             const [observed] = observedKeys;
@@ -151,7 +171,7 @@
                 category:card.category || null, seriesKey:card.seriesKey || null, hiddenBy:card.hiddenBy || "not-visible" };
         };
         const normalCollapsed = hasExpandedCards ? cards.filter(card => {
-            if (card.hiddenBy !== "closed-series") return false;
+            if (card.hiddenBy !== "closed-series" || card.category === "waiting") return false;
             const members = sourceById.get(idText(card.id));
             const [work] = members || [];
             const matches = work ? actualFor(work) : [];

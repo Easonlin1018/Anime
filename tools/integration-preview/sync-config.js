@@ -2,6 +2,17 @@
 
 // Served only by the isolated preview. This reads the running tab without
 // importing, re-rendering, writing storage, or sending its rows over a network.
+let integrationProviderProof = null, integrationProofError = null;
+const integrationCore = window.AnimeTrackerV11;
+if (integrationCore?.configureAnimeContinuationEvidence) {
+    const proofReady = window.AnimePreviewProviderEvidence.read().then(value => {
+        if (!value) return;
+        integrationCore.configureAnimeContinuationEvidence(value.evidence);
+        integrationProviderProof = value;
+    }).catch(error => { integrationProofError = error.message; });
+    window.animeStorageReady = Promise.all([window.animeStorageReady,proofReady]);
+}
+
 const categoryAuditCache = () => {
     const controller = navigator.serviceWorker?.controller;
     if (!controller) return Promise.resolve(null);
@@ -48,7 +59,7 @@ async function categoryAuditVersion() {
             integrity:integrity || null, executed };
     });
     if (assets.some(asset => asset.status !== "verified")) errors.push("至少一份資源尚未通過快取 SHA-256 或瀏覽器載入驗證");
-    return { shell, ui, controller:controller?.scriptURL || null, cacheVersion, cacheNames:cached?.cacheNames || [],
+    return { shell, ui, revision:integrationAuditBuild.revision, controller:controller?.scriptURL || null, cacheVersion, cacheNames:cached?.cacheNames || [],
         registration:{active:registration?.active?.state || null, waiting:registration?.waiting?.state || null,
             installing:registration?.installing?.state || null},
         loadedScriptUrls:runtimeScripts.map(script => script.src), assets, errors, verified:errors.length === 0 };
@@ -77,7 +88,8 @@ async function snapshotLiveCategoryAudit() {
     const details = [...document.querySelectorAll("#v11-filter-chips .v11-chip")].map(chip => chip.textContent.trim());
     const filters = { query, details, active:Boolean(query || details.length) };
     const dom = readCategoryAuditDom();
-    return { rows, trace, relationAudit, filters, ...dom, version:await categoryAuditVersion() };
+    return { rows, trace, relationAudit, filters, ...dom, providerProof:integrationProviderProof,
+        providerProofError:integrationProofError, version:await categoryAuditVersion() };
 }
 
 window.AnimeLiveCategoryAudit = Object.freeze({ snapshot:snapshotLiveCategoryAudit, version:categoryAuditVersion });

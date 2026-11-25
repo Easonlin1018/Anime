@@ -7,7 +7,7 @@ const { backup, deleted, pairs, rowsKey, standaloneWaiting } = require("./fixtur
 const { origin } = new URL(process.argv[2] || "http://127.0.0.1:43245/");
 assert.match(origin, /^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/anime-series-storage-qa\.belovedquail1\.chatgpt\.site)$/u,
     "Use only an isolated integration preview for this synthetic-data test.");
-const expectedRelease = "series-storage-integration-5";
+const expectedRelease = "series-storage-integration-6";
 const trackedFields = ["category","watched","categorySource","categoryManuallyEdited","note","favorite","rating","anilistId","deletedAt"];
 const historyKey = "anime_tracker_watch_history_v1";
 
@@ -165,8 +165,8 @@ async function run() {
         await auditPage.waitForLoadState("domcontentloaded");
         const auditStatus = auditPage.locator("#audit-status");
         await auditPage.locator("#audit-stored").click();
-        await auditStatus.getByText(/實際 App 驗收|無法完成分類稽核/u).waitFor();
-        assert.match(await auditStatus.innerText(), /實際 App 驗收通過。/u);
+        await auditStatus.getByText(/實際 App(?: DOM)? 驗收|無法完成分類稽核/u).waitFor();
+        assert.match(await auditStatus.innerText(), /實際 App(?: DOM)? 驗收通過。/u);
         await page.evaluate(ids => {
             const replacements = ids.map(id => {
                 const card = document.querySelector(`#list-waiting .anime-item[data-anime-id="${id}"]`);

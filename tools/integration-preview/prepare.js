@@ -3,6 +3,22 @@
 const prepare = document.getElementById("prepare");
 const status = document.getElementById("status");
 const openApp = document.getElementById("open-app");
+const proofInput = document.getElementById("provider-evidence");
+const proofStatus = document.getElementById("provider-evidence-status");
+const publicProof = window.AnimePreviewProviderEvidence;
+function showProof(proof) {
+    proofStatus.textContent = proof ? `已在這台裝置保存 ${proof.evidence.entries.length} 筆公開證據，SHA-256 ${proof.sha256}`
+        : "若要重跑 Work 的真實收藏稽核，請選擇公開 AniList 證據檔。私人收藏備份請在 App 資料管理選取。";
+}
+proofInput.addEventListener("change",async () => {
+    if (!proofInput.files[0]) return;
+    proofInput.disabled = true;
+    try { showProof(await publicProof.save(await proofInput.files[0].arrayBuffer())); }
+    catch (error) { proofStatus.textContent = error.message; }
+    finally { proofInput.disabled = false; proofInput.value = ""; }
+});
+void publicProof.read().then(showProof,error => { proofStatus.textContent = error.message; })
+    .finally(() => { proofInput.disabled = false; });
 
 async function withDeadline(promise, delay) {
     let timer;

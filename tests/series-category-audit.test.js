@@ -93,19 +93,46 @@ test("separates wrong placements, repeated and absent cards, and items still una
 test("only records already in the right category and usable after opening count as normal collapses and cross-category groups", () => {
     const records = [row("previous",950001,"completed",{relations:[link(950002)]}),row("next",950002,"waiting")];
     const expanded = [card("previous","completed",{seriesKey:"actual-series"}),card("next","waiting",{seriesKey:"actual-series"})];
-    const folded = expanded.map(value => ({...value,visible:false,operable:false,hiddenBy:"closed-series"}));
+    const folded = [{...expanded[0],visible:false,operable:false,hiddenBy:"closed-series"},expanded[1]];
     const result = inspect(records,folded,expanded);
     assert.deepEqual(result.issues,[]);
-    assert.deepEqual(result.normalCollapsed.map(card => card.id),["previous","next"]);
+    assert.deepEqual(result.normalCollapsed.map(card => card.id),["previous"]);
     assert.equal(result.normalGroups.length,1);
     assert.equal(result.normalCrossCategorySeries.length,1);
-    assert.equal(result.totals.visible,0);
+    assert.equal(result.totals.visible,1);
     assert.equal(result.totals.expandedVisible,2);
     assert.equal(inspect(records,folded).normalCollapsed.length,0);
     const missing = inspect(records,folded,expanded.slice(1));
     assert.deepEqual(issueTypes(missing),["previous:missing"]);
-    assert.deepEqual(missing.normalCollapsed.map(card => card.id),["next"]);
+    assert.deepEqual(missing.normalCollapsed,[]);
     assert.equal(missing.normalCrossCategorySeries.length,0);
+});
+
+test("waiting cards must be complete, unique, visible and usable in their original category before opening groups", () => {
+    const records = [row("previous",960001,"completed",{relations:[link(960002)]}),row("next",960002,"waiting")];
+    const previous = card("previous","completed",{seriesKey:"actual-series"});
+    const next = card("next","waiting",{seriesKey:"actual-series"});
+    const expanded = [previous,next];
+    const folded = {...next,visible:false,operable:false,hiddenBy:"closed-series"};
+    for (const [original,reason,categories] of [
+        [[folded],"closed-series",["waiting"]],
+        [[],"no-card-before-expansion",[]],
+        [[next,next],"duplicate-before-expansion",["waiting","waiting"]],
+        [[{...next,category:"completed"}],"misplaced-before-expansion",["completed"]],
+        [[{...next,complete:false}],"incomplete-before-expansion",["waiting"]],
+        [[{...next,operable:false}],"inoperable-before-expansion",["waiting"]]
+    ]) {
+        const report = inspect(records,[previous,...original],expanded);
+        assert.deepEqual(issueTypes(report),["next:waiting-not-direct"]);
+        assert.deepEqual(report.issues[0].hiddenBy,[reason]);
+        assert.deepEqual(report.issues[0].actualCategories,categories);
+        assert.equal(report.issues[0].actualCount,original.length);
+        assert.equal(report.normalCollapsed.length,0);
+        assert.equal(report.normalCrossCategorySeries.length,0);
+    }
+    assert.deepEqual(issueTypes(inspect(records,[previous],[previous])),["next:missing"]);
+    assert.deepEqual(issueTypes(inspect(records,[previous,folded],[previous,folded])),["next:hidden"]);
+    assert.deepEqual(issueTypes(inspect(records,[previous,folded])),[]);
 });
 
 test("reports ambiguous local IDs and invalid classifications instead of certifying an incomplete source", () => {

@@ -9,8 +9,8 @@ const { buildAuditFrame } = require("./category-audit-renderer.cjs");
 const { readCategoryAuditDom } = require("./category-audit-dom.cjs");
 
 const repo = path.resolve(__dirname, "../..");
-const currentRelease = "series-storage-integration-5";
-const previousReleases = ["series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
+const currentRelease = "series-storage-integration-6";
+const previousReleases = ["series-storage-integration-5","series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
 const base = "/Anime/";
 const mime = {
     ".css":"text/css; charset=utf-8",
@@ -22,6 +22,7 @@ const mime = {
 };
 
 function buildPreview() {
+    const revision = execFileSync("git",["rev-parse","HEAD"],{cwd:repo,encoding:"utf8"}).trim();
     const read = file => readFileSync(path.join(repo,file),"utf8");
     const readPreview = file => readFileSync(path.join(__dirname,file),"utf8");
     const worker = read("sw.js");
@@ -53,7 +54,8 @@ function buildPreview() {
     add(base + "icons/app-icon.svg",read("icons/app-icon.svg"));
     const integrity = Object.fromEntries(Object.entries(hashes).filter(([file]) => file.endsWith(".js"))
         .map(([file,digest]) => [file,"sha256-" + Buffer.from(digest,"hex").toString("base64")]));
-    add(base + "sync-config.js",`const integrationAuditBuild = ${JSON.stringify({release,cacheVersion,hashes,integrity})};\n`
+    add(base + "sync-config.js",`const integrationAuditBuild = ${JSON.stringify({revision,release,cacheVersion,hashes,integrity})};\n`
+        + readPreview("provider-evidence.js") + "\n"
         + readCategoryAuditDom.toString() + "\n"
         + readPreview("sync-config.js"));
     add(base + "spotify-config.js","/* Integration preview: media account configuration is absent. */\n");
@@ -64,6 +66,7 @@ function buildPreview() {
         icons:[{src:base+"icons/app-icon.svg",type:"image/svg+xml",sizes:"any",purpose:"any"}]
     }));
     add("/",readPreview("home.html"));
+    add("/provider-evidence.js",readPreview("provider-evidence.js"));
     add("/prepare.js",`const preview = ${JSON.stringify({base,versionRoot,cacheVersion,runtimeCache,hashes})};\n`
         + readPreview("prepare.js"));
     add("/fixture.json",JSON.stringify(require("./fixture.cjs"),null,2));
@@ -78,6 +81,7 @@ function buildPreview() {
     add("/category-audit/audit.js",readPreview("category-audit.js"));
     add("/category-audit/model.js",readPreview("category-audit-model.js"));
     add("/category-audit/relation-model.js",readPreview("series-relation-audit-model.js"));
+    add("/category-audit/raw-continuation-audit.js",readPreview("raw-continuation-audit.js"));
     add("/category-audit/opencc.js",read(versionRoot + "vendor/opencc-js-1.4.1-full.js"));
     add("/category-audit/v11-core.js",read(versionRoot + "v11-core.js"));
     add("/category-audit/renderer-before.html",buildAuditFrame(read,previousReleases[0],base));
@@ -86,7 +90,6 @@ function buildPreview() {
     add("/category-audit/fixture.json",JSON.stringify(require("../../tests/browser/fixtures/series-category-audit.cjs").backup));
     add("/category-audit/fixture-six.json",JSON.stringify(require("../../tests/browser/fixtures/six-waiting-reproductions.cjs").backup));
     add("/category-audit/fixture-relations.json",JSON.stringify(require("../../tests/browser/fixtures/relation-chain-cases.cjs").backup));
-    const revision = execFileSync("git",["rev-parse","HEAD"],{cwd:repo,encoding:"utf8"}).trim();
     return {files,revision,release};
 }
 
@@ -106,7 +109,7 @@ function respond(preview, method, url) {
         return {status:405,headers:{...headers,Allow:"GET, HEAD"},body:null};
     }
     const workerRequest = url.pathname === "/Anime/sw.js";
-    const supportedWorkerVersion = /^\?v=series-storage-integration-[12345]$/u.test(url.search);
+    const supportedWorkerVersion = /^\?v=series-storage-integration-[123456]$/u.test(url.search);
     if (url.search && !(workerRequest && supportedWorkerVersion)) return {status:404,headers,body:null};
     if (url.pathname === "/Anime") return {status:308,headers:{...headers,Location:"/Anime/"},body:null};
     const asset = Object.hasOwn(preview.files,url.pathname) ? preview.files[url.pathname] : null;

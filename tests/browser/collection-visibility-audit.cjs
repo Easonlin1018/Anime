@@ -7,7 +7,7 @@ const { origin } = new URL(process.argv[2] || "http://127.0.0.1:43261/");
 assert.match(origin, /^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/anime-series-storage-qa\.belovedquail1\.chatgpt\.site)$/u,
     "Only a disposable context on the isolated preview is allowed.");
 const historyKey = "anime_tracker_watch_history_v1";
-const testRelease = "series-storage-integration-5";
+const testRelease = "series-storage-integration-6";
 const pairIds = [178789, 217434];
 const cake = families[0];
 const romance = families[1];
@@ -48,7 +48,7 @@ async function openReport(page) {
 async function scan(audit, verdict) {
     await audit.locator("#audit-stored").click();
     const status = audit.locator("#audit-status");
-    await status.getByText(/實際 App 驗收|無法完成分類稽核/u).waitFor({timeout:45000});
+    await status.getByText(/實際 App(?: DOM)? 驗收|無法完成分類稽核/u).waitFor({timeout:45000});
     assert.match(await status.innerText(),verdict);
     return audit.locator("#audit-report");
 }
@@ -60,6 +60,16 @@ async function perturb(page, audit, scenario, id, contextId) {
         if (!node) throw Error("Scenario card missing");
         const marker = document.createComment("synthetic audit perturbation");
         switch (scenario) {
+            case "waiting-collapse": {
+                const details = document.createElement("details");
+                details.className = "series-group";
+                const summary = document.createElement("summary");
+                summary.textContent = "Synthetic waiting collapse";
+                node.before(details);
+                details.append(summary,node);
+                window.restoreAuditPerturbation = () => { details.before(node); details.remove(); };
+                break;
+            }
             case "missing":
                 node.replaceWith(marker);
                 window.restoreAuditPerturbation = () => marker.replaceWith(node);
@@ -109,7 +119,7 @@ async function perturb(page, audit, scenario, id, contextId) {
     },{scenario,id,contextId});
     try {
         const report = await scan(audit,/實際 App 驗收失敗/u);
-        const heading = { missing:"卡片缺失或重複", hidden:"展開後的顯示或操作異常", disabled:"展開後的顯示或操作異常",
+        const heading = { "waiting-collapse":"等待開播原始畫面異常", missing:"卡片缺失或重複", hidden:"展開後的顯示或操作異常", disabled:"展開後的顯示或操作異常",
             duplicate:"卡片缺失或重複", misplaced:"分類錯置", split:"真正漏分", merge:"錯誤合併" }[scenario];
         // Match the report section that contains both its heading and the
         // relevant record, not merely another occurrence outside that section.
@@ -161,12 +171,12 @@ async function main() {
         assert.equal(await card(page,cake[0].id).isVisible(),false);
 
         const audit = await openReport(page);
-        const report = await scan(audit,/實際 App 驗收通過/u);
+        const report = await scan(audit,/實際 App(?: DOM)? 驗收通過/u);
         for (const heading of ["正常分組","正常收合","正常跨分類","真正漏分","錯誤合併","分類錯置","卡片缺失或重複"]) {
             assert.match(await report.textContent(),new RegExp(heading,"u"));
         }
         const clean = await page.evaluate(() => window.AnimeLiveCategoryAudit.snapshot());
-        assert.equal(clean.auditProtocol,2);
+        assert.equal(clean.auditProtocol,3);
         assert.equal(clean.expansionVerified,true);
         assert.equal(clean.expandedCards.length,active.length);
         assert.ok(clean.expandedCards.every(card => card.visible && card.complete && card.operable));
@@ -184,13 +194,13 @@ async function main() {
         assert.ok(clean.expandedCards.some(card => card.id === mushoku[0].id && card.category === "completed"));
         for (const [scenario,id,contextId] of [
             ["missing",cake[0].id], ["hidden",cake[0].id], ["disabled",cake[0].id], ["duplicate",mushoku[1].id],
-            ["misplaced",mushoku[1].id], ["split",romanceWaiting.id], ["merge",cake[0].id,romance[0].id]
+            ["waiting-collapse",mushoku[1].id], ["misplaced",mushoku[1].id], ["split",romanceWaiting.id], ["merge",cake[0].id,romance[0].id]
         ]) {
             await perturb(page,audit,scenario,id,contextId);
             assert.deepEqual(await groupState(page),originalGroups,scenario);
             assert.deepEqual(await rawStorage(page),initialStorage,scenario);
         }
-        await scan(audit,/實際 App 驗收通過/u);
+        await scan(audit,/實際 App(?: DOM)? 驗收通過/u);
         assert.deepEqual(await rawStorage(page),initialStorage);
         assert.deepEqual(outside,[]);
         assert.deepEqual(writes,[]);
@@ -198,7 +208,7 @@ async function main() {
         console.log(JSON.stringify({origin,browser:browser.version(),activeWorks:active.length,
             collapsedGroups:originalGroups.length, normallyCollapsedCards:collapsedCount, preservedToggles:true, distinctAniListIds:pairIds,
             sameSeriesKey:pairKeys[0], testedScenarios:["after-expansion missing","after-expansion hidden",
-                "inoperative","duplicate","incorrect category","split","incorrect merge"], userDataWrites:0, remoteRequests:0}));
+                "inoperative","duplicate","hidden waiting before expansion","incorrect category","split","incorrect merge"], userDataWrites:0, remoteRequests:0}));
     } finally {
         await browser.close();
     }
