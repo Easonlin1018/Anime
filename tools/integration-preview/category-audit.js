@@ -415,6 +415,7 @@ function relationGroupEntry(group) {
     const box = element("li");
     const name = group.members[0]?.title || group.key;
     box.append(element("strong",`${name} · ${group.members.length} 部`));
+    if (group.basis === "app-projection") box.append(element("p","這組由 App 既有分組（例如手動系列或舊版系列資料）確認。"));
     const stages = [["before","上一版 DOM"],["after","新版隔離 DOM"],["live","實際 App DOM"]];
     for (const [key,stage] of stages) {
         const measure = group.measures[key] || {};
@@ -615,7 +616,9 @@ async function run(source) {
         } else if (actual.totals.errors || unready.length) {
             status.textContent = `實際 App 驗收失敗。DOM 有 ${actual.totals.errors} 項異常，${unready.length} 張等待開播卡片無法直接操作。`;
         } else if (relationReport.stillSplit.length) {
-            status.textContent = `實際 App 驗收失敗。${relationReport.stillSplit.length} 組可信前後作未在實際 DOM 分成同一系列。`;
+            status.textContent = relationReport.projectedSplits.length
+                ? `實際 App 驗收失敗。${relationReport.stillSplit.length} 組應在一起的系列未在實際 DOM 分成同一組。`
+                : `實際 App 驗收失敗。${relationReport.stillSplit.length} 組可信前後作未在實際 DOM 分成同一系列。`;
         } else if (relationReport.incorrectMerges.length) {
             status.textContent = `實際 App 驗收失敗。${relationReport.incorrectMerges.length} 組實際 DOM 錯誤合併。`;
         } else if (replayErrors.length || !expanded(runtimes[2]) || after?.totals.errors || relationReport.replaySplit.length) {

@@ -131,13 +131,34 @@
                 ? "no-confirmed-continuation-in-collection" : identity?.reason || "no-confirmed-identity");
         }
         const checkable = components.filter(component => component.automaticCount >= 2);
+        const continuationSplits = checkable.filter(component => component.measures.live.grouped === false);
+        const reportedIndexes = new Set(continuationSplits.flatMap(component => component.members.map(work => work.index)));
+        const expectedGroups = new Map();
+        for (const [index,row] of rows.entries()) {
+            const key = projectedKeys?.[index];
+            if (!key || row.deletedAt || row.category === "_deleted") continue;
+            if (!expectedGroups.has(key)) expectedGroups.set(key,[]);
+            expectedGroups.get(key).push(member(index));
+        }
+        const projectedSplits = [];
+        for (const [key,members] of expectedGroups) {
+            if (members.length < 2 || members.every(work => reportedIndexes.has(work.index))) continue;
+            const live = inspectComponent(members,activeCards);
+            if (live.grouped !== false) continue;
+            projectedSplits.push({key,members,basis:"app-projection",measures:{
+                before:inspectComponent(members,cardsByVersion.before),
+                after:inspectComponent(members,cardsByVersion.after),
+                live
+            }});
+        }
         return {
             components, checkable, liveMeasured:Boolean(activeCards),
             beforeMeasured:Boolean(cardsByVersion.before), afterMeasured:Boolean(cardsByVersion.after),
             originallySplit:checkable.filter(component => component.measures.before.grouped === false),
             recovered:checkable.filter(component => component.measures.before.grouped === false && component.measures.live.grouped === true),
             simulatedRecovered:checkable.filter(component => component.measures.before.grouped === false && component.measures.after.grouped === true),
-            stillSplit:checkable.filter(component => component.measures.live.grouped === false),
+            stillSplit:[...continuationSplits,...projectedSplits],
+            projectedSplits,
             replaySplit:checkable.filter(component => component.measures.after.grouped === false),
             unverified:checkable.filter(component => component.measures.live.cardBlocked),
             incorrectMerges:inspectMerges(rows,activeCards,member,projectedKeys),

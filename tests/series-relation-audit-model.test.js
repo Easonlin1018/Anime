@@ -101,3 +101,21 @@ test("weak identity evidence alone does not label a DOM series an incorrect merg
         "grouped-conflicting-identity"
     ]);
 });
+
+test("an established projected series can be split even without a trusted provider chain", () => {
+    const legacyRows = [
+        {...rows[0],seriesMembership:{mode:"link",anchor:rows[1].id}},
+        rows[1]
+    ];
+    const options = {projectedKeys:["legacy-group","legacy-group"]};
+    const graphWithoutRelations = {components:[],identities:[],edges:[]};
+    const split = analyze(legacyRows,graphWithoutRelations,{before,after,live:before.slice(0,2)},options);
+    assert.equal(split.stillSplit.length,1);
+    assert.equal(split.projectedSplits[0].basis,"app-projection");
+    assert.deepEqual(split.projectedSplits[0].members.map(work => work.id),["tv-1","tv-2"]);
+    const missing = analyze(legacyRows,graphWithoutRelations,{before,after,live:[after[0]]},options);
+    assert.equal(missing.stillSplit.length,0);
+    const overlap = analyze(rows,graph,{before,after,live:before},options);
+    assert.equal(overlap.stillSplit.length,1);
+    assert.equal(overlap.projectedSplits.length,0);
+});
