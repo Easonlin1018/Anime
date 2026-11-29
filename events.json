@@ -3,28 +3,28 @@
     "schemaVersion": 7,
     "sourceName": "巴哈姆特 GNN＋Google News 多來源",
     "sourceUrl": "https://gnn.gamer.com.tw/rss.xml",
-    "updatedAt": "2026-11-28T07:45:00.207Z",
-    "lastSuccessfulUpdateAt": "2026-11-28T07:45:00.207Z",
+    "updatedAt": "2026-11-29T07:23:14.438Z",
+    "lastSuccessfulUpdateAt": "2026-11-29T07:23:14.438Z",
     "fetchStatus": "success",
     "fetchedRssCount": 30,
     "fetchedTagItemCount": 210,
-    "fetchedExternalItemCount": 352,
-    "uniqueNewsCount": 554,
-    "articleCandidateCount": 186,
-    "articleFetchSuccessCount": 40,
+    "fetchedExternalItemCount": 291,
+    "uniqueNewsCount": 493,
+    "articleCandidateCount": 185,
+    "articleFetchSuccessCount": 38,
     "articleFetchFailureCount": 0,
     "matchedEventCount": 11,
-    "newEventCount": 2,
+    "newEventCount": 0,
     "cachedEventCount": 48,
     "rateLimitedCount": 0,
-    "archiveCount": 2,
-    "storedEventCount": 57,
-    "expiredRemovedCount": 12,
+    "archiveCount": 1,
+    "storedEventCount": 56,
+    "expiredRemovedCount": 13,
     "recapRemovedCount": 1,
-    "undatedOldRemovedCount": 53,
+    "undatedOldRemovedCount": 55,
     "missingDateRemovedCount": 0,
     "foreignRemovedCount": 0,
-    "nonActivityRemovedCount": 108,
+    "nonActivityRemovedCount": 104,
     "sourceErrors": [],
     "note": "只保留正在進行、即將開始，或近期發布但日期待確認的台灣實體動漫活動。舊活動、已落幕文章與被相鄰文章污染的摘要會被排除。"
   },
@@ -152,8 +152,8 @@
       "dateConfidence": "medium",
       "dateSource": "11 月 13 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-11-28T07:45:00.207Z",
-      "lastSeenAt": "2026-11-28T07:45:00.207Z"
+      "discoveredAt": "2026-11-29T07:23:14.438Z",
+      "lastSeenAt": "2026-11-29T07:23:14.438Z"
     },
     {
       "id": "gnn-314506",
@@ -184,8 +184,8 @@
       "dateConfidence": "medium",
       "dateSource": "11/5",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-11-28T07:45:00.207Z",
-      "lastSeenAt": "2026-11-28T07:45:00.207Z"
+      "discoveredAt": "2026-11-29T07:23:14.438Z",
+      "lastSeenAt": "2026-11-29T07:23:14.438Z"
     },
     {
       "id": "gnn-314431",
@@ -470,39 +470,6 @@
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-10-13T06:46:02.845Z",
       "lastSeenAt": "2026-10-13T06:46:02.845Z"
-    },
-    {
-      "id": "gnn-312289",
-      "title": "TOHO Special POP-UP STORE 南港開幕 帶來《哥吉拉》《藥師少女》等作周邊",
-      "summary": "匯集 TOHO 旗下眾多動畫作品以及《哥吉拉》的「TOHO Special POP-UP STORE」快閃店，今日（9 月 24 日）起正式於 Mitsui Shopping Park LaLaport 南港 B1F 迷你廣場登場，活動將持續到 2027 年 1 月 4 日為止。 官方表示，本次 POP-UP STORE 集結《哥吉拉》、《小哥吉拉的逆襲》，以及東寶旗下動畫品牌 TOHO animation 多部作品。其中在《哥吉拉》的部分，本次活動",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=312289",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：快閃店",
-      "sourceTag": "快閃店",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-09-24T05:26:37.000Z",
-      "eventStartDate": "2026-09-24",
-      "eventEndDate": null,
-      "eventStatus": "ongoing-unconfirmed",
-      "venue": "sui Shopping Park LaLaport 南港 B1F 迷你廣場登場",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "哥吉拉",
-        "藥師少女",
-        "小哥吉拉的逆襲",
-        "TOHO Special POP-UP STORE"
-      ],
-      "searchCorpus": "TOHO Special POP-UP STORE 南港開幕 帶來《哥吉拉》《藥師少女》等作周邊 匯集 TOHO 旗下眾多動畫作品以及《哥吉拉》的「TOHO Special POP-UP STORE」快閃店，今日（9 月 24 日）起正式於 Mitsui Shopping Park LaLaport 南港 B1F 迷你廣場登場，活動將持續到 2027 年 1 月 4 日為止。 官方表示，本次 POP-UP STORE 集結《哥吉拉》、《小哥吉拉的逆襲》，以及東寶旗下動畫品牌 TOHO animation 多部作品。其中在《哥吉拉》的部分，本次活動",
-      "dateConfidence": "medium",
-      "dateSource": "9 月 24 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-11-20T07:11:56.169Z",
-      "lastSeenAt": "2026-11-20T07:11:56.169Z"
     },
     {
       "id": "ext-583ea8fcd9aa73e4",
@@ -1079,8 +1046,8 @@
       "dateConfidence": "medium",
       "dateSource": "12 月 6 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-11-28T07:45:00.207Z",
-      "lastSeenAt": "2026-11-28T07:45:00.207Z"
+      "discoveredAt": "2026-11-29T07:23:14.438Z",
+      "lastSeenAt": "2026-11-29T07:23:14.438Z"
     },
     {
       "id": "gnn-313300",
@@ -1152,8 +1119,8 @@
       "title": "台灣角川「2026偶像盛典感謝祭」松菸快閃店12/11~12/14盛大登場！",
       "summary": "Paradaily",
       "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1yRG4tbE4wZG5DSGJtdG1nbmUwOVlRVXNlam9EVlR6a0FWenRMUUswLUtYUjhsR1puT1FWWGllOG4tMDJlUDdodFRaU1RnUTI4Ri1pOURDUWdRLUltUE9GdnVpZjNkZnJDZlpzS0NrNXZVTTZjY0lGUHp0TQ?oc=5",
-      "source": "Google News－官方主辦單位",
-      "discoverySource": "Google News－台灣動漫活動、Google News－官方主辦單位",
+      "source": "Google News－台灣動漫活動",
+      "discoverySource": "Google News－台灣動漫活動",
       "sourceTag": "外部來源",
       "type": "快閃店",
       "locations": [
@@ -1174,8 +1141,8 @@
       "dateConfidence": "high",
       "dateSource": "12/11~12/14",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-11-28T07:45:00.207Z",
-      "lastSeenAt": "2026-11-28T07:45:00.207Z"
+      "discoveredAt": "2026-11-29T07:23:14.438Z",
+      "lastSeenAt": "2026-11-29T07:23:14.438Z"
     },
     {
       "id": "ext-4bdc12db351c0ed8",
@@ -1546,8 +1513,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-11-26T08:13:55.763Z",
-      "lastSeenAt": "2026-11-26T08:13:55.763Z"
+      "discoveredAt": "2026-11-29T07:23:14.438Z",
+      "lastSeenAt": "2026-11-29T07:23:14.438Z"
     },
     {
       "id": "ext-7528ceaeeb551aa7",
@@ -1634,8 +1601,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-11-28T07:45:00.207Z",
-      "lastSeenAt": "2026-11-28T07:45:00.207Z"
+      "discoveredAt": "2026-11-29T07:23:14.438Z",
+      "lastSeenAt": "2026-11-29T07:23:14.438Z"
     },
     {
       "id": "ext-f4144be79680257a",
@@ -1792,8 +1759,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-11-28T07:45:00.207Z",
-      "lastSeenAt": "2026-11-28T07:45:00.207Z"
+      "discoveredAt": "2026-11-29T07:23:14.438Z",
+      "lastSeenAt": "2026-11-29T07:23:14.438Z"
     },
     {
       "id": "gnn-315690",
@@ -1825,78 +1792,44 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-11-28T07:45:00.207Z",
-      "lastSeenAt": "2026-11-28T07:45:00.207Z"
+      "discoveredAt": "2026-11-29T07:23:14.438Z",
+      "lastSeenAt": "2026-11-29T07:23:14.438Z"
     }
   ],
   "archive": [
     {
-      "id": "gnn-312190",
-      "title": "「曼迪動漫派對」新北、新竹 9/23 登場《名偵探柯南》《Fate/strange Fake》注目周邊到貨",
-      "summary": "「曼迪動漫派對」宣布將連開兩場，9/23 起新店裕隆城、10/3 起在新竹巨城帶來熱門動漫周邊。《名偵探柯南》《Fate/Strange Fake》《Silent Witch 沉默魔女的秘密》《孤獨搖滾！》台日版周邊集結，不只有多款注目商品限量到貨，還有更多現場才看得到的驚喜周邊，提供給有興趣的人參考。 1/10 曼迪動漫派對快閃店資訊 活動期間 地點 營業時間 2",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=312190",
+      "id": "gnn-312289",
+      "title": "TOHO Special POP-UP STORE 南港開幕 帶來《哥吉拉》《藥師少女》等作周邊",
+      "summary": "匯集 TOHO 旗下眾多動畫作品以及《哥吉拉》的「TOHO Special POP-UP STORE」快閃店，今日（9 月 24 日）起正式於 Mitsui Shopping Park LaLaport 南港 B1F 迷你廣場登場，活動將持續到 2027 年 1 月 4 日為止。 官方表示，本次 POP-UP STORE 集結《哥吉拉》、《小哥吉拉的逆襲》，以及東寶旗下動畫品牌 TOHO animation 多部作品。其中在《哥吉拉》的部分，本次活動",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=312289",
       "source": "巴哈姆特 GNN",
       "discoverySource": "標籤：快閃店",
       "sourceTag": "快閃店",
       "type": "快閃店",
       "locations": [
-        "新北",
-        "新竹"
+        "台北"
       ],
       "confidence": "high",
-      "publishedAt": "2026-09-22T08:52:32.000Z",
-      "eventStartDate": "2026-09-23",
+      "publishedAt": "2026-09-24T05:26:37.000Z",
+      "eventStartDate": "2026-09-24",
       "eventEndDate": null,
       "eventStatus": "expired",
-      "venue": "",
+      "venue": "sui Shopping Park LaLaport 南港 B1F 迷你廣場登場",
       "admissionType": "待確認",
       "feeText": "",
       "workTitles": [
-        "名偵探柯南",
-        "Fate/strange Fake",
-        "Fate/Strange Fake",
-        "Silent Witch 沉默魔女的秘密",
-        "孤獨搖滾！",
-        "曼迪動漫派對"
+        "哥吉拉",
+        "藥師少女",
+        "小哥吉拉的逆襲",
+        "TOHO Special POP-UP STORE"
       ],
-      "searchCorpus": "「曼迪動漫派對」新北、新竹 9/23 登場《名偵探柯南》《Fate/strange Fake》注目周邊到貨 「曼迪動漫派對」宣布將連開兩場，9/23 起新店裕隆城、10/3 起在新竹巨城帶來熱門動漫周邊。《名偵探柯南》《Fate/Strange Fake》《Silent Witch 沉默魔女的秘密》《孤獨搖滾！》台日版周邊集結，不只有多款注目商品限量到貨，還有更多現場才看得到的驚喜周邊，提供給有興趣的人參考。 1/10 曼迪動漫派對快閃店資訊 活動期間 地點 營業時間 2",
+      "searchCorpus": "TOHO Special POP-UP STORE 南港開幕 帶來《哥吉拉》《藥師少女》等作周邊 匯集 TOHO 旗下眾多動畫作品以及《哥吉拉》的「TOHO Special POP-UP STORE」快閃店，今日（9 月 24 日）起正式於 Mitsui Shopping Park LaLaport 南港 B1F 迷你廣場登場，活動將持續到 2027 年 1 月 4 日為止。 官方表示，本次 POP-UP STORE 集結《哥吉拉》、《小哥吉拉的逆襲》，以及東寶旗下動畫品牌 TOHO animation 多部作品。其中在《哥吉拉》的部分，本次活動",
       "dateConfidence": "medium",
-      "dateSource": "9/23",
+      "dateSource": "9 月 24 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-11-20T07:11:56.169Z",
       "lastSeenAt": "2026-11-20T07:11:56.169Z",
-      "archivedAt": "2026-11-28T07:45:00.207Z"
-    },
-    {
-      "id": "gnn-308120",
-      "title": "「麻宮騎亞 40th Arts Exhibition In 台灣 2026」特展 預定 7 月 25 日展開",
-      "summary": "日本漫畫家、插畫家與角色設計大師麻宮騎亞，為迎接創作生涯 40 週年，宣布將舉辦「麻宮騎亞 40th Arts Exhibition In 台灣 2026」特展的消息。本次活動以連貫性的展出形式集結歷年經典作品與創作素材，帶領民眾回望麻宮騎亞這四十年間持續進化的藝術軌跡。展覽將透過大型立體雕塑藝術、原畫、複製原畫、多媒體沉浸式空間演繹，重新梳",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=308120",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS、標籤：展覽",
-      "sourceTag": "展覽",
-      "type": "展覽",
-      "locations": [
-        "台灣"
-      ],
-      "confidence": "candidate",
-      "publishedAt": "2026-07-14T03:31:49.000Z",
-      "eventStartDate": "2026-07-25",
-      "eventEndDate": null,
-      "eventStatus": "expired",
-      "venue": "",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "麻宮騎亞 40th Arts Exhibition In 台灣 2026"
-      ],
-      "searchCorpus": "「麻宮騎亞 40th Arts Exhibition In 台灣 2026」特展 預定 7 月 25 日展開 日本漫畫家、插畫家與角色設計大師麻宮騎亞，為迎接創作生涯 40 週年，宣布將舉辦「麻宮騎亞 40th Arts Exhibition In 台灣 2026」特展的消息。本次活動以連貫性的展出形式集結歷年經典作品與創作素材，帶領民眾回望麻宮騎亞這四十年間持續進化的藝術軌跡。展覽將透過大型立體雕塑藝術、原畫、複製原畫、多媒體沉浸式空間演繹，重新梳",
-      "dateConfidence": "medium",
-      "dateSource": "7 月 25 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-07-14T07:26:12.868Z",
-      "lastSeenAt": "2026-07-14T07:26:12.868Z",
-      "archivedAt": "2026-11-28T07:45:00.207Z"
+      "archivedAt": "2026-11-29T07:23:14.438Z"
     }
   ]
 }
