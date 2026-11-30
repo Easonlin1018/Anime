@@ -3,28 +3,28 @@
     "schemaVersion": 7,
     "sourceName": "巴哈姆特 GNN＋Google News 多來源",
     "sourceUrl": "https://gnn.gamer.com.tw/rss.xml",
-    "updatedAt": "2026-11-29T07:23:14.438Z",
-    "lastSuccessfulUpdateAt": "2026-11-29T07:23:14.438Z",
+    "updatedAt": "2026-11-30T08:16:37.677Z",
+    "lastSuccessfulUpdateAt": "2026-11-30T08:16:37.677Z",
     "fetchStatus": "success",
     "fetchedRssCount": 30,
     "fetchedTagItemCount": 210,
-    "fetchedExternalItemCount": 291,
-    "uniqueNewsCount": 493,
-    "articleCandidateCount": 185,
-    "articleFetchSuccessCount": 38,
+    "fetchedExternalItemCount": 236,
+    "uniqueNewsCount": 449,
+    "articleCandidateCount": 141,
+    "articleFetchSuccessCount": 39,
     "articleFetchFailureCount": 0,
     "matchedEventCount": 11,
-    "newEventCount": 0,
-    "cachedEventCount": 48,
+    "newEventCount": 1,
+    "cachedEventCount": 47,
     "rateLimitedCount": 0,
     "archiveCount": 1,
     "storedEventCount": 56,
-    "expiredRemovedCount": 13,
-    "recapRemovedCount": 1,
-    "undatedOldRemovedCount": 55,
+    "expiredRemovedCount": 6,
+    "recapRemovedCount": 0,
+    "undatedOldRemovedCount": 38,
     "missingDateRemovedCount": 0,
     "foreignRemovedCount": 0,
-    "nonActivityRemovedCount": 104,
+    "nonActivityRemovedCount": 84,
     "sourceErrors": [],
     "note": "只保留正在進行、即將開始，或近期發布但日期待確認的台灣實體動漫活動。舊活動、已落幕文章與被相鄰文章污染的摘要會被排除。"
   },
@@ -152,8 +152,8 @@
       "dateConfidence": "medium",
       "dateSource": "11 月 13 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-11-29T07:23:14.438Z",
-      "lastSeenAt": "2026-11-29T07:23:14.438Z"
+      "discoveredAt": "2026-11-30T08:16:37.677Z",
+      "lastSeenAt": "2026-11-30T08:16:37.677Z"
     },
     {
       "id": "gnn-314506",
@@ -184,8 +184,8 @@
       "dateConfidence": "medium",
       "dateSource": "11/5",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-11-29T07:23:14.438Z",
-      "lastSeenAt": "2026-11-29T07:23:14.438Z"
+      "discoveredAt": "2026-11-30T08:16:37.677Z",
+      "lastSeenAt": "2026-11-30T08:16:37.677Z"
     },
     {
       "id": "gnn-314431",
@@ -434,39 +434,6 @@
       "searchCorpus": "日本插畫角色「麻吉鴨鴨」POP UP STORE 將 10/2 起於台北西門 A-BASE 登場 位於台北西門的「A-BASE」，將於 2026 年 10 月 2 日（五）起舉辦日本插畫家 moca 原創角色「もちもちアヒル（麻吉鴨鴨）」POP UP STORE。活動時間自至 10 月 12 日（一）為止。 日本插畫家 moca 以「麻吉鴨鴨」中的鴨鴨、柯基等角色為主進行創作，作品呈現柔和、溫暖又帶有幽默感的角色世界。moca 的 Instagram 目前約有 95000 名追蹤者。除了在日本",
       "dateConfidence": "medium",
       "dateSource": "2026 年 10 月 2 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-10-13T06:46:02.845Z",
-      "lastSeenAt": "2026-10-13T06:46:02.845Z"
-    },
-    {
-      "id": "gnn-312349",
-      "title": "「牡蠣寶寶」快閃店前進台北 9/25 華山登場 60 坪沉浸式養殖中心全面升級",
-      "summary": "迪士尼《愛麗絲夢遊仙境》「牡蠣寶寶主題養殖中心快閃店」將於 9 月 25 日進駐華山 1914 文化創意產業園區，帶著全面升級的體驗與粉絲見面。這次台北站打造 60 坪沉浸式空間，不但有規模更大的主題造景「牡蠣寶寶主題養殖中心」，經典「愛麗絲英式午茶」與牡蠣寶寶主題打卡區也將登場，更首度加碼台北限定主題拍貼機、2 米大型貝",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=312349",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：快閃店",
-      "sourceTag": "快閃店",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-09-24T09:59:48.000Z",
-      "eventStartDate": "2026-09-25",
-      "eventEndDate": null,
-      "eventStatus": "ongoing-unconfirmed",
-      "venue": "華山 1914 文化創意產業園區",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "愛麗絲夢遊仙境",
-        "牡蠣寶寶",
-        "牡蠣寶寶主題養殖中心",
-        "愛麗絲英式午茶"
-      ],
-      "searchCorpus": "「牡蠣寶寶」快閃店前進台北 9/25 華山登場 60 坪沉浸式養殖中心全面升級 迪士尼《愛麗絲夢遊仙境》「牡蠣寶寶主題養殖中心快閃店」將於 9 月 25 日進駐華山 1914 文化創意產業園區，帶著全面升級的體驗與粉絲見面。這次台北站打造 60 坪沉浸式空間，不但有規模更大的主題造景「牡蠣寶寶主題養殖中心」，經典「愛麗絲英式午茶」與牡蠣寶寶主題打卡區也將登場，更首度加碼台北限定主題拍貼機、2 米大型貝",
-      "dateConfidence": "medium",
-      "dateSource": "9 月 25 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-10-13T06:46:02.845Z",
       "lastSeenAt": "2026-10-13T06:46:02.845Z"
@@ -1046,8 +1013,8 @@
       "dateConfidence": "medium",
       "dateSource": "12 月 6 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-11-29T07:23:14.438Z",
-      "lastSeenAt": "2026-11-29T07:23:14.438Z"
+      "discoveredAt": "2026-11-30T08:16:37.677Z",
+      "lastSeenAt": "2026-11-30T08:16:37.677Z"
     },
     {
       "id": "gnn-313300",
@@ -1119,8 +1086,8 @@
       "title": "台灣角川「2026偶像盛典感謝祭」松菸快閃店12/11~12/14盛大登場！",
       "summary": "Paradaily",
       "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1yRG4tbE4wZG5DSGJtdG1nbmUwOVlRVXNlam9EVlR6a0FWenRMUUswLUtYUjhsR1puT1FWWGllOG4tMDJlUDdodFRaU1RnUTI4Ri1pOURDUWdRLUltUE9GdnVpZjNkZnJDZlpzS0NrNXZVTTZjY0lGUHp0TQ?oc=5",
-      "source": "Google News－台灣動漫活動",
-      "discoverySource": "Google News－台灣動漫活動",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－台灣動漫活動、Google News－官方主辦單位",
       "sourceTag": "外部來源",
       "type": "快閃店",
       "locations": [
@@ -1141,8 +1108,8 @@
       "dateConfidence": "high",
       "dateSource": "12/11~12/14",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-11-29T07:23:14.438Z",
-      "lastSeenAt": "2026-11-29T07:23:14.438Z"
+      "discoveredAt": "2026-11-30T08:16:37.677Z",
+      "lastSeenAt": "2026-11-30T08:16:37.677Z"
     },
     {
       "id": "ext-4bdc12db351c0ed8",
@@ -1173,6 +1140,38 @@
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-11-27T08:27:07.568Z",
       "lastSeenAt": "2026-11-27T08:27:07.568Z"
+    },
+    {
+      "id": "gnn-315809",
+      "title": "「SEGA STORE」首度快閃登台 12/14～1/4 新光三越台北信義新天地限時開張",
+      "summary": "SEGA 世雅宣布，將於 2026 年 12 月 14 日（一）至 2027 年 1 月 4 日（一）在台北信義新天地 A11 1F期間限定開設「SEGA POP-UP SHOP at 台灣新光三越」。 「SEGA STORE」於去年 7 月在澀谷 PARCO 開設日本首間店舖，今年 10 月 2 日（五）更於心齋橋 PARCO 開設 2 號店。如今，販售眾多 SEGA STORE 限定商品的「SEGA POP-UP SHOP」首度登陸台灣，即將於新光三越盛大",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315809",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS、標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-30T08:08:22.000Z",
+      "eventStartDate": "2026-12-14",
+      "eventEndDate": "2027-01-04",
+      "eventStatus": "upcoming",
+      "venue": "」首度快閃登台 12/14～1/4 新光三越台北信義新天地限時開張 SE",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "SEGA STORE",
+        "SEGA POP-UP SHOP at 台灣新光三越",
+        "SEGA POP-UP SHOP"
+      ],
+      "searchCorpus": "「SEGA STORE」首度快閃登台 12/14～1/4 新光三越台北信義新天地限時開張 SEGA 世雅宣布，將於 2026 年 12 月 14 日（一）至 2027 年 1 月 4 日（一）在台北信義新天地 A11 1F期間限定開設「SEGA POP-UP SHOP at 台灣新光三越」。 「SEGA STORE」於去年 7 月在澀谷 PARCO 開設日本首間店舖，今年 10 月 2 日（五）更於心齋橋 PARCO 開設 2 號店。如今，販售眾多 SEGA STORE 限定商品的「SEGA POP-UP SHOP」首度登陸台灣，即將於新光三越盛大",
+      "dateConfidence": "high",
+      "dateSource": "12/14~1/4",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-11-30T08:16:37.677Z",
+      "lastSeenAt": "2026-11-30T08:16:37.677Z"
     },
     {
       "id": "ext-5d61d76774a721c9",
@@ -1513,8 +1512,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-11-29T07:23:14.438Z",
-      "lastSeenAt": "2026-11-29T07:23:14.438Z"
+      "discoveredAt": "2026-11-30T08:16:37.677Z",
+      "lastSeenAt": "2026-11-30T08:16:37.677Z"
     },
     {
       "id": "ext-7528ceaeeb551aa7",
@@ -1573,8 +1572,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-11-28T07:45:00.207Z",
-      "lastSeenAt": "2026-11-28T07:45:00.207Z"
+      "discoveredAt": "2026-11-30T08:16:37.677Z",
+      "lastSeenAt": "2026-11-30T08:16:37.677Z"
     },
     {
       "id": "ext-b1ba5d9d3ae5a5ee",
@@ -1759,8 +1758,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-11-29T07:23:14.438Z",
-      "lastSeenAt": "2026-11-29T07:23:14.438Z"
+      "discoveredAt": "2026-11-30T08:16:37.677Z",
+      "lastSeenAt": "2026-11-30T08:16:37.677Z"
     },
     {
       "id": "gnn-315690",
@@ -1792,16 +1791,16 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-11-29T07:23:14.438Z",
-      "lastSeenAt": "2026-11-29T07:23:14.438Z"
+      "discoveredAt": "2026-11-30T08:16:37.677Z",
+      "lastSeenAt": "2026-11-30T08:16:37.677Z"
     }
   ],
   "archive": [
     {
-      "id": "gnn-312289",
-      "title": "TOHO Special POP-UP STORE 南港開幕 帶來《哥吉拉》《藥師少女》等作周邊",
-      "summary": "匯集 TOHO 旗下眾多動畫作品以及《哥吉拉》的「TOHO Special POP-UP STORE」快閃店，今日（9 月 24 日）起正式於 Mitsui Shopping Park LaLaport 南港 B1F 迷你廣場登場，活動將持續到 2027 年 1 月 4 日為止。 官方表示，本次 POP-UP STORE 集結《哥吉拉》、《小哥吉拉的逆襲》，以及東寶旗下動畫品牌 TOHO animation 多部作品。其中在《哥吉拉》的部分，本次活動",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=312289",
+      "id": "gnn-312349",
+      "title": "「牡蠣寶寶」快閃店前進台北 9/25 華山登場 60 坪沉浸式養殖中心全面升級",
+      "summary": "迪士尼《愛麗絲夢遊仙境》「牡蠣寶寶主題養殖中心快閃店」將於 9 月 25 日進駐華山 1914 文化創意產業園區，帶著全面升級的體驗與粉絲見面。這次台北站打造 60 坪沉浸式空間，不但有規模更大的主題造景「牡蠣寶寶主題養殖中心」，經典「愛麗絲英式午茶」與牡蠣寶寶主題打卡區也將登場，更首度加碼台北限定主題拍貼機、2 米大型貝",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=312349",
       "source": "巴哈姆特 GNN",
       "discoverySource": "標籤：快閃店",
       "sourceTag": "快閃店",
@@ -1810,26 +1809,26 @@
         "台北"
       ],
       "confidence": "high",
-      "publishedAt": "2026-09-24T05:26:37.000Z",
-      "eventStartDate": "2026-09-24",
+      "publishedAt": "2026-09-24T09:59:48.000Z",
+      "eventStartDate": "2026-09-25",
       "eventEndDate": null,
       "eventStatus": "expired",
-      "venue": "sui Shopping Park LaLaport 南港 B1F 迷你廣場登場",
+      "venue": "華山 1914 文化創意產業園區",
       "admissionType": "待確認",
       "feeText": "",
       "workTitles": [
-        "哥吉拉",
-        "藥師少女",
-        "小哥吉拉的逆襲",
-        "TOHO Special POP-UP STORE"
+        "愛麗絲夢遊仙境",
+        "牡蠣寶寶",
+        "牡蠣寶寶主題養殖中心",
+        "愛麗絲英式午茶"
       ],
-      "searchCorpus": "TOHO Special POP-UP STORE 南港開幕 帶來《哥吉拉》《藥師少女》等作周邊 匯集 TOHO 旗下眾多動畫作品以及《哥吉拉》的「TOHO Special POP-UP STORE」快閃店，今日（9 月 24 日）起正式於 Mitsui Shopping Park LaLaport 南港 B1F 迷你廣場登場，活動將持續到 2027 年 1 月 4 日為止。 官方表示，本次 POP-UP STORE 集結《哥吉拉》、《小哥吉拉的逆襲》，以及東寶旗下動畫品牌 TOHO animation 多部作品。其中在《哥吉拉》的部分，本次活動",
+      "searchCorpus": "「牡蠣寶寶」快閃店前進台北 9/25 華山登場 60 坪沉浸式養殖中心全面升級 迪士尼《愛麗絲夢遊仙境》「牡蠣寶寶主題養殖中心快閃店」將於 9 月 25 日進駐華山 1914 文化創意產業園區，帶著全面升級的體驗與粉絲見面。這次台北站打造 60 坪沉浸式空間，不但有規模更大的主題造景「牡蠣寶寶主題養殖中心」，經典「愛麗絲英式午茶」與牡蠣寶寶主題打卡區也將登場，更首度加碼台北限定主題拍貼機、2 米大型貝",
       "dateConfidence": "medium",
-      "dateSource": "9 月 24 日",
+      "dateSource": "9 月 25 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-11-20T07:11:56.169Z",
-      "lastSeenAt": "2026-11-20T07:11:56.169Z",
-      "archivedAt": "2026-11-29T07:23:14.438Z"
+      "discoveredAt": "2026-10-13T06:46:02.845Z",
+      "lastSeenAt": "2026-10-13T06:46:02.845Z",
+      "archivedAt": "2026-11-30T08:16:37.677Z"
     }
   ]
 }
