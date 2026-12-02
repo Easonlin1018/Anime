@@ -26,8 +26,24 @@ const categoryCases = new Map([
     [109261,{category:"completed",watched:12}],
     [211709,{category:"waiting",watched:0}]
 ]);
+const relationsById = new Map(rows.map(([id]) => [id,[]]));
+const publicWork = new Map(rows.map(([id,title,format]) => [id,{ id,type:"ANIME",title:{ native:title },format }]));
+for (const chain of [
+    [103572,109261,163327,131520,177191],
+    [116267,127371,141212,141208,166104],
+    [101291,104157,154967,161474,171046,199340]
+]) {
+    for (let index = 1; index < chain.length; index++) {
+        const previous = chain[index - 1], next = chain[index];
+        relationsById.get(previous).push({ relationType:"SEQUEL",node:publicWork.get(next) });
+        relationsById.get(next).push({ relationType:"PREQUEL",node:publicWork.get(previous) });
+    }
+}
+// The fixture models an announced sequel that has no saved backlink yet.
+relationsById.get(177191).push({ relationType:"SEQUEL",node:publicWork.get(211709) });
 const animeList = rows.map(([id,title,format,year],index) => ({
     id:`synthetic-${id}`,title,format,year,source:"anilist",sourceId:id,anilistId:id,
+    relations:relationsById.get(id),
     category:categories[index % categories.length],categorySource:"manual",
     watched:index % 4,episodes:12,notes:"合成紀錄，僅供整合測試",rating:8,createdAt:at,updatedAt:at,
     ...categoryCases.get(id)

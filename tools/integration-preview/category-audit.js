@@ -389,9 +389,15 @@ const relationReasons = {
     "no-verified-provider-identity":"沒有可確認的 AniList 身分",
     "confirmed-provider-identity":"AniList 身分欄位已確認",
     "catalogue-corroborated-identity":"既有 AniList 資料可核對身分",
+    "independent-provider-identity":"公開 AniList 資料可核對身分",
+    "independently-verified-legacy-provider-identity":"公開 AniList 資料已核對舊紀錄及雙向關聯",
+    "reciprocal-stored-legacy-provider-identity":"兩筆舊紀錄互相核對 AniList 作品名稱與身分",
     "provider-labelled-legacy-identity":"舊紀錄明確標示 AniList 來源",
     "reciprocal-provider-evidence":"舊紀錄的來源及雙向前後作關聯一致",
     "provider-continuation":"AniList 前後作關聯可用",
+    "reciprocal-stored-provider-continuation":"兩筆備份的 AniList 關聯可雙向核對",
+    "independently-verified-provider-continuation":"公開 AniList 資料已核對前後作關聯",
+    "independent-reciprocal-evidence-required":"缺少可互相核對的 AniList 雙向關聯",
     "invalid-relation-target":"關聯缺少有效的 AniList 目標 ID",
     "non-anime-relation-target":"關聯目標不是動畫",
     "deleted-source-record":"來源作品已刪除",
@@ -412,11 +418,13 @@ const rawEvidenceReasons = {
     "provider-format-contradiction":"保存格式與官方資料矛盾",
     "provider-date-contradiction":"保存播出日期與官方資料矛盾",
     "typed-reciprocal-provider-relations":"已核對雙向動畫前後作關聯",
+    "cross-matched-stored-provider-titles":"備份中雙向的 AniList 標題和格式相符",
     "unverified-provider-identity":"至少一部作品的身分證據不足"
 };
 const relationReason = reason => rawEvidenceReasons[reason] || relationReasons[reason] || reason || "未提供原因";
 const evidenceLabels = {
-    "stored-relation":"備份保存的關聯", "provider-snapshot":"已核實的 AniList 資料", "provider-catalogue":"已收錄的 AniList 資料"
+    "stored-relation":"備份保存的關聯", "provider-snapshot":"已核實的 AniList 資料", "provider-catalogue":"舊版內附的 AniList 資料",
+    "independent-provider":"獨立公開的 AniList 資料"
 };
 
 function relationEdgeEntry(edge) {
@@ -569,7 +577,7 @@ function rawCandidateSection(projected, rendered, proof) {
     section.append(element("h2","原始備份獨立關聯清冊"));
     section.append(element("p",`原始雙向候選 ${projected.totals.candidates} 組。上一版拆組 ${projected.totals.beforeSplitCandidates} 組、${projected.totals.beforeSplitWorks} 部。新版投影仍拆組 ${projected.totals.afterSplitCandidates} 組。`));
     section.append(element("p",proof ? `本機已載入 ${proof.evidence.entries.length} 筆公開 AniList 證據 · SHA-256 ${proof.sha256}`
-        : "尚未載入外部公開證據。可在驗收首頁選取 Work 的 AniList 公開證據檔，並重新開啟 App。"));
+        : "已用備份中可核對的 AniList 欄位掃描。其他候選可在驗收首頁載入公開資料佐證。"));
     const byKey = new Map((rendered?.components || []).map(group => [group.key,group]));
     const groups = projected.components.slice().sort((a,b) => Number(b.before.split) - Number(a.before.split));
     section.append(details("全部雙向候選與逐筆身分",groups,group => {

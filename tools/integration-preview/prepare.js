@@ -8,7 +8,7 @@ const proofStatus = document.getElementById("provider-evidence-status");
 const publicProof = window.AnimePreviewProviderEvidence;
 function showProof(proof) {
     proofStatus.textContent = proof ? `已在這台裝置保存 ${proof.evidence.entries.length} 筆公開證據，SHA-256 ${proof.sha256}`
-        : "若要重跑 Work 的真實收藏稽核，請選擇公開 AniList 證據檔。私人收藏備份請在 App 資料管理選取。";
+        : "備份中可核對的關聯會自動比對。可補充公開證據以核對資料不足的作品。私人備份請在 App 資料管理選取。";
 }
 proofInput.addEventListener("change",async () => {
     if (!proofInput.files[0]) return;

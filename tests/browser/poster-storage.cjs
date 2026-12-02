@@ -7,7 +7,7 @@ const path = require("node:path");
 const { chromium, webkit } = require(process.env.POSTER_PLAYWRIGHT || "playwright");
 
 const repo = path.resolve(process.env.POSTER_TEST_REPO || path.join(__dirname, "../.."));
-const release = "series-storage-integration-6";
+const release = "series-storage-integration-7";
 const releasePath = "releases/" + release;
 const V = require(path.join(repo, releasePath, "v11-core.js"));
 const scope = "/Anime/";
@@ -54,7 +54,9 @@ const server = http.createServer(async (req, res) => {
     if (!files.has(name)) return reply(res, 404, "text/plain", "Outside synthetic allowlist");
     const type = name.endsWith(".html") ? "text/html" : name.endsWith(".css") ? "text/css"
         : name.endsWith(".svg") ? "image/svg+xml" : name.endsWith(".webmanifest") ? "application/manifest+json" : "text/javascript";
-    return reply(res, 200, type + "; charset=utf-8", fs.readFileSync(path.join(repo, name)));
+    const bytes = fs.readFileSync(path.join(repo, name));
+    const body = name.startsWith(releasePath + "/") ? bytes.toString("utf8").replace(/^\uFEFF/u, "").replace(/\r\n/g, "\n") : bytes;
+    return reply(res, 200, type + "; charset=utf-8", body);
 });
 
 function deferred() {

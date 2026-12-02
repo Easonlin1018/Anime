@@ -32,6 +32,21 @@ test("public-only one-way evidence cannot ratify an inferred reciprocal link", (
     assert.equal(result.components[0].before.status,"pending-verification");
 });
 
+test("the independent scan verifies reciprocal legacy titles and detects an unchanged split without outside proof", () => {
+    const typed = (relationType,id) => ({relationType,node:{...edge(relationType,id).node,
+        title:{romaji:`Provider ${id}`}}});
+    const rows = [row(101,[typed("SEQUEL",102)]),row(102,[typed("PREQUEL",101)])];
+    const beforeKeys = rows.map(work => work.seriesKey);
+    const split = analyze(rows,{beforeKeys,afterKeys:beforeKeys});
+    assert.equal(split.components[0].after.status,"confirmed-split");
+    assert.equal(split.components[0].pairs[0].storedCorroboration,true);
+    assert.equal(split.members[0].identity.reason,"cross-matched-stored-provider-titles");
+    const wrongId = {...rows[1],sourceId:110};
+    const ambiguous = analyze([rows[0],wrongId],{beforeKeys,afterKeys:beforeKeys});
+    assert.equal(ambiguous.components[0].after.status,"reasonable-split");
+    assert.equal(ambiguous.components[0].pairs[0].reason,"conflicting-provider-id");
+});
+
 test("manual separation stays reasonable and deleted or non-continuation records do not create candidates", () => {
     const rows = [
         row(101,[edge("SEQUEL",102),edge("ADAPTATION",103),edge("SEQUEL",104)],{seriesMembership:{mode:"separate"}}),

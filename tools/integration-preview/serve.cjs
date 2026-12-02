@@ -9,8 +9,9 @@ const { buildAuditFrame } = require("./category-audit-renderer.cjs");
 const { readCategoryAuditDom } = require("./category-audit-dom.cjs");
 
 const repo = path.resolve(__dirname, "../..");
-const currentRelease = "series-storage-integration-6";
-const previousReleases = ["series-storage-integration-5","series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
+const currentRelease = "series-storage-integration-7";
+const workAuditBaseline = "series-storage-integration-5";
+const previousReleases = ["series-storage-integration-6",workAuditBaseline,"series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
 const base = "/Anime/";
 const mime = {
     ".css":"text/css; charset=utf-8",
@@ -84,7 +85,7 @@ function buildPreview() {
     add("/category-audit/raw-continuation-audit.js",readPreview("raw-continuation-audit.js"));
     add("/category-audit/opencc.js",read(versionRoot + "vendor/opencc-js-1.4.1-full.js"));
     add("/category-audit/v11-core.js",read(versionRoot + "v11-core.js"));
-    add("/category-audit/renderer-before.html",buildAuditFrame(read,previousReleases[0],base));
+    add("/category-audit/renderer-before.html",buildAuditFrame(read,workAuditBaseline,base));
     add("/category-audit/renderer-after.html",buildAuditFrame(read,release,base));
     add("/category-audit/renderer-legacy.html",buildAuditFrame(read,previousReleases.at(-1),base));
     add("/category-audit/fixture.json",JSON.stringify(require("../../tests/browser/fixtures/series-category-audit.cjs").backup));
@@ -109,7 +110,7 @@ function respond(preview, method, url) {
         return {status:405,headers:{...headers,Allow:"GET, HEAD"},body:null};
     }
     const workerRequest = url.pathname === "/Anime/sw.js";
-    const supportedWorkerVersion = /^\?v=series-storage-integration-[123456]$/u.test(url.search);
+    const supportedWorkerVersion = /^\?v=series-storage-integration-[1234567]$/u.test(url.search);
     if (url.search && !(workerRequest && supportedWorkerVersion)) return {status:404,headers,body:null};
     if (url.pathname === "/Anime") return {status:308,headers:{...headers,Location:"/Anime/"},body:null};
     const asset = Object.hasOwn(preview.files,url.pathname) ? preview.files[url.pathname] : null;

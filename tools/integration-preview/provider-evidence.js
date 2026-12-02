@@ -7,6 +7,7 @@
     const cacheName = "anime-integration-public-anilist-evidence-v1";
     const path = "/Anime/.public-anilist-evidence";
     const source = "https://graphql.anilist.co";
+    const relationTypes = new Set(["PREQUEL", "SEQUEL", "SIDE_STORY", "PARENT", "ALTERNATIVE"]);
     const id = value => Number.isInteger(value) && value > 0 && value <= 2147483647 ? value : null;
     const text = value => typeof value === "string" ? value.slice(0,700) : null;
     const number = value => Number.isInteger(value) ? value : null;
@@ -25,12 +26,13 @@
             if (!Object.values(title).some(Boolean)) throw Error("公開證據缺少 AniList 標題。");
             const startDate = Object.fromEntries(["year","month","day"].map(key => [key,number(item.startDate?.[key])]));
             const edges = (Array.isArray(item.relations?.edges) ? item.relations.edges : []).slice(0,300)
-                .filter(edge => ["PREQUEL","SEQUEL"].includes(edge?.relationType) && id(edge?.node?.id) && edge.node.type === "ANIME")
+                .filter(edge => relationTypes.has(edge?.relationType) && id(edge?.node?.id) && edge.node.type === "ANIME")
                 .map(edge => ({ relationType:edge.relationType,
                     node:{ id:edge.node.id, type:"ANIME", format:text(edge.node.format) } }));
             const synonyms = (Array.isArray(item.synonyms) ? item.synonyms : []).slice(0,150).map(text).filter(Boolean);
             entries.push({ id:item.id, type:"ANIME", format:text(item.format), title, synonyms,
-                startDate, seasonYear:number(item.seasonYear), relations:{edges} });
+                startDate, seasonYear:number(item.seasonYear), relations:{edges},
+                ...(typeof item.season === "string" && {season:text(item.season)}) });
         }
         return { source,retrievedAt:text(value.retrievedAt),entries };
     }

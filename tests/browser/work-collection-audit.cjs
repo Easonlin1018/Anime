@@ -11,17 +11,19 @@ const raw = require("../../tools/integration-preview/raw-continuation-audit.js")
 const category = require("../../tools/integration-preview/category-audit-model.js");
 const relation = require("../../tools/integration-preview/series-relation-audit-model.js");
 const oldCore = require("../../releases/series-storage-integration-5/v11-core.js");
-const newCore = require("../../releases/series-storage-integration-6/v11-core.js");
+const previousCore = require("../../releases/series-storage-integration-6/v11-core.js");
+const newCore = require("../../releases/series-storage-integration-7/v11-core.js");
 const {normalize} = require("../../tools/integration-preview/provider-evidence.js");
 
-const [backupPath, workPath, proofPath, beforeUrl, afterUrl, reportDir] = process.argv.slice(2);
-assert.ok([backupPath,workPath,proofPath,beforeUrl,afterUrl,reportDir].every(Boolean),
-    "Provide backup, Work evidence, public evidence, two loopback URLs, and a private report directory.");
+const [backupPath, workPath, proofPath, beforeUrl, afterUrl, reportDir, previousUrl] = process.argv.slice(2);
+assert.ok([backupPath,workPath,proofPath,beforeUrl,afterUrl,reportDir,previousUrl].every(Boolean),
+    "Provide backup, Work evidence, public evidence, v5 loopback URL, v7 loopback URL, a private report directory, and v6 loopback URL.");
 const digest = value => createHash("sha256").update(value).digest("hex");
 const readJson = filename => JSON.parse(fs.readFileSync(filename,"utf8").replace(/^\uFEFF/u,""));
-const baseline = new URL(beforeUrl).origin, target = new URL(afterUrl).origin;
-for (const origin of [baseline,target]) assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/u);
-assert.notEqual(baseline,target);
+const baseline = new URL(beforeUrl).origin, target = new URL(afterUrl).origin, previous = new URL(previousUrl).origin;
+const origins = new Set([baseline,target,previous]);
+assert.equal(origins.size,3);
+for (const origin of origins) assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/u);
 const privateOutput = path.resolve(reportDir);
 assert.equal(path.relative(path.resolve(__dirname,"../.."),privateOutput).startsWith(".."),true,
     "Private report must be outside the Git checkout");
@@ -48,7 +50,7 @@ const fields = {
     manga_read_history_v1:JSON.stringify(backup.manga_read_history_v1)
 };
 
-async function collect(browser, origin, withProof) {
+async function collect(browser, origin, release, {withProof = false, inspectReport = false} = {}) {
     const context = await browser.newContext({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
     let externalRequests = 0, externalResponses = 0;
     const nonReads = [], errors = [];
@@ -104,6 +106,7 @@ async function collect(browser, origin, withProof) {
                     togglesBefore:before,togglesAfter:toggles(),attempts:window.__workAuditWriteAttempts };
             },Object.keys(fields));
             assert.equal(snapshot.version.verified,true,JSON.stringify(snapshot.version.errors));
+            assert.equal(snapshot.version.shell,release);
             for (const [key,value] of Object.entries(fields)) {
                 assert.ok(stored[key] === value,"Read-only copy changed at " + key);
             }
@@ -114,15 +117,16 @@ async function collect(browser, origin, withProof) {
                 hashes:Object.fromEntries(Object.entries(stored).map(([key,value])=>[key,digest(value)]))};
         }
         const initial = await measure(home);
-        if (withProof) {
+        let auditStatus = null;
+        if (inspectReport) {
             const [audit] = await Promise.all([home.waitForEvent("popup"),
                 home.locator('#integration-preview-banner a[href="/category-audit/"]').click()]);
             await audit.waitForLoadState("domcontentloaded");
             await audit.locator("#audit-stored").click();
             const report = audit.locator("#raw-continuation-report");
-            const summary = new RegExp(`原始雙向候選 ${expected.reciprocalComponents} 組。上一版拆組 ${expected.splitCandidates} 組、${expected.candidateMembers} 部。新版投影仍拆組 0 組`,"u");
+            const summary = new RegExp(`原始雙向候選 ${expected.reciprocalComponents} 組。上一版拆組 \\d+ 組、\\d+ 部。新版投影仍拆組 0 組`,"u");
             await report.getByText(summary).waitFor();
-            await audit.locator("#audit-status").getByText(/實際 App DOM 驗收通過.*系列完整性待核實/u).waitFor();
+            auditStatus = await audit.locator("#audit-status").innerText();
             await audit.close();
         }
         await home.reload({waitUntil:"domcontentloaded"});
@@ -144,7 +148,7 @@ async function collect(browser, origin, withProof) {
         assert.equal(externalResponses,0);
         assert.deepEqual(nonReads,[]);
         assert.deepEqual(errors,[]);
-        return {...initial,reloadMatched:true,offlineMatched:true,blockedExternalRequests:externalRequests,
+        return {...initial,auditStatus,reloadMatched:true,offlineMatched:true,blockedExternalRequests:externalRequests,
             blockedWrites:[initial.attempts,reloaded.attempts,reopened.attempts]};
     } finally { await context.close(); }
 }
@@ -171,38 +175,125 @@ function summarize(view, core) {
     return {models,splits,perWork};
 }
 
+function keysFromDom(view) {
+    return view.perWork.map(work => work.after.length === 1 ? work.after[0].seriesKey : null);
+}
+
+function groupingPairs(view) {
+    const byGroup = new Map();
+    for (const work of view.perWork) {
+        if (work.deleted || work.after.length !== 1 || !work.after[0].seriesKey) continue;
+        const key = work.after[0].seriesKey;
+        if (!byGroup.has(key)) byGroup.set(key,[]);
+        byGroup.get(key).push(work);
+    }
+    const pairs = new Map();
+    for (const group of byGroup.values()) {
+        for (let left = 0; left < group.length; left++) {
+            for (const right of group.slice(left + 1)) {
+                const members = [group[left],right];
+                pairs.set(JSON.stringify(members.map(work => work.id).sort()),
+                    members.map(({id,anilistId,title}) => ({id,anilistId,title})));
+            }
+        }
+    }
+    return pairs;
+}
+
+function compareGrouping(from, to) {
+    const before = groupingPairs(from), after = groupingPairs(to);
+    const only = (left,right) => [...left].filter(([key]) => !right.has(key)).map(([,pair]) => pair);
+    return { before:before.size, after:after.size, dropped:only(before,after), added:only(after,before) };
+}
+
+function corroborateNewPairs(pairs, independentAudit, evidence) {
+    const reverseType = { PREQUEL:"SEQUEL", SEQUEL:"PREQUEL", PARENT:"SIDE_STORY",
+        SIDE_STORY:"PARENT", ALTERNATIVE:"ALTERNATIVE" };
+    const byMedia = new Map(evidence.entries.map(entry => [String(entry.id),entry]));
+    const members = new Map(independentAudit.members.map(member => [member.id,member]));
+    const blocked = new Set(independentAudit.members.filter(member => !member.deleted && member.identity.status === "blocked")
+        .flatMap(member => member.mediaIds));
+    const links = new Map();
+    function add(from,to,type,basis) {
+        if (from === to || blocked.has(from) || blocked.has(to)) return;
+        if (!links.has(from)) links.set(from,[]);
+        links.get(from).push({from,to,type,basis});
+    }
+    for (const [from,entry] of byMedia) {
+        for (const {node,relationType:type} of entry.relations.edges) {
+            const to = String(node.id);
+            const reciprocal = byMedia.get(to)?.relations.edges.some(edge =>
+                edge.relationType === reverseType[type] && String(edge.node.id) === from);
+            if (reciprocal) add(from,to,type,"public-reciprocal");
+        }
+    }
+    for (const group of independentAudit.components) {
+        for (const pair of group.pairs) {
+            if (pair.status !== "verified") continue;
+            for (const edge of pair.directions) {
+                if (edge.reason || edge.media !== "anime") continue;
+                const from = independentAudit.members[edge.sourceIndex].mediaId;
+                const to = independentAudit.members[edge.targetIndex].mediaId;
+                add(from,to,edge.relation,"verified-stored-reciprocal");
+            }
+        }
+    }
+    function findPath(from,to) {
+        const paths = new Map([[from,[]]]);
+        const queue = [from];
+        for (const next of queue) {
+            for (const link of links.get(next) || []) {
+                const continuation = link.type === "PREQUEL" || link.type === "SEQUEL";
+                // An extra or edition can be a leaf, never a bridge between two continuation chains.
+                if (paths.has(link.to) || !continuation && next !== from && link.to !== to) continue;
+                const path = [...paths.get(next),link];
+                if (link.to === to) return path;
+                paths.set(link.to,path);
+                queue.push(link.to);
+            }
+        }
+        return null;
+    }
+    return pairs.map(pair => {
+        const [left,right] = pair.map(work => members.get(work.id));
+        const path = left?.identity.status === "verified" && right?.identity.status === "verified"
+            ? findPath(left.mediaId,right.mediaId) : null;
+        return {pair,path};
+    });
+}
+
 async function main() {
     const browser = await chromium.launch({channel:"msedge"});
     try {
-        // Phase 1 reads v5 directly and keeps the Work baseline even if the new run fails.
-        const before = await collect(browser,baseline,false);
+        const [before,prior,withoutProof,after] = await Promise.all([
+            collect(browser,baseline,"series-storage-integration-5"),
+            collect(browser,previous,"series-storage-integration-6",{withProof:true}),
+            collect(browser,target,"series-storage-integration-7"),
+            collect(browser,target,"series-storage-integration-7",{withProof:true,inspectReport:true})
+        ]);
         const beforeResult = summarize(before,oldCore);
         const sourceHashes = { backup:sourceHash,work:digest(fs.readFileSync(workPath)),publicEvidence:digest(fs.readFileSync(proofPath)) };
+        assert.equal(previousCore.configureAnimeContinuationEvidence(proof),proof.entries.length);
+        const priorResult = summarize(prior,previousCore);
+        const withoutProofResult = summarize(withoutProof,newCore);
         assert.equal(newCore.configureAnimeContinuationEvidence(proof),proof.entries.length);
-        const after = await collect(browser,target,true);
         const afterResult = summarize(after,newCore);
         const projectAfter = newCore.projectAnimeSeries(rows).map(newCore.getAnimeSeriesKey);
-        const domKeys = afterResult.perWork.map(work => work.after.length === 1 ? work.after[0].seriesKey : null);
         const projection = raw.analyze(rows,{beforeKeys:oldKeys,afterKeys:projectAfter,providerEvidence:proof});
-        const dom = raw.analyze(rows,{beforeKeys:oldKeys,afterKeys:domKeys,providerEvidence:proof});
+        const dom = raw.analyze(rows,{beforeKeys:oldKeys,afterKeys:keysFromDom(afterResult),providerEvidence:proof});
+        const priorDom = raw.analyze(rows,{beforeKeys:oldKeys,afterKeys:keysFromDom(priorResult),providerEvidence:proof});
+        const withoutProofDom = raw.analyze(rows,{beforeKeys:oldKeys,afterKeys:keysFromDom(withoutProofResult),providerEvidence:proof});
         const targetGroups = dom.components.filter(group => group.before.split);
-        assert.equal(after.proofSha,sourceHashes.publicEvidence);
-        assert.equal(afterResult.models.totals.active,expected.active);
-        assert.equal(afterResult.models.totals.deleted,expected.deleted);
-        assert.equal(afterResult.models.totals.actual,expected.active);
-        assert.deepEqual(Object.fromEntries(afterResult.models.counts.map(entry=>[entry.category,entry.actual])),
-            work.expectedDisplayCounts);
-        assert.equal(afterResult.models.totals.errors,0,JSON.stringify(afterResult.models.issues.map(issue=>[issue.anilistId,issue.type])));
-        assert.equal(afterResult.splits.incorrectMerges.length,0);
-        assert.equal(afterResult.splits.stillSplit.length,0);
-        assert.equal(targetGroups.filter(group => group.after.status === "grouped").length,expected.splitCandidates);
-        assert.ok(targetGroups.every(group => group.pairs.every(pair => pair.status === "verified" && pair.publicReciprocal)));
-        assert.equal(afterResult.perWork.filter(work => work.deleted && work.after.length).length,0);
-        assert.equal(digest(fs.readFileSync(backupPath)),sourceHash);
-        assert.deepEqual(before.hashes,after.hashes);
+        const groupedCount = audit => audit.components.filter(group => group.before.split && group.after.status === "grouped").length;
+        const groupingDiff = compareGrouping(priorResult,afterResult);
+        const withoutProofDiff = compareGrouping(withoutProofResult,afterResult);
+        const addedPairEvidence = corroborateNewPairs(groupingDiff.added,dom,proof);
+        const restored = { prior:groupedCount(priorDom), withoutProof:groupedCount(withoutProofDom), after:groupedCount(dom) };
         const report = {sourceHashes,browser:browser.version(),phase1:original.totals,
-            projected:projection,dom,baseline:{...before,...beforeResult},verified:{...after,...afterResult},
-            protectedSourceUnchanged:true,iPhoneSafariVerified:false};
+            projected:projection,dom,priorDom,withoutProofDom,baseline:{...before,...beforeResult},
+            prior:{...prior,...priorResult},withoutProof:{...withoutProof,...withoutProofResult},verified:{...after,...afterResult},
+            groupingDiff,withoutProofDiff,addedPairEvidence,restored,
+            protectedSourceUnchanged:digest(fs.readFileSync(backupPath)) === sourceHash,iPhoneSafariVerified:false};
         fs.mkdirSync(privateOutput,{recursive:true});
         fs.writeFileSync(path.join(privateOutput,"work-collection-dom-report.json"),JSON.stringify(report,null,2));
         const clean = value => String(value ?? "—").replace(/\|/g,"\\|").replace(/\r?\n/g," ");
@@ -212,26 +303,38 @@ async function main() {
             "",
             `來源備份 SHA-256 \`${sourceHash}\`，驗收前後相同。Chrome 引擎環境為 Edge ${browser.version()}。iPhone Safari 尚未實測。`,
             "",
-            `候選清冊 v5 為 ${original.totals.candidates} 組，${original.totals.beforeSplitCandidates} 組拆分共 ${original.totals.beforeSplitWorks} 部。原有 10 組在 v6 實際 DOM 同組 ${targetGroups.filter(group=>group.after.status==="grouped").length} 組。`,
+            `候選清冊 v5 為 ${original.totals.candidates} 組，${original.totals.beforeSplitCandidates} 組拆分共 ${original.totals.beforeSplitWorks} 部。加載公開證據後，v6 有 ${restored.prior} 組、v7 有 ${restored.after} 組在實際 DOM 恢復。只用備份內證據的 v7 恢復 ${restored.withoutProof} 組。`,
             "",
             `有效作品 ${afterResult.models.totals.active}、完整實際卡片 ${afterResult.models.totals.actual}、刪除標記 ${afterResult.models.totals.deleted}。分類或卡片異常 ${afterResult.models.totals.errors}、誤併 ${afterResult.splits.incorrectMerges.length}。`,
+            `v6 → v7 實際同組的作品配對由 ${groupingDiff.before} 變為 ${groupingDiff.after}，離開同組 ${groupingDiff.dropped.length} 對、加入同組 ${groupingDiff.added.length} 對。`,
+            `v7 加載公開證據前後分別有 ${withoutProofDiff.before} 與 ${withoutProofDiff.after} 對；差異 ${withoutProofDiff.added.length + withoutProofDiff.dropped.length} 對。`,
             "",
             ...afterResult.models.counts.map(group => `- ${group.category}，預期 ${group.expected} 張、實際 ${group.actual} 張`),
             "",
             "## Work 的十組候選",
-            ...targetGroups.flatMap(group => ["",`### ${group.mediaIds.join("、")}`,`投影有 ${group.before.seriesKeys.length} 個舊鍵，實際 DOM ${group.after.seriesKeys.length} 個新鍵。證據狀態 ${group.after.status}。`,
+            ...targetGroups.flatMap(group => ["",`### ${group.mediaIds.join("、")}`,`v5 ${group.before.seriesKeys.length} 個系列鍵，v6 ${priorDom.components.find(entry => entry.key === group.key).after.seriesKeys.length} 個系列鍵，v7 ${group.after.seriesKeys.length} 個系列鍵。證據狀態 ${group.after.status}。`,
+                `v5 ${group.before.seriesKeys.map(clean).join("、")}。`,
+                `v7 ${group.after.seriesKeys.map(clean).join("、")}。`,
                 ...group.pairs.map(pair => `- ${dom.members[pair.left].mediaId}／${dom.members[pair.right].mediaId}，${pair.status}，${pair.reason}`)]),
             "",
             "## 全部有效作品 DOM",
             "",
-            "| AniList | 原始分類 | v5 投影鍵 | v5 卡片數與位置 | v6 投影鍵 | v6 卡片數與位置 |",
-            "|---|---|---|---|---|---|",
+            "| AniList | 原始分類 | v5 投影鍵 | v5 卡片數與位置 | v6 投影鍵 | v6 卡片數與位置 | v7 投影鍵 | v7 卡片數與位置 |",
+            "|---|---|---|---|---|---|---|---|",
             ...afterResult.perWork.flatMap((work,index) => {
                 if (work.deleted) return [];
                 const old = beforeResult.perWork[index];
+                const previous = priorResult.perWork[index];
                 return [[work.anilistId,work.originalCategory,old.projectedSeriesKey,`${old.after.length}：${cardsLine(old)}`,
+                    previous.projectedSeriesKey,`${previous.after.length}：${cardsLine(previous)}`,
                     work.projectedSeriesKey,`${work.after.length}：${cardsLine(work)}`].map(clean).reduce((line,value)=>line+" "+value+" |","|")];
             }),
+            "",
+            "## 同組作品變動",
+            "",
+            ...groupingDiff.dropped.map(pair => `- 離開同組：${pair.map(work => work.anilistId ?? "—").join("／")}`),
+            ...addedPairEvidence.map(({pair,path}) => `- 加入同組：${pair.map(work => work.anilistId ?? "—").join("／")}。獨立關聯證據 ${path
+                ? path.map(link => `${link.from} ${link.type} ${link.to} (${link.basis})`).join("、") : "不足"}。`),
             "",
             "## 待核實",
             "",
@@ -241,14 +344,34 @@ async function main() {
             "",
             "## 資料完整性",
             "",
-            ...Object.entries(after.hashes).map(([key,hash]) => `- \`${key}\`，v5／v6／重新整理／離線重開皆為 \`${hash}\``),
+            ...Object.entries(after.hashes).map(([key,hash]) => `- \`${key}\`，v5／v6／v7／重新整理／離線重開皆為 \`${hash}\``),
             ""
         ].join("\n");
         fs.writeFileSync(path.join(privateOutput,"work-collection-dom-report.md"),markdown);
-        console.log(JSON.stringify({browser:browser.version(),sourceHash,phase1:original.totals,restored:targetGroups.length,
+        console.log(JSON.stringify({browser:browser.version(),sourceHash,phase1:original.totals,restored,
             actualCards:afterResult.models.totals.actual,categories:afterResult.models.counts,errors:afterResult.models.totals.errors,
+            groupingDiff:{before:groupingDiff.before,after:groupingDiff.after,dropped:groupingDiff.dropped.length,added:groupingDiff.added.length},
             groupedWithPendingEvidence:dom.components.filter(group=>group.pairs.some(pair=>pair.status==="pending")).length,
-            oneWay:dom.oneWay.length,offline:true,protectedSourceUnchanged:true,reportDir:privateOutput}));
+            oneWay:dom.oneWay.length,reportStatus:after.auditStatus,offline:true,protectedSourceUnchanged:report.protectedSourceUnchanged,reportDir:privateOutput}));
+        assert.equal(after.proofSha,sourceHashes.publicEvidence);
+        for (const run of [prior,withoutProof,after]) assert.deepEqual(before.hashes,run.hashes);
+        assert.equal(report.protectedSourceUnchanged,true);
+        assert.equal(afterResult.models.totals.active,expected.active);
+        assert.equal(afterResult.models.totals.deleted,expected.deleted);
+        assert.equal(afterResult.models.totals.actual,expected.active);
+        assert.deepEqual(Object.fromEntries(afterResult.models.counts.map(entry=>[entry.category,entry.actual])),
+            work.expectedDisplayCounts);
+        assert.equal(afterResult.models.totals.errors,0,JSON.stringify(afterResult.models.issues.map(issue=>[issue.anilistId,issue.type])));
+        assert.equal(afterResult.splits.incorrectMerges.length,0);
+        assert.equal(afterResult.splits.stillSplit.length,0);
+        assert.equal(restored.after,expected.splitCandidates);
+        assert.ok(targetGroups.every(group => group.pairs.every(pair => pair.status === "verified" && pair.publicReciprocal)));
+        assert.equal(afterResult.perWork.filter(work => work.deleted && work.after.length).length,0);
+        assert.match(after.auditStatus,/實際 App(?: DOM)? 驗收通過/u);
+        assert.equal(groupingDiff.dropped.length,0,"The previously verified app grouped works that are no longer grouped; see the private report.");
+        assert.equal(withoutProofDiff.dropped.length + withoutProofDiff.added.length,0,
+            "The actual grouping changed after adding independent provider evidence; see the private report.");
+        assert.ok(addedPairEvidence.every(item => item.path),"An added work pair lacks a verified provider path; see the private report.");
     } finally { await browser.close(); }
 }
 

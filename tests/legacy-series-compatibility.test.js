@@ -14,6 +14,30 @@ const old = (id, title, extra = {}) => ({
 });
 const edge = (relationType, id, title, format = "TV") => ({ relationType, node:{ id, format, title:{ native:title } } });
 const membership = rows => V.projectAnimeSeries(rows).map(row => V.getAnimeSeriesKey(row));
+const animeEdge = (relationType,id,type = "ANIME") => ({ relationType,node:{ id,type } });
+
+function withProviderEvidence(entries, operation) {
+    try {
+        assert.equal(V.configureAnimeContinuationEvidence({ source:"https://graphql.anilist.co",entries }),entries.length);
+        return operation();
+    } finally {
+        V.configureAnimeContinuationEvidence(null);
+    }
+}
+
+function providerRow(row, relations, extra = {}) {
+    return {
+        id:row.anilistId, type:"ANIME", title:{ native:row.title }, format:row.format || "TV",
+        startDate:row.year ? { year:row.year } : {}, relations:{ edges:relations }, ...extra
+    };
+}
+
+function providerChain(rows) {
+    return rows.map((row,index) => providerRow(row,[
+        ...(index > 0 ? [animeEdge("PREQUEL",rows[index - 1].anilistId)] : []),
+        ...(index < rows.length - 1 ? [animeEdge("SEQUEL",rows[index + 1].anilistId)] : [])
+    ]));
+}
 
 test("v10 numeric local IDs with exact reciprocal relations recover display grouping only", () => {
     const rows = [
@@ -171,17 +195,23 @@ test("one verified anchor can extend through an entire reciprocal legacy chain",
     assert.notEqual(V.getAnimeSeriesKey(report.projected[0]),V.getAnimeSeriesKey(report.projected[3]));
 });
 
-test("verified known sequel IDs supplement missing stored edges and reject a local ID guess", () => {
+test("official provider relations supplement missing stored edges without privileging familiar provider or local IDs", () => {
     const rows = [
-        old("s1","戀上換裝娃娃",{ anilistId:132405, format:"TV", year:2022 }),
-        old("s2","更衣人偶墜入愛河 第二季",{ anilistId:154768, format:"TV", year:2025 }),
+        old("s1","戀上換裝娃娃",{ anilistId:132405, source:"anilist", sourceId:132405, format:"TV", year:2022 }),
+        old("s2","更衣人偶墜入愛河 第二季",{ anilistId:154768, source:"anilist", sourceId:154768, format:"TV", year:2025 }),
         old(104157,"青春豬頭少年不會夢到懷夢美少女",{ format:"MOVIE",year:2019 }),
         old("tv","青春豬頭少年不會夢見兔女郎學姊",{ source:"anilist", anilistId:101291, sourceId:101291, format:"TV",year:2018 })
     ];
-    const keys = membership(rows);
-    assert.equal(keys[0],keys[1]);
-    assert.notEqual(keys[2],keys[3]);
-    assert.equal(V.getConfirmedAnimeAniListId(rows[0]),"");
+    assert.equal(new Set(membership(rows)).size,4,"known media IDs do not imply a supplied relation");
+    withProviderEvidence([
+        ...providerChain(rows.slice(0,2)),
+        ...providerChain([rows[3],{ ...rows[2],anilistId:104157 }])
+    ], () => {
+        const keys = membership(rows);
+        assert.equal(keys[0],keys[1]);
+        assert.notEqual(keys[2],keys[3]);
+        assert.equal(V.getConfirmedAnimeAniListId(rows[2]),"");
+    });
 });
 
 test("poster-fix-4 keys, dated titles, seasonal markers and movie roles recover without provider metadata", () => {
@@ -245,9 +275,9 @@ test("the Quintuplets seasons use verified continuation evidence before legacy s
     const previous = require("../releases/legacy-series-4/v11-core.js");
     const rows = [
         { id:"legacy-tv-1", anilistId:103572, title:"五等分的新娘", groupTitle:"五等分的新娘",
-            category:"completed", year:2019, watched:12, rating:9, notes:"第一季" },
+            anilistTitles:{ native:"五等分の花嫁" },category:"completed", year:2019, watched:12, rating:9, notes:"第一季" },
         { id:"legacy-tv-2", anilistId:109261, title:"五等分的新娘∬（2021）", groupTitle:"五等分的新娘",
-            category:"backlog", year:2021, watched:3, rating:8, notes:"第二季" },
+            anilistTitles:{ native:"五等分の花嫁∬" },category:"backlog", year:2021, watched:3, rating:8, notes:"第二季" },
         { id:"unverified-followup", title:"五等分的新娘 第三季", groupTitle:"五等分的新娘",
             category:"waiting", year:2025 }
     ];
@@ -256,13 +286,16 @@ test("the Quintuplets seasons use verified continuation evidence before legacy s
     assert.deepEqual([...oldReport.reviewByIndex].map(([index, reasons]) => [rows[index].anilistId, [...reasons]]), [
         [103572,["有多部同名首作符合舊系列紀錄"]], [109261,["有多部同名首作符合舊系列紀錄"]]
     ]);
-    const report = V.describeAnimeSeriesProjection(rows);
-    assert.equal(report.reviewByIndex.has(0),false);
-    assert.equal(report.reviewByIndex.has(1),false);
-    const keys = report.projected.map(V.getAnimeSeriesKey);
-    assert.equal(keys[0],keys[1]);
-    assert.deepEqual(report.relationComponents[0].members,[0,1]);
-    assert.equal(V.getConfirmedAnimeAniListId(report.projected[0]),"","catalogue evidence does not write a provider claim");
+    const entries = providerChain(rows.slice(0,2)).map((entry,index) => ({ ...entry,title:rows[index].anilistTitles }));
+    withProviderEvidence(entries,() => {
+        const report = V.describeAnimeSeriesProjection(rows);
+        assert.equal(report.reviewByIndex.has(0),false);
+        assert.equal(report.reviewByIndex.has(1),false);
+        const keys = report.projected.map(V.getAnimeSeriesKey);
+        assert.equal(keys[0],keys[1]);
+        assert.deepEqual(report.relationComponents[0].members,[0,1]);
+        assert.equal(V.getConfirmedAnimeAniListId(report.projected[0]),"","display evidence does not write a provider claim");
+    });
     assert.deepEqual(rows,before);
 });
 
@@ -392,18 +425,23 @@ test("verified cour and Paris identities beat old duplicate-name warnings withou
     const oldReview = previous.describeAnimeSeriesProjection(rows).reviewByIndex;
     for (const index of [0,2,4,5]) assert.ok(oldReview.has(index), `legacy review for ${rows[index].anilistId}`);
 
-    const report = V.describeAnimeSeriesProjection(rows);
-    assert.deepEqual([...report.reviewByIndex],[]);
-    const keys = report.projected.map(V.getAnimeSeriesKey);
-    assert.equal(new Set(keys.slice(0,4)).size,1);
-    assert.equal(new Set(keys.slice(4,9)).size,1);
-    assert.equal(keys[0],keys[9]);
-    assert.notEqual(keys[0],keys[4]);
-    assert.deepEqual(report.membershipEvidence.map(item => item.id),rows.map(row => String(row.anilistId)));
-    assert.equal(report.membershipEvidence[1].part,"第 2 季 Part 2");
-    assert.equal(report.membershipEvidence[5].part,"巴黎篇");
-    assert.ok(report.membershipEvidence[5].via.some(link => link.type === "PREQUEL" && link.id === "1698" && !link.incoming));
-    assert.ok(report.projected.every(row => !V.getConfirmedAnimeAniListId(row)));
+    withProviderEvidence([
+        ...providerChain([rows[9],...rows.slice(0,4)]),
+        ...providerChain([rows[4],rows[5],rows[7],rows[6],rows[8]])
+    ], () => {
+        const report = V.describeAnimeSeriesProjection(rows);
+        assert.deepEqual([...report.reviewByIndex],[]);
+        const keys = report.projected.map(V.getAnimeSeriesKey);
+        assert.equal(new Set(keys.slice(0,4)).size,1);
+        assert.equal(new Set(keys.slice(4,9)).size,1);
+        assert.equal(keys[0],keys[9]);
+        assert.notEqual(keys[0],keys[4]);
+        assert.deepEqual(report.membershipEvidence.map(item => item.id),rows.map(row => String(row.anilistId)));
+        assert.notEqual(report.membershipEvidence[0].id,report.membershipEvidence[1].id);
+        assert.notEqual(report.membershipEvidence[2].id,report.membershipEvidence[3].id);
+        assert.ok(report.membershipEvidence[5].via.some(link => link.type === "PREQUEL" && link.id === "1698" && !link.incoming));
+        assert.ok(report.projected.every(row => !V.getConfirmedAnimeAniListId(row)));
+    });
     assert.deepEqual(rows,before);
 });
 
@@ -424,29 +462,32 @@ test("exact AniList claims with older ownership annotations are corroborated for
         id, title, year, format:"TV", category:"backlog", watched:2, notes:"留在本機", ...claim
     });
     const rows = [
-        legacy(146065,"無職轉生 第二季",2023,{anilistId:146065,identitySource:"legacy-title-year-format"}),
-        legacy(178789,"無職轉生 第三季",2026,{dataSource:"anilist",sourceId:178789}),
-        legacy(1698,"交響情人夢",2007,{anilistId:1698,identitySource:"legacy-work-sourceId"}),
-        legacy(4477,"交響情人夢（2008）",2008,{aniListId:4477,identitySource:"legacy-title-year-format"})
-    ];
+        legacy(88010,"海港札記 第二季",2023,{anilistId:88010,identitySource:"legacy-title-year-format",relations:[animeEdge("SEQUEL",88011)]}),
+        legacy(88011,"海港札記 第三季",2026,{anilistId:88011,dataSource:"anilist",relations:[animeEdge("PREQUEL",88010)]}),
+        legacy(88012,"城裡的舞者",2007,{anilistId:88012,identitySource:"legacy-work-sourceId",relations:[animeEdge("SEQUEL",88013)]}),
+        legacy(88013,"城裡的舞者 巴黎篇",2008,{aniListId:88013,identitySource:"legacy-title-year-format",relations:[animeEdge("PREQUEL",88012)]})
+    ].map(row => ({ ...row, anilistTitles:{ romaji:row.title } }));
+    const providerRows = rows.map(row => ({ ...row,anilistId:row.anilistId ?? row.aniListId }));
     const before = structuredClone(rows);
-    const report = V.describeAnimeSeriesProjection(rows);
-    assert.deepEqual(report.membershipEvidence.map(entry => entry.id),["146065","178789","1698","4477"]);
-    const keys = report.projected.map(V.getAnimeSeriesKey);
-    assert.equal(keys[0],keys[1]);
-    assert.equal(keys[2],keys[3]);
-    assert.notEqual(keys[0],keys[2]);
-    assert.deepEqual([...report.reviewByIndex],[]);
-    assert.ok(rows.every(row => !V.getConfirmedAnimeAniListId(row)));
-    assert.deepEqual(rows,before);
+    withProviderEvidence(providerRows.map(row => providerRow(row,row.relations)),() => {
+        const report = V.describeAnimeSeriesProjection(rows);
+        assert.deepEqual(report.membershipEvidence.map(entry => entry.id),["88010","88011","88012","88013"]);
+        const keys = report.projected.map(V.getAnimeSeriesKey);
+        assert.equal(keys[0],keys[1]);
+        assert.equal(keys[2],keys[3]);
+        assert.notEqual(keys[0],keys[2]);
+        assert.deepEqual([...report.reviewByIndex],[]);
+        assert.ok(rows.every(row => !V.getConfirmedAnimeAniListId(row)));
 
-    const contested = [
-        legacy(146065,"無職轉生 第二季",2023,{}),
-        legacy(178789,"無職轉生 第三季",2026,{source:"mal",sourceId:178789}),
-        legacy(1698,"交響情人夢",2007,{anilistId:1698,sourceId:90802}),
-        legacy(4477,"交響情人夢（2008）",2008,{anilistId:4477,identitySource:"legacy-title-year-format",format:"OVA"})
-    ];
-    assert.deepEqual(V.describeAnimeSeriesProjection(contested).membershipEvidence,[null,null,null,null]);
+        const contested = [
+            { ...rows[0],anilistId:undefined },
+            { ...rows[1],source:"mal",sourceId:88011 },
+            { ...rows[2],sourceId:90802 },
+            { ...rows[3],format:"OVA" }
+        ];
+        assert.deepEqual(V.describeAnimeSeriesProjection(contested).membershipEvidence,[null,null,null,null]);
+        assert.deepEqual(rows,before);
+    });
 });
 
 test("official alternate adaptations and extras attach without making a bridge between franchises", () => {
@@ -456,30 +497,33 @@ test("official alternate adaptations and extras attach without making a bridge b
     });
     const hori = "堀與宮村", night = "徹夜之歌";
     const rows = [
-        verified(14753,hori,hori,"OVA",2012),
-        verified(124080,hori,hori,"TV",2021),
-        verified(163132,`${hori} -piece-`,hori,"TV",2023),
-        verified(141391,night,night,"TV",2022),
-        verified(175914,`${night} 第二季`,night,"TV",2025),
-        verified(150583,`${night} Mini`,night,"ONA",2022)
+        verified(14753,hori,hori,"OVA",2012,[animeEdge("ALTERNATIVE",124080)]),
+        verified(124080,hori,hori,"TV",2021,[animeEdge("ALTERNATIVE",14753),animeEdge("SIDE_STORY",163132)]),
+        verified(163132,`${hori} -piece-`,hori,"TV",2023,[animeEdge("PARENT",124080)]),
+        verified(141391,night,night,"TV",2022,[animeEdge("SEQUEL",175914),animeEdge("SIDE_STORY",150583)]),
+        verified(175914,`${night} 第二季`,night,"TV",2025,[animeEdge("PREQUEL",141391)]),
+        verified(150583,`${night} Mini`,night,"ONA",2022,[animeEdge("PARENT",141391)])
     ];
     const before = structuredClone(rows);
-    const report = V.describeAnimeSeriesProjection(rows);
-    const keys = report.projected.map(V.getAnimeSeriesKey);
-    assert.equal(new Set(keys.slice(0,3)).size,1);
-    assert.equal(new Set(keys.slice(3)).size,1);
-    assert.notEqual(keys[0],keys[3]);
-    assert.deepEqual(report.relationComponents.map(group => group.members),[[3,4]]);
-    assert.deepEqual(report.membershipEvidence.map(item => item.kind),
-        ["alternative-edition","edition-anchor","satellite","continuation","continuation","satellite"]);
-    assert.ok(report.membershipEvidence.every(item => item.yearVerified && item.formatVerified && item.component));
-    assert.ok(report.membershipEvidence[0].via.some(link => link.type === "ALTERNATIVE" && link.id === "124080"));
-    assert.ok(report.membershipEvidence[5].via.some(link => link.type === "PARENT" && link.id === "141391"));
-    assert.deepEqual(rows,before);
+    const entries = rows.map(row => providerRow(row,row.relations));
+    withProviderEvidence(entries,() => {
+        const report = V.describeAnimeSeriesProjection(rows);
+        const keys = report.projected.map(V.getAnimeSeriesKey);
+        assert.equal(new Set(keys.slice(0,3)).size,1);
+        assert.equal(new Set(keys.slice(3)).size,1);
+        assert.notEqual(keys[0],keys[3]);
+        assert.deepEqual(report.relationComponents.map(group => group.members),[[3,4]]);
+        assert.deepEqual(report.membershipEvidence.map(item => item.kind),
+            ["alternative-edition","edition-anchor","satellite","continuation","continuation","satellite"]);
+        assert.ok(report.membershipEvidence.every(item => item.yearVerified && item.formatVerified && item.component));
+        assert.ok(report.membershipEvidence[0].via.some(link => link.type === "ALTERNATIVE" && link.id === "124080"));
+        assert.ok(report.membershipEvidence[5].via.some(link => link.type === "PARENT" && link.id === "141391"));
+        assert.deepEqual(rows,before);
 
-    const unrelated = verified(990005,"無關但同型的作品",night,"TV",2025);
-    const misleadingSatellite = { ...rows[5], relations:[edge("SEQUEL",990005,unrelated.title,"TV")] };
-    const splitKeys = membership([...rows.slice(0,5),misleadingSatellite,unrelated]);
-    assert.notEqual(splitKeys[3],splitKeys[6],"an attachment cannot link two transitive chains");
-    assert.notEqual(splitKeys[3],splitKeys[5],"contradictory chain must not be absorbed through a weak attachment");
+        const unrelated = verified(990005,"無關但同型的作品",night,"TV",2025);
+        const misleadingSatellite = { ...rows[5], relations:[edge("SEQUEL",990005,unrelated.title,"TV")] };
+        const splitKeys = membership([...rows.slice(0,5),misleadingSatellite,unrelated]);
+        assert.notEqual(splitKeys[3],splitKeys[6],"an attachment cannot link two transitive chains");
+        assert.notEqual(splitKeys[3],splitKeys[5],"contradictory chain must not be absorbed through a weak attachment");
+    });
 });

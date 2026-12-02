@@ -28,7 +28,7 @@ for (const file of [...shellFiles, "sw.js", "manifest.webmanifest", "icons/app-i
 }
 for (const file of shellFiles) {
     const versioned = releasePath + "/" + file;
-    files.set(versioned, read(versioned));
+    files.set(versioned, read(versioned).toString("utf8").replace(/^\uFEFF/u, "").replace(/\r\n/g, "\n"));
 }
 const main = V.STORAGE_KEY;
 const historyKey = V.HISTORY_KEY;
@@ -44,6 +44,10 @@ const franchises = [
 const franchiseRows = franchises.flatMap((members, family) => members.map((anilistId, index) => ({
     id:"integration-series-" + anilistId, anilistId, sourceId:anilistId, source:"anilist",
     title:"合成系列 " + family + "／" + index, groupTitle:index % 2 ? "合成舊譯名" : "合成新譯名",
+    relations:[
+        ...(index ? [{ relationType:"PREQUEL", node:{id:members[index-1],type:"ANIME",format:"TV"} }] : []),
+        ...(index < members.length - 1 ? [{ relationType:"SEQUEL", node:{id:members[index+1],type:"ANIME",format:"TV"} }] : [])
+    ],
     category:["completed","backlog","review","watching","waiting"][Math.min(index,4)],
     watched:index === 0 ? 12 : (index === 3 ? 3 : 0), reviewWatched:index === 2 ? 2 : 0,
     episodes:12, categorySource:"manual", categoryManuallyEdited:true, note:"合成系列筆記 " + index,

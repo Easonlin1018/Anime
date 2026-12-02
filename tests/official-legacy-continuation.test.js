@@ -54,14 +54,53 @@ test("legacy-work-sourceId rows need independent reciprocal evidence and only ga
         const after = read(rows);
         assert.equal(new Set(normalizedKeys(after)).size,1);
         assert.deepEqual(after.relationAudit.components[0].mediaIds,["95101","95102","95103"]);
-        assert.equal(after.relationAudit.edges.filter(item =>
-            item.reason === "independently-verified-provider-continuation").length,4);
+        const accepted = after.relationAudit.edges.filter(item =>
+            item.reason === "independently-verified-provider-continuation");
+        assert.deepEqual(new Set(accepted.map(item => `${item.sourceIndex}:${item.targetIndex}`)),
+            new Set(["0:1","1:0","1:2","2:1"]));
         assert.ok(rows.every(item => identify(after,item.anilistId).reason === "independently-verified-legacy-provider-identity"));
         assert.ok(after.projected.every(item => !core.getConfirmedAnimeAniListId(item)));
         assert.deepEqual(after.projected.map(item => item.category),rows.map(item => item.category));
         assert.deepEqual(core.assignAnimeSeriesIdentity(rows).list,persistenceBefore);
         assert.deepEqual(rows,original);
     });
+});
+
+test("reciprocal typed legacy records can corroborate arbitrary works offline without creating AniList ownership", () => {
+    const link = (relationType,id,title,format = "TV") => ({
+        relationType,node:{id,type:"ANIME",title:{romaji:title},format,startDate:{year:2022,month:10,day:1}}
+    });
+    const rows = [
+        row(95701,"Waterway",[link("SEQUEL",95702,"The Last Sail")],{category:"completed"}),
+        row(95702,"The Last Sail",[link("PREQUEL",95701,"Waterway"),link("SEQUEL",95703,"Mountain Days","ONA")]),
+        row(95703,"Mountain Days",[link("PREQUEL",95702,"The Last Sail")],{
+            category:"waiting",format:"ONA",watched:0
+        }),
+        row(95704,"Waterway",[],{category:"review"}),
+        row(95705,"The Last Sail",[],{category:"_deleted",deletedAt:"2026-01-01"})
+    ];
+    const original = structuredClone(rows);
+    const result = read(rows);
+    assert.equal(new Set(normalizedKeys(result).slice(0,3)).size,1);
+    assert.equal(new Set(normalizedKeys(result)).size,3);
+    assert.ok(rows.slice(0,3).every(item => identify(result,item.anilistId).reason === "reciprocal-stored-legacy-provider-identity"));
+    assert.equal(identify(result,95705).reason,"deleted-record");
+    assert.ok(result.projected.every(item => !core.getConfirmedAnimeAniListId(item)));
+    assert.deepEqual(result.projected.map(item => item.category),rows.map(item => item.category));
+    assert.deepEqual(rows,original);
+
+    for (const claimant of [
+        { ...rows[2],anilistId:undefined,sourceId:95703 },
+        { ...rows[2],anilistTitles:{romaji:"Another Work"} },
+        { ...rows[2],format:"OVA" },
+        { ...rows[2],startDate:{year:2022,month:10,day:2} },
+        { ...rows[2],dataSource:"mal" },
+        { ...rows[2],seriesMembership:{mode:"separate"} }
+    ]) {
+        const changed = normalizedKeys(read([rows[0],rows[1],claimant]));
+        assert.equal(changed[0],changed[1]);
+        assert.notEqual(changed[1],changed[2]);
+    }
 });
 
 test("provider identity requires the original named claim and agreement of provider title, dates and format", () => {

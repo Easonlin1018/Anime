@@ -78,7 +78,7 @@ test("repeated backup import does not double matching event IDs but preserves am
     assert.deepEqual(V.importBackup(current,incoming,"replace").watchHistory,incoming.watchHistory);
 });
 
-test("series projection can identify four insufficient catalogue claims without changing backup data", () => {
+test("series projection leaves four insufficient provider claims unconfirmed without changing backup data", () => {
     const pending = [
         { id:"future-title", anilistId:211709, title:"五等分的新娘【春夏秋冬】", format:"TV" },
         { id:"series-label", anilistId:101291, title:"青春豬頭少年系列", year:2018, format:"TV" },

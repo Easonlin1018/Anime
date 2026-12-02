@@ -95,7 +95,8 @@
         const format = String(node.format || "").trim().toUpperCase();
         const media = type && type !== "ANIME" || format && !animeFormats.has(format) ? "incompatible"
             : type === "ANIME" || animeFormats.has(format) ? "anime" : "untyped";
-        return { relation,evidence,targetIds,media,type,format,
+        const titleKeys = labels(node.title).map(labelKey).filter(Boolean);
+        return { relation,evidence,targetIds,media,type,format,titleKeys,
             conflictingTarget:targets.includes(null) || targetIds.length > 1 };
     }
 
@@ -171,12 +172,34 @@
                 reciprocal({...a,targetId:a.targetIds[0]},{...b,targetId:b.targetIds[0]})
                     && a.targetIds.length === 1 && b.targetIds.length === 1 && !a.conflictingTarget && !b.conflictingTarget
                     && a.media === "anime" && b.media === "anime"));
-            pairs.push({ left,right,directions,supported,nonAnime,publicReciprocal });
+            const publicRelationMissing = publicEntries.has(members[left].mediaId)
+                && publicEntries.has(members[right].mediaId) && !publicReciprocal;
+            const namesTarget = (direction,index) => {
+                const row = rows[index];
+                const knownFormat = String(row.format || "").toUpperCase();
+                return direction.media === "anime" && (!direction.format || !knownFormat || direction.format === knownFormat)
+                    && labels(row.anilistTitles).some(title => direction.titleKeys.includes(labelKey(title)));
+            };
+            const storedCorroboration = fromLeft.some(a => fromRight.some(b => reciprocal(a,b)
+                && !a.reason && !b.reason && namesTarget(a,right) && namesTarget(b,left)));
+            pairs.push({ left,right,directions,supported,nonAnime,publicReciprocal,publicRelationMissing,storedCorroboration });
         }
         return { edges,pairs,oneWay };
     }
 
     function corroborate(members, pairs) {
+        for (const pair of pairs) {
+            if (!pair.storedCorroboration || pair.publicRelationMissing) continue;
+            const endpoints = [members[pair.left].identity,members[pair.right].identity];
+            const allowed = identity => identity.status === "verified"
+                || ["legacy-identity-needs-corroboration","provider-provenance-incomplete"].includes(identity.reason)
+                    && identity.claims.some(claim => ["anilistId","aniListId"].includes(claim.field));
+            if (!endpoints.every(allowed)) continue;
+            for (const identity of endpoints) {
+                if (identity.status === "pending") Object.assign(identity,
+                    {status:"verified",reason:"cross-matched-stored-provider-titles"});
+            }
+        }
         let changed;
         do {
             changed = false;
@@ -257,7 +280,8 @@
                 const endpoints = [pair.left,pair.right].map(index => members[index].identity);
                 const blocked = endpoints.find(identity => identity.status === "blocked");
                 const manual = [pair.left,pair.right].some(manualOverride);
-                const needsIndependentRelations = endpoints.some(identity => identity.legacyInferred) && !pair.publicReciprocal;
+                const needsIndependentRelations = endpoints.some(identity => identity.legacyInferred)
+                    && !pair.publicReciprocal && (!pair.storedCorroboration || pair.publicRelationMissing);
                 pair.status = blocked || manual || pair.nonAnime ? "blocked" : !pair.supported || needsIndependentRelations
                     || endpoints.some(identity => identity.status !== "verified") ? "pending" : "verified";
                 pair.reason = manual ? "manual-series-override" : blocked ? blocked.reason : pair.nonAnime ? "non-anime-target" : !pair.supported ? "unverified-reciprocal-evidence"
