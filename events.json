@@ -3,28 +3,28 @@
     "schemaVersion": 7,
     "sourceName": "巴哈姆特 GNN＋Google News 多來源",
     "sourceUrl": "https://gnn.gamer.com.tw/rss.xml",
-    "updatedAt": "2026-12-04T01:03:11.281Z",
-    "lastSuccessfulUpdateAt": "2026-12-04T01:03:11.281Z",
+    "updatedAt": "2026-12-05T07:42:28.307Z",
+    "lastSuccessfulUpdateAt": "2026-12-05T07:42:28.307Z",
     "fetchStatus": "success",
     "fetchedRssCount": 30,
     "fetchedTagItemCount": 210,
-    "fetchedExternalItemCount": 320,
-    "uniqueNewsCount": 543,
-    "articleCandidateCount": 143,
-    "articleFetchSuccessCount": 40,
+    "fetchedExternalItemCount": 425,
+    "uniqueNewsCount": 634,
+    "articleCandidateCount": 232,
+    "articleFetchSuccessCount": 37,
     "articleFetchFailureCount": 0,
-    "matchedEventCount": 10,
-    "newEventCount": 2,
+    "matchedEventCount": 21,
+    "newEventCount": 9,
     "cachedEventCount": 50,
     "rateLimitedCount": 0,
     "archiveCount": 0,
-    "storedEventCount": 58,
-    "expiredRemovedCount": 5,
-    "recapRemovedCount": 1,
-    "undatedOldRemovedCount": 39,
+    "storedEventCount": 61,
+    "expiredRemovedCount": 19,
+    "recapRemovedCount": 0,
+    "undatedOldRemovedCount": 53,
     "missingDateRemovedCount": 0,
-    "foreignRemovedCount": 0,
-    "nonActivityRemovedCount": 85,
+    "foreignRemovedCount": 1,
+    "nonActivityRemovedCount": 133,
     "sourceErrors": [],
     "note": "只保留正在進行、即將開始，或近期發布但日期待確認的台灣實體動漫活動。舊活動、已落幕文章與被相鄰文章污染的摘要會被排除。"
   },
@@ -1013,8 +1013,8 @@
       "dateConfidence": "medium",
       "dateSource": "12 月 6 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-04T01:03:11.281Z",
-      "lastSeenAt": "2026-12-04T01:03:11.281Z"
+      "discoveredAt": "2026-12-05T07:42:28.307Z",
+      "lastSeenAt": "2026-12-05T07:42:28.307Z"
     },
     {
       "id": "gnn-313300",
@@ -1082,12 +1082,68 @@
       "lastSeenAt": "2026-11-26T08:13:55.763Z"
     },
     {
+      "id": "ext-5fb6796e41f327dd",
+      "title": "高雄夢時代動漫快閃店12/10登場！7大造景免費拍 福袋666元起",
+      "summary": "NOWnews今日新聞",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE1YTDVSdXd3RmRqZS1xaHBDaDNHUnpFQ19DanBzTTZxT25xd2NiNll5WVo3MTdkQXZfa0lEMkRLMUxWeDliekM0Ny1DVEZCTktHVHfSAVJBVV95cUxNWEw1UnV3d0ZkamUtcWhwQ2gzR1J6RUNfQ2pwc002cU9ucXdjYjZZeVlaNzE3ZEF2X2tJRDJESzFMVng5YnpDNDctQ1RGQk5LR1R3?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "高雄"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-05T03:27:16.000Z",
+      "eventStartDate": "2026-12-10",
+      "eventEndDate": null,
+      "eventStatus": "upcoming",
+      "venue": "高雄夢時代",
+      "admissionType": "待確認",
+      "feeText": "666元起",
+      "workTitles": [],
+      "searchCorpus": "高雄夢時代動漫快閃店12/10登場！7大造景免費拍 福袋666元起 NOWnews今日新聞",
+      "dateConfidence": "medium",
+      "dateSource": "12/10",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-05T07:42:28.307Z",
+      "lastSeenAt": "2026-12-05T07:42:28.307Z"
+    },
+    {
+      "id": "ext-daefded44d48c51f",
+      "title": "高雄夢時代動漫快閃店12/10登場！芙莉蓮、獵人、進擊的巨人免費拍，限定禮包666元起",
+      "summary": "udn 女子漾",
+      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBvRkNneGV2WHpBdnhrZ1hpUklfWk5ReWpLMnI5ajlvWTZtNUM1U2hWVEpaTGxqalAzNEhZdDVqQjAxQ2hXUTFHU2hZMXBfZHBUMVVqemJOU0Vua2d2bXVWOHpB0gFiQVVfeXFMUG9GQ2d4ZXZYekF2eGtnWGlSSV9aTlF5aksycjlqOW9ZNm01QzVTaFZUSlpMbGpqUDM0SFl0NWpCMDFDaFdRMUdTaFkxcF9kcFQxVWp6Yk5TRW5rZ3ZtdVY4ekE?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "高雄"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-04T09:10:10.000Z",
+      "eventStartDate": "2026-12-10",
+      "eventEndDate": null,
+      "eventStatus": "upcoming",
+      "venue": "高雄夢時代",
+      "admissionType": "待確認",
+      "feeText": "666元起",
+      "workTitles": [],
+      "searchCorpus": "高雄夢時代動漫快閃店12/10登場！芙莉蓮、獵人、進擊的巨人免費拍，限定禮包666元起 udn 女子漾",
+      "dateConfidence": "medium",
+      "dateSource": "12/10",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-05T07:42:28.307Z",
+      "lastSeenAt": "2026-12-05T07:42:28.307Z"
+    },
+    {
       "id": "ext-31ca80626e240920",
       "title": "台灣角川「2026偶像盛典感謝祭」松菸快閃店12/11~12/14盛大登場！",
       "summary": "Paradaily",
       "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1yRG4tbE4wZG5DSGJtdG1nbmUwOVlRVXNlam9EVlR6a0FWenRMUUswLUtYUjhsR1puT1FWWGllOG4tMDJlUDdodFRaU1RnUTI4Ri1pOURDUWdRLUltUE9GdnVpZjNkZnJDZlpzS0NrNXZVTTZjY0lGUHp0TQ?oc=5",
-      "source": "Google News－台灣動漫活動",
-      "discoverySource": "Google News－台灣動漫活動",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－台灣動漫活動、Google News－官方主辦單位",
       "sourceTag": "外部來源",
       "type": "快閃店",
       "locations": [
@@ -1108,8 +1164,8 @@
       "dateConfidence": "high",
       "dateSource": "12/11~12/14",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-12-02T21:36:51.617Z",
-      "lastSeenAt": "2026-12-02T21:36:51.617Z"
+      "discoveredAt": "2026-12-05T07:42:28.307Z",
+      "lastSeenAt": "2026-12-05T07:42:28.307Z"
     },
     {
       "id": "ext-4bdc12db351c0ed8",
@@ -1170,8 +1226,8 @@
       "dateConfidence": "high",
       "dateSource": "12/14~1/4",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-12-04T01:03:11.281Z",
-      "lastSeenAt": "2026-12-04T01:03:11.281Z"
+      "discoveredAt": "2026-12-05T07:42:28.307Z",
+      "lastSeenAt": "2026-12-05T07:42:28.307Z"
     },
     {
       "id": "ext-5d61d76774a721c9",
@@ -1200,8 +1256,8 @@
       "dateConfidence": "medium",
       "dateSource": "12 月 18 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-11-26T08:13:55.763Z",
-      "lastSeenAt": "2026-11-26T08:13:55.763Z"
+      "discoveredAt": "2026-12-05T07:42:28.307Z",
+      "lastSeenAt": "2026-12-05T07:42:28.307Z"
     },
     {
       "id": "ext-7589f44a2b0fbf10",
@@ -1512,8 +1568,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-01T16:01:23.322Z",
-      "lastSeenAt": "2026-12-01T16:01:23.322Z"
+      "discoveredAt": "2026-12-05T07:42:28.307Z",
+      "lastSeenAt": "2026-12-05T07:42:28.307Z"
     },
     {
       "id": "ext-7528ceaeeb551aa7",
@@ -1600,8 +1656,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-02T21:36:51.617Z",
-      "lastSeenAt": "2026-12-02T21:36:51.617Z"
+      "discoveredAt": "2026-12-05T07:42:28.307Z",
+      "lastSeenAt": "2026-12-05T07:42:28.307Z"
     },
     {
       "id": "ext-f4144be79680257a",
@@ -1758,8 +1814,38 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-04T01:03:11.281Z",
-      "lastSeenAt": "2026-12-04T01:03:11.281Z"
+      "discoveredAt": "2026-12-05T07:42:28.307Z",
+      "lastSeenAt": "2026-12-05T07:42:28.307Z"
+    },
+    {
+      "id": "ext-0c786a3ffbd7f068",
+      "title": "台灣角川2027動漫節邀請《大大的你有大大的可愛》作者ユキハル老師來台！",
+      "summary": "遊戲基地Gamebase",
+      "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFBSY0tLc0JmNG9mMkpheUF1aERJMXM2UWRIdUMwNFdqcXE4am9HcTBCNUZ3WjBjb1BvOEhPX0tMOC1jaDdPR2tuQ0FGRUlXUXJYVlBGY25zTDg5RHRQblE?oc=5",
+      "source": "Google News－台灣動漫活動",
+      "discoverySource": "Google News－台灣動漫活動",
+      "sourceTag": "外部來源",
+      "type": "大型展會",
+      "locations": [
+        "台灣"
+      ],
+      "confidence": "candidate",
+      "publishedAt": "2026-11-25T08:00:00.000Z",
+      "eventStartDate": null,
+      "eventEndDate": null,
+      "eventStatus": "date-unknown",
+      "venue": "",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "大大的你有大大的可愛"
+      ],
+      "searchCorpus": "台灣角川2027動漫節邀請《大大的你有大大的可愛》作者ユキハル老師來台！ 遊戲基地Gamebase",
+      "dateConfidence": "unknown",
+      "dateSource": "",
+      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
+      "discoveredAt": "2026-12-05T07:42:28.307Z",
+      "lastSeenAt": "2026-12-05T07:42:28.307Z"
     },
     {
       "id": "gnn-315690",
@@ -1791,8 +1877,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-04T01:03:11.281Z",
-      "lastSeenAt": "2026-12-04T01:03:11.281Z"
+      "discoveredAt": "2026-12-05T07:42:28.307Z",
+      "lastSeenAt": "2026-12-05T07:42:28.307Z"
     },
     {
       "id": "ext-5a67451f3a75d039",
