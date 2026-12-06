@@ -101,8 +101,13 @@ jobs:
             node "$fixtures/serve.cjs" > "$ANIME_FILES_RESULTS/safari-fixture-server.log" 2>&1 &
             fixture_pid=$!
             trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
-            curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:43279/ \
+            curl -fsS --noproxy '*' --retry 10 --retry-connrefused http://127.0.0.1:43279/ \
               > "$ANIME_FILES_RESULTS/safari-fixture-index.html"
+            runner_interface="$(route -n get default 2>/dev/null | awk '/interface:/ {print $2; exit}' || true)"
+            runner_ip="$(ipconfig getifaddr "$runner_interface" || true)"
+            if [[ -n "$runner_ip" ]] && curl -fsS --noproxy '*' --max-time 5 "http://$runner_ip:43279/" > /dev/null; then
+              export TEST_RUNNER_ANIME_FILES_FIXTURE_ALTERNATE_URL="http://$runner_ip:43279/"
+            fi
           fi
           xcodebuild test -project AnimeTracker.xcodeproj -scheme AnimeTrackerFilesQA \
             -destination "platform=iOS Simulator,id=$ANIME_FILES_DEVICE" -destination-timeout 120 \

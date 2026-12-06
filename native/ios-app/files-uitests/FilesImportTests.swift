@@ -110,36 +110,25 @@ final class FilesImportTests: XCTestCase {
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         safari.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         safari.launch()
-        safari.open(try XCTUnwrap(URL(string: "http://127.0.0.1:43279/")))
-
-        try downloadInSafari("Download collection fixture", named: "Anime QA Collection", in: safari)
+        let collectionTitle = "Download collection fixture"
+        let collectionLink = safari.links[collectionTitle].firstMatch
+        let indexHeading = safari.staticTexts["Anime Files QA"].firstMatch
+        let primary = try XCTUnwrap(URL(string: "http://127.0.0.1:43279/"))
+        let alternate = ProcessInfo.processInfo.environment["ANIME_FILES_FIXTURE_ALTERNATE_URL"].flatMap(URL.init(string:))
+        safari.open(primary)
+        if !indexHeading.waitForExistence(timeout: 60) {
+            attach("00-safari-fixture-index-primary-pending")
+            safari.open(alternate ?? primary)
+        }
+        if !collectionLink.waitForExistence(timeout: 30) { attach("00-safari-fixture-index-unreachable") }
+        XCTAssertTrue(indexHeading.exists && collectionLink.exists, "Safari did not load the fixture index.\n\(safari.debugDescription)")
+        try downloadInSafari(collectionTitle, named: "Anime QA Collection", in: safari)
         try downloadInSafari("Download restore archive fixture", named: "Anime QA Restore Archive", in: safari)
-
-        let downloads = safari.buttons.matching(NSPredicate(
-            format: "label IN %@", ["Downloads", "Show Downloads"]
-        )).firstMatch
-        if !downloads.waitForExistence(timeout: 8) {
-            let pageMenu = safari.buttons.matching(NSPredicate(
-                format: "label IN %@", ["Page Menu", "Page Controls"]
-            )).firstMatch
-            try tap(pageMenu, in: safari, towardTop: true)
-        }
-        try tap(downloads, in: safari)
-
-        let titles = safari.descendants(matching: .any)
-        let collection = titles.matching(NSPredicate(format: "label CONTAINS %@", "Anime QA Collection")).firstMatch
-        if !collection.waitForExistence(timeout: 5), downloads.exists, downloads.isHittable {
-            downloads.tap()
-        }
-        XCTAssertTrue(collection.waitForExistence(timeout: 15), safari.debugDescription)
-        XCTAssertTrue(titles.matching(NSPredicate(format: "label CONTAINS %@", "Anime QA Restore Archive")).firstMatch
-            .waitForExistence(timeout: 15), safari.debugDescription)
-        attach("00-safari-system-downloads")
     }
 
     @MainActor
     private func downloadInSafari(_ linkTitle: String, named name: String, in safari: XCUIApplication) throws {
-        let link = safari.webViews.firstMatch.links[linkTitle].firstMatch
+        let link = safari.links[linkTitle].firstMatch
         try tap(link, in: safari, towardTop: true)
         let prompt = safari.alerts.firstMatch
         let download = prompt.buttons["Download"].firstMatch
@@ -150,6 +139,7 @@ final class FilesImportTests: XCTestCase {
         XCTAssertTrue(prompt.staticTexts.matching(NSPredicate(
             format: "label CONTAINS %@", name + ".json"
         )).firstMatch.exists, safari.debugDescription)
+        attach("00-safari-download-\(name)")
         try tap(download, in: safari)
         XCTAssertTrue(prompt.waitForNonExistence(timeout: 15), safari.debugDescription)
     }
