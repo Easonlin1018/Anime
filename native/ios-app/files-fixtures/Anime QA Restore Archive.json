@@ -1,0 +1,20 @@
+[
+  {
+    "id": "qa-files-archive",
+    "createdAt": "2026-01-04T08:00:00.000Z",
+    "reason": "QA Archive Snapshot",
+    "animeCount": 1,
+    "data": [
+      {
+        "id": "qa-files-archived",
+        "title": "QA Archived Meadow",
+        "category": "watching",
+        "watched": 2,
+        "episodes": 6,
+        "rating": 7.5,
+        "notes": "QA preserved archive note",
+        "updatedAt": "2026-01-04T08:00:00.000Z"
+      }
+    ]
+  }
+]

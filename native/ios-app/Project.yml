@@ -60,6 +60,33 @@ targets:
         SWIFT_VERSION: '5.0'
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/AnimeTracker.app/AnimeTracker
         BUNDLE_LOADER: $(TEST_HOST)
+  AnimeFixtureProvider:
+    type: application
+    platform: iOS
+    sources: [fixture-provider]
+    info:
+      path: generated/FixtureProvider-Info.plist
+      properties:
+        CFBundleDisplayName: Anime QA Fixtures
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UILaunchScreen: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.animetracker.ios.fixture-provider
+        SWIFT_VERSION: '5.0'
+        TARGETED_DEVICE_FAMILY: '1'
+  AnimeTrackerFilesUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [files-uitests]
+    dependencies:
+      - target: AnimeTracker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.animetracker.ios.files-uitests
+        GENERATE_INFOPLIST_FILE: 'YES'
+        SWIFT_VERSION: '5.0'
 schemes:
   AnimeTracker:
     build:
@@ -70,3 +97,15 @@ schemes:
     test:
       preferredScreenCaptureFormat: screenshots
       targets: [AnimeTrackerTests, AnimeTrackerUITests]
+  AnimeFixtureProvider:
+    build:
+      targets:
+        AnimeFixtureProvider: all
+  AnimeTrackerFilesQA:
+    build:
+      targets:
+        AnimeTracker: all
+        AnimeTrackerFilesUITests: [test]
+    test:
+      preferredScreenCaptureFormat: screenshots
+      targets: [AnimeTrackerFilesUITests]

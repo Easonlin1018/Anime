@@ -19,7 +19,7 @@ concurrency:
 jobs:
   ios:
     runs-on: macos-26
-    timeout-minutes: 26
+    timeout-minutes: 38
     defaults:
       run:
         working-directory: native/ios-app
@@ -49,6 +49,7 @@ jobs:
           command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate --spec Project.yml
       - name: Compile the Simulator App
+        id: simulator_build
         shell: bash
         run: |
           xcodebuild build -project AnimeTracker.xcodeproj -scheme AnimeTracker \
@@ -66,6 +67,37 @@ jobs:
             -destination "platform=iOS Simulator,id=$device" -destination-timeout 120 -parallel-testing-enabled NO \
             -derivedDataPath .build/simulator -resultBundlePath "$ANIME_NATIVE_RESULTS/AnimeTracker.xcresult" \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$ANIME_NATIVE_RESULTS/ui-tests.log"
+      - name: Import backups through the native Files picker
+        if: ${{ !cancelled() && steps.simulator_build.outcome == 'success' }}
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          if [[ -f "$ANIME_NATIVE_RESULTS/simulator.json" ]]; then
+            device="$(node -e 'console.log(require(process.argv[1]).udid)' "$ANIME_NATIVE_RESULTS/simulator.json")"
+          else
+            device="$(node select-simulator.cjs "$ANIME_NATIVE_RESULTS/simulator.json")"
+          fi
+          xcrun simctl bootstatus "$device" -b
+          xcodebuild build -project AnimeTracker.xcodeproj -scheme AnimeFixtureProvider \
+            -destination "platform=iOS Simulator,id=$device" -destination-timeout 120 \
+            -derivedDataPath .build/simulator CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee "$ANIME_NATIVE_RESULTS/files-provider-build.log"
+          provider=.build/simulator/Build/Products/Debug-iphonesimulator/AnimeFixtureProvider.app
+          [[ "$(plutil -extract UIFileSharingEnabled raw "$provider/Info.plist")" == true ]]
+          [[ "$(plutil -extract LSSupportsOpeningDocumentsInPlace raw "$provider/Info.plist")" == true ]]
+          provider_id=org.animetracker.ios.fixture-provider
+          xcrun simctl install "$device" "$provider"
+          provider_data="$(xcrun simctl get_app_container "$device" "$provider_id" data)"
+          [[ -d "$provider_data" && "$provider_data" = /* ]]
+          mkdir -p "$provider_data/Documents"
+          cp files-fixtures/*.json "$provider_data/Documents/"
+          (cd "$provider_data/Documents" && shasum -a 256 "Anime QA Collection.json" "Anime QA Restore Archive.json") \
+            | tee "$ANIME_NATIVE_RESULTS/files-fixtures.sha256"
+          xcrun simctl launch "$device" "$provider_id"
+          xcodebuild test -project AnimeTracker.xcodeproj -scheme AnimeTrackerFilesQA \
+            -destination "platform=iOS Simulator,id=$device" -destination-timeout 120 -parallel-testing-enabled NO \
+            -derivedDataPath .build/simulator -resultBundlePath "$ANIME_NATIVE_RESULTS/AnimeTrackerFiles.xcresult" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$ANIME_NATIVE_RESULTS/files-import-tests.log"
       - name: Build a separate unsigned iPhone package
         if: ${{ !cancelled() && steps.project.outcome == 'success' }}
         shell: bash
@@ -83,6 +115,10 @@ jobs:
           if [[ -d "$ANIME_NATIVE_RESULTS/AnimeTracker.xcresult" ]]; then
             xcrun xcresulttool export attachments --path "$ANIME_NATIVE_RESULTS/AnimeTracker.xcresult" \
               --output-path "$ANIME_NATIVE_RESULTS/screenshots"
+          fi
+          if [[ -d "$ANIME_NATIVE_RESULTS/AnimeTrackerFiles.xcresult" ]]; then
+            xcrun xcresulttool export attachments --path "$ANIME_NATIVE_RESULTS/AnimeTrackerFiles.xcresult" \
+              --output-path "$ANIME_NATIVE_RESULTS/files-screenshots"
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
