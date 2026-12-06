@@ -1,4 +1,5 @@
 import { registerPlugin } from "@capacitor/core";
+import { guardMerge, legacyRestorePoints, pruneGeneratedLegacyWorks } from "./imports.js";
 
 const store = registerPlugin("AnimeStore");
 const V = globalThis.AnimeTrackerV11;
@@ -83,8 +84,10 @@ function decode(snapshot) {
     return { revision, data, model: backupModel(checked.normalized, extraFields(raw)) };
 }
 
-function encode(model) {
-    return JSON.stringify({ ...model.extras, ...V.createBackup(model, { preserveStoredRecords: true }) });
+function encode(model, exportedAt) {
+    const backup = V.createBackup(model, { preserveStoredRecords: true });
+    if (exportedAt) backup.exportedAt = exportedAt;
+    return JSON.stringify({ ...model.extras, ...backup });
 }
 
 function enableControls() {
@@ -181,8 +184,11 @@ function openEditor(id = null) {
         editing = { id, revision: collection.revision };
         form.reset();
         form.elements.title.value = item?.title || "";
-        form.elements.anilistId.value = confirmedId;
+        form.elements.anilistId.value = confirmedId || V.normalizeAniListMediaId(item?.pendingAniListId);
         form.elements.anilistId.readOnly = Boolean(confirmedId);
+        byId("anilist-help").textContent = confirmedId
+            ? "已確認的 AniList 關聯會保留。"
+            : "離線輸入只會保存為待確認編號。";
         form.elements.category.replaceChildren(...[...categories].map(([key, label]) => new Option(label, key)));
         if (item?.category && !categories.has(item.category)) {
             form.elements.category.add(new Option(nameOfCategory(item.category), item.category));
@@ -251,13 +257,10 @@ async function saveEditor() {
         if ((item.notes ?? item.note ?? "") !== notes) item = { ...item, notes, note: notes, updatedAt: now };
         rows = rows.map(row => String(row.id) === editing.id && active(row) ? item : row);
     }
-    if (anilistId && !V.getConfirmedAnimeAniListId(item)) {
-        const confirmed = V.confirmAnimeAniListIdentity(rows, item.id, V.animeAniListIdentitySnapshot(item), anilistId, now);
-        if (!confirmed.anime) {
-            throw Error(confirmed.reason === "identity-already-claimed" ? "此 AniList ID 已由另一筆作品使用。" : "無法確認 AniList 關聯。");
-        }
-        rows = confirmed.list;
-        item = confirmed.anime;
+    if (!V.getConfirmedAnimeAniListId(item) && anilistId !== V.normalizeAniListMediaId(item.pendingAniListId)) {
+        const { pendingAniListId, ...fields } = item;
+        item = { ...fields, ...(anilistId ? { pendingAniListId: anilistId } : {}), updatedAt: now };
+        rows = rows.map(row => String(row.id) === String(item.id) && active(row) ? item : row);
     }
     if (item !== previous) {
         await save({ ...model, animeList: rows, works: V.migrateWorks([item], model.works, now) });
@@ -307,9 +310,11 @@ function makeCard(item) {
     card.append(top);
     const progress = V.getNormalAnimeProgress(item);
     const current = item.category === "review" ? Number(item.reviewWatched) || 0 : progress.current;
-    const identity = V.getAnimeAniListIdentity(item);
+    const identity = V.getConfirmedAnimeAniListId(item);
+    const pending = V.normalizeAniListMediaId(item.pendingAniListId) || V.getAnimeAniListIdentity(item);
     const information = [
-        presentation.year, identity && `AniList ${identity}`, `${current} / ${progress.total ?? "?"} 集`,
+        presentation.year, identity ? `AniList ${identity}` : pending && `待確認 AniList ${pending}`,
+        `${current} / ${progress.total ?? "?"} 集`,
         item.rating != null && `評分 ${item.rating} / 10`
     ].filter(Boolean);
     card.append(node("p", information.join(" · "), "subtle"));
@@ -354,6 +359,7 @@ function renderLibrary() {
         if (!matches.has(String(item.id)) && !(subject && (
             V.normalizeText(V.getAnimeSeriesDisplayLabel(item)).includes(subject)
             || V.getAnimeAniListIdentity(item) === subject
+            || V.normalizeAniListMediaId(item.pendingAniListId) === subject
         ))) continue;
         displayed++;
         if (!series.has(key)) series.set(key, []);
@@ -439,7 +445,25 @@ async function importJSON() {
     const file = await store.pickJSON();
     if (file.cancelled) return;
     if (typeof file.data !== "string") throw Error("無法讀取所選檔案。");
-    const version = V.validateBackup(file.data);
+    let raw;
+    try { raw = JSON.parse(file.data.replace(/^\uFEFF/u, "")); }
+    catch { throw Error("備份不是有效的 JSON"); }
+    const points = legacyRestorePoints(V, raw, (normalized, exportedAt) =>
+        encode(backupModel(normalized, extraFields(normalized)), exportedAt));
+    if (points) {
+        if (await choose("匯入封存還原點", `將新增 ${points.length} 份還原點。現有收藏會維持原樣。`,
+            [["cancel", "取消"], ["archive", "匯入還原點"]]) !== "archive") return;
+        const previous = collection;
+        let result;
+        try { result = await store.importRestorePoints({ expectedRevision: previous.revision, points }); }
+        catch (error) { await recoverWrite(previous, error); return; }
+        if (!revisionIsValid(result.revision) || !revisionIsValid(result.importedCount)
+            || result.importedCount > points.length) throw Error("無法確認還原點的匯入結果。");
+        if (result.revision !== previous.revision) publish(decode(await store.read()));
+        show(`已匯入 ${result.importedCount} 份本機還原點。`);
+        return;
+    }
+    const version = V.validateBackup(raw);
     if (!version.valid) throw Error(version.error);
     const { animeCount, historyCount } = version.preview;
     const mode = await choose("匯入 JSON 備份",
@@ -447,15 +471,18 @@ async function importJSON() {
         [["cancel", "取消"], ["merge", "合併匯入"], ["replace", "取代收藏"]]);
     if (mode !== "merge" && mode !== "replace") return;
     const model = collection.model;
-    const raw = JSON.parse(file.data.replace(/^\uFEFF/u, ""));
-    // Pass the original file into the shared importer to preserve legacy aliases and field presence.
-    const imported = V.importBackup(model, raw, mode);
+    // Check raw timestamps before legacy migration can supply a default date.
+    const plan = mode === "merge" ? guardMerge(V, version.normalized, model) : { backup: raw, retained: 0 };
+    const imported = V.importBackup(model, plan.backup, mode);
+    const works = mode === "merge" && !version.normalized.works.length
+        ? pruneGeneratedLegacyWorks(V, imported, model) : imported.works;
     const next = {
-        ...model, ...imported, settings: { ...model.settings, ...imported.settings },
+        ...model, ...imported, works, settings: { ...model.settings, ...imported.settings },
         extras: { ...model.extras, ...extraFields(raw) }
     };
     await save(next, "匯入前還原點");
-    show(`已匯入 ${animeCount} 部作品與 ${historyCount} 筆觀看歷史。`);
+    const retained = plan.retained ? `保留 ${plan.retained} 筆已刪除作品。` : "";
+    show(`已匯入 ${imported.importedAnimeCount} 部作品與 ${historyCount} 筆觀看歷史。${retained}`);
 }
 
 async function exportJSON() {
