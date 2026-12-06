@@ -41,9 +41,11 @@ async function waitFor(description, operation, timeout = 25_000) {
 }
 
 async function webdriver(command, method = "GET", body, timeout = 60_000) {
-    const options = { method, signal:AbortSignal.timeout(timeout) };
+    // safaridriver may close an idle socket while its remote iOS app starts.
+    // Keep each command on a fresh HTTP connection and do not replay a write.
+    const options = { method, headers:{ Connection:"close" }, signal:AbortSignal.timeout(timeout) };
     if (body !== undefined) {
-        options.headers = { "Content-Type":"application/json" };
+        options.headers["Content-Type"] = "application/json";
         options.body = JSON.stringify(body);
     }
     let response, value;
@@ -51,7 +53,8 @@ async function webdriver(command, method = "GET", body, timeout = 60_000) {
         response = await fetch(driverOrigin + command,options);
         ({ value } = await response.json());
     } catch (error) {
-        throw new Error(`${method} ${command} did not return a WebDriver response: ${error.message}`,{ cause:error });
+        const cause = error.cause?.code || error.code || error.name;
+        throw new Error(`${method} ${command} did not return a WebDriver response: ${error.message} (${cause})`,{ cause:error });
     }
     if (!response.ok || value?.error) {
         throw Error(`${method} ${command}: ${value?.error || response.status}: ${value?.message || ""}`);
@@ -489,6 +492,14 @@ async function startSafari(simulator) {
     const log = openSync(path.join(evidence,"safaridriver.log"),"w");
     const driver = spawn("/usr/bin/safaridriver",["-p","4444"],{stdio:["ignore",log,log]});
     closeSync(log);
+    driver.once("exit",(code,signal) => {
+        report.safariDriverExit = { code, signal };
+        console.log("Apple WebDriver process exited",JSON.stringify(report.safariDriverExit));
+    });
+    driver.once("error",error => {
+        report.safariDriverProcessError = error.message;
+        console.warn("Apple WebDriver process error:",error.message);
+    });
     try {
         await waitFor("Apple safaridriver",async () => {
             return webdriver("/status","GET",undefined,2000).then(status => status.ready).catch(() => false);
