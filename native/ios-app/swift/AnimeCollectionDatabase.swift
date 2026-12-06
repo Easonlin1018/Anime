@@ -3,6 +3,8 @@ import SQLite3
 
 enum AnimeStoreError: LocalizedError {
     case invalidBackup
+    case invalidArchive
+    case archiveIdentifierConflict
     case revisionConflict
     case missingRestorePoint
     case unsupportedDatabaseVersion
@@ -12,6 +14,8 @@ enum AnimeStoreError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidBackup: return "資料格式無效，原有收藏仍保留。"
+        case .invalidArchive: return "還原點的識別碼、時間或名稱無效。"
+        case .archiveIdentifierConflict: return "還原點識別碼重複，但原始內容不同。"
         case .revisionConflict: return "收藏已更新，請重新讀取後再試。"
         case .missingRestorePoint: return "找不到指定的還原點。"
         case .unsupportedDatabaseVersion: return "此資料庫需要更新版的 App。"
@@ -23,6 +27,8 @@ enum AnimeStoreError: LocalizedError {
     var code: String {
         switch self {
         case .invalidBackup: return "INVALID_BACKUP"
+        case .invalidArchive: return "INVALID_RESTORE_ARCHIVE"
+        case .archiveIdentifierConflict: return "RESTORE_ARCHIVE_CONFLICT"
         case .revisionConflict: return "REVISION_CONFLICT"
         case .missingRestorePoint: return "RESTORE_POINT_NOT_FOUND"
         case .unsupportedDatabaseVersion: return "UNSUPPORTED_DATABASE_VERSION"
@@ -44,9 +50,21 @@ final class AnimeCollectionDatabase {
         let reason: String
     }
 
+    struct ArchivedRestorePoint: Decodable {
+        let archiveId: String
+        let createdAt: String
+        let reason: String
+        let data: String
+    }
+
     private let database: OpaquePointer
     private var ready = false
     private let timestamp = ISO8601DateFormatter()
+    private let fractionalTimestamp: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
     private let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     init(url: URL) throws {
@@ -105,6 +123,45 @@ final class AnimeCollectionDatabase {
         }
     }
 
+    func importRestorePoints(expectedRevision: Int, points: [ArchivedRestorePoint]) throws -> (revision: Int, importedCount: Int) {
+        for point in points {
+            guard !point.archiveId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  !point.reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  timestamp.date(from: point.createdAt) != nil || fractionalTimestamp.date(from: point.createdAt) != nil else {
+                throw AnimeStoreError.invalidArchive
+            }
+            try validateBackup(point.data)
+        }
+        return try transaction {
+            let current = try read()
+            guard current.revision == expectedRevision else { throw AnimeStoreError.revisionConflict }
+            var count = 0
+            for point in points {
+                if try archivedPointExists(point) { continue }
+                try insertRestorePoint(data: point.data, reason: point.reason, createdAt: point.createdAt, archiveId: point.archiveId)
+                count += 1
+            }
+            // The revision belongs to the live collection. Archive-only imports never rewrite it.
+            return (current.revision, count)
+        }
+    }
+
+    private func archivedPointExists(_ point: ArchivedRestorePoint) throws -> Bool {
+        try statement("SELECT created_at, reason, data FROM restore_point WHERE archive_id = ?") { query in
+            try bind(point.archiveId, to: query, at: 1)
+            guard try advance(query) else { return false }
+            let createdAt = try storedString(query, 0)
+            let reason = try storedString(query, 1)
+            let data = try storedString(query, 2)
+            guard createdAt.utf8.elementsEqual(point.createdAt.utf8),
+                  reason.utf8.elementsEqual(point.reason.utf8),
+                  data.utf8.elementsEqual(point.data.utf8) else {
+                throw AnimeStoreError.archiveIdentifierConflict
+            }
+            return true
+        }
+    }
+
     func restore(expectedRevision: Int, id: Int) throws -> Snapshot {
         try transaction {
             let previous = try read()
@@ -129,8 +186,10 @@ final class AnimeCollectionDatabase {
                 guard try advance(query) else { throw AnimeStoreError.invalidDatabaseContents }
                 return sqlite3_column_int(query, 0)
             }
-            switch version {
-            case 0:
+            guard (0...2).contains(version) else {
+                throw AnimeStoreError.unsupportedDatabaseVersion
+            }
+            if version == 0 {
                 try execute("""
                     CREATE TABLE collection (
                         id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -146,11 +205,11 @@ final class AnimeCollectionDatabase {
                         data TEXT NOT NULL
                     )
                     """)
-                try execute("PRAGMA user_version = 1")
-            case 1:
-                break
-            default:
-                throw AnimeStoreError.unsupportedDatabaseVersion
+            }
+            if version < 2 {
+                try execute("ALTER TABLE restore_point ADD COLUMN archive_id TEXT")
+                try execute("CREATE UNIQUE INDEX restore_point_archive_id ON restore_point(archive_id) WHERE archive_id IS NOT NULL")
+                try execute("PRAGMA user_version = 2")
             }
         }
     }
@@ -160,6 +219,16 @@ final class AnimeCollectionDatabase {
               backup["schemaVersion"] as? Int == 11,
               backup["anime_list_v8_8"] is [[String: Any]] else {
             throw AnimeStoreError.invalidBackup
+        }
+        for key in ["works", "mediaEntries", "watchHistory", "manga_read_history_v1", "mangaReminders", "manualMediaRelations"] {
+            if let value = backup[key], !(value is [[String: Any]]) {
+                throw AnimeStoreError.invalidBackup
+            }
+        }
+        for key in ["eventOverrides", "eventAnimeOverrides", "settings", "reminders", "preferences"] {
+            if let value = backup[key], !(value is [String: Any]) {
+                throw AnimeStoreError.invalidBackup
+            }
         }
     }
 
@@ -178,11 +247,16 @@ final class AnimeCollectionDatabase {
         return nextRevision
     }
 
-    private func insertRestorePoint(data: String, reason: String) throws {
-        try statement("INSERT INTO restore_point(created_at, reason, data) VALUES (?, ?, ?)") { query in
-            try bind(timestamp.string(from: Date()), to: query, at: 1)
+    private func insertRestorePoint(data: String, reason: String, createdAt: String? = nil, archiveId: String? = nil) throws {
+        try statement("INSERT INTO restore_point(created_at, reason, data, archive_id) VALUES (?, ?, ?, ?)") { query in
+            try bind(createdAt ?? timestamp.string(from: Date()), to: query, at: 1)
             try bind(reason, to: query, at: 2)
             try bind(data, to: query, at: 3)
+            if let archiveId {
+                try bind(archiveId, to: query, at: 4)
+            } else {
+                try check(sqlite3_bind_null(query, 4))
+            }
             try check(sqlite3_step(query), expecting: SQLITE_DONE)
         }
     }

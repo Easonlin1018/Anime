@@ -11,11 +11,18 @@ public final class AnimeStorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
         CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "commit", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "listRestorePoints", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "importRestorePoints", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pickJSON", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareJSON", returnType: CAPPluginReturnPromise)
     ]
 
+    private struct RestoreArchiveInput: Decodable {
+        let expectedRevision: Int
+        let points: [AnimeCollectionDatabase.ArchivedRestorePoint]
+    }
+
+    private static let maximumImportBytes = 10 * 1024 * 1024
     private let storageQueue = DispatchQueue(label: "org.animetracker.storage", qos: .userInitiated)
     private var pendingPick: CAPPluginCall?
 
@@ -47,6 +54,17 @@ public final class AnimeStorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
                 ["id": point.id, "createdAt": point.createdAt, "reason": point.reason]
             }
             call.resolve(["points": points])
+        }
+    }
+
+    @objc func importRestorePoints(_ call: CAPPluginCall) {
+        guard let input = try? call.decode(RestoreArchiveInput.self), input.expectedRevision >= 0 else {
+            call.reject("還原點匯入需要目前的資料版本與完整封存。", "INVALID_ARGUMENT")
+            return
+        }
+        onDatabase(call) { database in
+            let result = try database.importRestorePoints(expectedRevision: input.expectedRevision, points: input.points)
+            call.resolve(["revision": result.revision, "importedCount": result.importedCount])
         }
     }
 
@@ -97,7 +115,19 @@ public final class AnimeStorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
             let securityScoped = url.startAccessingSecurityScopedResource()
             defer { if securityScoped { url.stopAccessingSecurityScopedResource() } }
             do {
-                let contents = try Data(contentsOf: url, options: .mappedIfSafe)
+                let file = try FileHandle(forReadingFrom: url)
+                defer { try? file.close() }
+                let readLimit = Self.maximumImportBytes + 1
+                var contents = Data()
+                while contents.count < readLimit,
+                      let chunk = try file.read(upToCount: min(256 * 1024, readLimit - contents.count)),
+                      !chunk.isEmpty {
+                    contents.append(chunk)
+                }
+                guard contents.count <= Self.maximumImportBytes else {
+                    call.reject("匯入檔案不可超過 10 MiB。", "FILE_TOO_LARGE")
+                    return
+                }
                 guard let data = String(data: contents, encoding: .utf8) else {
                     call.reject("請選擇 UTF-8 編碼的 JSON 備份。", "INVALID_UTF8")
                     return
