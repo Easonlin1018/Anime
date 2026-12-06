@@ -35,14 +35,19 @@ async function waitFor(description, operation, timeout = 25_000) {
     throw Error("Timed out waiting for " + description);
 }
 
-async function webdriver(command, method = "GET", body, timeout = 30_000) {
+async function webdriver(command, method = "GET", body, timeout = 60_000) {
     const options = { method, signal:AbortSignal.timeout(timeout) };
     if (body !== undefined) {
         options.headers = { "Content-Type":"application/json" };
         options.body = JSON.stringify(body);
     }
-    const response = await fetch(driverOrigin + command,options);
-    const { value } = await response.json();
+    let response, value;
+    try {
+        response = await fetch(driverOrigin + command,options);
+        ({ value } = await response.json());
+    } catch (error) {
+        throw new Error(`${method} ${command} did not return a WebDriver response: ${error.message}`,{ cause:error });
+    }
     if (!response.ok || value?.error) {
         throw Error(`${method} ${command}: ${value?.error || response.status}: ${value?.message || ""}`);
     }
@@ -103,12 +108,16 @@ class Safari {
             console.log(`Safari did not deliver click ${attempt} to ${selector}`);
         }
         console.log("Operating control through the page DOM after unconfirmed WebDriver clicks: " + selector);
-        report.interactions.push({ selector, method:"DOM click", reason:"no WebDriver click reached control after three attempts" });
+        await this.domClick(selector,"no WebDriver click reached control after three attempts");
+    }
+
+    async domClick(selector, reason) {
         await this.js(`
             const node = document.querySelector(arguments[0]);
             if (!node || node.disabled || !node.getClientRects().length) throw Error("Inactive control: " + arguments[0]);
             node.click();
         `,selector);
+        report.interactions.push({ selector, method:"DOM click", reason });
     }
 
     async type(selector, value) {
@@ -240,11 +249,18 @@ async function chooseImport(safari, contents) {
     `,contents);
 }
 
-async function importBackup(safari, source = backup) {
+async function importBackup(safari, source = backup, capacityTest = false) {
     await chooseImport(safari,JSON.stringify(source));
     await waitFor("import preview",() => safari.js("return !document.querySelector('#v11-import-modal').hidden;"));
     assert.match(await safari.text("#v11-import-preview"),/版本：11/u);
-    await safari.click('[data-import-mode="merge"]');
+    const merge = '[data-import-mode="merge"]';
+    if (capacityTest) {
+        // Native taps already exercise this control with the smaller fixture.
+        // Avoid iOS text-selection stalls while the full import preview is displayed.
+        await safari.domClick(merge,"capacity import after trusted import controls were exercised");
+    } else {
+        await safari.click(merge);
+    }
     await waitFor("import commit",() => safari.js(`return document.querySelector("#v11-import-modal").hidden
         && document.querySelector("#toast-msg").textContent.includes("匯入完成");`),45_000);
 }
@@ -404,7 +420,7 @@ async function acceptLocal(safari, preview, server) {
         const before = updated;
         const fixture = capacityFixture(before);
         await safari.click(nav("data"));
-        await importBackup(safari,fixture);
+        await importBackup(safari,fixture,true);
         updated = await storage(safari);
         const rows = JSON.parse(updated.raw);
         const history = JSON.parse(updated.history);
