@@ -91,11 +91,11 @@ snapshot_collection() {
   [[ -s "$database" ]]
   [[ "$(sqlite3 -readonly "$database" 'PRAGMA quick_check;')" == ok ]]
   [[ "$(sqlite3 -readonly "$database" 'PRAGMA user_version;')" == 2 ]]
-  snapshot="$temporary/$phase.json"
+  snapshot="$evidence/$phase-collection.json"
   sqlite3 -readonly -json "$database" > "$snapshot" <<'SQL'
     SELECT revision, data, (
-      SELECT json_group_array(json_object('id', id, 'createdAt', created_at, 'reason', reason, 'data', data))
-      FROM (SELECT id, created_at, reason, data FROM restore_point ORDER BY id)
+      SELECT json_group_array(json_object('id', id, 'createdAt', created_at, 'reason', reason, 'data', data, 'archiveId', archive_id))
+      FROM (SELECT id, created_at, reason, data, archive_id FROM restore_point ORDER BY id)
     ) AS restorePoints FROM collection WHERE id = 1;
 SQL
   node -e '
@@ -137,6 +137,6 @@ record_installed_app candidate "$candidate" 2
 test_phase candidate testUpgradedInstallationRetainsSeed
 record_installed_app candidate-after-test "$candidate" 2
 snapshot_collection candidate
-cmp "$temporary/baseline.json" "$temporary/candidate.json"
+cmp "$evidence/baseline-collection.json" "$evidence/candidate-collection.json"
 printf '%s\n' 'The persisted SQLite collection matched byte-for-byte after the installed update.' |
   tee "$evidence/verified.txt"
