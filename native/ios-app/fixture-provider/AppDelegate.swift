@@ -21,16 +21,21 @@ private final class FixtureExportViewController: UIViewController, UIDocumentPic
     private let fixtureNames = ["Anime QA Collection", "Anime QA Restore Archive"]
     private let status = UILabel()
     private var stagingDirectory: URL?
+    private var exporting: String?
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        let button = UIButton(type: .system)
-        button.setTitle("Save synthetic fixtures", for: .normal)
-        button.addTarget(self, action: #selector(exportFixtures), for: .touchUpInside)
+        let buttons: [UIView] = fixtureNames.enumerated().map { index, name in
+            let button = UIButton(type: .system)
+            button.tag = index
+            button.setTitle("Save " + name, for: .normal)
+            button.addTarget(self, action: #selector(exportFixture(_:)), for: .touchUpInside)
+            return button
+        }
         status.numberOfLines = 0
         status.textAlignment = .center
-        let stack = UIStackView(arrangedSubviews: [button, status])
+        let stack = UIStackView(arrangedSubviews: buttons + [status])
         stack.axis = .vertical
         stack.spacing = 16
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -42,22 +47,21 @@ private final class FixtureExportViewController: UIViewController, UIDocumentPic
         ])
     }
 
-    @objc private func exportFixtures() {
+    @objc private func exportFixture(_ sender: UIButton) {
         let files = FileManager.default
         let directory = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let name = fixtureNames[sender.tag]
+        exporting = name
         stagingDirectory = directory
         do {
             try files.createDirectory(at: directory, withIntermediateDirectories: false)
-            let sources = try fixtureNames.map { name in
-                guard let resource = Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "files-fixtures") else {
-                    throw CocoaError(.fileReadNoSuchFile, userInfo: [NSFilePathErrorKey: name + ".json"])
-                }
-                let url = directory.appendingPathComponent(resource.lastPathComponent)
-                try files.copyItem(at: resource, to: url)
-                return url
+            guard let resource = Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "files-fixtures") else {
+                throw CocoaError(.fileReadNoSuchFile, userInfo: [NSFilePathErrorKey: name + ".json"])
             }
+            let url = directory.appendingPathComponent(resource.lastPathComponent)
+            try files.copyItem(at: resource, to: url)
             status.text = nil
-            let picker = UIDocumentPickerViewController(forExporting: sources, asCopy: true)
+            let picker = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
             picker.delegate = self
             present(picker, animated: true)
         } catch {
@@ -66,15 +70,13 @@ private final class FixtureExportViewController: UIViewController, UIDocumentPic
     }
 
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        let expected = Set(fixtureNames.map { $0 + ".json" })
-        let selectedNames = Set(urls.map(\.lastPathComponent))
-        let folders = Set(urls.map { $0.deletingLastPathComponent().standardizedFileURL })
-        guard urls.count == expected.count, selectedNames == expected, folders.count == 1,
-              !folders.contains(where: { $0 == stagingDirectory?.standardizedFileURL }) else {
+        guard let name = exporting, urls.count == 1, let url = urls.first,
+              url.lastPathComponent == name + ".json",
+              url.deletingLastPathComponent().standardizedFileURL != stagingDirectory?.standardizedFileURL else {
             finish("Files returned unexpected export destinations: \(urls.map(\.path).joined(separator: ", "))")
             return
         }
-        finish("Both fixtures saved to Files")
+        finish(name + " saved to Files")
     }
 
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
@@ -82,6 +84,7 @@ private final class FixtureExportViewController: UIViewController, UIDocumentPic
     }
 
     private func finish(_ message: String) {
+        exporting = nil
         if let stagingDirectory {
             try? FileManager.default.removeItem(at: stagingDirectory)
             self.stagingDirectory = nil

@@ -100,7 +100,14 @@ final class FilesImportTests: XCTestCase {
         let fixtureApp = XCUIApplication(bundleIdentifier: "org.animetracker.ios.fixture-provider")
         fixtureApp.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         fixtureApp.launch()
-        try tap(fixtureApp.buttons["Save synthetic fixtures"].firstMatch, in: fixtureApp)
+        for name in ["Anime QA Collection", "Anime QA Restore Archive"] {
+            try tap(fixtureApp.buttons["Save " + name].firstMatch, in: fixtureApp)
+            try saveFixtureToLocalFiles(name, in: fixtureApp)
+        }
+    }
+
+    @MainActor
+    private func saveFixtureToLocalFiles(_ name: String, in fixtureApp: XCUIApplication) throws {
         let navigation = fixtureApp.navigationBars.firstMatch
         XCTAssertTrue(navigation.waitForExistence(timeout: 45), fixtureApp.debugDescription)
         let save = navigation.buttons.matching(NSPredicate(format: "label IN %@", ["Save", "Copy"]))
@@ -114,11 +121,11 @@ final class FilesImportTests: XCTestCase {
 
         for _ in 0..<6 {
             if localRoot.exists {
-                attach("00-native-export-destination")
+                attach("00-native-export-destination-\(name)")
                 try tap(save, in: fixtureApp)
-                let complete = fixtureApp.staticTexts["Both fixtures saved to Files"].firstMatch
+                let complete = fixtureApp.staticTexts[name + " saved to Files"].firstMatch
                 XCTAssertTrue(complete.waitForExistence(timeout: 45), fixtureApp.debugDescription)
-                attach("00-native-export-complete")
+                attach("00-native-export-complete-\(name)")
                 return
             }
             let headerBottom = navigation.frame.maxY
