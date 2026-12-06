@@ -18,6 +18,7 @@ final class HomeScreenTests: XCTestCase {
         safari.launch()
         safari.open(origin)
         XCTAssertTrue(label(containing: heading, in: safari).waitForExistence(timeout: 40))
+        XCTAssertTrue(label(containing: "QA display mode: browser", in: safari).waitForExistence(timeout: 15))
         attach("01-Safari-isolated-preview")
 
         try openShareSheet(in: safari)
@@ -43,42 +44,70 @@ final class HomeScreenTests: XCTestCase {
         XCTAssertEqual(title.value as? String, appDisplayName)
         attach("02-install-as-web-app")
         safari.buttons["Add"].firstMatch.tap()
-        XCUIDevice.shared.press(.home)
-
-        let icon = springboard.icons[appDisplayName].firstMatch
-        for _ in 0..<5 where !icon.isHittable {
-            springboard.swipeLeft()
-        }
-        XCTAssertTrue(icon.isHittable)
-        attach("03-installed-home-screen-icon")
-        icon.tap()
-        XCTAssertTrue(webApp.wait(for: .runningForeground, timeout: 30))
-        XCTAssertNotEqual(safari.state, .runningForeground)
-        XCTAssertTrue(label(containing: heading, in: webApp).waitForExistence(timeout: 30))
+        try tapHomeIcon(in: springboard, screenshot: "03-installed-home-screen-icon")
+        captureLaunchedWindow(webApp, screenshot: "04-first-web-app-window")
+        let first = try await standaloneContent(in: [webApp, safari], screenshot: "04-first-web-app-missing-content")
+        XCTAssertTrue(label(containing: heading, in: first).exists)
 
         // The worker deliberately leaves its first navigation uncontrolled.
         // Reopen once so the new standalone context uses its active worker.
-        let verifiedShell = label(containing: verified, in: webApp)
-        if !verifiedShell.waitForExistence(timeout: 15) {
+        var readyApp = first
+        if !label(containing: verified, in: first).waitForExistence(timeout: 15) {
             webApp.terminate()
-            XCUIDevice.shared.press(.home)
-            icon.tap()
+            try tapHomeIcon(in: springboard)
+            captureLaunchedWindow(webApp, screenshot: "05-second-web-app-window")
+            readyApp = try await standaloneContent(in: [webApp, safari], screenshot: "05-second-web-app-missing-content")
         }
-        XCTAssertTrue(verifiedShell.waitForExistence(timeout: 30))
-        XCTAssertTrue(webApp.buttons["資料管理"].firstMatch.waitForExistence(timeout: 10))
-        attach("04-online-standalone-shell")
+        let verifiedShell = label(containing: verified, in: readyApp)
+        _ = try XCTUnwrap(verifiedShell.waitForExistence(timeout: 30) ? verifiedShell : nil, readyApp.debugDescription)
+        XCTAssertTrue(readyApp.buttons["資料管理"].firstMatch.waitForExistence(timeout: 10))
+        attach("06-online-standalone-shell")
 
         webApp.terminate()
         XCTAssertTrue(webApp.wait(for: .notRunning, timeout: 10))
         await stopOrigin()
+        try tapHomeIcon(in: springboard)
+        captureLaunchedWindow(webApp, screenshot: "07-offline-web-app-window")
+        let offline = try await standaloneContent(in: [webApp, safari], screenshot: "07-offline-web-app-missing-content")
+        XCTAssertTrue(label(containing: verified, in: offline).waitForExistence(timeout: 30))
+        offline.buttons["資料管理"].firstMatch.tap()
+        XCTAssertTrue(offline.buttons["匯出完整 JSON 備份"].firstMatch.waitForExistence(timeout: 10))
+        attach("08-offline-standalone-relaunch")
+    }
+
+    @MainActor
+    private func tapHomeIcon(in springboard: XCUIApplication, screenshot: String? = nil) throws {
         XCUIDevice.shared.press(.home)
-        icon.tap()
+        let icon = springboard.icons[appDisplayName].firstMatch
+        for _ in 0..<5 where !icon.isHittable {
+            springboard.swipeLeft()
+        }
+        let visibleIcon = try XCTUnwrap(icon.isHittable ? icon : nil, springboard.debugDescription)
+        if let screenshot { attach(screenshot) }
+        visibleIcon.tap()
+    }
+
+    @MainActor
+    private func captureLaunchedWindow(_ webApp: XCUIApplication, screenshot: String) {
         XCTAssertTrue(webApp.wait(for: .runningForeground, timeout: 30))
-        XCTAssertNotEqual(safari.state, .runningForeground)
-        XCTAssertTrue(verifiedShell.waitForExistence(timeout: 30))
-        webApp.buttons["資料管理"].firstMatch.tap()
-        XCTAssertTrue(webApp.buttons["匯出完整 JSON 備份"].firstMatch.waitForExistence(timeout: 10))
-        attach("05-offline-standalone-relaunch")
+        attach(screenshot)
+    }
+
+    @MainActor
+    private func standaloneContent(in candidates: [XCUIApplication], screenshot: String) async throws -> XCUIApplication {
+        let deadline = Date().addingTimeInterval(35)
+        while Date() < deadline {
+            for app in candidates where app.state == .runningForeground {
+                if label(containing: "QA display mode: standalone", in: app).exists
+                    && !app.buttons["MoreMenuButton"].firstMatch.exists {
+                    return app
+                }
+            }
+            try await Task.sleep(nanoseconds: 500_000_000)
+        }
+        attach(screenshot)
+        let debug = candidates.map { $0.debugDescription }.joined(separator: "\n")
+        return try XCTUnwrap(nil as XCUIApplication?,debug)
     }
 
     @MainActor

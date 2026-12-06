@@ -7,9 +7,24 @@ const { buildPreview, respond } = require("../../tools/integration-preview/serve
 const host = "127.0.0.1";
 const preview = buildPreview();
 assert.equal(preview.revision,process.env.ANIME_EXPECTED_SHA || preview.revision);
+const config = preview.files["/Anime/sync-config.js"];
+config.body += `
+;(() => {
+    const addMarker = () => {
+        const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+        const marker = document.createElement("p");
+        marker.id = "ios-qa-display-mode";
+        marker.textContent = "QA display mode: " + (standalone ? "standalone" : "browser");
+        document.body.prepend(marker);
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",addMarker,{once:true});
+    else addMarker();
+})();\n`;
 
 const app = createServer((request,response) => {
-    const result = respond(preview,request.method,new URL(request.url,"http://" + host));
+    const url = new URL(request.url,"http://" + host);
+    const result = respond(preview,request.method,url);
+    console.log(request.method,url.pathname,result.status);
     response.writeHead(result.status,result.headers);
     response.end(result.body ?? undefined);
 });
