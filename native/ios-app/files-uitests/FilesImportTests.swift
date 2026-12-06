@@ -98,8 +98,7 @@ final class FilesImportTests: XCTestCase {
     @MainActor
     private func exportFixturesToLocalFiles() throws {
         let fixtureApp = XCUIApplication(bundleIdentifier: "org.animetracker.ios.fixture-provider")
-        fixtureApp.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        fixtureApp.launch()
+        fixtureApp.activate()
         for name in ["Anime QA Collection", "Anime QA Restore Archive"] {
             try tap(fixtureApp.buttons["Save " + name].firstMatch, in: fixtureApp)
             try saveFixtureToLocalFiles(name, in: fixtureApp)

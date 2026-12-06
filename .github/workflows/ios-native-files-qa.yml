@@ -70,6 +70,8 @@ jobs:
           (cd "$provider/files-fixtures" && shasum -a 256 *.json) | tee "$ANIME_FILES_RESULTS/files-fixtures.sha256"
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" "$provider"
+          xcrun simctl launch "$device" org.animetracker.ios.fixture-provider \
+            -AppleLanguages '(en)' -AppleLocale en_US | tee "$ANIME_FILES_RESULTS/fixture-prelaunch.txt"
       - name: Verify native JSON import, restore and sharing
         timeout-minutes: 13
         run: |
@@ -84,7 +86,7 @@ jobs:
         run: |
           if [[ -n "${ANIME_FILES_DEVICE:-}" ]]; then
             xcrun simctl spawn "$ANIME_FILES_DEVICE" log show --last 12m --style compact \
-              --predicate 'process == "fileproviderd" OR process == "DocumentsApp" OR subsystem BEGINSWITH "com.apple.DocumentManager"' \
+              --predicate 'process == "fileproviderd" OR process == "DocumentsApp" OR process == "SpringBoard" OR process == "AnimeFilesFixtureProvider" OR subsystem BEGINSWITH "com.apple.DocumentManager"' \
               > "$ANIME_FILES_RESULTS/files-system.log" 2>&1 || true
           fi
           if [[ -f "$ANIME_FILES_RESULTS/Files.xcresult/Info.plist" ]]; then
