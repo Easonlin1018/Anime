@@ -131,7 +131,10 @@ final class FilesImportTests: XCTestCase {
     private func selectFile(_ name: String, in app: XCUIApplication, screenshot: String) throws {
         try tap(app.buttons["匯入 JSON"].firstMatch, in: app)
         let cancel = app.buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 15), app.debugDescription)
+        let pickerReady = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == YES AND hittable == YES"), object: cancel
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [pickerReady], timeout: 45), .completed, app.debugDescription)
         XCTAssertFalse(app.webViews.firstMatch.buttons["Cancel"].exists)
 
         let files = app.descendants(matching: .any).matching(NSPredicate(
@@ -153,10 +156,24 @@ final class FilesImportTests: XCTestCase {
 
         // The second presentation can reopen directly in the last-used fixture folder.
         for attempt in 0..<7 {
-            if let file = hittableFileItem(files, below: contentTop) {
+            if let file = hittableFileItem(files, below: contentTop), file.isEnabled {
                 attach(screenshot)
-                file.tap()
-                XCTAssertTrue(cancel.waitForNonExistence(timeout: 15), app.debugDescription)
+                // In icon mode the cell also spans multiline labels and empty padding.
+                let thumbnail = file.images.firstMatch
+                if thumbnail.exists && !thumbnail.frame.isEmpty && file.frame.contains(thumbnail.frame) {
+                    thumbnail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                } else {
+                    file.tap()
+                }
+                if cancel.waitForNonExistence(timeout: 7) { return }
+                // Retry only if the picker still shows the same enabled document.
+                if cancel.isHittable, let remaining = hittableFileItem(files, below: contentTop),
+                   remaining.isEnabled {
+                    attach(screenshot + "-selection-retry")
+                    remaining.tap()
+                }
+                XCTAssertTrue(cancel.waitForNonExistence(timeout: 18),
+                              "Files never returned the selected document \(name).\n\(app.debugDescription)")
                 return
             }
             if let folder = hittableFileItem(folders, below: contentTop) {
