@@ -20,9 +20,14 @@ const progress = "#v11-currently-list [data-progress-action=increment][data-anim
 const watchedId = "category-audit-b-2";
 
 function run(command, args, timeout = 45_000) {
-    return execFileSync(command,args,{
-        encoding:"utf8", timeout, killSignal:"SIGKILL", maxBuffer:4*1024*1024
-    }).trim();
+    try {
+        return execFileSync(command,args,{
+            encoding:"utf8", timeout, killSignal:"SIGKILL", maxBuffer:4*1024*1024
+        }).trim();
+    } catch (error) {
+        error.message = `${[command,...args.slice(0,2)].join(" ")}: ${error.message}`;
+        throw error;
+    }
 }
 
 async function waitFor(description, operation, timeout = 25_000) {
@@ -467,13 +472,20 @@ async function startSafari(simulator) {
     console.log(`Booting ${simulator.name} on ${simulator.runtime}`);
     if (simulator.state !== "Booted") run("xcrun",["simctl","boot",simulator.udid]);
     execFileSync("xcrun",["simctl","bootstatus",simulator.udid,"-b"],{
-        stdio:"inherit", timeout:180_000, killSignal:"SIGKILL"
+        stdio:"inherit", timeout:240_000, killSignal:"SIGKILL"
     });
     console.log("Simulator boot verified, starting Apple WebDriver");
-    run("xcrun",["simctl","status_bar",simulator.udid,"override",
-        "--time","9:41","--dataNetwork","wifi","--wifiMode","active","--wifiBars","3","--batteryState","charged"]);
     const safariBundle = "com.apple.mobilesafari";
-    run("xcrun",["simctl","launch",simulator.udid,safariBundle],60_000);
+    const prelaunch = () => {
+        try {
+            console.log(run("xcrun",["simctl","launch",simulator.udid,safariBundle],40_000));
+        } catch (error) {
+            report.safariPrelaunchWarning = error.message;
+            saveReport();
+            console.warn("Optional MobileSafari prelaunch did not complete; Apple WebDriver will launch it:",error.message);
+        }
+    };
+    prelaunch();
     const log = openSync(path.join(evidence,"safaridriver.log"),"w");
     const driver = spawn("/usr/bin/safaridriver",["-p","4444"],{stdio:["ignore",log,log]});
     closeSync(log);
@@ -494,7 +506,7 @@ async function startSafari(simulator) {
             console.warn("Apple WebDriver did not find a remote Safari session, retrying once after restarting Safari");
             try { run("xcrun",["simctl","terminate",simulator.udid,safariBundle],30_000); }
             catch (terminateError) { console.warn("Safari restart did not find an active process:",terminateError.message); }
-            run("xcrun",["simctl","launch",simulator.udid,safariBundle],60_000);
+            prelaunch();
             created = await webdriver("/session","POST",request,120_000);
         }
         const capabilities = created.capabilities;
