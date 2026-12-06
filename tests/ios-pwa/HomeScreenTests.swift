@@ -20,32 +20,14 @@ final class HomeScreenTests: XCTestCase {
         XCTAssertTrue(label(containing: heading, in: safari).waitForExistence(timeout: 40))
         attach("01-Safari-isolated-preview")
 
-        // iOS 26 can place a first-run toolbar tip over the web view.
-        let toolbarTip = label(containing: "View Bookmarks, Share Menu, and Open Tabs", in: safari)
-        if toolbarTip.exists {
-            let close = safari.buttons.matching(NSPredicate(format: "label IN %@", ["Close", "Dismiss"])).firstMatch
-            if close.isHittable {
-                close.tap()
-            } else {
-                safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
-            }
-        }
-
-        let share = safari.buttons["Share"].firstMatch
-        if !share.isHittable {
-            let more = safari.buttons["More"].firstMatch
-            XCTAssertTrue(more.waitForExistence(timeout: 15))
-            more.tap()
-        }
-        XCTAssertTrue(share.waitForExistence(timeout: 15))
-        share.tap()
+        try openShareSheet(in: safari)
 
         let addToHome = label(containing: "Add to Home Screen", in: safari)
         for _ in 0..<4 where !addToHome.isHittable {
-            safari.swipeUp()
+            let sheet = safari.sheets.firstMatch
+            (sheet.exists ? sheet : safari).swipeUp()
         }
-        XCTAssertTrue(addToHome.isHittable)
-        addToHome.tap()
+        try XCTUnwrap(addToHome.isHittable ? addToHome : nil, safari.debugDescription).tap()
 
         let openAsWebApp = safari.switches["Open as Web App"].firstMatch
         XCTAssertTrue(openAsWebApp.waitForExistence(timeout: 15))
@@ -97,6 +79,34 @@ final class HomeScreenTests: XCTestCase {
         webApp.buttons["資料管理"].firstMatch.tap()
         XCTAssertTrue(webApp.buttons["匯出完整 JSON 備份"].firstMatch.waitForExistence(timeout: 10))
         attach("05-offline-standalone-relaunch")
+    }
+
+    @MainActor
+    private func openShareSheet(in safari: XCUIApplication) throws {
+        let share = safari.descendants(matching: .any)
+            .matching(NSPredicate(format: "label IN %@", ["Share", "Share…", "Share..."])).firstMatch
+        let more = safari.buttons["MoreMenuButton"].firstMatch
+        let tip = safari.otherElements["TipView"].firstMatch
+        let close = tip.buttons["xmark.circle.fill"].firstMatch
+        for _ in 0..<3 {
+            if share.exists && share.isHittable {
+                share.tap()
+                return
+            }
+            if tip.exists {
+                let dismiss = try XCTUnwrap(close.isHittable ? close : nil, safari.debugDescription)
+                dismiss.tap()
+                XCTAssertTrue(tip.waitForNonExistence(timeout: 10))
+            }
+            try XCTUnwrap(more.waitForExistence(timeout: 10) ? more : nil, safari.debugDescription).tap()
+
+            // The first More tap can bring up this native onboarding tip
+            // instead of the menu, so check again after the actual tap.
+            let menuOrTip = safari.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier == %@ OR label IN %@", "TipView", ["Share", "Share…", "Share..."])).firstMatch
+            _ = menuOrTip.waitForExistence(timeout: 8)
+        }
+        try XCTUnwrap(share.isHittable ? share : nil, safari.debugDescription).tap()
     }
 
     @MainActor

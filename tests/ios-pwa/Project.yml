@@ -31,4 +31,5 @@ schemes:
         HomeScreenTestHost: [test]
         AnimeHomeScreenQA: [test]
     test:
+      preferredScreenCaptureFormat: screenshots
       targets: [AnimeHomeScreenQA]
