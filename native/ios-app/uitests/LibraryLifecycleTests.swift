@@ -14,8 +14,8 @@ final class LibraryLifecycleTests: XCTestCase {
 
         try add(comparison, in: app)
         try add(title, pendingId: pendingId, in: app)
-        let card = app.staticTexts[title].firstMatch
-        let otherCard = app.staticTexts[comparison].firstMatch
+        let card = app.buttons["編輯 " + title].firstMatch
+        let otherCard = app.buttons["編輯 " + comparison].firstMatch
         XCTAssertTrue(otherCard.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(textContaining("待確認 AniList " + pendingId, in: app).waitForExistence(timeout: 10), app.debugDescription)
 
@@ -74,7 +74,7 @@ final class LibraryLifecycleTests: XCTestCase {
         XCTAssertFalse(card.exists, app.debugDescription)
         attach("06-deletion-after-process-restart")
 
-        app.buttons["資料管理"].firstMatch.tap()
+        app.switches["資料管理"].firstMatch.tap()
         let restore = app.buttons["還原 刪除前還原點"].firstMatch
         reveal(restore, in: app)
         restore.tap()
@@ -82,7 +82,7 @@ final class LibraryLifecycleTests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 10), app.debugDescription)
         confirm.tap()
         XCTAssertTrue(app.staticTexts["已還原收藏。"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
-        let library = app.buttons["收藏"].firstMatch
+        let library = app.switches["收藏"].firstMatch
         reveal(library, in: app, upward: true)
         library.tap()
         XCTAssertTrue(card.waitForExistence(timeout: 10), app.debugDescription)
@@ -100,7 +100,7 @@ final class LibraryLifecycleTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         launchInEnglish(app)
-        app.buttons["資料管理"].firstMatch.tap()
+        app.switches["資料管理"].firstMatch.tap()
         let importButton = app.buttons["匯入 JSON"].firstMatch
         reveal(importButton, in: app)
         importButton.tap()
@@ -195,7 +195,7 @@ final class LibraryLifecycleTests: XCTestCase {
         let confirm = app.buttons["確認刪除"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 10), app.debugDescription)
         confirm.tap()
-        XCTAssertTrue(app.staticTexts[title].firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["編輯 " + title].firstMatch.waitForNonExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.staticTexts["作品已刪除。"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
     }
 

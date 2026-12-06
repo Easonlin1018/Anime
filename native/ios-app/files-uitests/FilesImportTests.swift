@@ -47,7 +47,7 @@ final class FilesImportTests: XCTestCase {
         let done = app.toolbars.buttons["Done"].firstMatch
         if done.exists && done.isHittable { done.tap() }
 
-        try tap(app.buttons["觀看歷史"].firstMatch, in: app, towardTop: true)
+        try tap(app.switches["觀看歷史"].firstMatch, in: app, towardTop: true)
         expectText("1 筆", in: app)
         expectText(anchorTitle, in: app)
         expectText("第 3 集", in: app, containing: true)
@@ -63,7 +63,7 @@ final class FilesImportTests: XCTestCase {
         XCTAssertTrue(restore.isHittable, app.debugDescription)
         attach("06-imported-restore-point-listed")
 
-        try tap(app.buttons["收藏"].firstMatch, in: app, towardTop: true)
+        try tap(app.switches["收藏"].firstMatch, in: app, towardTop: true)
         expectText("3 / 3 部", in: app)
         expectText(anchorTitle, in: app)
         XCTAssertFalse(app.staticTexts[archivedTitle].firstMatch.exists, app.debugDescription)
@@ -94,7 +94,7 @@ final class FilesImportTests: XCTestCase {
 
     @MainActor
     private func openData(_ app: XCUIApplication) throws {
-        try tap(app.buttons["資料管理"].firstMatch, in: app, towardTop: true)
+        try tap(app.switches["資料管理"].firstMatch, in: app, towardTop: true)
     }
 
     @MainActor

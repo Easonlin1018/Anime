@@ -28,7 +28,7 @@ final class LibraryTests: XCTestCase {
         let progress = app.buttons[title + " 增加一集"].firstMatch
         XCTAssertTrue(progress.exists, app.debugDescription)
         progress.tap()
-        let history = app.buttons["觀看歷史"].firstMatch
+        let history = app.switches["觀看歷史"].firstMatch
         history.tap()
         let watched = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
         let episode = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "第 1 集")).firstMatch
@@ -40,7 +40,7 @@ final class LibraryTests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 25), app.debugDescription)
-        app.buttons["觀看歷史"].firstMatch.tap()
+        history.tap()
         XCTAssertTrue(watched.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(episode.exists, app.debugDescription)
         XCTAssertTrue(app.staticTexts["1 筆"].firstMatch.exists, app.debugDescription)
