@@ -135,6 +135,7 @@ test("complete JSON import and re-export preserve explicit settings and preferen
     await importBackup(page,backup(incomingRow,incomingSettings));
     assert.deepEqual(await persistedIds(page),[incomingRow.id]);
     assert.deepEqual(await persistedSettings(page),incomingSettings);
+    assert.equal(await page.locator('[data-filter="status"]').inputValue(),"completed");
 
     const exported = await exportBackup(page);
     const { preferences, ...settings } = incomingSettings;
@@ -180,6 +181,36 @@ test("an export reads the sort persisted by a second tab", {timeout:30000}, asyn
     await second.locator("#anime-list-sort").selectOption("name");
     assert.equal((await persistedSettings(second)).animeListSort,"name");
     assert.equal((await exportBackup(page)).settings.animeListSort,"name");
+});
+
+test("merging a filter preserves a concurrent sort change omitted from the file", {timeout:30000}, async t => {
+    const { page,context } = await profile(t);
+    const second = await openApp(context);
+    await second.locator('[data-v11-page="anime"]').click();
+    await page.evaluate(() => {
+        const vault = window.animeStorageVault;
+        const put = vault.put.bind(vault);
+        vault.put = async (key,value) => {
+            if (key.startsWith("point:")) await new Promise(resolve => { window.finishRestorePoint = resolve; });
+            return put(key,value);
+        };
+    });
+
+    const data = {[listKey]:[incomingRow],schemaVersion:11,settings:{filters:incomingSettings.filters}};
+    await page.locator("#v11-import-file").setInputFiles({
+        name:"synthetic-concurrent-settings.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))
+    });
+    await page.locator('[data-import-mode="merge"]').click();
+    await page.waitForFunction(() => typeof window.finishRestorePoint === "function");
+    await second.locator("#anime-list-sort").selectOption("name");
+    assert.equal((await persistedSettings(second)).animeListSort,"name");
+    await page.evaluate(() => window.finishRestorePoint());
+    await page.locator("#v11-import-modal").waitFor({state:"hidden"});
+
+    assert.deepEqual((await persistedIds(page)).sort(),[incomingRow.id,originalRow.id].sort());
+    assert.deepEqual(await persistedSettings(page),{
+        ...originalSettings,filters:incomingSettings.filters,animeListSort:"name"
+    });
 });
 
 test("a late collection write failure rolls back settings already written by the same transaction", {timeout:30000}, async t => {
