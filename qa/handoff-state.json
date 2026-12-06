@@ -1,0 +1,54 @@
+{
+  "repository": "Easonlin1018/Anime",
+  "branch": "integration/series-and-storage-quota",
+  "pullRequest": 11,
+  "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
+  "hostedBaseline": {
+    "url": "https://anime-series-storage-qa.belovedquail1.chatgpt.site/",
+    "release": "series-storage-integration-7",
+    "sha": "6a102a42fb0a4194acba6a6fec389c6490dd86fc"
+  },
+  "coordinator": "/root",
+  "agents": [
+    {
+      "task": "/root/review",
+      "roles": ["independent review", "data integrity"],
+      "commits": ["82b2fd26c99370e94ef8d2db6cccef2867be64e8", "e276e828bfa93e80a8d1b6294720d888a9274e8d"]
+    },
+    {
+      "task": "/root/webqa",
+      "roles": ["browser automation", "web regression"],
+      "commits": ["c77921444c01d5b8e6783efa08d8653547921810", "fcee90f1ff99806755fc2c5d1618484ddf6ad0eb"]
+    },
+    {
+      "task": "/root/iosqa",
+      "roles": ["iOS Simulator Safari", "native architecture evaluation"],
+      "commits": ["0a26357ed32dab05ab0d0d4a4f789a6685e847f7", "53ffdea42a6cf1f1df5fa5ebb027e6593a96f8fd", "dab5b27893fa068d4f6939a9c0ca09391380c896"]
+    }
+  ],
+  "repairEvidence": [
+    {
+      "issue": "Backup preferences and sorting lost on import, restore, or stale-tab export",
+      "reproducedAt": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
+      "recheckedAt": "0600878bad517d411be7557d228180168c8bcb26",
+      "command": "node --test tests/browser/settings-backup.cjs",
+      "result": "Edge, Firefox and Playwright WebKit each passed six cases. Follow-up review found a concurrent partial-import preference loss and stale filter control."
+    },
+    {
+      "issue": "Partial backup import overwrites an omitted sort updated during the restore-point write",
+      "reproducedAt": "0600878bad517d411be7557d228180168c8bcb26",
+      "recheckedAt": "735bdb3d232cba148e8c3836116b5bb2756fcf9e",
+      "command": "node --test tests/browser/settings-backup.cjs",
+      "result": "Edge, Firefox and Playwright WebKit each independently passed all seven cases."
+    }
+  ],
+  "gates": {
+    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/11/checks",
+    "simulatorSafariBaselineRun": "https://github.com/Easonlin1018/Anime/actions/runs/47626367242",
+    "simulatorSafariBaselineResult": "iPhone 17 Safari 26.5 started and loaded the local preview. Safari first-run onboarding intercepted the initial control; automation captured failure.png.",
+    "physicalIPhoneSafari": "pending",
+    "physicalIPhoneHomeScreen": "pending",
+    "nativeIOS": "waiting for web acceptance",
+    "productionReleaseApproved": false
+  }
+}
