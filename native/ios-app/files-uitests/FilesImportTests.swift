@@ -100,7 +100,7 @@ final class FilesImportTests: XCTestCase {
         continueAfterFailure = false
         let fixtureApp = try exportFixturesToLocalFiles()
         var reports: [String] = []
-        for asCopy in [true, false] {
+        for asCopy in [false, true] {
             let report = runPickerControl(asCopy: asCopy, in: fixtureApp)
             reports.append(report)
             let evidence = XCTAttachment(string: report)
