@@ -3,28 +3,28 @@
     "schemaVersion": 7,
     "sourceName": "巴哈姆特 GNN＋Google News 多來源",
     "sourceUrl": "https://gnn.gamer.com.tw/rss.xml",
-    "updatedAt": "2026-12-05T07:42:28.307Z",
-    "lastSuccessfulUpdateAt": "2026-12-05T07:42:28.307Z",
+    "updatedAt": "2026-12-06T07:28:15.579Z",
+    "lastSuccessfulUpdateAt": "2026-12-06T07:28:15.579Z",
     "fetchStatus": "success",
     "fetchedRssCount": 30,
     "fetchedTagItemCount": 210,
     "fetchedExternalItemCount": 425,
-    "uniqueNewsCount": 634,
-    "articleCandidateCount": 232,
-    "articleFetchSuccessCount": 37,
+    "uniqueNewsCount": 630,
+    "articleCandidateCount": 231,
+    "articleFetchSuccessCount": 34,
     "articleFetchFailureCount": 0,
-    "matchedEventCount": 21,
-    "newEventCount": 9,
-    "cachedEventCount": 50,
+    "matchedEventCount": 19,
+    "newEventCount": 4,
+    "cachedEventCount": 53,
     "rateLimitedCount": 0,
     "archiveCount": 0,
     "storedEventCount": 61,
-    "expiredRemovedCount": 19,
+    "expiredRemovedCount": 16,
     "recapRemovedCount": 0,
-    "undatedOldRemovedCount": 53,
+    "undatedOldRemovedCount": 54,
     "missingDateRemovedCount": 0,
     "foreignRemovedCount": 1,
-    "nonActivityRemovedCount": 133,
+    "nonActivityRemovedCount": 134,
     "sourceErrors": [],
     "note": "只保留正在進行、即將開始，或近期發布但日期待確認的台灣實體動漫活動。舊活動、已落幕文章與被相鄰文章污染的摘要會被排除。"
   },
@@ -1106,8 +1106,8 @@
       "dateConfidence": "medium",
       "dateSource": "12/10",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-05T07:42:28.307Z",
-      "lastSeenAt": "2026-12-05T07:42:28.307Z"
+      "discoveredAt": "2026-12-06T07:28:15.579Z",
+      "lastSeenAt": "2026-12-06T07:28:15.579Z"
     },
     {
       "id": "ext-daefded44d48c51f",
@@ -1134,8 +1134,8 @@
       "dateConfidence": "medium",
       "dateSource": "12/10",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-05T07:42:28.307Z",
-      "lastSeenAt": "2026-12-05T07:42:28.307Z"
+      "discoveredAt": "2026-12-06T07:28:15.579Z",
+      "lastSeenAt": "2026-12-06T07:28:15.579Z"
     },
     {
       "id": "ext-31ca80626e240920",
@@ -1164,8 +1164,8 @@
       "dateConfidence": "high",
       "dateSource": "12/11~12/14",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-12-05T07:42:28.307Z",
-      "lastSeenAt": "2026-12-05T07:42:28.307Z"
+      "discoveredAt": "2026-12-06T07:28:15.579Z",
+      "lastSeenAt": "2026-12-06T07:28:15.579Z"
     },
     {
       "id": "ext-4bdc12db351c0ed8",
@@ -1226,8 +1226,8 @@
       "dateConfidence": "high",
       "dateSource": "12/14~1/4",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-12-05T07:42:28.307Z",
-      "lastSeenAt": "2026-12-05T07:42:28.307Z"
+      "discoveredAt": "2026-12-06T07:28:15.579Z",
+      "lastSeenAt": "2026-12-06T07:28:15.579Z"
     },
     {
       "id": "ext-5d61d76774a721c9",
@@ -1256,8 +1256,8 @@
       "dateConfidence": "medium",
       "dateSource": "12 月 18 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-05T07:42:28.307Z",
-      "lastSeenAt": "2026-12-05T07:42:28.307Z"
+      "discoveredAt": "2026-12-06T07:28:15.579Z",
+      "lastSeenAt": "2026-12-06T07:28:15.579Z"
     },
     {
       "id": "ext-7589f44a2b0fbf10",
@@ -1568,8 +1568,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-05T07:42:28.307Z",
-      "lastSeenAt": "2026-12-05T07:42:28.307Z"
+      "discoveredAt": "2026-12-06T07:28:15.579Z",
+      "lastSeenAt": "2026-12-06T07:28:15.579Z"
     },
     {
       "id": "ext-7528ceaeeb551aa7",
@@ -1656,8 +1656,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-05T07:42:28.307Z",
-      "lastSeenAt": "2026-12-05T07:42:28.307Z"
+      "discoveredAt": "2026-12-06T07:28:15.579Z",
+      "lastSeenAt": "2026-12-06T07:28:15.579Z"
     },
     {
       "id": "ext-f4144be79680257a",
@@ -1844,8 +1844,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-05T07:42:28.307Z",
-      "lastSeenAt": "2026-12-05T07:42:28.307Z"
+      "discoveredAt": "2026-12-06T07:28:15.579Z",
+      "lastSeenAt": "2026-12-06T07:28:15.579Z"
     },
     {
       "id": "gnn-315690",
