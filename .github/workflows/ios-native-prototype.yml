@@ -58,7 +58,7 @@ jobs:
           ditto -c -k --keepParent .build/simulator/Build/Products/Debug-iphonesimulator/AnimeTracker.app \
             "$ANIME_NATIVE_RESULTS/AnimeTracker-Simulator.zip"
       - name: Exercise the real native App with XCTest
-        timeout-minutes: 15
+        timeout-minutes: 18
         shell: bash
         run: |
           device="$(node select-simulator.cjs "$ANIME_NATIVE_RESULTS/simulator.json")"

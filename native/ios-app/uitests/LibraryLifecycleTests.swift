@@ -105,7 +105,9 @@ final class LibraryLifecycleTests: XCTestCase {
         reveal(importButton, in: app)
         importButton.tap()
         let cancel = app.buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 15), app.debugDescription)
+        let pickerReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == YES AND hittable == YES"),
+            object: cancel)
+        XCTAssertEqual(XCTWaiter.wait(for: [pickerReady], timeout: 45), .completed, app.debugDescription)
         XCTAssertFalse(app.webViews.firstMatch.buttons["Cancel"].exists)
         attach("08-native-document-picker")
         cancel.tap()
