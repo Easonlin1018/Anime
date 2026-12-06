@@ -60,12 +60,14 @@ progress { width: 100%; accent-color: var(--accent); height: .38rem; }
 .plain-list li { padding: .7rem .15rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .row { display: flex; justify-content: space-between; gap: .65rem; align-items: center; }
 dialog {
-  --dialog-max-height: min(calc(var(--visible-height, 100dvh) - 2rem), 42rem);
+  --dialog-top: max(var(--visible-top, 0px), env(safe-area-inset-top, 0px));
+  --dialog-bottom: min(calc(var(--visible-top, 0px) + var(--visible-height, 100dvh)), calc(100dvh - env(safe-area-inset-bottom, 0px)));
+  --dialog-max-height: min(calc(var(--dialog-bottom) - var(--dialog-top) - 2rem), 42rem);
   position: fixed;
-  inset: calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) / 2) 0 auto;
+  inset: calc((var(--dialog-top) + var(--dialog-bottom)) / 2) env(safe-area-inset-right, 0px) auto env(safe-area-inset-left, 0px);
   transform: translateY(-50%);
   margin: 0 auto;
-  width: min(94%, 31rem);
+  width: min(94%, calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 1rem), 31rem);
   max-height: var(--dialog-max-height);
   overflow: auto;
   border: 1px solid var(--line);
