@@ -203,6 +203,11 @@ test("current IndexedDB restore points export individually and as a portable arc
     const byId = Object.fromEntries(stored.map(point => [point.id,point]));
     assert.deepEqual(one,[byId[stored[0].id]]);
     assert.deepEqual(Object.fromEntries(all.map(point => [point.id,point])),byId);
+    await page.locator("#v11-import-file").setInputFiles({
+        name:"restore-archive.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(all))
+    });
+    await page.getByText("匯入失敗",{exact:false}).waitFor();
+    assert.equal(await page.locator("#v11-import-modal").isHidden(),true);
     assert.deepEqual(await persistedIds(page),[originalRow.id]);
     assert.deepEqual(await persistedSettings(page),current);
 });

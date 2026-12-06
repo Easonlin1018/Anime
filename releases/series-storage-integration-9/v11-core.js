@@ -3058,6 +3058,7 @@
     function normalizeImportedBackup(input) {
         const value = readBackupJson(input);
         if (Array.isArray(value)) {
+            rejectRestoreArchive(value);
             return {
                 schemaVersion: 8,
                 exportedAt: null,
@@ -3081,6 +3082,7 @@
             catch { throw new Error(`${STORAGE_KEY} 不是合法的 JSON 陣列字串`); }
         }
         if (!Array.isArray(anime)) throw new Error(`${STORAGE_KEY} 必須是陣列或合法的陣列 JSON 字串`);
+        rejectRestoreArchive(anime);
         let works = Array.isArray(value.works) ? value.works : [];
         if (!works.length && Array.isArray(value.mediaEntries)) {
             const grouped = new Map();
@@ -3112,6 +3114,15 @@
     const isBackupRecord = value => Boolean(value && typeof value === "object" && !Array.isArray(value));
     const hasBackupField = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
     const backupId = id => typeof id === "string" && id.trim() ? id : Number.isSafeInteger(id) ? String(id) : "";
+
+    function rejectRestoreArchive(records) {
+        const isArchivePoint = item => {
+            if (!isBackupRecord(item)) return false;
+            const markers = ["animeCount","reason","data"].filter(key => hasBackupField(item,key)).length;
+            return markers === 3 || (markers === 2 && !String(item.title ?? "").trim());
+        };
+        if (records.some(isArchivePoint)) throw new Error("這是本機還原點封存檔，請選擇動漫收藏的 JSON 備份。");
+    }
 
     function inspectAnimeBackup(input) {
         const value = readBackupJson(input);
@@ -3227,16 +3238,71 @@
         return [...map.values()];
     }
 
+    function savedBackupTime(value) {
+        if (typeof value === "number") return Number.isSafeInteger(value) ? new Date(value).getTime() : NaN;
+        if (typeof value !== "string") return NaN;
+        const date = value.match(/^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2}))?$/u)?.[1];
+        if (!date) return NaN;
+        const midnight = new Date(date);
+        return Number.isFinite(midnight.getTime()) && midnight.toISOString().slice(0, 10) === date ? Date.parse(value) : NaN;
+    }
+
+    function protectImportedTombstones(current, normalized) {
+        const keys = (item, verifiedOnly = false) => {
+            const local = backupId(item.id).trim();
+            const providers = verifiedOnly ? [getConfirmedAnimeAniListId(item)].filter(Boolean) : getAnimeAniListClaims(item);
+            return [...(local ? ["local:" + local] : []),
+                ...providers.map(provider => "anilist:" + provider)];
+        };
+        const tombstones = new Map();
+        for (const item of arrayOf(current)) {
+            if (!item?.deletedAt && item?.category !== "_deleted") continue;
+            const dates = [savedBackupTime(item.deletedAt), savedBackupTime(item.updatedAt)].filter(Number.isFinite);
+            const cutoff = dates.length ? Math.max(...dates) : Infinity;
+            for (const key of keys(item,true)) tombstones.set(key, Math.max(tombstones.get(key) ?? -Infinity, cutoff));
+        }
+        if (!tombstones.size) return normalized;
+        const matches = item => keys(item).filter(key => tombstones.has(key));
+        const isNewer = item => matches(item).every(key => savedBackupTime(item.updatedAt) > tombstones.get(key));
+        const anime = normalized[STORAGE_KEY].filter(isNewer);
+        const restoredAnime = anime.filter(item => !item.deletedAt && item.category !== "_deleted" && matches(item).length);
+        const restoredKeys = new Set(restoredAnime.flatMap(matches));
+        const restoredByLocalId = new Map(restoredAnime.map(item => [backupId(item.id).trim(), new Set(keys(item))]));
+        // A work entry can preserve relationships, but cannot restore an anime on its own.
+        const keepMedia = item => {
+            if (["manga","novel"].includes(String(item.mediaType || "").toLowerCase())) return true;
+            const claimedTombstones = matches(item);
+            if (!claimedTombstones.every(key => restoredKeys.has(key))) return false;
+            if (isNewer(item)) return true;
+            const localId = backupId(item.id).trim();
+            const restoredClaims = localId ? restoredByLocalId.get(localId) : undefined;
+            return item.updatedAt == null && Boolean(restoredClaims) && keys(item).every(key => restoredClaims.has(key));
+        };
+        return {
+            ...normalized, [STORAGE_KEY]:anime,
+            works:normalized.works.map(work => ({ ...work, mediaEntries:arrayOf(work.mediaEntries).filter(keepMedia) })),
+            mediaEntries:normalized.mediaEntries.filter(keepMedia)
+        };
+    }
+
     function importBackup(current, backup, mode = "merge") {
-        const { normalized } = inspectAnimeBackup(backup);
-        const incomingRecovery = recoverLegacyAnimeIdentities(normalized[STORAGE_KEY], normalized, normalized.exportedAt || new Date().toISOString());
+        const { normalized: source } = inspectAnimeBackup(backup);
+        const incomingRecovery = recoverLegacyAnimeIdentities(source[STORAGE_KEY], source, source.exportedAt || new Date().toISOString());
         const currentRecovery = recoverLegacyAnimeIdentities(current.animeList, current, new Date().toISOString());
-        const incoming = migrateList(incomingRecovery.list);
+        // Recovery can supply corroborated identity, but does not synthesize an updatedAt.
+        const identified = { ...source, [STORAGE_KEY]:incomingRecovery.list };
+        const normalized = mode === "replace" ? identified : protectImportedTombstones(currentRecovery.list,identified);
+        const incoming = migrateList(normalized[STORAGE_KEY]);
         const currentAnime = migrateList(currentRecovery.list);
-        const incomingWorks = migrateWorks(incoming, normalized.works);
+        const incomingWorks = normalized.works.map(work => normalizeWork(work));
+        const represented = new Set(incomingWorks.flatMap(work => work.mediaEntries
+            .filter(entry => entry.mediaType === "anime").map(entry => String(entry.id))));
+        const unrepresented = new Set(incoming.map(item => String(item.id)).filter(id => !represented.has(id)));
+        const incomingIds = new Set(incoming.map(item => String(item.id)));
+        const recoveredCount = incomingRecovery.recovered.filter(item => incomingIds.has(String(item.localId))).length;
         const result = {
             animeList: mode === "replace" ? incoming : mergeById(currentAnime, incoming),
-            works:mode === "replace" ? incomingWorks : mergeWorks(migrateWorks(currentAnime, current.works || []), incomingWorks),
+            works:mode === "replace" ? incomingWorks : mergeWorks(current.works, incomingWorks),
             mangaReadHistory:mode === "replace" ? normalized[MANGA_HISTORY_KEY] : mergeImportedHistory(current.mangaReadHistory, normalized[MANGA_HISTORY_KEY]),
             eventOverrides: mode === "replace" ? normalized.eventOverrides : { ...(current.eventOverrides || {}), ...normalized.eventOverrides },
             eventAnimeOverrides:mode === "replace" ? normalized.eventAnimeOverrides : { ...(current.eventAnimeOverrides || {}), ...normalized.eventAnimeOverrides },
@@ -3245,13 +3311,15 @@
             reminders: { ...(mode === "replace" ? {} : current.reminders), ...normalized.reminders },
             preferences: { ...(mode === "replace" && normalized.preferences ? {} : current.preferences), ...normalized.preferences },
             importedAnimeCount: incoming.length,
-            importedWorkCount:incomingWorks.length,
+            importedWorkCount:incomingWorks.length + unrepresented.size,
             backupFormat: normalized.backupFormat,
-            legacyIdentityRecoveryCount:incomingRecovery.recoveredCount + (mode === "replace" ? 0 : currentRecovery.recoveredCount),
-            legacyIdentityRecovery:{ incoming:incomingRecovery.report, current:currentRecovery.report }
+            legacyIdentityRecoveryCount:recoveredCount + (mode === "replace" ? 0 : currentRecovery.recoveredCount),
+            legacyIdentityRecovery:{ incoming:{ ...incomingRecovery.report, recoveredCount }, current:currentRecovery.report }
         };
         const reconciled = reconcileExistingAnimeDuplicates(result.animeList, result, { preserveAmbiguous:true });
-        return { ...result, ...reconciled.state, animeList:reconciled.list, duplicateMergeCount:reconciled.mergedCount };
+        // Generate missing Work containers only after combining persisted ownership.
+        const works = migrateWorks(reconciled.list, reconciled.state.works);
+        return { ...result, ...reconciled.state, animeList:reconciled.list, works, duplicateMergeCount:reconciled.mergedCount };
     }
 
     function matchesAnimeFilters(item, filters, hasEvent) {

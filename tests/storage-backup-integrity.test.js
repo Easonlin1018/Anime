@@ -78,6 +78,151 @@ test("repeated backup import does not double matching event IDs but preserves am
     assert.deepEqual(V.importBackup(current,incoming,"replace").watchHistory,incoming.watchHistory);
 });
 
+test("repeated legacy import creates one Work for a stable local anime record", () => {
+    const raw = [{ id:"legacy-repeat", title:"合成舊作品", watched:3, note:"保留筆記" }];
+    const first = V.importBackup({ animeList:[], works:[] },raw,"merge");
+    const second = V.importBackup(first,raw,"merge");
+    assert.equal(first.works.length,1);
+    assert.deepEqual(second.works.map(work => work.workId),first.works.map(work => work.workId));
+    assert.deepEqual(second.works[0].mediaEntries.map(entry => entry.id),["legacy-repeat"]);
+    assert.equal(second.animeList[0].watched,3);
+    assert.equal(second.animeList[0].notes,"保留筆記");
+});
+
+test("merging a legacy anime associates it once with its authored Work and preserves locked manga", () => {
+    const work = {
+        workId:"authored-work", title:"人工建立的關聯", titleManuallyEdited:true,
+        aliases:["收藏原別名"], note:"作品主體筆記", updatedAt:time,
+        mediaEntries:[
+            { ...oldAnime, mediaType:"anime" },
+            { id:"linked-manga", title:"已連結的漫畫", mediaType:"manga", relationLocked:true,
+                relationType:"ADAPTATION", currentChapters:4 }
+        ]
+    };
+    const current = { animeList:[oldAnime], works:[work], watchHistory:[oldEvent] };
+    const raw = [{ ...oldAnime, watched:9, note:"新版動畫筆記", updatedAt:"2024-01-01T00:00:00.000Z" }];
+    const saved = structuredClone(current);
+    const result = V.importBackup(current,raw,"merge");
+    assert.equal(result.works.length,1);
+    const [authored] = result.works;
+    assert.equal(authored.workId,work.workId);
+    assert.equal(authored.title,work.title);
+    assert.equal(authored.note,work.note);
+    assert.ok(authored.aliases.includes("收藏原別名"));
+    assert.equal(authored.mediaEntries.length,2);
+    assert.equal(authored.mediaEntries.find(entry => entry.mediaType === "anime").currentEpisode,9);
+    assert.equal(authored.mediaEntries.find(entry => entry.mediaType === "manga").relationLocked,true);
+    assert.deepEqual(result.watchHistory,[oldEvent]);
+    assert.deepEqual(current,saved);
+});
+
+test("merging explicitly distinct authored Works keeps their separate metadata and associations", () => {
+    const authored = (workId, mangaId, title) => ({
+        workId, title, titleManuallyEdited:true, mediaEntries:[
+            { ...oldAnime, mediaType:"anime" },
+            { id:mangaId, title:"人工連結的漫畫", mediaType:"manga", relationLocked:true }
+        ]
+    });
+    const local = authored("first-authored","manga-a","本機作品 A");
+    const remote = authored("second-authored","manga-b","備份作品 B");
+    const imported = V.importBackup({ animeList:[oldAnime],works:[local] },{
+        [V.STORAGE_KEY]:[oldAnime], works:[remote]
+    },"merge");
+    assert.deepEqual(imported.works.map(work => [work.workId,work.title,work.mediaEntries.map(entry => entry.id)]),[
+        ["first-authored","本機作品 A",[oldAnime.id,"manga-a"]],
+        ["second-authored","備份作品 B",[oldAnime.id,"manga-b"]]
+    ]);
+});
+
+test("a timestamp-less or stale import keeps the tombstone, its original fields and watch history", () => {
+    const deletedAt = "2026-01-04T00:00:00.000Z";
+    const assigned = { ...oldAnime, source:"anilist", sourceId:"927162", anilistId:927162 };
+    const [deleted] = V.markAnimeDeletedById([assigned],assigned.id,deletedAt).list;
+    const current = { animeList:[deleted], works:V.migrateWorks([deleted]), watchHistory:[oldEvent] };
+    const raw = { id:String(deleted.id), title:"過期檔案中的記錄", category:"watching", watched:99 };
+    const aliasMedia = { ...raw, id:"foreign-local-id", mediaType:"anime", anilistId:927162,
+        updatedAt:"2024-07-07T12:00:00.000Z" };
+    const workOnlyMedia = { ...raw, mediaType:"anime", updatedAt:"2026-02-01T00:00:00.000Z" };
+    const historical = { ...oldEvent, id:"also-preserved", delta:3 };
+    const inbound = { [V.STORAGE_KEY]:[raw], works:[{
+        workId:"incoming-album", title:"合成的跨媒體作品",
+        mediaEntries:[aliasMedia,workOnlyMedia,{ id:"unaffected-manga", title:"分開的漫畫", mediaType:"manga" }]
+    }], mediaEntries:[aliasMedia,workOnlyMedia], watchHistory:[oldEvent,historical] };
+    const saved = structuredClone(current);
+    for (const updatedAt of [undefined, "irrecoverably broken", "2025-12-01T00:00:00.000Z", deletedAt]) {
+        const result = V.importBackup(current,{ ...inbound, [V.STORAGE_KEY]:[{ ...raw,updatedAt }] },"merge");
+        assert.equal(result.animeList.length,1);
+        assert.equal(result.animeList[0].category,"_deleted");
+        assert.equal(result.animeList[0].deletedAt,deletedAt);
+        assert.equal(result.animeList[0].note,oldAnime.note);
+        assert.equal(result.animeList[0].watched,oldAnime.watched);
+        assert.equal(V.getConfirmedAnimeAniListId(result.animeList[0]),"927162");
+        assert.deepEqual(result.watchHistory,[oldEvent,historical]);
+        assert.deepEqual(result.works.find(work => work.workId === "incoming-album").mediaEntries.map(item => item.id),
+            ["unaffected-manga"]);
+    }
+    assert.deepEqual(current,saved);
+});
+
+test("a deliberately newer saved record can reintroduce a deleted anime through merge", () => {
+    const old = { ...oldAnime, category:"_deleted", deletedAt:"2026-01-04T00:00:00.000Z", updatedAt:"2026-01-04T00:00:00.000Z" };
+    const current = { animeList:[old], works:V.migrateWorks([old]), watchHistory:[oldEvent] };
+    const newer = { ...oldAnime, id:String(old.id), category:"watching", deletedAt:null, watched:8,
+        note:"重新加入後的筆記", updatedAt:"2026-01-05T00:00:00.000Z" };
+    const result = V.importBackup(current,[newer],"merge");
+    assert.equal(result.animeList.length,1);
+    assert.equal(result.animeList[0].deletedAt,null);
+    assert.equal(result.animeList[0].category,"watching");
+    assert.equal(result.animeList[0].note,newer.note);
+    assert.equal(result.animeList[0].watched,8);
+    assert.equal(result.works.length,1);
+    assert.equal(result.works[0].mediaEntries[0].currentEpisode,8);
+    assert.deepEqual(result.watchHistory,[oldEvent]);
+});
+
+test("a newer anime row preserves its untimestamped authored Work association", () => {
+    const deletedAt = "2026-01-04T00:00:00.000Z";
+    const [deleted] = V.markAnimeDeletedById([oldAnime],oldAnime.id,deletedAt).list;
+    const current = { animeList:[deleted], works:[], watchHistory:[oldEvent] };
+    const restored = { ...oldAnime, deletedAt:null, watched:8, updatedAt:"2026-01-05T00:00:00.000Z" };
+    const animeMedia = { id:String(oldAnime.id), mediaType:"anime", relationLocked:true };
+    const manga = { id:"authored-manga", title:"保留人工關聯", mediaType:"manga" };
+    const authored = {
+        workId:"authored-cross-media", title:"已儲存的跨媒體作品", titleManuallyEdited:true,
+        mediaEntries:[animeMedia,manga]
+    };
+    const conflicting = {
+        workId:"conflicting-metadata", title:"未確認的資料",
+        mediaEntries:[{ ...animeMedia, anilistId:763992 }, { ...manga, id:"unaffected-manga" }]
+    };
+    const backup = { [V.STORAGE_KEY]:[restored], works:[authored,conflicting] };
+    const result = V.importBackup(current,backup,"merge");
+    const [importedAnime, importedManga] = result.works.find(work => work.workId === authored.workId).mediaEntries;
+    assert.equal(importedAnime.id,restored.id);
+    assert.equal(importedAnime.currentEpisode,8);
+    assert.equal(importedAnime.relationLocked,true);
+    assert.equal(importedManga.id,manga.id);
+    assert.deepEqual(result.works.find(work => work.workId === conflicting.workId).mediaEntries.map(entry => entry.id),
+        ["unaffected-manga"]);
+    assert.equal(result.works.length,2);
+});
+
+test("restore-point archives are rejected as collection inputs without narrowing legacy anime arrays", () => {
+    const point = { id:"old-restore", createdAt:time, reason:"匯入前自動還原點", animeCount:1, data:[oldAnime] };
+    const current = { animeList:[oldAnime] };
+    const original = structuredClone(current);
+    for (const archive of [[point],JSON.stringify([point]),[oldAnime,point],
+        [{ id:point.id, reason:point.reason, animeCount:point.animeCount }],{ [V.STORAGE_KEY]:[point] }]) {
+        assert.throws(() => V.normalizeImportedBackup(archive),/還原點/u);
+        assert.equal(V.validateBackup(archive).valid,false);
+        assert.throws(() => V.importBackup(current,archive,"replace"),/還原點/u);
+    }
+    const legacy = [{ ...oldAnime, reason:"合法的附帶欄位", data:{ arbitraryLegacyField:true } }, { title:"沒有 ID 的合法作品" }];
+    assert.equal(V.validateBackup(legacy).valid,true);
+    assert.deepEqual(V.normalizeImportedBackup(legacy)[V.STORAGE_KEY],legacy);
+    assert.deepEqual(current,original);
+});
+
 test("series projection leaves four insufficient provider claims unconfirmed without changing backup data", () => {
     const pending = [
         { id:"future-title", anilistId:211709, title:"五等分的新娘【春夏秋冬】", format:"TV" },
