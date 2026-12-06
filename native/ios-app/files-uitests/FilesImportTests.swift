@@ -130,13 +130,13 @@ final class FilesImportTests: XCTestCase {
     private func downloadInSafari(_ linkTitle: String, named name: String, in safari: XCUIApplication) throws {
         let link = safari.links[linkTitle].firstMatch
         try tap(link, in: safari, towardTop: true)
-        let prompt = safari.alerts.firstMatch
+        let prompt = safari.otherElements["SFDialogView"].firstMatch
         let download = prompt.buttons["Download"].firstMatch
         if !download.waitForExistence(timeout: 6), link.isHittable {
             link.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
         XCTAssertTrue(download.waitForExistence(timeout: 20), safari.debugDescription)
-        XCTAssertTrue(prompt.staticTexts.matching(NSPredicate(
+        XCTAssertTrue(prompt.descendants(matching: .any).matching(NSPredicate(
             format: "label CONTAINS %@", name + ".json"
         )).firstMatch.exists, safari.debugDescription)
         attach("00-safari-download-\(name)")
