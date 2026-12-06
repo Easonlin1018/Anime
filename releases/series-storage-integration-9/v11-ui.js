@@ -1420,23 +1420,32 @@ window.animeUiReady = (async function () {
     }
     async function storedRestorePoints({ strict = false } = {}) {
         const local = strict ? JSON.parse(window.getAnimeStartupStoredItem(V.RESTORE_KEY) ?? "[]") : parse(V.RESTORE_KEY,[]);
-        const points = new Map(local.map(point => [point.id,point]));
+        if (strict && (!Array.isArray(local) || local.some(point => !point?.id))) {
+            throw Error("本機還原點格式有誤。");
+        }
+        const points = new Map((Array.isArray(local) ? local : []).filter(point => point?.id).map(point => [point.id,point]));
         const archives = [];
         try {
             const vault = window.animeStorageVault;
             for (const key of await vault.keys()) {
-                if (key.startsWith("point:")) {
-                    const point = await vault.get(key);
-                    if (point?.id) points.set(point.id,point);
-                    else if (strict) throw Error("有還原點無法讀取，請重新開啟後再試。");
-                } else if (key.startsWith("legacy:")) {
-                    archives.push(key);
-                    const backup = await vault.get(key);
-                    if (backup?.key === V.RESTORE_KEY) {
+                try {
+                    if (key.startsWith("point:")) {
+                        const point = await vault.get(key);
+                        if (point?.id) points.set(point.id,point);
+                        else if (strict) throw Error("有還原點無法讀取，請重新開啟後再試。");
+                    } else if (key.startsWith("legacy:")) {
+                        archives.push(key);
+                        const backup = await vault.get(key);
+                        if (backup?.key !== V.RESTORE_KEY) continue;
                         const old = JSON.parse(backup.raw);
-                        if (Array.isArray(old)) for (const point of old) if (point?.id && !points.has(point.id)) points.set(point.id, point);
-                        if (strict && (!Array.isArray(old) || old.some(point => !point?.id))) throw Error("舊還原點歸檔格式有誤。");
+                        if (!Array.isArray(old) || strict && old.some(point => !point?.id)) {
+                            throw Error("舊還原點歸檔格式有誤。");
+                        }
+                        for (const point of old) if (point?.id && !points.has(point.id)) points.set(point.id,point);
                     }
+                } catch (error) {
+                    if (strict) throw error;
+                    console.warn("無法讀取部分本機備份", error);
                 }
             }
         } catch (error) {
@@ -1458,7 +1467,8 @@ window.animeUiReady = (async function () {
     }
     async function exportRestorePointArchive(id) {
         try {
-            const { points } = await storedRestorePoints({ strict:true });
+            // A selected point is checked independently. Bulk export must account for every point.
+            const { points } = await storedRestorePoints({ strict:id === undefined });
             const selected = [...points.values()].filter(point => id === undefined || String(point.id) === id);
             if (!selected.length) throw Error("找不到可匯出的還原點。");
             const archive = selected.map(({ id, createdAt, reason, data }) => {
