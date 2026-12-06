@@ -56,11 +56,13 @@ jobs:
           ditto -c -k --keepParent .build/simulator/Build/Products/Debug-iphonesimulator/AnimeTracker.app \
             "$ANIME_NATIVE_RESULTS/AnimeTracker-Simulator.zip"
       - name: Exercise the real native App with XCTest
-        timeout-minutes: 12
+        timeout-minutes: 15
         shell: bash
         run: |
+          device="$(node select-simulator.cjs "$ANIME_NATIVE_RESULTS/simulator.json")"
+          cat "$ANIME_NATIVE_RESULTS/simulator.json"
           xcodebuild test -project AnimeTracker.xcodeproj -scheme AnimeTracker \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -parallel-testing-enabled NO \
+            -destination "platform=iOS Simulator,id=$device" -destination-timeout 120 -parallel-testing-enabled NO \
             -derivedDataPath .build/simulator -resultBundlePath "$ANIME_NATIVE_RESULTS/AnimeTracker.xcresult" \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$ANIME_NATIVE_RESULTS/ui-tests.log"
       - name: Build a separate unsigned iPhone package
