@@ -183,6 +183,30 @@ test("a partial merge imports supplied settings and keeps other local values", {
     });
 });
 
+test("current IndexedDB restore points export individually and as a portable archive", {timeout:30000}, async t => {
+    const { page } = await profile(t);
+    await importBackup(page,backup(incomingRow,incomingSettings));
+    await importBackup(page,backup(originalRow,defaults));
+    const stored = await page.evaluate(async () => {
+        const vault = window.animeStorageVault;
+        const keys = (await vault.keys()).filter(key => key.startsWith("point:"));
+        return Promise.all(keys.map(key => vault.get(key)));
+    });
+    assert.equal(stored.length,2);
+    const current = await persistedSettings(page);
+    const download = async selector => {
+        const [file] = await Promise.all([page.waitForEvent("download"),page.locator(selector).click()]);
+        return JSON.parse(await readFile(await file.path(),"utf8"));
+    };
+    const one = await download(`[data-restore-archive-id="${stored[0].id}"]`);
+    const all = await download("[data-export-restore-archive]");
+    const byId = Object.fromEntries(stored.map(point => [point.id,point]));
+    assert.deepEqual(one,[byId[stored[0].id]]);
+    assert.deepEqual(Object.fromEntries(all.map(point => [point.id,point])),byId);
+    assert.deepEqual(await persistedIds(page),[originalRow.id]);
+    assert.deepEqual(await persistedSettings(page),current);
+});
+
 test("an export reads the sort persisted by a second tab", {timeout:30000}, async t => {
     const { page,context } = await profile(t);
     const second = await openApp(context);

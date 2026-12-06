@@ -9,9 +9,9 @@ const { buildAuditFrame } = require("./category-audit-renderer.cjs");
 const { readCategoryAuditDom } = require("./category-audit-dom.cjs");
 
 const repo = path.resolve(__dirname, "../..");
-const currentRelease = "series-storage-integration-8";
+const currentRelease = "series-storage-integration-9";
 const workAuditBaseline = "series-storage-integration-5";
-const previousReleases = ["series-storage-integration-7","series-storage-integration-6",workAuditBaseline,"series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
+const previousReleases = ["series-storage-integration-8","series-storage-integration-7","series-storage-integration-6",workAuditBaseline,"series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
 const base = "/Anime/";
 const mime = {
     ".css":"text/css; charset=utf-8",
@@ -110,7 +110,7 @@ function respond(preview, method, url) {
         return {status:405,headers:{...headers,Allow:"GET, HEAD"},body:null};
     }
     const workerRequest = url.pathname === "/Anime/sw.js";
-    const supportedWorkerVersion = /^\?v=series-storage-integration-[1-8]$/u.test(url.search);
+    const supportedWorkerVersion = /^\?v=series-storage-integration-[1-9]$/u.test(url.search);
     if (url.search && !(workerRequest && supportedWorkerVersion)) return {status:404,headers,body:null};
     if (url.pathname === "/Anime") return {status:308,headers:{...headers,Location:"/Anime/"},body:null};
     const asset = Object.hasOwn(preview.files,url.pathname) ? preview.files[url.pathname] : null;
