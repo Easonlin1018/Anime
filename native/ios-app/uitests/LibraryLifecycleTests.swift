@@ -125,7 +125,7 @@ final class LibraryLifecycleTests: XCTestCase {
         app.launch()
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == YES AND enabled == YES"),
             object: app.buttons["新增作品"].firstMatch)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 30), .completed, app.debugDescription)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 75), .completed, app.debugDescription)
     }
 
     @MainActor

@@ -19,7 +19,7 @@ concurrency:
 jobs:
   ios:
     runs-on: macos-26
-    timeout-minutes: 52
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: native/ios-app
@@ -58,7 +58,7 @@ jobs:
           ditto -c -k --keepParent .build/simulator/Build/Products/Debug-iphonesimulator/AnimeTracker.app \
             "$ANIME_NATIVE_RESULTS/AnimeTracker-Simulator.zip"
       - name: Exercise the real native App with XCTest
-        timeout-minutes: 18
+        timeout-minutes: 21
         shell: bash
         run: |
           device="$(node select-simulator.cjs "$ANIME_NATIVE_RESULTS/simulator.json")"
@@ -108,11 +108,6 @@ jobs:
           mkdir -p .build/unsigned/Payload
           ditto .build/device/Build/Products/Release-iphoneos/AnimeTracker.app .build/unsigned/Payload/AnimeTracker.app
           ditto -c -k --keepParent .build/unsigned/Payload "$ANIME_NATIVE_RESULTS/AnimeTracker-iPhone-unsigned.ipa"
-      - name: Verify an installed iOS App upgrade
-        if: ${{ !cancelled() && steps.simulator_build.outcome == 'success' }}
-        timeout-minutes: 17
-        shell: bash
-        run: bash upgrade-test.sh "$ANIME_NATIVE_RESULTS"
       - name: Export native screenshots and upload evidence
         if: always()
         shell: bash
@@ -125,17 +120,65 @@ jobs:
             xcrun xcresulttool export attachments --path "$ANIME_NATIVE_RESULTS/AnimeTrackerFiles.xcresult" \
               --output-path "$ANIME_NATIVE_RESULTS/files-screenshots"
           fi
-          for phase in baseline candidate; do
-            result="$ANIME_NATIVE_RESULTS/upgrade/$phase.xcresult"
-            if [[ -d "$result" ]]; then
-              xcrun xcresulttool export attachments --path "$result" \
-                --output-path "$ANIME_NATIVE_RESULTS/upgrade/$phase-screenshots"
-            fi
-          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: anime-ios-native-${{ github.event.pull_request.head.sha || github.sha }}
           path: artifacts/ios-native/
+          if-no-files-found: error
+          retention-days: 7
+
+  installed-upgrade:
+    name: Installed App upgrade
+    runs-on: macos-26
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: native/ios-app
+        shell: bash
+    env:
+      ANIME_NATIVE_RESULTS: ${{ github.workspace }}/artifacts/ios-installed-upgrade
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: native/ios-app/package-lock.json
+      - name: Compile the exact candidate for upgrade testing
+        run: |
+          mkdir -p "$ANIME_NATIVE_RESULTS"
+          git rev-parse HEAD | tee "$ANIME_NATIVE_RESULTS/commit.txt"
+          xcodebuild -version | tee "$ANIME_NATIVE_RESULTS/xcode.txt"
+          npm ci --ignore-scripts
+          npm run build
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate --spec Project.yml
+          xcodebuild build -project AnimeTracker.xcodeproj -scheme AnimeTracker \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/simulator \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$ANIME_NATIVE_RESULTS/candidate-build.log"
+      - name: Verify an installed iOS App upgrade
+        timeout-minutes: 28
+        run: bash upgrade-test.sh "$ANIME_NATIVE_RESULTS"
+      - name: Export screenshots from both installation phases
+        if: always()
+        run: |
+          for phase in baseline candidate; do
+            result="$ANIME_NATIVE_RESULTS/upgrade/$phase.xcresult"
+            if [[ -f "$result/Info.plist" ]]; then
+              if ! xcrun xcresulttool export attachments --path "$result" \
+                --output-path "$ANIME_NATIVE_RESULTS/upgrade/$phase-screenshots"; then
+                echo "::warning::The $phase XCTest result did not provide exportable attachments."
+              fi
+            fi
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: anime-ios-installed-upgrade-${{ github.event.pull_request.head.sha || github.sha }}
+          path: artifacts/ios-installed-upgrade/
           if-no-files-found: error
           retention-days: 7
