@@ -43,6 +43,7 @@ jobs:
           git rev-parse HEAD | tee "$ANIME_NATIVE_RESULTS/commit.txt"
           xcodebuild -version | tee "$ANIME_NATIVE_RESULTS/xcode.txt"
           npm ci --ignore-scripts
+          npm test 2>&1 | tee "$ANIME_NATIVE_RESULTS/native-import-tests.txt"
           npm run build | tee "$ANIME_NATIVE_RESULTS/web-build.txt"
           cp generated/public/build.json "$ANIME_NATIVE_RESULTS/shared-core.json"
           command -v xcodegen >/dev/null || brew install xcodegen

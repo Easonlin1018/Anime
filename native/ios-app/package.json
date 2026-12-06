@@ -2,7 +2,8 @@
   "name": "anime-tracker-ios",
   "private": true,
   "scripts": {
-    "build": "node build.cjs"
+    "build": "node build.cjs",
+    "test": "node --test tests-js/*.test.cjs"
   },
   "dependencies": {
     "@capacitor/core": "8.6.3"
