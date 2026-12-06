@@ -145,13 +145,11 @@ final class FilesImportTests: XCTestCase {
                 let newFolder = navigation.buttons["New Folder"].firstMatch
                 if !newFolder.exists { try tap(navigation.buttons["More"].firstMatch, in: fixtureApp) }
                 try tap(fixtureApp.buttons["New Folder"].firstMatch, in: fixtureApp)
-                let dialog = fixtureApp.alerts.firstMatch
-                let name = dialog.textFields.firstMatch
+                let name = fixtureApp.textViews["DOC.inlineRenameField"].firstMatch
                 XCTAssertTrue(name.waitForExistence(timeout: 12), fixtureApp.debugDescription)
                 name.typeText("Downloads")
                 XCTAssertEqual(name.value as? String, "Downloads", fixtureApp.debugDescription)
-                try tap(dialog.buttons.matching(NSPredicate(format: "label IN %@", ["Done", "Create"])).firstMatch,
-                        in: fixtureApp)
+                try tap(fixtureApp.keyboards.buttons["Done"].firstMatch, in: fixtureApp)
                 continue
             }
             let browse = [navigation.buttons["Browse"].firstMatch, navigation.buttons["BackButton"].firstMatch,
