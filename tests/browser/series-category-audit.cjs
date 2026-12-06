@@ -1,21 +1,14 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { chromium } = require(process.env.POSTER_PLAYWRIGHT || "playwright");
 const { groups, expected, deleted, backup } = require("./fixtures/series-category-audit.cjs");
 
-const destination = new URL(process.argv[2] || "http://127.0.0.1:43245/");
-const { origin } = destination;
-assert.match(origin, /^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/anime-series-storage-qa\.belovedquail1\.chatgpt\.site)$/u,
-    "Run this synthetic data test only on the isolated integration preview.");
-const baseline = process.argv.includes("--baseline");
-const version = "series-storage-integration-" + (baseline ? "2" : "7");
 const rowsKey = "anime_list_v8_8";
 const historyKey = "anime_tracker_watch_history_v1";
 const categories = ["waiting", "completed", "watching", "backlog", "review", "currently-watching"];
 const nav = name => `[data-v11-page="${name}"]`;
 
-async function appReady(page) {
+async function appReady(page, version) {
     await page.waitForFunction(() => navigator.serviceWorker.controller && window.animeUiReady, null, { timeout:25000 });
     await page.evaluate(() => window.animeUiReady);
     assert.equal(await page.locator('meta[name="anime-shell-release"]').getAttribute("content"), version);
@@ -104,9 +97,11 @@ function expectZeroIssues(report, phase) {
     }
 }
 
-async function run() {
-    const browser = await chromium.launch({ channel:"msedge" });
-    const context = await browser.newContext({ isMobile:true, hasTouch:true, viewport:{ width:390, height:844 } });
+async function run(context, destination, { baseline = false, version = "series-storage-integration-" + (baseline ? "2" : "7"),
+        browserVersion, capture = async () => {} } = {}) {
+    const { origin } = new URL(destination);
+    assert.match(origin, /^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/anime-series-storage-qa\.belovedquail1\.chatgpt\.site)$/u,
+        "Run this synthetic data test only on the isolated integration preview.");
     const offOrigin = [], writes = [], errors = [];
     context.on("response", response => {
         if (new URL(response.url()).origin !== origin) offOrigin.push(response.url());
@@ -122,7 +117,7 @@ async function run() {
         await page.locator("#status").getByText("離線資源已就緒", { exact:false }).waitFor({timeout:55000});
         await page.locator("#open-app").click();
         await page.waitForURL(origin + "/Anime/");
-        await appReady(page);
+        await appReady(page, version);
         await page.locator(nav("data")).click();
         await page.locator("#v11-import-file").setInputFiles({
             name:"synthetic-series-category-audit.json",
@@ -146,9 +141,8 @@ async function run() {
             assert.deepEqual(offOrigin, []);
             assert.deepEqual(writes, []);
             assert.deepEqual(errors, []);
-            console.log(JSON.stringify({ origin, version, browser:browser.version(), crossCategorySeries:initial.crossCategorySeries,
-                initial:report, afterCollapse }));
-            return;
+            return { origin, version, browser:browserVersion, crossCategorySeries:initial.crossCategorySeries,
+                initial:report, afterCollapse };
         }
 
         expectZeroIssues(report, "full list");
@@ -176,7 +170,7 @@ async function run() {
         await search.fill("");
         await page.locator("#anime-list-summary").getByText(/^顯示 6／/u).waitFor();
         await page.reload({ waitUntil:"domcontentloaded" });
-        await appReady(page);
+        await appReady(page, version);
         assert.equal(await filter.inputValue(), "waiting");
         expectZeroIssues(await inspectDOM(page, waiting), "persisted waiting filter after refresh");
         await page.locator(".v11-filter-panel summary").click();
@@ -185,6 +179,7 @@ async function run() {
         await page.locator("#v11-currently-list [data-anime-id=category-audit-b-2]").first().waitFor({state:"visible"});
         expectZeroIssues(await inspectDOM(page), "standalone currently-watching");
         assert.deepEqual(await snapshot(page), initial.original);
+        await capture(page, "currently-watching");
 
         await page.locator(nav("anime")).click();
         const [audit] = await Promise.all([page.waitForEvent("popup"),
@@ -207,6 +202,7 @@ async function run() {
         await status.getByText(/實際 App(?: DOM)? 驗收通過。已核對 22 部有效作品/u).waitFor();
         assert.match(await reportBody.innerText(), /等待開播的完整卡片 6 → 6 張/u);
         assert.deepEqual(await snapshot(audit), initial.original);
+        await capture(audit, "collection-audit");
         await audit.close();
 
         const freshTab = await context.newPage();
@@ -215,18 +211,36 @@ async function run() {
         const response = await freshTab.goto(origin + "/Anime/", { waitUntil:"domcontentloaded" });
         assert.equal(response.status(), 200);
         assert.equal(response.fromServiceWorker(), true);
-        await appReady(freshTab);
+        await appReady(freshTab, version);
         expectZeroIssues(await inspectDOM(freshTab), "offline fresh tab");
         assert.deepEqual(await snapshot(freshTab), initial.original);
         assert.deepEqual(offOrigin, []);
         assert.deepEqual(writes, []);
         assert.deepEqual(errors, []);
-        console.log(JSON.stringify({ origin, version, browser:browser.version(), crossCategorySeries:initial.crossCategorySeries,
+        await capture(freshTab, "offline-collection");
+        return { origin, version, browser:browserVersion, crossCategorySeries:initial.crossCategorySeries,
             uniqueActiveRecords:expected.length, ...report, sort:true, search:true, categoryFilters:true, persistedFilter:true,
-            auditBeforeAfter:"0→0", auditRealApp:true, auditFileAndStoredCopy:true, offline:true, rawStorageUnchanged:true, noRemoteRequests:true }));
+            auditBeforeAfter:"0→0", auditRealApp:true, auditFileAndStoredCopy:true, offline:true, rawStorageUnchanged:true,
+            noRemoteRequests:true };
+    } finally {
+        await context.setOffline(false);
+    }
+}
+
+async function main() {
+    const { chromium } = require(process.env.POSTER_PLAYWRIGHT || "playwright");
+    const browser = await chromium.launch({ channel:"msedge" });
+    try {
+        const context = await browser.newContext({ isMobile:true, hasTouch:true, viewport:{ width:390, height:844 } });
+        const result = await run(context, process.argv[2] || "http://127.0.0.1:43245/", {
+            baseline:process.argv.includes("--baseline"), browserVersion:browser.version()
+        });
+        console.log(JSON.stringify(result));
     } finally {
         await browser.close();
     }
 }
 
-run().catch(error => { console.error(error); process.exitCode = 1; });
+if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });
+
+module.exports = { appReady, run };
