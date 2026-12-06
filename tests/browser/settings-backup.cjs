@@ -183,6 +183,67 @@ test("a partial merge imports supplied settings and keeps other local values", {
     });
 });
 
+test("current IndexedDB restore points export individually and as a portable archive", {timeout:30000}, async t => {
+    const { page } = await profile(t);
+    await importBackup(page,backup(incomingRow,incomingSettings));
+    await importBackup(page,backup(originalRow,defaults));
+    const stored = await page.evaluate(async () => {
+        const vault = window.animeStorageVault;
+        const keys = (await vault.keys()).filter(key => key.startsWith("point:"));
+        return Promise.all(keys.map(key => vault.get(key)));
+    });
+    assert.equal(stored.length,2);
+    const current = await persistedSettings(page);
+    const download = async selector => {
+        const [file] = await Promise.all([page.waitForEvent("download"),page.locator(selector).click()]);
+        return JSON.parse(await readFile(await file.path(),"utf8"));
+    };
+    const one = await download(`[data-restore-archive-id="${stored[0].id}"]`);
+    const all = await download("[data-export-restore-archive]");
+    const byId = Object.fromEntries(stored.map(point => [point.id,point]));
+    assert.deepEqual(one,[byId[stored[0].id]]);
+    assert.deepEqual(Object.fromEntries(all.map(point => [point.id,point])),byId);
+    await page.locator("#v11-import-file").setInputFiles({
+        name:"restore-archive.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(all))
+    });
+    await page.getByText("匯入失敗",{exact:false}).waitFor();
+    assert.equal(await page.locator("#v11-import-modal").isHidden(),true);
+    assert.deepEqual(await persistedIds(page),[originalRow.id]);
+    assert.deepEqual(await persistedSettings(page),current);
+});
+
+test("one damaged legacy archive does not prevent exporting intact restore points individually", {timeout:30000}, async t => {
+    const {page} = await profile(t);
+    await importBackup(page,backup(incomingRow,incomingSettings));
+    const modern = page.locator("[data-restore-archive-id]");
+    await modern.waitFor();
+    const modernId = await modern.getAttribute("data-restore-archive-id");
+    const older = { id:"qa-intact-older-restore", createdAt:"2025-01-01T00:00:00.000Z",
+        reason:"舊版合成還原點", animeCount:1, data:backup(originalRow,originalSettings) };
+    await page.evaluate(async point => {
+        const vault = window.animeStorageVault;
+        const key = window.AnimeTrackerV11.RESTORE_KEY;
+        await vault.put("legacy:00-damaged-point-fixture",{key,raw:"{"});
+        await vault.put("legacy:99-intact-point-fixture",{key,raw:JSON.stringify([point])});
+    },older);
+
+    const downloadOne = async id => {
+        const [download] = await Promise.all([
+            page.waitForEvent("download",{timeout:5000}),
+            page.locator(`[data-restore-archive-id="${id}"]`).click()
+        ]);
+        return JSON.parse(await readFile(await download.path(),"utf8"));
+    };
+    assert.equal((await downloadOne(modernId))[0].id,modernId);
+    await page.locator('[data-v11-page="anime"]').click();
+    await page.locator('[data-v11-page="data"]').click();
+    assert.deepEqual(await downloadOne(older.id),[older]);
+    const warning = page.waitForEvent("console", {predicate:event => event.text().includes("無法匯出還原點")});
+    await page.locator("[data-export-restore-archive]").click();
+    await warning;
+    assert.deepEqual(await persistedIds(page),[incomingRow.id]);
+});
+
 test("an export reads the sort persisted by a second tab", {timeout:30000}, async t => {
     const { page,context } = await profile(t);
     const second = await openApp(context);
