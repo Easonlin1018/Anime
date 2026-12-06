@@ -2,7 +2,7 @@ import Network
 import XCTest
 
 final class HomeScreenTests: XCTestCase {
-    private let name = "Anime Home QA"
+    private let appDisplayName = "Anime Home QA"
     private let origin = URL(string: "http://127.0.0.1:43277/Anime/")!
 
     @MainActor
@@ -57,13 +57,13 @@ final class HomeScreenTests: XCTestCase {
         if let existing = title.value as? String {
             title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
         }
-        title.typeText(name)
-        XCTAssertEqual(title.value as? String, name)
+        title.typeText(appDisplayName)
+        XCTAssertEqual(title.value as? String, appDisplayName)
         attach("02-install-as-web-app")
         safari.buttons["Add"].firstMatch.tap()
         XCUIDevice.shared.press(.home)
 
-        let icon = springboard.icons[name].firstMatch
+        let icon = springboard.icons[appDisplayName].firstMatch
         for _ in 0..<5 where !icon.isHittable {
             springboard.swipeLeft()
         }
