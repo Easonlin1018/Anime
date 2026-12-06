@@ -11,10 +11,13 @@ const { backup, expected, groups } = require("./fixtures/series-category-audit.c
 
 const hosted = "https://anime-series-storage-qa.belovedquail1.chatgpt.site";
 const hostedV7 = "6a102a42fb0a4194acba6a6fec389c6490dd86fc";
+const hostedRelease = "series-storage-integration-7";
 const appPath = "/Anime/";
 const driverOrigin = "http://127.0.0.1:4444";
-const evidence = path.resolve(process.env.ANIME_SAFARI_RESULTS || "test-results/ios-safari");
-const report = { status:"failed", checks:[], interactions:[] };
+const target = process.env.ANIME_SAFARI_TARGET ?? "candidate";
+const evidencePath = target === "hosted-v7" ? "test-results/ios-safari-hosted-v7" : "test-results/ios-safari";
+const evidence = path.resolve(process.env.ANIME_SAFARI_RESULTS || evidencePath);
+const report = { target, status:"failed", checks:[], interactions:[] };
 const nav = page => `nav [data-v11-page="${page}"]`;
 const progress = "#v11-currently-list [data-progress-action=increment][data-anime-id=category-audit-b-2]";
 const watchedId = "category-audit-b-2";
@@ -536,30 +539,35 @@ async function startSafari(simulator) {
 }
 
 async function main() {
+    assert.ok(["candidate","hosted-v7"].includes(target),"Expected a candidate or hosted-v7 Safari target");
     assert.equal(process.platform,"darwin","Apple iOS Simulator Safari requires macOS and Xcode");
-    const preview = buildPreview();
-    report.sha = preview.revision;
-    report.release = preview.release;
+    const preview = target === "candidate" ? buildPreview() : null;
+    report.checkoutSha = preview?.revision ?? run("git",["rev-parse","HEAD"]);
+    report.sha = preview?.revision ?? hostedV7;
+    report.release = preview?.release ?? hostedRelease;
     report.xcode = run("xcodebuild",["-version"]);
     report.macOS = run("sw_vers",[]);
-    assert.equal(preview.revision,process.env.ANIME_EXPECTED_SHA || preview.revision);
+    assert.equal(report.checkoutSha,process.env.ANIME_EXPECTED_SHA || report.checkoutSha);
     await check("Enumerate available iOS Simulator devices",async () => {
         report.simulator = await iphoneSimulator();
         return { runtime:report.simulator.runtime, device:report.simulator.name };
     });
-    const server = startServer(preview);
+    const server = preview ? startServer(preview) : null;
     let session;
     try {
         await check("Apple WebDriver starts genuine MobileSafari",async () => {
             session = await startSafari(report.simulator);
             await session.safari.command("/timeouts","POST",{script:35_000,pageLoad:25_000});
         });
-        await acceptLocal(session.safari,preview,server);
-        await check("Separately deployed v7 HTTPS preview and matching shell integrity",async () => {
-            const deployed = await openPreview(session.safari,hosted,hostedV7,"series-storage-integration-7");
-            screenshot("05-hosted-v7");
-            return { sha:deployed.revision, release:deployed.shell, cache:deployed.cacheVersion };
-        });
+        if (preview) {
+            await acceptLocal(session.safari,preview,server);
+        } else {
+            await check("Separately deployed v7 HTTPS preview and matching shell integrity",async () => {
+                const deployed = await openPreview(session.safari,hosted,hostedV7,hostedRelease);
+                screenshot("05-hosted-v7");
+                return { sha:deployed.revision, release:deployed.shell, cache:deployed.cacheVersion };
+            });
+        }
         report.status = "passed";
     } catch (error) {
         try { screenshot("failure"); } catch { /* Simulator may have failed before boot. */ }
@@ -570,7 +578,7 @@ async function main() {
             catch (error) { report.sessionCleanupError = String(error); }
             session.driver.kill("SIGKILL");
         }
-        await server.stop();
+        await server?.stop();
         try {
             const logs = run("xcrun",["simctl","spawn",report.simulator.udid,"log","show","--last","8m","--style","compact",
                 "--predicate",'process == "MobileSafari" OR process BEGINSWITH "com.apple.WebKit"'],25_000);
