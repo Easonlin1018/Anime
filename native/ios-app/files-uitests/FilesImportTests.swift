@@ -12,7 +12,7 @@ final class FilesImportTests: XCTestCase {
     @MainActor
     func testImportCollectionAndRestoreArchiveThroughNativeFiles() throws {
         continueAfterFailure = false
-        try exportFixturesToLocalFiles()
+        _ = try exportFixturesToLocalFiles()
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         launchReadyApp(app)
@@ -96,7 +96,79 @@ final class FilesImportTests: XCTestCase {
     }
 
     @MainActor
-    private func exportFixturesToLocalFiles() throws {
+    func testFixtureOnlyPickerCopyAndOpenInPlace() throws {
+        continueAfterFailure = false
+        let fixtureApp = try exportFixturesToLocalFiles()
+        var reports: [String] = []
+        for asCopy in [true, false] {
+            let report = runPickerControl(asCopy: asCopy, in: fixtureApp)
+            reports.append(report)
+            let evidence = XCTAttachment(string: report)
+            evidence.name = "fixture-picker-control-asCopy-\(asCopy)"
+            evidence.lifetime = .keepAlways
+            add(evidence)
+            print(report)
+        }
+        XCTAssertTrue(reports.allSatisfy { report in
+            report.contains("callback=didPickDocumentsAt count=1") &&
+                report.contains("name=Anime QA Collection.json") &&
+                report.contains("url=file:") &&
+                report.range(of: #"bytes=[1-9][0-9]* sha256=[0-9a-f]{64} match=true"#,
+                             options: .regularExpression) != nil
+        }, reports.joined(separator: "\n\n"))
+    }
+
+    @MainActor
+    private func runPickerControl(asCopy: Bool, in fixtureApp: XCUIApplication) -> String {
+        let prefix = "Picker control asCopy=\(asCopy)"
+        let button = fixtureApp.buttons["Open picker control asCopy=\(asCopy)"].firstMatch
+        guard button.waitForExistence(timeout: 15), button.isHittable else {
+            attach("control-asCopy-\(asCopy)-start-unavailable")
+            return prefix + " start control unavailable\n\(fixtureApp.debugDescription)"
+        }
+        let cancel = fixtureApp.buttons["Cancel"].firstMatch
+        button.tap()
+        if !cancel.waitForExistence(timeout: 8), button.isHittable {
+            button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        guard cancel.waitForExistence(timeout: 35) else {
+            attach("control-asCopy-\(asCopy)-picker-not-presented")
+            return prefix + " native Cancel not present\n\(fixtureApp.debugDescription)"
+        }
+        let documents = fixtureApp.cells.matching(nativeFileLabel("Anime QA Collection"))
+        guard openLocalFilesRoot(in: fixtureApp), documents.firstMatch.waitForExistence(timeout: 12),
+              let collection = hittableFileItem(documents, below: cancel.frame.maxY), collection.isEnabled else {
+            let diagnosis = prefix + " exact collection cell unavailable\n\(fixtureApp.debugDescription)"
+            attach("control-asCopy-\(asCopy)-document-unavailable")
+            if cancel.isHittable { cancel.tap(); _ = cancel.waitForNonExistence(timeout: 15) }
+            return diagnosis
+        }
+        attach("control-asCopy-\(asCopy)-native-file-before-selection")
+        print("\(prefix) tapping \(collection.label)")
+        collection.tap()
+
+        let result = fixtureApp.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+        if !result.waitForExistence(timeout: 12), cancel.isHittable, collection.isHittable, collection.isEnabled {
+            let thumbnail = collection.images.firstMatch
+            if thumbnail.exists && !thumbnail.frame.isEmpty && collection.frame.contains(thumbnail.frame) {
+                thumbnail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            } else {
+                collection.tap()
+            }
+        }
+        guard result.waitForExistence(timeout: 25) else {
+            let diagnosis = prefix + " tapped exact cell but no completed delegate report; pickerCancelHittable=\(cancel.isHittable)\n\(fixtureApp.debugDescription)"
+            attach("control-asCopy-\(asCopy)-delegate-report-missing")
+            if cancel.isHittable { cancel.tap(); _ = cancel.waitForNonExistence(timeout: 15) }
+            return diagnosis
+        }
+        attach("control-asCopy-\(asCopy)-delegate-report")
+        _ = cancel.waitForNonExistence(timeout: 15)
+        return result.label
+    }
+
+    @MainActor
+    private func exportFixturesToLocalFiles() throws -> XCUIApplication {
         let fixtureApp = XCUIApplication(bundleIdentifier: "org.animetracker.ios.fixture-provider")
         fixtureApp.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         fixtureApp.launch()
@@ -104,14 +176,27 @@ final class FilesImportTests: XCTestCase {
             try tap(fixtureApp.buttons["Save " + name].firstMatch, in: fixtureApp)
             try saveFixtureToLocalFiles(name, in: fixtureApp)
         }
+        return fixtureApp
     }
 
     @MainActor
     private func saveFixtureToLocalFiles(_ name: String, in fixtureApp: XCUIApplication) throws {
+        XCTAssertTrue(openLocalFilesRoot(in: fixtureApp),
+                      "The native Files export did not reach On My iPhone.\n\(fixtureApp.debugDescription)")
         let navigation = fixtureApp.navigationBars.firstMatch
-        XCTAssertTrue(navigation.waitForExistence(timeout: 45), fixtureApp.debugDescription)
         let save = navigation.buttons.matching(NSPredicate(format: "label IN %@", ["Save", "Copy"]))
             .firstMatch
+        attach("00-native-export-destination-\(name)")
+        try tap(save, in: fixtureApp)
+        let complete = fixtureApp.staticTexts[name + " saved to Files"].firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 45), fixtureApp.debugDescription)
+        attach("00-native-export-complete-\(name)")
+    }
+
+    @MainActor
+    private func openLocalFilesRoot(in fixtureApp: XCUIApplication) -> Bool {
+        let navigation = fixtureApp.navigationBars.firstMatch
+        guard navigation.waitForExistence(timeout: 45) else { return false }
         let localFiles = fixtureApp.descendants(matching: .any).matching(NSPredicate(
             format: "label == %@ OR label BEGINSWITH %@", "On My iPhone", "On My iPhone,"
         ))
@@ -120,14 +205,7 @@ final class FilesImportTests: XCTestCase {
         )).firstMatch
 
         for _ in 0..<6 {
-            if localRoot.exists {
-                attach("00-native-export-destination-\(name)")
-                try tap(save, in: fixtureApp)
-                let complete = fixtureApp.staticTexts[name + " saved to Files"].firstMatch
-                XCTAssertTrue(complete.waitForExistence(timeout: 45), fixtureApp.debugDescription)
-                attach("00-native-export-complete-\(name)")
-                return
-            }
+            if localRoot.exists { return true }
             let headerBottom = navigation.frame.maxY
             if let local = hittableFileItem(localFiles, below: headerBottom) {
                 local.tap()
@@ -141,7 +219,7 @@ final class FilesImportTests: XCTestCase {
             }
             _ = localFiles.firstMatch.waitForExistence(timeout: 4)
         }
-        XCTFail("The native Files export did not reach On My iPhone.\n\(fixtureApp.debugDescription)")
+        return localRoot.exists
     }
 
     @MainActor
