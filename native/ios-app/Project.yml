@@ -28,6 +28,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.animetracker.ios
         GENERATE_INFOPLIST_FILE: 'YES'
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: 'YES'
         INFOPLIST_KEY_CFBundleDisplayName: Anime Tracker
         INFOPLIST_KEY_UILaunchScreen_Generation: 'YES'
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: 'YES'
