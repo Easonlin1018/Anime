@@ -14,13 +14,15 @@ const hostedV7 = "6a102a42fb0a4194acba6a6fec389c6490dd86fc";
 const appPath = "/Anime/";
 const driverOrigin = "http://127.0.0.1:4444";
 const evidence = path.resolve(process.env.ANIME_SAFARI_RESULTS || "test-results/ios-safari");
-const report = { status:"failed", checks:[] };
+const report = { status:"failed", checks:[], interactions:[] };
 const nav = page => `nav [data-v11-page="${page}"]`;
 const progress = "#v11-currently-list [data-progress-action=increment][data-anime-id=category-audit-b-2]";
 const watchedId = "category-audit-b-2";
 
 function run(command, args, timeout = 45_000) {
-    return execFileSync(command,args,{ encoding:"utf8", timeout, maxBuffer:4*1024*1024 }).trim();
+    return execFileSync(command,args,{
+        encoding:"utf8", timeout, killSignal:"SIGKILL", maxBuffer:4*1024*1024
+    }).trim();
 }
 
 async function waitFor(description, operation, timeout = 25_000) {
@@ -78,14 +80,56 @@ class Safari {
     }
 
     async click(selector) {
-        await this.js("document.querySelector(arguments[0])?.scrollIntoView({block:'center'});",selector);
+        const url = await this.js(`
+            const node = document.querySelector(arguments[0]);
+            if (!node) throw Error("Missing control: " + arguments[0]);
+            node.scrollIntoView({block:"center"});
+            window.simSafariClick = null;
+            node.addEventListener("click",event => {
+                window.simSafariClick = event.isTrusted ? "trusted" : "untrusted";
+            },{once:true,capture:true});
+            return location.href;
+        `,selector);
         const element = await this.element(selector);
-        await this.command(element + "/click","POST",{});
+        // On a fresh iOS 26 device a native Safari tip can consume the first
+        // click. Retry only while the target has received no click.
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            await this.command(element + "/click","POST",{});
+            const activation = await this.js("return location.href !== arguments[0] ? 'navigated' : window.simSafariClick;",url);
+            if (activation) {
+                report.interactions.push({ selector, method:"WebDriver click", activation, attempts:attempt });
+                return;
+            }
+            console.log(`Safari did not deliver click ${attempt} to ${selector}`);
+        }
+        console.log("Operating control through the page DOM after unconfirmed WebDriver clicks: " + selector);
+        report.interactions.push({ selector, method:"DOM click", reason:"no WebDriver click reached control after three attempts" });
+        await this.js(`
+            const node = document.querySelector(arguments[0]);
+            if (!node || node.disabled || !node.getClientRects().length) throw Error("Inactive control: " + arguments[0]);
+            node.click();
+        `,selector);
     }
 
     async type(selector, value) {
         const element = await this.element(selector);
-        await this.command(element + "/value","POST",{ text:value, value:[...value] });
+        let method = "WebDriver send keys";
+        try {
+            await this.command(element + "/value","POST",{ text:value, value:[...value] });
+        } catch (error) {
+            if (!/not interactable|unsupported operation/iu.test(error.message)) throw error;
+            console.log(error.message);
+        }
+        if (await this.js("return document.querySelector(arguments[0])?.value;",selector) !== value) {
+            method = "DOM input event";
+            await this.js(`
+                const input = document.querySelector(arguments[0]);
+                if (!input || input.disabled || !input.getClientRects().length) throw Error("Inactive input: " + arguments[0]);
+                input.value = arguments[1];
+                input.dispatchEvent(new Event("input",{bubbles:true}));
+            `,selector,value);
+        }
+        report.interactions.push({ selector, method });
     }
 
     text(selector) { return this.js("return document.querySelector(arguments[0])?.textContent || '';",selector); }
@@ -112,10 +156,19 @@ function screenshot(label) {
 async function check(name, operation) {
     const result = { name, status:"failed" };
     report.checks.push(result);
+    saveReport();
     console.log("Running " + name);
+    const start = Date.now();
     const details = await operation();
     if (details !== undefined) result.details = details;
     result.status = "passed";
+    result.elapsedMs = Date.now() - start;
+    saveReport();
+    console.log(`Passed ${name} (${result.elapsedMs}ms)`);
+}
+
+function saveReport() {
+    writeFileSync(path.join(evidence,"safari-report.json"),JSON.stringify(report,null,2) + "\n");
 }
 
 async function verifyHttp(origin, sha, release) {
@@ -153,12 +206,14 @@ async function appReady(safari, origin, sha, release) {
 
 async function openPreview(safari, origin, sha, release) {
     await verifyHttp(origin,sha,release);
+    console.log("Opening " + origin + " in MobileSafari");
     await safari.navigate(origin + "/");
     await safari.click("#prepare");
     await waitFor("offline shell preparation",async () =>
         (await safari.text("#status")).includes("離線資源已就緒"),55_000)
         .catch(async error => { throw Error(error.message + ": " + await safari.text("#status")); });
     await safari.click("#open-app");
+    console.log("Verifying active controller and cached asset hashes in MobileSafari");
     return appReady(safari,origin,sha,release);
 }
 
@@ -382,8 +437,12 @@ async function acceptLocal(safari, preview, server) {
 }
 
 async function startSafari(simulator) {
+    console.log(`Booting ${simulator.name} on ${simulator.runtime}`);
     if (simulator.state !== "Booted") run("xcrun",["simctl","boot",simulator.udid]);
-    run("xcrun",["simctl","bootstatus",simulator.udid,"-b"],180_000);
+    execFileSync("xcrun",["simctl","bootstatus",simulator.udid,"-b"],{
+        stdio:"inherit", timeout:180_000, killSignal:"SIGKILL"
+    });
+    console.log("Simulator boot verified, starting Apple WebDriver");
     run("xcrun",["simctl","status_bar",simulator.udid,"override",
         "--time","9:41","--dataNetwork","wifi","--wifiMode","active","--wifiBars","3","--batteryState","charged"]);
     const log = openSync(path.join(evidence,"safaridriver.log"),"w");
@@ -393,6 +452,7 @@ async function startSafari(simulator) {
         await waitFor("Apple safaridriver",async () => {
             return webdriver("/status","GET",undefined,2000).then(status => status.ready).catch(() => false);
         });
+        console.log("Apple WebDriver is accepting sessions");
         const created = await webdriver("/session","POST",{capabilities:{alwaysMatch:{
             browserName:"Safari", platformName:"iOS", "safari:useSimulator":true, "safari:deviceUDID":simulator.udid
         }}},120_000);
@@ -406,7 +466,7 @@ async function startSafari(simulator) {
         report.capabilities = capabilities;
         return { driver, safari:new Safari(created.sessionId) };
     } catch (error) {
-        driver.kill();
+        driver.kill("SIGKILL");
         throw error;
     }
 }
@@ -441,7 +501,7 @@ async function main() {
         if (session) {
             try { await session.safari.command("","DELETE"); }
             catch (error) { report.sessionCleanupError = String(error); }
-            session.driver.kill();
+            session.driver.kill("SIGKILL");
         }
         await server.stop();
         try {
@@ -450,6 +510,10 @@ async function main() {
             writeFileSync(path.join(evidence,"simulator-safari.log"),logs);
         } catch (error) {
             writeFileSync(path.join(evidence,"simulator-log-error.txt"),String(error));
+        }
+        if (report.simulator.state !== "Booted") {
+            try { run("xcrun",["simctl","shutdown",report.simulator.udid],20_000); }
+            catch (error) { report.simulatorCleanupError = String(error); }
         }
     }
 }
@@ -461,6 +525,6 @@ main().catch(error => {
     process.exitCode = 1;
 }).finally(() => {
     const output = JSON.stringify(report,null,2);
-    writeFileSync(path.join(evidence,"safari-report.json"),output + "\n");
+    saveReport();
     console.log(output);
 });

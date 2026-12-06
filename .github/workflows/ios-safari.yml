@@ -9,7 +9,7 @@ permissions:
 
 concurrency:
   group: ios-safari-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   safari:
@@ -33,6 +33,7 @@ jobs:
           mkdir -p "$ANIME_SAFARI_RESULTS"
           sudo /usr/bin/safaridriver --enable 2>&1 | tee "$ANIME_SAFARI_RESULTS/safaridriver-enable.log"
       - name: Operate MobileSafari on iPhone Simulator
+        timeout-minutes: 12
         run: node tests/browser/ios-simulator-safari.cjs
       - name: Save simulator evidence
         if: always()
