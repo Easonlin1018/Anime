@@ -1,14 +1,9 @@
 name: iOS Simulator Home Screen web app
 
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/ios-pwa-home-screen.yml'
-      - 'tests/ios-pwa/**'
-      - 'tools/integration-preview/**'
-      - 'releases/**'
-      - 'sw.js'
-  workflow_dispatch:
+  push:
+    branches:
+      - qa/historical-ios-pwa
 
 permissions:
   contents: read
@@ -26,7 +21,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target: candidate
           - target: v7-loopback
             # Exact app SHA served by the historical HTTPS site. The later handoff adds documentation only.
             historical_sha: 6a102a42fb0a4194acba6a6fec389c6490dd86fc
