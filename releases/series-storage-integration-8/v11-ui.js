@@ -910,7 +910,9 @@ window.animeUiReady = (async function () {
                         result.anime.anilistCover = verified.cover;
                         addedCover = true;
                     }
-                    if (verified.series) result.anime.seriesMetadata = verified.series;
+                    if (verified.series) {
+                        result.anime.seriesMetadata = V.preserveAnimeSeriesDisplayMetadata(verified.series, original.seriesMetadata);
+                    }
                     const session = form && detailEditSessions.get(form);
                     const rebaseForm = session?.storedRecord && sameAnimeDetailData(original, session.storedRecord);
                     commitAnimeStartupChanges([{ key:STORAGE_KEY, value:JSON.stringify(result.list) }], rows);
