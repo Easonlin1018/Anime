@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 public final class AnimeStorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
     public let identifier = "AnimeStorePlugin"
     public let jsName = "AnimeStore"
-    public let pluginMethods = [
+    public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "commit", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "listRestorePoints", returnType: CAPPluginReturnPromise),
