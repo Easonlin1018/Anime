@@ -47,7 +47,8 @@ jobs:
           git diff --exit-code -- host src swift www Project.yml
           command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate --spec Project.yml
-          device="$(node select-simulator.cjs "$ANIME_FILES_RESULTS/simulator.json")"
+          device="$(node "$GITHUB_WORKSPACE/harness/native/ios-app/select-simulator.cjs" \
+            "$ANIME_FILES_RESULTS/simulator.json" --fresh)"
           echo "ANIME_FILES_DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device" || true
           fixture_source="$GITHUB_WORKSPACE/harness/native/ios-app"
