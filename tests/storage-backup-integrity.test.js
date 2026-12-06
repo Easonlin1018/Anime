@@ -151,6 +151,7 @@ test("a timestamp-less or stale import keeps the tombstone, its original fields 
     const saved = structuredClone(current);
     for (const updatedAt of [undefined, "irrecoverably broken", "2025-12-01T00:00:00.000Z", deletedAt]) {
         const result = V.importBackup(current,{ ...inbound, [V.STORAGE_KEY]:[{ ...raw,updatedAt }] },"merge");
+        assert.equal(result.skippedTombstoneImportCount,1);
         assert.equal(result.animeList.length,1);
         assert.equal(result.animeList[0].category,"_deleted");
         assert.equal(result.animeList[0].deletedAt,deletedAt);
@@ -197,6 +198,7 @@ test("a newer anime row preserves its untimestamped authored Work association", 
     };
     const backup = { [V.STORAGE_KEY]:[restored], works:[authored,conflicting] };
     const result = V.importBackup(current,backup,"merge");
+    assert.equal(result.skippedTombstoneImportCount,0);
     const [importedAnime, importedManga] = result.works.find(work => work.workId === authored.workId).mediaEntries;
     assert.equal(importedAnime.id,restored.id);
     assert.equal(importedAnime.currentEpisode,8);

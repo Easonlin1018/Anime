@@ -3311,6 +3311,7 @@
             reminders: { ...(mode === "replace" ? {} : current.reminders), ...normalized.reminders },
             preferences: { ...(mode === "replace" && normalized.preferences ? {} : current.preferences), ...normalized.preferences },
             importedAnimeCount: incoming.length,
+            skippedTombstoneImportCount: identified[STORAGE_KEY].length - normalized[STORAGE_KEY].length,
             importedWorkCount:incomingWorks.length + unrepresented.size,
             backupFormat: normalized.backupFormat,
             legacyIdentityRecoveryCount:recoveredCount + (mode === "replace" ? 0 : currentRecovery.recoveredCount),
