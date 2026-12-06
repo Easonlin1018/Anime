@@ -67,8 +67,11 @@ final class InstalledUpgradeTests: XCTestCase {
         }
         let dialog = app.webViews.firstMatch.descendants(matching: .other)
             .matching(NSPredicate(format: "label ENDSWITH %@", ", web dialog")).firstMatch
+        let assistants = [app.toolbars["Toolbar"].firstMatch, app.otherElements["inputView"].firstMatch,
+                          app.otherElements["SystemInputAssistantView"].firstMatch]
         for _ in 0..<4 {
-            let keyboardTop = keyboard.exists && !keyboard.frame.isEmpty ? keyboard.frame.minY : app.frame.maxY
+            let keyboardTop = ([keyboard] + assistants).filter { $0.exists && !$0.frame.isEmpty }
+                .map { $0.frame.minY }.min() ?? app.frame.maxY
             if save.exists && save.isHittable && save.frame.maxY <= keyboardTop {
                 save.tap()
                 return

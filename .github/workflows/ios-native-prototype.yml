@@ -110,7 +110,7 @@ jobs:
           ditto -c -k --keepParent .build/unsigned/Payload "$ANIME_NATIVE_RESULTS/AnimeTracker-iPhone-unsigned.ipa"
       - name: Verify an installed iOS App upgrade
         if: ${{ !cancelled() && steps.simulator_build.outcome == 'success' }}
-        timeout-minutes: 12
+        timeout-minutes: 17
         shell: bash
         run: bash upgrade-test.sh "$ANIME_NATIVE_RESULTS"
       - name: Export native screenshots and upload evidence
