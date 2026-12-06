@@ -2,6 +2,10 @@ name: iOS Simulator Safari
 
 on:
   pull_request:
+    paths-ignore:
+      - 'native/**'
+      - '.github/workflows/ios-native-prototype.yml'
+      - 'IOS.md'
   workflow_dispatch:
 
 permissions:
