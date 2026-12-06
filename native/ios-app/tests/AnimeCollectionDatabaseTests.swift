@@ -49,6 +49,46 @@ final class AnimeCollectionDatabaseTests: XCTestCase {
         XCTAssertEqual(try reopened.listRestorePoints().count, 2)
     }
 
+    func testMigratedArchiveLeavesLiveCollectionAndOriginalRestorePointIntact() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("v1.sqlite")
+        let live = try fixture(note: "live before migration")
+        let archived = try fixture(note: "web archive")
+        let escapedLive = live.replacingOccurrences(of: "'", with: "''")
+        try execute("""
+            CREATE TABLE collection (id INTEGER PRIMARY KEY CHECK (id = 1),
+                revision INTEGER NOT NULL CHECK (revision > 0), data TEXT NOT NULL);
+            CREATE TABLE restore_point (id INTEGER PRIMARY KEY, created_at TEXT NOT NULL,
+                reason TEXT NOT NULL, data TEXT NOT NULL);
+            INSERT INTO collection VALUES (1, 1, '\(escapedLive)');
+            INSERT INTO restore_point VALUES (1, '2026-07-01T00:00:00Z', 'existing restore point', '\(escapedLive)');
+            PRAGMA user_version = 1;
+            """, at: url)
+
+        let store = try AnimeCollectionDatabase(url: url)
+        let point = AnimeCollectionDatabase.ArchivedRestorePoint(archiveId: "web-point", createdAt: "2026-07-02T00:00:00.000Z",
+                                                               reason: "imported from Web", data: archived)
+        let result = try store.importRestorePoints(expectedRevision: 1, points: [point, point])
+        XCTAssertEqual(result.revision, 1)
+        XCTAssertEqual(result.importedCount, 1)
+        XCTAssertEqual(try store.importRestorePoints(expectedRevision: 1, points: [point]).importedCount, 0)
+        XCTAssertEqual(try store.read().data, live)
+        XCTAssertEqual(try store.listRestorePoints().map(\.reason), ["imported from Web", "existing restore point"])
+
+        let newPoint = AnimeCollectionDatabase.ArchivedRestorePoint(archiveId: "new-point", createdAt: point.createdAt,
+                                                                  reason: point.reason, data: archived)
+        let conflict = AnimeCollectionDatabase.ArchivedRestorePoint(archiveId: point.archiveId, createdAt: point.createdAt,
+                                                                  reason: point.reason, data: live)
+        XCTAssertThrowsError(try store.importRestorePoints(expectedRevision: 1, points: [newPoint, conflict])) { error in
+            XCTAssertEqual((error as? AnimeStoreError)?.code, "RESTORE_ARCHIVE_CONFLICT")
+        }
+        XCTAssertEqual(try store.listRestorePoints().count, 2)
+        let restore = try XCTUnwrap(store.listRestorePoints().first)
+        XCTAssertEqual(try store.restore(expectedRevision: 1, id: restore.id).data, archived)
+    }
+
     private func fixture(note: String) throws -> String {
         var titles: [[String: Any]] = (0..<400).map { index in
             ["id": "title-\(index)", "title": "Synthetic title \(index)", "category": "watching",
@@ -66,7 +106,7 @@ final class AnimeCollectionDatabaseTests: XCTestCase {
 
     private func execute(_ sql: String, at url: URL) throws {
         var connection: OpaquePointer?
-        XCTAssertEqual(sqlite3_open_v2(url.path, &connection, SQLITE_OPEN_READWRITE, nil), SQLITE_OK)
+        XCTAssertEqual(sqlite3_open_v2(url.path, &connection, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil), SQLITE_OK)
         let opened = try XCTUnwrap(connection)
         defer { sqlite3_close(opened) }
         XCTAssertEqual(sqlite3_exec(opened, sql, nil, nil, nil), SQLITE_OK)
