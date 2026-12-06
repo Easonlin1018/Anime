@@ -1,0 +1,55 @@
+name: AnimeTracker
+options:
+  deploymentTarget:
+    iOS: '15.0'
+packages:
+  capacitor-swift-pm:
+    url: https://github.com/ionic-team/capacitor-swift-pm.git
+    exactVersion: 8.6.3
+targets:
+  AnimeTracker:
+    type: application
+    platform: iOS
+    sources:
+      - path: host
+      - path: swift
+      - path: generated/public
+        type: folder
+        buildPhase: resources
+      - path: generated/capacitor.config.json
+        buildPhase: resources
+    dependencies:
+      - package: capacitor-swift-pm
+        product: Capacitor
+      - sdk: libsqlite3.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.animetracker.ios
+        GENERATE_INFOPLIST_FILE: 'YES'
+        INFOPLIST_KEY_CFBundleDisplayName: Anime Tracker
+        INFOPLIST_KEY_UILaunchScreen_Generation: 'YES'
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: 'YES'
+        SWIFT_VERSION: '5.0'
+        MARKETING_VERSION: '0.1.0'
+        CURRENT_PROJECT_VERSION: '1'
+        TARGETED_DEVICE_FAMILY: '1'
+  AnimeTrackerUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [uitests]
+    dependencies:
+      - target: AnimeTracker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.animetracker.ios.uitests
+        GENERATE_INFOPLIST_FILE: 'YES'
+        SWIFT_VERSION: '5.0'
+schemes:
+  AnimeTracker:
+    build:
+      targets:
+        AnimeTracker: all
+        AnimeTrackerUITests: [test]
+    test:
+      preferredScreenCaptureFormat: screenshots
+      targets: [AnimeTrackerUITests]

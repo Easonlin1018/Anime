@@ -1,0 +1,48 @@
+import XCTest
+
+final class LibraryTests: XCTestCase {
+    @MainActor
+    func testNewWorkAndProgressSurviveProcessRestart() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        let title = "QA Native Star"
+        app.launch()
+        let add = app.buttons["新增作品"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 30), app.debugDescription)
+        add.tap()
+
+        let titleField = app.textFields["作品名稱"].firstMatch
+        XCTAssertTrue(titleField.waitForExistence(timeout: 10), app.debugDescription)
+        titleField.tap()
+        titleField.typeText(title)
+        let save = app.buttons["儲存作品"].firstMatch
+        XCTAssertTrue(save.exists, app.debugDescription)
+        if !save.isHittable { app.swipeUp() }
+        save.tap()
+
+        XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        let progress = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "+1 集")).firstMatch
+        XCTAssertTrue(progress.exists, app.debugDescription)
+        progress.tap()
+        let history = app.buttons["觀看歷史"].firstMatch
+        history.tap()
+        let watched = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        XCTAssertTrue(watched.waitForExistence(timeout: 10), app.debugDescription)
+        attach("01-history-before-restart")
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 25), app.debugDescription)
+        app.buttons["觀看歷史"].firstMatch.tap()
+        XCTAssertTrue(watched.waitForExistence(timeout: 10), app.debugDescription)
+        attach("02-history-after-restart")
+    }
+
+    @MainActor
+    private func attach(_ title: String) {
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screenshot.name = title
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+}

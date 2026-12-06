@@ -1,0 +1,88 @@
+name: Native iOS prototype
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ios-native-prototype.yml'
+      - 'native/ios-app/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-native-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 26
+    defaults:
+      run:
+        working-directory: native/ios-app
+    env:
+      ANIME_NATIVE_RESULTS: ${{ github.workspace }}/artifacts/ios-native
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: native/ios-app/package-lock.json
+      - name: Package local UI and generate simulator project
+        id: project
+        shell: bash
+        run: |
+          mkdir -p "$ANIME_NATIVE_RESULTS"
+          git rev-parse HEAD | tee "$ANIME_NATIVE_RESULTS/commit.txt"
+          xcodebuild -version | tee "$ANIME_NATIVE_RESULTS/xcode.txt"
+          npm ci --ignore-scripts
+          npm run build | tee "$ANIME_NATIVE_RESULTS/web-build.txt"
+          cp generated/public/build.json "$ANIME_NATIVE_RESULTS/shared-core.json"
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate --spec Project.yml
+      - name: Compile the Simulator App
+        shell: bash
+        run: |
+          xcodebuild build -project AnimeTracker.xcodeproj -scheme AnimeTracker \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/simulator \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$ANIME_NATIVE_RESULTS/simulator-build.log"
+          ditto -c -k --keepParent .build/simulator/Build/Products/Debug-iphonesimulator/AnimeTracker.app \
+            "$ANIME_NATIVE_RESULTS/AnimeTracker-Simulator.zip"
+      - name: Exercise the real native App with XCTest
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          xcodebuild test -project AnimeTracker.xcodeproj -scheme AnimeTracker \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -parallel-testing-enabled NO \
+            -derivedDataPath .build/simulator -resultBundlePath "$ANIME_NATIVE_RESULTS/AnimeTracker.xcresult" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$ANIME_NATIVE_RESULTS/ui-tests.log"
+      - name: Build a separate unsigned iPhone package
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
+        shell: bash
+        run: |
+          xcodebuild build -project AnimeTracker.xcodeproj -scheme AnimeTracker -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath .build/device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 | tee "$ANIME_NATIVE_RESULTS/iphone-build.log"
+          mkdir -p .build/unsigned/Payload
+          ditto .build/device/Build/Products/Release-iphoneos/AnimeTracker.app .build/unsigned/Payload/AnimeTracker.app
+          ditto -c -k --keepParent .build/unsigned/Payload "$ANIME_NATIVE_RESULTS/AnimeTracker-iPhone-unsigned.ipa"
+      - name: Export native screenshots and upload evidence
+        if: always()
+        shell: bash
+        run: |
+          if [[ -d "$ANIME_NATIVE_RESULTS/AnimeTracker.xcresult" ]]; then
+            xcrun xcresulttool export attachments --path "$ANIME_NATIVE_RESULTS/AnimeTracker.xcresult" \
+              --output-path "$ANIME_NATIVE_RESULTS/screenshots"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: anime-ios-native-${{ github.event.pull_request.head.sha || github.sha }}
+          path: artifacts/ios-native/
+          if-no-files-found: error
+          retention-days: 7
