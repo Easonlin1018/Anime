@@ -152,3 +152,86 @@ test("matching facts cannot turn a one-way, foreign, untyped or overridden conne
         assert.deepEqual(result.projected[1].seriesMembership,separate.seriesMembership);
     });
 });
+
+test("confirmed records reject a stored relation that contradicts the target format or premiere", () => {
+    const confirmed = (id,title,year,relations) => row(id,title,relations,{
+        identitySource:"user-confirmed-anilist", source:"anilist", sourceId:id, title, year, startDate:{year}
+    });
+    const fromId = 95431, toId = 95432;
+    const target = confirmed(toId,"Mountain Gate",2023,[]);
+    const matches = {id:toId,type:"ANIME",format:"TV",title:{romaji:target.title},startDate:{year:2023}};
+    const sourceRecord = node => confirmed(fromId,"Marsh Path",2019,[{relationType:"SEQUEL",node}]);
+    const first = sourceRecord(matches);
+    const facts = [first,target].map(item => media(item.anilistId,item.title,[],{startDate:item.startDate}));
+    assert.equal(...normalizedKeys(read([first,target])));
+
+    withOfficial(facts, () => {
+        for (const mismatch of [{ format:"OVA" }, { startDate:{year:2026} }]) {
+            const source = sourceRecord({...matches,...mismatch});
+            const oldRoot = { ...target, seriesMetadata:{
+                source:"anilist", id:String(toId), title:target.title, relations:[], prequelRootId:String(fromId)
+            } };
+            for (const candidate of [target,oldRoot]) {
+                const result = read([source,candidate]);
+                assert.notEqual(...normalizedKeys(result));
+                assert.equal(result.relationAudit.edges[0].accepted,false);
+                assert.equal(result.relationAudit.edges[0].reason,"stored-target-metadata-conflict");
+                assert.deepEqual(result.projected.map(item => item.category),[source.category,candidate.category]);
+                const entries = core.buildAnimeSeriesIdentity([source,candidate]).entries;
+                assert.notEqual(...entries.map(item => item.seriesKey));
+            }
+        }
+    });
+
+    const reciprocalFacts = facts.map((entry,index) => ({
+        ...entry, relations:{ edges:[edge(index === 0 ? "SEQUEL" : "PREQUEL",index === 0 ? toId : fromId)] }
+    }));
+    withOfficial(reciprocalFacts, () => {
+        const result = read([sourceRecord({...matches,format:"OVA"}),target]);
+        assert.equal(...normalizedKeys(result));
+        assert.ok(result.relationAudit.edges.some(item => !item.accepted && item.reason === "stored-target-metadata-conflict"));
+        assert.ok(result.relationAudit.edges.some(item => item.accepted && item.evidence === "independent-provider"));
+    });
+    const badFacts = [
+        { ...reciprocalFacts[0], relations:{ edges:[{ relationType:"SEQUEL", node:{...matches,format:"OVA"} }] } },
+        reciprocalFacts[1]
+    ];
+    withOfficial(badFacts, () => {
+        assert.notEqual(...normalizedKeys(read([sourceRecord({...matches,format:"OVA"}),target])));
+    });
+});
+
+test("only an explicit reciprocal public relation supersedes a stored continuation for the same pair", () => {
+    const firstId = 95881, secondId = 95882;
+    const confirmed = (id,title,relations) => row(id,title,relations,{
+        identitySource:"user-confirmed-anilist", source:"anilist", sourceId:id, title
+    });
+    const raw = edge("SEQUEL",secondId);
+    const first = confirmed(firstId,"Glacier Journal",[raw]);
+    first.seriesMetadata = { source:"anilist", id:String(firstId), title:first.title, relations:[raw] };
+    const second = confirmed(secondId,"Woodland Entry",[]);
+    second.seriesMetadata = {
+        source:"anilist", id:String(secondId), title:second.title, relations:[], prequelRootId:String(firstId)
+    };
+    const records = [first,second];
+    const facts = (left,right) => [media(firstId,first.title,left),media(secondId,second.title,right)];
+    withOfficial(facts([edge("PARENT",secondId)],[edge("SIDE_STORY",95883)]), () => {
+        assert.equal(...normalizedKeys(read(records)));
+    });
+    withOfficial(facts([edge("PARENT",secondId)],[edge("SIDE_STORY",firstId)]), () => {
+        const result = read(records);
+        assert.equal(result.relationAudit.components.length,0);
+        const edges = result.relationAudit.edges.filter(item => item.targetId === String(secondId));
+        assert.deepEqual(edges.map(item => item.evidence),["stored-relation","provider-snapshot"]);
+        assert.ok(edges.every(item => !item.accepted && item.reason === "independent-relation-conflict"));
+        assert.notEqual(...core.buildAnimeSeriesIdentity(records).entries.map(item => item.seriesKey));
+        assert.equal(...normalizedKeys(result));
+        assert.match(normalizedKeys(result)[0],/^anilist-editions:/u);
+    });
+    withOfficial(facts([edge("PREQUEL",secondId)],[edge("SEQUEL",firstId)]), () => {
+        const result = read(records);
+        assert.equal(...normalizedKeys(result));
+        assert.ok(result.relationAudit.edges.some(item => item.accepted && item.evidence === "independent-provider"));
+        assert.ok(result.relationAudit.edges.some(item => !item.accepted && item.reason === "independent-relation-conflict"));
+    });
+});

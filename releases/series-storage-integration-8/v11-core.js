@@ -180,19 +180,6 @@
             || (!node.type && ANIME_SERIES_FORMATS.has(format));
     }
 
-    // Taiwan display names keyed to an exact AniList work. Series membership
-    // is established independently from the provider's typed relations.
-    const TW_ANIME_SERIES_LABELS = {
-        101291:["青春豬頭少年", "青春豬頭少年不會夢見兔女郎學姊", "青春豬頭少年不會夢到兔女郎學姊"],
-        104157:["青春豬頭少年", "青春豬頭少年不會夢到懷夢美少女"],
-        154967:["青春豬頭少年", "青春豬頭少年不會夢到嬌憐外出妹"],
-        161474:["青春豬頭少年", "青春豬頭少年不會夢到紅書包女孩"],
-        171046:["青春豬頭少年", "青春豬頭少年不會夢到聖誕服女郎"],
-        199340:["青春豬頭少年", "青春豬頭少年不會夢到親愛好朋友"],
-        132405:["戀上換裝娃娃", "戀上換裝娃娃", "更衣人偶墜入愛河"],
-        154768:["戀上換裝娃娃", "戀上換裝娃娃 第二季", "戀上換裝娃娃 Season 2", "更衣人偶墜入愛河 第二季", "更衣人偶墜入愛河"]
-    };
-
     function seriesPremiereDate(date) {
         const { year, month, day } = date || {};
         if (!Number.isInteger(year) || year < 1900 || year > 9999) return null;
@@ -207,18 +194,32 @@
         const providerTitles = [media.title?.native, media.title?.english, media.title?.romaji,
             ...arrayOf(media.synonyms)].filter(value => typeof value === "string" && value.trim());
         if (!providerTitles.length) return null;
-        const [groupTitle = "", localizedTitle = "", ...localAliases] = TW_ANIME_SERIES_LABELS[id] || [];
         const chinese = providerTitles.find(hasChineseTitleContext);
-        const title = localizedTitle || (chinese ? toTraditionalChinese(chinese) : providerTitles[0].trim());
+        const title = chinese ? toTraditionalChinese(chinese) : providerTitles[0].trim();
         const relations = animeRelationEdges(media).filter(isSafeAnimeSeriesRelation)
-            .map(edge => ({
-                relationType:String(edge.relationType || edge.relation_type || edge.relation).toUpperCase(),
-                node:{ id:explicitRelationNodeId(edge), type:"ANIME", format:animeRelationNode(edge).format || "" }
-            })).filter(edge => edge.node.id && edge.node.id !== id);
-        return { source:"anilist", id, title, groupTitle,
-            aliases:localizedAliasList([title, ...localAliases, ...providerTitles]),
+            .map(edge => {
+                const target = animeRelationNode(edge);
+                const startDate = seriesPremiereDate(target.startDate);
+                return {
+                    relationType:animeRelationType(edge),
+                    node:{ id:explicitRelationNodeId(edge), type:"ANIME", format:target.format || "",
+                        ...(startDate ? { startDate } : {}) }
+                };
+            }).filter(edge => edge.node.id && edge.node.id !== id);
+        return { source:"anilist", id, title, groupTitle:"",
+            aliases:localizedAliasList([title, ...providerTitles]),
             startDate:seriesPremiereDate(media.startDate), format:ANIME_SERIES_FORMATS.has(media.format) ? media.format : "",
             relations };
+    }
+
+    function preserveAnimeSeriesDisplayMetadata(metadata, previous) {
+        if (previous?.source !== "anilist" || previous.id !== metadata.id) return metadata;
+        const title = !hasChineseTitleContext(metadata.title) && hasChineseTitleContext(previous.title)
+            ? previous.title : metadata.title;
+        const groupTitle = typeof previous.groupTitle === "string" && previous.groupTitle.trim()
+            ? previous.groupTitle : metadata.groupTitle;
+        return { ...metadata, title, groupTitle,
+            aliases:localizedAliasList([title, ...arrayOf(metadata.aliases), previous.title, ...arrayOf(previous.aliases)]) };
     }
 
     function getVerifiedAnimeSeriesMetadata(item) {
@@ -304,6 +305,11 @@
             const id = getConfirmedAnimeAniListId(item);
             return !blocked.has(id) && claims.get(id) === 1 ? id : "";
         };
+        const confirmedRecords = new Map();
+        if (!identityOnly) for (const item of records) {
+            const id = confirmedId(item);
+            if (id) confirmedRecords.set(id,item);
+        }
         const graph = new Map();
         const traversalGraph = new Map();
         const collectOnlyGraph = new Map();
@@ -326,6 +332,10 @@
                 if (!isSafeAnimeSeriesRelation(edge)) return;
                 const relatedId = explicitRelationNodeId(edge);
                 if (!relatedId || relatedId === mediaId || blocked.has(relatedId) || claims.get(relatedId) > 1) return;
+                const target = confirmedRecords.get(relatedId);
+                const type = animeRelationType(edge);
+                if (animeContinuationType(type) && (conflictsWithOfficialContinuation(mediaId,relatedId,type)
+                    || target && !matchesStoredTargetDetails(target,edge))) return;
                 ensureNode(mediaId).add(relatedId);
                 ensureNode(relatedId).add(mediaId);
                 if (animeSeriesRelationMode(edge) === "collect-only") {
@@ -337,7 +347,9 @@
                 traversalGraph.get(relatedId).add(mediaId);
             });
             const verifiedRoot = normalizeAniListMediaId(metadata?.prequelRootId);
-            if (verifiedRoot && verifiedRoot !== mediaId && !blocked.has(verifiedRoot) && !(claims.get(verifiedRoot) > 1)) {
+            if (verifiedRoot && verifiedRoot !== mediaId && !blocked.has(verifiedRoot) && !(claims.get(verifiedRoot) > 1)
+                && !conflictsWithOfficialContinuation(mediaId,verifiedRoot)
+                && !hasConflictingStoredContinuation(item,confirmedRecords.get(verifiedRoot),mediaId,verifiedRoot)) {
                 ensureNode(verifiedRoot);
                 graph.get(mediaId).add(verifiedRoot);
                 graph.get(verifiedRoot).add(mediaId);
@@ -493,7 +505,7 @@
             const node = animeRelationNode(edge);
             if (!isSafeAnimeSeriesRelation(edge) || !["PREQUEL", "SEQUEL"].includes(type)
                 || explicitRelationNodeId(edge) !== toId || fromId === toId) return false;
-            if (node.format && to.format && node.format !== to.format) return false;
+            if (conflictsWithOfficialContinuation(fromId,toId,type) || !matchesStoredTargetDetails(to,edge)) return false;
             const nodeTitles = [node.title?.native, node.title?.romaji, node.title?.english].map(seriesTitleKey).filter(Boolean);
             const titles = [to.title, to.canonicalTitle, to.anilistTitles?.native, to.anilistTitles?.romaji,
                 to.anilistTitles?.english, ...arrayOf(to.aliases)].map(seriesTitleKey);
@@ -618,6 +630,14 @@
         return (!format || !targetFormat || targetFormat === format) && !contradictsProviderDate(item,node.startDate);
     }
 
+    function hasConflictingStoredContinuation(first, second, firstId, secondId) {
+        if (!second) return false;
+        const contradicts = (source,target,sourceId,targetId) => storedAnimeContinuationEdges(source,sourceId)
+            .some(({edge,type}) => animeContinuationType(type) && explicitRelationNodeId(edge) === targetId
+                && !matchesStoredTargetDetails(target,edge));
+        return contradicts(first,second,firstId,secondId) || contradicts(second,first,secondId,firstId);
+    }
+
     function matchesStoredProviderTarget(item, edge) {
         const node = animeRelationNode(edge);
         const titles = new Set(animeProviderTitles(item.anilistTitles).map(providerSeriesTitleKey).filter(Boolean));
@@ -655,9 +675,10 @@
             for (const edge of animeRelationEdges(entry)) {
                 const type = animeRelationType(edge);
                 const other = explicitRelationNodeId(edge);
-                if (other && other !== id && reverseSeriesRelation(type) && animeRelationNode(edge).type === "ANIME"
+                const target = animeRelationNode(edge);
+                if (other && other !== id && reverseSeriesRelation(type) && target.type === "ANIME"
                     && continuationTargetType(edge) === "anime") edges.set(`${type}:${other}`,{
-                    edge:{ relationType:type, node:{id:other,type:"ANIME",format:animeRelationNode(edge).format} },
+                    edge:{ relationType:type, node:{id:other,type:"ANIME",format:target.format,startDate:seriesPremiereDate(target.startDate)} },
                     type,evidence:"independent-provider"
                 });
             }
@@ -671,8 +692,21 @@
     }
 
     function matchesOfficialReciprocalRelation(id, other, type) {
-        return officialContinuationMedia.get(id)?.edges.has(`${type}:${other}`)
-            && officialContinuationMedia.get(other)?.edges.has(`${reverseSeriesRelation(type)}:${id}`);
+        const source = officialContinuationMedia.get(id), target = officialContinuationMedia.get(other);
+        const forward = source?.edges.get(`${type}:${other}`), back = target?.edges.get(`${reverseSeriesRelation(type)}:${id}`);
+        return forward && back
+            && matchesStoredTargetDetails({format:target.format,startDate:target.date},forward.edge)
+            && matchesStoredTargetDetails({format:source.format,startDate:source.date},back.edge);
+    }
+
+    function conflictsWithOfficialContinuation(id, other, type) {
+        if (!officialContinuationMedia.has(id) || !officialContinuationMedia.has(other)) return false;
+        const confirmed = relation => matchesOfficialReciprocalRelation(id,other,relation);
+        const alternate = [...attachmentTypes.keys()].some(confirmed);
+        // Missing edges are inconclusive. Only an explicit reciprocal relation
+        // for this pair can reject a stored direction or a cached root.
+        if (type) return !confirmed(type) && (confirmed(oppositeAnimeContinuation(type)) || alternate);
+        return alternate && !confirmed("PREQUEL") && !confirmed("SEQUEL");
     }
 
     function corroborateLegacyProviderRecord(item) {
@@ -815,8 +849,11 @@
         const relations = new Map([...endpoints].map(([id,index]) => [id,storedAnimeContinuationEdges(records[index],id)]));
         const reciprocal = (id,neighbor,type,targetType) => relations.get(neighbor)?.some(({edge,type:reverse}) => {
             const reverseType = continuationTargetType(edge);
+            const source = records[endpoints.get(id)];
             return reverse === oppositeAnimeContinuation(type)
                 && explicitRelationNodeId(edge) === id && reverseType !== "incompatible"
+                && !conflictsWithOfficialContinuation(neighbor,id,reverse)
+                && matchesStoredTargetDetails(source,edge)
                 && (targetType === "anime" || reverseType === "anime"
                     || trustedIds.has(id) && !verifiedLegacyIds.has(id)
                     || trustedIds.has(neighbor) && !verifiedLegacyIds.has(neighbor));
@@ -826,8 +863,11 @@
             if (trustedIds.has(id)) continue;
             const mutual = relations.get(id).some(({edge,type}) => {
                 const targetType = continuationTargetType(edge);
+                const relatedId = explicitRelationNodeId(edge);
+                const target = records[endpoints.get(relatedId)];
                 return ["PREQUEL","SEQUEL"].includes(type) && targetType !== "incompatible"
-                    && reciprocal(id,explicitRelationNodeId(edge),type,targetType);
+                    && !conflictsWithOfficialContinuation(id,relatedId,type)
+                    && target && matchesStoredTargetDetails(target,edge) && reciprocal(id,relatedId,type,targetType);
             });
             if (mutual) {
                 corroborated.set(id,index);
@@ -868,6 +908,10 @@
                     reason = "deleted-source-record";
                 }
                 else if (blocked.has(id)) reason = "blocked-source-identity";
+                else if (evidence !== "independent-provider"
+                    && conflictsWithOfficialContinuation(id,relatedId,type)) reason = "independent-relation-conflict";
+                else if (evidence !== "independent-provider" && targetIndex !== null
+                    && !matchesStoredTargetDetails(records[targetIndex],edge)) reason = "stored-target-metadata-conflict";
                 else if (blocked.has(relatedId)) {
                     reason = "blocked-target-identity";
                     // Preserve observed-but-conflicted chains in legacy diagnostics,
@@ -917,7 +961,9 @@
                 const metadata = getVerifiedAnimeSeriesMetadata(item);
                 const root = normalizeAniListMediaId(metadata?.prequelRootId);
                 if (root && !blocked.has(id) && !blocked.has(root)
-                    && (!claims.has(root) || trustedIds.has(root) && !verifiedLegacyIds.has(root))) {
+                    && (!claims.has(root) || trustedIds.has(root) && !verifiedLegacyIds.has(root))
+                    && !conflictsWithOfficialContinuation(id,root)
+                    && !hasConflictingStoredContinuation(item,records[indexes.get(root)],id,root)) {
                     // This root was previously derived from typed AniList edges.
                     addEdge(id,root,"CONTINUATION_ROOT");
                 }
@@ -3496,6 +3542,7 @@
         pruneTombstones, purgeExpiredTombstones, shouldCacheRequest, normalizeText, toTraditionalChinese,
         hasManualAnimeTitle, isSafeAnimeSeriesRelation, buildVerifiedAnimeSeriesMetadata,
         getVerifiedAnimeSeriesMetadata, getAnimeSeriesMetadataReview, applyConfirmedAnimeSeriesMetadata,
+        preserveAnimeSeriesDisplayMetadata,
         compareAnimeSeriesRelease, buildAnimeSeriesIdentity, assignAnimeSeriesIdentity, getAnimeSeriesKey,
         projectAnimeSeries, describeAnimeSeriesProjection, configureAnimeContinuationEvidence, getAnimeSeriesDisplayLabel, getAnimeSeriesSuggestions,
         animeSeriesMemberStamp, prepareAnimeSeriesMembership

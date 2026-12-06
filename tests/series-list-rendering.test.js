@@ -120,7 +120,7 @@ test("the main renderer finds both seasons through a verified search alias", () 
         ...row,
         seriesMetadata:V.buildVerifiedAnimeSeriesMetadata({
             id:row.anilistId, type:"ANIME", format:"TV",
-            title:{ native:row.title }, startDate:row.startDate,
+            title:{ native:row.title }, synonyms:["更衣人偶墜入愛河"], startDate:row.startDate,
             relations:[{ relationType, node:{ id:relatedId, type:"ANIME", format:"TV" } }]
         }, row.anilistId)
     });

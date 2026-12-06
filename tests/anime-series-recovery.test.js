@@ -24,7 +24,7 @@ const production = [
 const at = "2026-11-11T12:00:00.000Z";
 const chain = [
     [101291, "Bunny Girl Senpai", "TV", 2018, 10, 4],
-    [104157, "Dreaming Girl", "MOVIE", 2019, 6, 15],
+    [104157, "Dreaming Girl", "MOVIE", 2019, 6, 15, "青春豬頭少年不會夢到懷夢美少女"],
     [154967, "Sister Venturing Out", "MOVIE", 2023, 6, 23],
     [161474, "Knapsack Kid", "MOVIE", 2023, 12, 1]
 ];
@@ -32,7 +32,7 @@ const byId = new Map(chain.map((entry, index) => [entry[0], index]));
 
 function responseMedia(id) {
     const index = byId.get(id);
-    const [mediaId, title, format, year, month, day] = chain[index];
+    const [mediaId, title, format, year, month, day, localized] = chain[index];
     const edges = [];
     for (const [adjacent, relationType] of [[index - 1, "PREQUEL"], [index + 1, "SEQUEL"]]) {
         if (chain[adjacent]) {
@@ -42,7 +42,7 @@ function responseMedia(id) {
     }
     return {
         id:mediaId, type:"ANIME", format, startDate:{ year, month, day },
-        title:{ english:title }, relations:{ edges }
+        title:{ english:title }, synonyms:localized ? [localized] : [], relations:{ edges }
     };
 }
 
@@ -161,6 +161,25 @@ test("series recovery keeps progress saved by another tab and skips deleted or r
     assert.ok(persisted[3].seriesMetadata);
     assert.equal(persisted[1].seriesMetadata, undefined);
     assert.equal(persisted[2].seriesMetadata, undefined);
+});
+
+test("provider refresh retains the saved display title, aliases and series label for the same ID", async () => {
+    const seriesMetadata = {
+        source:"anilist", id:"101291", title:"既有中文作品名稱", groupTitle:"收藏中的系列名稱",
+        aliases:["已保存的舊譯名"], relations:[], format:"TV", startDate:{year:2018}
+    };
+    const original = anime(101291,{ seriesMetadata, groupTitle:"本機欄位的系列名稱", aliases:["本機搜尋別名"] });
+    const run = runtime([original]);
+    assert.equal(await run.recover(true),1);
+    const [{seriesMetadata:updated,...record}] = run.read();
+    const {seriesMetadata:discard,...expected} = original;
+    assert.deepEqual(record,expected);
+    assert.equal(updated.title,seriesMetadata.title);
+    assert.equal(updated.groupTitle,seriesMetadata.groupTitle);
+    assert.ok(updated.aliases.includes("已保存的舊譯名"));
+    assert.ok(updated.aliases.includes(responseMedia(101291).title.english));
+    assert.deepEqual(updated.startDate,responseMedia(101291).startDate);
+    assert.deepEqual(seriesMetadata.aliases,["已保存的舊譯名"]);
 });
 
 test("quota, API failure and unavailable locking leave storage and memory intact", async () => {

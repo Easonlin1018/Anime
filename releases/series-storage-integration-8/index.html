@@ -2377,7 +2377,7 @@ query AnimeSeriesMetadata($ids: [Int]) {
             title { native english romaji }
             synonyms
             startDate { year month day }
-            relations { edges { relationType node { id type format } } }
+            relations { edges { relationType node { id type format startDate { year month day } } } }
         }
     }
 }`;
@@ -4061,10 +4061,12 @@ async function recoverAnimeSeriesMetadata(showMessage = false) {
         }
         const connected = AnimeTrackerV11.buildAnimeSeriesIdentity([...graph].map(([id, metadata]) => ({
             id, source:"anilist", sourceId:id, anilistId:id,
+            format:metadata.format, startDate:metadata.startDate,
             relations:metadata.relations.filter(edge => isSeriesContinuation(edge) && !blocked.has(edge.node.id))
         }))).rootById;
         const updates = new Map([...graph].filter(([id]) => tracked.has(id)).map(([id, metadata]) => {
-            const { prequelRootId, ...fields } = metadata;
+            const { prequelRootId, ...fresh } = metadata;
+            const fields = AnimeTrackerV11.preserveAnimeSeriesDisplayMetadata(fresh,known.get(id));
             const component = connected.get(id);
             return [id, component?.size > 1 ? { ...fields, prequelRootId:component.rootId } : fields];
         }));
