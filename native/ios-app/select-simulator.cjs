@@ -9,12 +9,13 @@ function simulator(args) {
     }).trim();
 }
 
-const output = process.argv[2];
+const [output, expectedVersion] = process.argv.slice(2);
 if (!output) throw Error("Specify where to record the selected iOS Simulator");
 const inventory = JSON.parse(simulator(["list", "--json"]));
-const runtime = inventory.runtimes.filter(entry => entry.isAvailable && entry.identifier.includes("SimRuntime.iOS-"))
+const runtime = inventory.runtimes.filter(entry => entry.isAvailable && entry.identifier.includes("SimRuntime.iOS-")
+    && (!expectedVersion || entry.version === expectedVersion))
     .sort((left, right) => right.version.localeCompare(left.version, "en", { numeric: true }))[0];
-if (!runtime) throw Error("This Mac runner has no available iOS Simulator runtime");
+if (!runtime) throw Error(`This Mac runner has no available iOS Simulator runtime${expectedVersion ? ` at version ${expectedVersion}` : ""}`);
 
 const preferredType = "com.apple.CoreSimulator.SimDeviceType.iPhone-17";
 const available = (inventory.devices[runtime.identifier] ?? []).filter(device => device.isAvailable);

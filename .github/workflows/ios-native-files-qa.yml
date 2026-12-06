@@ -2,18 +2,20 @@ name: iOS Files verification
 
 on:
   push:
-    branches: [qa/native-files-user-export]
+    branches: [qa/native-files-runtime-comparison]
 
 permissions:
   contents: read
 
 jobs:
   files:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 25
     env:
       ANIME_APP_SHA: 9aa76914e6b8674e348629fa929eeef9d74156a7
       ANIME_FILES_RESULTS: ${{ github.workspace }}/artifacts/ios-files
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      ANIME_IOS_RUNTIME: '26.2'
     defaults:
       run:
         shell: bash
@@ -39,7 +41,9 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "$ANIME_APP_SHA" ]]
           git rev-parse HEAD | tee "$ANIME_FILES_RESULTS/commit.txt"
           git -C "$GITHUB_WORKSPACE/harness" rev-parse HEAD | tee "$ANIME_FILES_RESULTS/test-checkout.txt"
+          sw_vers | tee "$ANIME_FILES_RESULTS/macos.txt"
           xcodebuild -version | tee "$ANIME_FILES_RESULTS/xcode.txt"
+          grep -Fx 'Xcode 26.3' "$ANIME_FILES_RESULTS/xcode.txt"
           npm ci --ignore-scripts
           npm run build
           cp generated/public/build.json "$ANIME_FILES_RESULTS/shared-core.json"
@@ -47,7 +51,9 @@ jobs:
           git diff --exit-code -- host src swift www Project.yml
           command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen generate --spec Project.yml
-          device="$(node select-simulator.cjs "$ANIME_FILES_RESULTS/simulator.json")"
+          device="$(node "$GITHUB_WORKSPACE/harness/native/ios-app/select-simulator.cjs" \
+            "$ANIME_FILES_RESULTS/simulator.json" "$ANIME_IOS_RUNTIME")"
+          cat "$ANIME_FILES_RESULTS/simulator.json"
           echo "ANIME_FILES_DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device" || true
           fixture_source="$GITHUB_WORKSPACE/harness/native/ios-app"
@@ -87,6 +93,8 @@ jobs:
               > "$ANIME_FILES_RESULTS/files-system.log" 2>&1 || true
           fi
           if [[ -f "$ANIME_FILES_RESULTS/Files.xcresult/Info.plist" ]]; then
+            xcrun xcresulttool get test-results summary --path "$ANIME_FILES_RESULTS/Files.xcresult" \
+              > "$ANIME_FILES_RESULTS/test-summary.json" || true
             xcrun xcresulttool export attachments --path "$ANIME_FILES_RESULTS/Files.xcresult" \
               --output-path "$ANIME_FILES_RESULTS/screenshots"
           fi
