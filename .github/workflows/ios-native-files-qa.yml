@@ -1,0 +1,95 @@
+name: iOS Files verification
+
+on:
+  push:
+    branches: [qa/native-files-verification]
+
+permissions:
+  contents: read
+
+jobs:
+  files:
+    runs-on: macos-26
+    timeout-minutes: 22
+    env:
+      ANIME_APP_SHA: 9aa76914e6b8674e348629fa929eeef9d74156a7
+      ANIME_FILES_RESULTS: ${{ github.workspace }}/artifacts/ios-files
+    defaults:
+      run:
+        shell: bash
+        working-directory: product/native/ios-app
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.ANIME_APP_SHA }}
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: product/native/ios-app/package-lock.json
+      - name: Prepare the exact App and the Files fixture
+        run: |
+          mkdir -p "$ANIME_FILES_RESULTS"
+          [[ "$(git rev-parse HEAD)" == "$ANIME_APP_SHA" ]]
+          git rev-parse HEAD | tee "$ANIME_FILES_RESULTS/commit.txt"
+          git -C "$GITHUB_WORKSPACE/harness" rev-parse HEAD | tee "$ANIME_FILES_RESULTS/test-checkout.txt"
+          xcodebuild -version | tee "$ANIME_FILES_RESULTS/xcode.txt"
+          npm ci --ignore-scripts
+          npm run build
+          cp generated/public/build.json "$ANIME_FILES_RESULTS/shared-core.json"
+          cp "$GITHUB_WORKSPACE/harness/native/ios-app/files-uitests/FilesImportTests.swift" files-uitests/
+          git diff --exit-code -- host src swift www Project.yml
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate --spec Project.yml
+          device="$(node select-simulator.cjs "$ANIME_FILES_RESULTS/simulator.json")"
+          echo "ANIME_FILES_DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device" || true
+          xcodebuild build -project AnimeTracker.xcodeproj -scheme AnimeFixtureProvider \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/simulator \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$ANIME_FILES_RESULTS/fixture-build.log"
+          provider=.build/simulator/Build/Products/Debug-iphonesimulator/AnimeFixtureProvider.app
+          [[ "$(plutil -extract UIFileSharingEnabled raw "$provider/Info.plist")" == true ]]
+          [[ "$(plutil -extract LSSupportsOpeningDocumentsInPlace raw "$provider/Info.plist")" == true ]]
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$provider"
+          provider_id=org.animetracker.ios.fixture-provider
+          provider_data="$(xcrun simctl get_app_container "$device" "$provider_id" data)"
+          [[ -d "$provider_data" && "$provider_data" = /* ]]
+          mkdir -p "$provider_data/Documents"
+          cp files-fixtures/*.json "$provider_data/Documents/"
+          (cd "$provider_data/Documents" && shasum -a 256 *.json) | tee "$ANIME_FILES_RESULTS/files-fixtures.sha256"
+          xcrun simctl launch "$device" "$provider_id"
+      - name: Verify native JSON import, restore and sharing
+        timeout-minutes: 13
+        run: |
+          xcodebuild test -project AnimeTracker.xcodeproj -scheme AnimeTrackerFilesQA \
+            -destination "platform=iOS Simulator,id=$ANIME_FILES_DEVICE" -destination-timeout 120 \
+            -parallel-testing-enabled NO -derivedDataPath .build/simulator \
+            -resultBundlePath "$ANIME_FILES_RESULTS/Files.xcresult" CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$ANIME_FILES_RESULTS/files-tests.log"
+      - name: Preserve screenshots and system picker diagnostics
+        if: always()
+        timeout-minutes: 2
+        run: |
+          if [[ -n "${ANIME_FILES_DEVICE:-}" ]]; then
+            xcrun simctl spawn "$ANIME_FILES_DEVICE" log show --last 12m --style compact \
+              --predicate 'process == "fileproviderd" OR process == "DocumentsApp" OR subsystem BEGINSWITH "com.apple.DocumentManager"' \
+              > "$ANIME_FILES_RESULTS/files-system.log" 2>&1 || true
+          fi
+          if [[ -f "$ANIME_FILES_RESULTS/Files.xcresult/Info.plist" ]]; then
+            xcrun xcresulttool export attachments --path "$ANIME_FILES_RESULTS/Files.xcresult" \
+              --output-path "$ANIME_FILES_RESULTS/screenshots"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: ios-native-files-${{ env.ANIME_APP_SHA }}-${{ github.sha }}
+          path: artifacts/ios-files/
+          if-no-files-found: error
+          retention-days: 7
