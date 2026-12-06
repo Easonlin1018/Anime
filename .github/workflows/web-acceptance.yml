@@ -3,6 +3,10 @@ name: Web acceptance
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - 'native/**'
+      - '.github/workflows/ios-native-prototype.yml'
+      - 'IOS.md'
   workflow_dispatch:
 
 permissions:
