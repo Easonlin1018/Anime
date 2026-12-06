@@ -63,9 +63,13 @@ function backup(record, values) {
 
 async function openApp(context) {
     const page = await context.newPage();
-    page.on("dialog", dialog => dialog.accept());
     const response = await page.goto(origin + appPath);
     assert.equal(response.status(),200);
+    return readyApp(page);
+}
+
+async function readyApp(page) {
+    page.on("dialog", dialog => dialog.accept());
     await page.evaluate(async () => {
         await window.animeUiReady;
         if (!navigator.serviceWorker.controller || window.__ANIME_STARTUP_STORAGE__?.recoveryPending) {
@@ -82,28 +86,20 @@ async function profile(t, values = originalSettings) {
     await context.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     const initializer = await context.newPage();
     await initializer.goto(origin);
-    await initializer.evaluate(async ({ keys, values, listKey, originalRow, appPath }) => {
+    await initializer.evaluate(({ keys, values, listKey, originalRow }) => {
         localStorage.setItem(listKey,JSON.stringify([originalRow]));
         Object.entries(values).forEach(([name,value]) => {
             const stored = typeof value === "boolean" ? String(Number(value))
                 : typeof value === "string" ? value : JSON.stringify(value);
             localStorage.setItem(keys[name],stored);
         });
-        const registration = await navigator.serviceWorker.register(appPath + "sw.js");
-        if (registration.active) return;
-        const worker = registration.installing || registration.waiting;
-        if (!worker) throw Error("The preview worker did not begin installation");
-        await new Promise((resolve,reject) => {
-            const changed = () => {
-                if (worker.state === "activated") resolve();
-                if (worker.state === "redundant") reject(Error("The preview worker failed installation"));
-            };
-            worker.addEventListener("statechange",changed);
-            changed();
-        });
-    },{keys,values,listKey,originalRow,appPath});
-    await initializer.close();
-    return {context,page:await openApp(context)};
+    },{keys,values,listKey,originalRow});
+    await initializer.locator("#prepare").click();
+    await initializer.locator("#status").getByText("離線資源已就緒",{exact:false}).waitFor();
+    await initializer.locator("#open-app").click();
+    await initializer.waitForURL(origin + appPath);
+    await initializer.waitForLoadState("domcontentloaded");
+    return {context,page:await readyApp(initializer)};
 }
 
 async function importBackup(page, data, { mode = "replace", success = true } = {}) {
@@ -111,6 +107,7 @@ async function importBackup(page, data, { mode = "replace", success = true } = {
         name:"synthetic-settings.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))
     });
     await page.locator(`[data-import-mode="${mode}"]`).click();
+    if (success) await page.locator("#v11-import-modal").waitFor({state:"hidden"});
     await page.getByText(success ? "匯入完成：已處理" : "資料尚未儲存：",{exact:false}).waitFor();
 }
 
