@@ -5,12 +5,16 @@ const { once } = require("node:events");
 const { createServer } = require("node:http");
 const { readFile } = require("node:fs/promises");
 const { after, before, test } = require("node:test");
+const { resolve } = require("node:path");
 const { chromium, firefox, webkit } = require(process.env.POSTER_PLAYWRIGHT || "playwright");
 const { buildPreview, respond } = require("../../tools/integration-preview/serve.cjs");
 
 const appPath = "/Anime/";
 const listKey = "anime_list_v8_8";
+const historyKey = "anime_tracker_watch_history_v1";
 const pendingKey = "anime_tracker_startup_pending_v1";
+const rollbackSource = process.env.ANIME_ROLLBACK_V7_WORKTREE;
+const pinnedV7 = "1cce7d843a227ddb02cf1804e3e0cb8047a7245f";
 const keys = {
     eventSettings:"anime_event_settings_v10",
     filters:"anime_tracker_filters_v11",
@@ -31,12 +35,12 @@ const row = (id,title, fields = {}) => ({id,title,category:"backlog",episodes:12
 const originalRow = row("qa-settings-original","合成作品原稿");
 const incomingRow = row("qa-settings-incoming","合成作品匯入");
 
-let server, browser, origin;
+let server, browser, origin, activePreview;
 
 before(async () => {
-    const preview = buildPreview();
+    activePreview = buildPreview();
     server = createServer((request,response) => {
-        const result = respond(preview,request.method,new URL(request.url,origin));
+        const result = respond(activePreview,request.method,new URL(request.url,origin));
         response.writeHead(result.status,result.headers);
         response.end(result.body);
     });
@@ -94,12 +98,17 @@ async function profile(t, values = originalSettings) {
             localStorage.setItem(keys[name],stored);
         });
     },{keys,values,listKey,originalRow});
-    await initializer.locator("#prepare").click();
-    await initializer.locator("#status").getByText("離線資源已就緒",{exact:false}).waitFor();
-    await initializer.locator("#open-app").click();
-    await initializer.waitForURL(origin + appPath);
-    await initializer.waitForLoadState("domcontentloaded");
-    return {context,page:await readyApp(initializer)};
+    return {context,page:await preparePreview(initializer)};
+}
+
+async function preparePreview(page) {
+    await page.locator("#prepare").click();
+    await page.locator("#status").getByText(`離線資源已就緒 · ${activePreview.release}`,{exact:false}).waitFor();
+    await page.locator("#open-app").click();
+    await page.waitForURL(origin + appPath);
+    await page.waitForLoadState("domcontentloaded");
+    assert.equal(await page.locator('meta[name="anime-shell-release"]').getAttribute("content"),activePreview.release);
+    return readyApp(page);
 }
 
 async function importBackup(page, data, { mode = "replace", success = true } = {}) {
@@ -253,4 +262,48 @@ test("startup recovers the interrupted collection and settings transaction toget
     assert.deepEqual(await persistedIds(resumed),[originalRow.id]);
     assert.deepEqual(await persistedSettings(resumed),originalSettings);
     assert.equal(await resumed.evaluate(key => localStorage.getItem(key),pendingKey),null);
+});
+
+test("completed settings and collection survive a same-origin rollback to the pinned v7 shell", {
+    timeout:60000, skip:!rollbackSource && "Set ANIME_ROLLBACK_V7_WORKTREE to a clean checkout of the pinned v7 handoff"
+}, async t => {
+    const candidate = activePreview;
+    const previous = require(resolve(rollbackSource,"tools/integration-preview/serve.cjs")).buildPreview();
+    assert.equal(previous.revision,pinnedV7);
+    assert.equal(previous.release,"series-storage-integration-7");
+    assert.notEqual(candidate.release,previous.release);
+    t.after(() => { activePreview = candidate; });
+
+    const {page,context} = await profile(t);
+    const record = {...incomingRow,watched:2,rating:8,note:"保留合成回滾筆記"};
+    const history = [{id:"qa-rollback-history",animeId:record.id,episode:2,type:"normal",delta:1,at:"2025-10-01T00:00:00.000Z"}];
+    await importBackup(page,{...backup(record,incomingSettings),watchHistory:history});
+    const readStored = page => page.evaluate(storageKeys => Object.fromEntries(
+        storageKeys.map(key => [key,localStorage.getItem(key)])),[...Object.values(keys),listKey,historyKey,pendingKey]);
+    const restoreKeys = page => page.evaluate(() => window.animeStorageVault.keys());
+    const before = await readStored(page);
+    assert.equal(before[pendingKey],null,"complete recovery before changing the active shell");
+    assert.deepEqual(await persistedSettings(page),incomingSettings);
+    assert.deepEqual(JSON.parse(before[historyKey]),history);
+    const originalBackupKeys = await restoreKeys(page);
+    const restorePoints = originalBackupKeys.filter(key => key.startsWith("point:")).length;
+    assert.ok(restorePoints >= 1);
+    await page.close();
+
+    activePreview = previous;
+    const reopened = await context.newPage();
+    const served = await reopened.goto(origin);
+    assert.equal(served.headers()["x-anime-preview-commit"],previous.revision);
+    await preparePreview(reopened);
+    assert.deepEqual(await readStored(reopened),before);
+    assert.deepEqual(await restoreKeys(reopened),originalBackupKeys);
+    const exported = await exportBackup(reopened);
+    const {preferences,...settings} = incomingSettings;
+    assert.deepEqual(exported.settings,settings);
+    assert.deepEqual(exported.preferences,preferences);
+    assert.deepEqual(exported.watchHistory,history);
+    assert.equal(exported[listKey][0].watched,record.watched);
+    assert.equal(exported[listKey][0].rating,record.rating);
+    assert.equal(exported[listKey][0].notes,record.note);
+    t.diagnostic(JSON.stringify({from:candidate.revision,to:previous.revision,browser:browser.version(),restorePoints}));
 });
