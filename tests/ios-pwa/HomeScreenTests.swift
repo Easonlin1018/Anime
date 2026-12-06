@@ -1,9 +1,10 @@
+import CoreGraphics
 import Network
 import XCTest
 
 final class HomeScreenTests: XCTestCase {
     private let appDisplayName = "Anime Home QA"
-    private let origin = URL(string: "http://127.0.0.1:43277/Anime/")!
+    private let origin = URL(string: "http://127.0.0.1:43277/")!
 
     @MainActor
     func testInstallOpenAndReopenWithoutOrigin() async throws {
@@ -17,8 +18,13 @@ final class HomeScreenTests: XCTestCase {
         safari.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         safari.launch()
         safari.open(origin)
-        XCTAssertTrue(label(containing: heading, in: safari).waitForExistence(timeout: 40))
-        XCTAssertTrue(label(containing: "QA display mode: browser", in: safari).waitForExistence(timeout: 15))
+        try openPreparedPreview(in: safari)
+        let browserHeading = webLabel(containing: heading, in: safari)
+        _ = try XCTUnwrap(browserHeading.waitForExistence(timeout: 40) ? browserHeading : nil, safari.debugDescription)
+        let browserMode = displayMode("browser", in: safari)
+        _ = try XCTUnwrap(browserMode.waitForExistence(timeout: 30) ? browserMode : nil, safari.debugDescription)
+        let browserShell = webLabel(containing: verified, in: safari)
+        _ = try XCTUnwrap(browserShell.waitForExistence(timeout: 30) ? browserShell : nil, safari.debugDescription)
         attach("01-Safari-isolated-preview")
 
         try openShareSheet(in: safari)
@@ -47,18 +53,18 @@ final class HomeScreenTests: XCTestCase {
         try tapHomeIcon(in: springboard, screenshot: "03-installed-home-screen-icon")
         captureLaunchedWindow(webApp, screenshot: "04-first-web-app-window")
         let first = try await standaloneContent(in: [webApp, safari], screenshot: "04-first-web-app-missing-content")
-        XCTAssertTrue(label(containing: heading, in: first).exists)
+        XCTAssertTrue(webLabel(containing: heading, in: first).exists)
 
         // The worker deliberately leaves its first navigation uncontrolled.
         // Reopen once so the new standalone context uses its active worker.
         var readyApp = first
-        if !label(containing: verified, in: first).waitForExistence(timeout: 15) {
+        if !webLabel(containing: verified, in: first).waitForExistence(timeout: 15) {
             webApp.terminate()
             try tapHomeIcon(in: springboard)
             captureLaunchedWindow(webApp, screenshot: "05-second-web-app-window")
             readyApp = try await standaloneContent(in: [webApp, safari], screenshot: "05-second-web-app-missing-content")
         }
-        let verifiedShell = label(containing: verified, in: readyApp)
+        let verifiedShell = webLabel(containing: verified, in: readyApp)
         _ = try XCTUnwrap(verifiedShell.waitForExistence(timeout: 30) ? verifiedShell : nil, readyApp.debugDescription)
         XCTAssertTrue(readyApp.buttons["資料管理"].firstMatch.waitForExistence(timeout: 10))
         attach("06-online-standalone-shell")
@@ -69,7 +75,7 @@ final class HomeScreenTests: XCTestCase {
         try tapHomeIcon(in: springboard)
         captureLaunchedWindow(webApp, screenshot: "07-offline-web-app-window")
         let offline = try await standaloneContent(in: [webApp, safari], screenshot: "07-offline-web-app-missing-content")
-        XCTAssertTrue(label(containing: verified, in: offline).waitForExistence(timeout: 30))
+        XCTAssertTrue(webLabel(containing: verified, in: offline).waitForExistence(timeout: 30))
         offline.buttons["資料管理"].firstMatch.tap()
         XCTAssertTrue(offline.buttons["匯出完整 JSON 備份"].firstMatch.waitForExistence(timeout: 10))
         attach("08-offline-standalone-relaunch")
@@ -98,7 +104,7 @@ final class HomeScreenTests: XCTestCase {
         let deadline = Date().addingTimeInterval(35)
         while Date() < deadline {
             for app in candidates where app.state == .runningForeground {
-                if label(containing: "QA display mode: standalone", in: app).exists
+                if displayMode("standalone", in: app).exists
                     && !app.buttons["MoreMenuButton"].firstMatch.exists {
                     return app
                 }
@@ -111,31 +117,66 @@ final class HomeScreenTests: XCTestCase {
     }
 
     @MainActor
+    private func openPreparedPreview(in safari: XCUIApplication) throws {
+        let web = safari.webViews.firstMatch
+        let prepare = web.buttons["準備離線驗收"].firstMatch
+        _ = try XCTUnwrap(prepare.waitForExistence(timeout: 40) ? prepare : nil, safari.debugDescription)
+        try dismissSafariTip(in: safari)
+        prepare.tap()
+        let enter = web.links["開啟整合版 App"].firstMatch
+        _ = try XCTUnwrap(enter.waitForExistence(timeout: 60) ? enter : nil, safari.debugDescription)
+        XCTAssertTrue(webLabel(containing: "離線資源已就緒", in: safari).exists, safari.debugDescription)
+        enter.tap()
+    }
+
+    @MainActor
     private func openShareSheet(in safari: XCUIApplication) throws {
         let share = safari.descendants(matching: .any)
             .matching(NSPredicate(format: "label IN %@", ["Share", "Share…", "Share..."])).firstMatch
         let more = safari.buttons["MoreMenuButton"].firstMatch
-        let tip = safari.otherElements["TipView"].firstMatch
-        let close = tip.buttons["xmark.circle.fill"].firstMatch
-        for _ in 0..<3 {
+        for _ in 0..<4 {
             if share.exists && share.isHittable {
                 share.tap()
                 return
             }
-            if tip.exists {
-                let dismiss = try XCTUnwrap(close.isHittable ? close : nil, safari.debugDescription)
-                dismiss.tap()
-                XCTAssertTrue(tip.waitForNonExistence(timeout: 10))
-            }
+            try dismissSafariTip(in: safari)
             try XCTUnwrap(more.waitForExistence(timeout: 10) ? more : nil, safari.debugDescription).tap()
 
             // The first More tap can bring up this native onboarding tip
             // instead of the menu, so check again after the actual tap.
             let menuOrTip = safari.descendants(matching: .any)
-                .matching(NSPredicate(format: "identifier == %@ OR label IN %@", "TipView", ["Share", "Share…", "Share..."])).firstMatch
+                .matching(NSPredicate(format: "identifier == %@ OR label IN %@", "xmark.circle.fill", ["Share", "Share…", "Share..."])).firstMatch
             _ = menuOrTip.waitForExistence(timeout: 8)
         }
         try XCTUnwrap(share.isHittable ? share : nil, safari.debugDescription).tap()
+    }
+
+    @MainActor
+    private func dismissSafariTip(in safari: XCUIApplication) throws {
+        let close = safari.otherElements["TipView"].firstMatch.buttons["xmark.circle.fill"].firstMatch
+        guard close.exists else { return }
+        if close.isHittable {
+            close.tap()
+            if close.waitForNonExistence(timeout: 2) { return }
+        }
+        // Use the actual close button position if Safari left the tip visible after an accessibility tap.
+        let button = close.frame
+        let window = safari.frame
+        guard close.exists && !button.isEmpty && window.contains(button) else { return }
+        safari.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: button.midX - window.minX, dy: button.midY - window.minY)).tap()
+        let dismissed = close.waitForNonExistence(timeout: 5) || !close.isHittable
+        _ = try XCTUnwrap(dismissed ? true : nil, safari.debugDescription)
+    }
+
+    @MainActor
+    private func displayMode(_ mode: String, in app: XCUIApplication) -> XCUIElement {
+        app.webViews.firstMatch.staticTexts["QA display mode: \(mode)"].firstMatch
+    }
+
+    @MainActor
+    private func webLabel(containing text: String, in app: XCUIApplication) -> XCUIElement {
+        app.webViews.firstMatch.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
     @MainActor
