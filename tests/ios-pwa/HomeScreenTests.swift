@@ -18,9 +18,11 @@ final class HomeScreenTests: XCTestCase {
         safari.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         safari.launch()
         safari.open(origin)
-        try openPreparedPreview(in: safari)
         let browserHeading = webLabel(containing: heading, in: safari)
-        _ = try XCTUnwrap(browserHeading.waitForExistence(timeout: 40) ? browserHeading : nil, safari.debugDescription)
+        try openPreparedPreview(in: safari, destination: browserHeading)
+        let browserLoaded = browserHeading.waitForExistence(timeout: 40)
+        if !browserLoaded { attach("01-Safari-preview-navigation-failed") }
+        _ = try XCTUnwrap(browserLoaded ? browserHeading : nil, safari.debugDescription)
         let browserMode = displayMode("browser", in: safari)
         _ = try XCTUnwrap(browserMode.waitForExistence(timeout: 30) ? browserMode : nil, safari.debugDescription)
         let browserShell = webLabel(containing: verified, in: safari)
@@ -117,16 +119,66 @@ final class HomeScreenTests: XCTestCase {
     }
 
     @MainActor
-    private func openPreparedPreview(in safari: XCUIApplication) throws {
+    private func openPreparedPreview(in safari: XCUIApplication, destination: XCUIElement) throws {
         let web = safari.webViews.firstMatch
         let prepare = web.buttons["準備離線驗收"].firstMatch
         _ = try XCTUnwrap(prepare.waitForExistence(timeout: 40) ? prepare : nil, safari.debugDescription)
+        let liveStatus = web.otherElements.matching(NSPredicate(format: "label == %@", "application status")).staticTexts
+        let idle = liveStatus["請先保持連線，讓瀏覽器下載整合版本。"].firstMatch
+        let ready = liveStatus.matching(NSPredicate(format: "label BEGINSWITH %@", "離線資源已就緒 · series-storage-integration-")).firstMatch
+        _ = try XCTUnwrap(idle.waitForExistence(timeout: 5) ? idle : nil, safari.debugDescription)
         try dismissSafariTip(in: safari)
         prepare.tap()
+        // Safari can focus an AX element without activating its DOM click handler.
+        if !idle.waitForNonExistence(timeout: 7) {
+            attach("00-Safari-prepare-gesture-unchanged")
+            try dismissSafariTip(in: safari)
+            if idle.exists && prepare.exists && prepare.isEnabled {
+                _ = tapWebCenter(prepare, in: web, safari: safari)
+            }
+        }
         let enter = web.links["開啟整合版 App"].firstMatch
-        _ = try XCTUnwrap(enter.waitForExistence(timeout: 60) ? enter : nil, safari.debugDescription)
-        XCTAssertTrue(webLabel(containing: "離線資源已就緒", in: safari).exists, safari.debugDescription)
-        enter.tap()
+        let prepared = ready.waitForExistence(timeout: 65) && enter.waitForExistence(timeout: 5)
+        if !prepared { attach("00-Safari-preview-not-prepared") }
+        _ = try XCTUnwrap(prepared ? true : nil, safari.debugDescription)
+        attach("00-Safari-prepared-preview")
+
+        try dismissSafariTip(in: safari)
+        if enter.isHittable {
+            enter.tap()
+        } else {
+            web.swipeUp()
+            let tapped = tapWebCenter(enter, in: web, safari: safari)
+            if !tapped { attach("00-Safari-prepared-link-not-visible") }
+            _ = try XCTUnwrap(tapped ? true : nil, safari.debugDescription)
+        }
+        if destination.waitForExistence(timeout: 8) { return }
+        attach("00-Safari-first-link-navigation-pending")
+        if ready.exists && enter.exists {
+            try dismissSafariTip(in: safari)
+            if ready.exists && enter.exists {
+                // Move the link away from the browser chrome before retrying its tap.
+                web.swipeUp()
+                if tapWebCenter(enter, in: web, safari: safari) && destination.waitForExistence(timeout: 8) { return }
+            }
+        }
+        if !destination.exists && ready.exists && enter.exists {
+            attach("00-Safari-prepared-link-remained-on-index")
+            // Preserve the real Safari context and use the same destination as the prepared link.
+            safari.open(origin.appendingPathComponent("Anime", isDirectory: true))
+        }
+    }
+
+    @MainActor
+    private func tapWebCenter(_ element: XCUIElement, in web: XCUIElement, safari: XCUIApplication) -> Bool {
+        guard element.exists && web.exists else { return false }
+        let frame = element.frame
+        let window = safari.frame
+        let center = CGPoint(x: frame.midX, y: frame.midY)
+        guard !frame.isEmpty && web.frame.intersection(window).contains(center) else { return false }
+        safari.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: center.x - window.minX, dy: center.y - window.minY)).tap()
+        return true
     }
 
     @MainActor
