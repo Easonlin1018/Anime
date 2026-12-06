@@ -16,9 +16,10 @@ final class LibraryTests: XCTestCase {
         titleField.tap()
         titleField.typeText(title)
         let save = app.buttons["儲存作品"].firstMatch
-        XCTAssertTrue(save.exists, app.debugDescription)
-        if !save.isHittable { app.swipeUp() }
+        try KeyboardForm.reveal(save, in: app)
+        attach("00-save-visible-in-editor")
         save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 10), app.debugDescription)
 
         XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         let progress = app.buttons[title + " 增加一集"].firstMatch
