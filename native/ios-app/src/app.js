@@ -1,5 +1,5 @@
 import { registerPlugin } from "@capacitor/core";
-import { guardMerge, legacyRestorePoints, pruneGeneratedLegacyWorks } from "./imports.js";
+import { legacyRestorePoints } from "./imports.js";
 
 const store = registerPlugin("AnimeStore");
 const V = globalThis.AnimeTrackerV11;
@@ -487,17 +487,14 @@ async function importJSON() {
         [["cancel", "取消"], ["merge", "合併匯入"], ["replace", "取代收藏"]]);
     if (mode !== "merge" && mode !== "replace") return;
     const model = collection.model;
-    // Check raw timestamps before legacy migration can supply a default date.
-    const plan = mode === "merge" ? guardMerge(V, version.normalized, model) : { backup: raw, retained: 0 };
-    const imported = V.importBackup(model, plan.backup, mode);
-    const works = mode === "merge" && !version.normalized.works.length
-        ? pruneGeneratedLegacyWorks(V, imported, model) : imported.works;
+    const imported = V.importBackup(model, raw, mode);
     const next = {
-        ...model, ...imported, works, settings: { ...model.settings, ...imported.settings },
+        ...model, ...imported, settings: { ...model.settings, ...imported.settings },
         extras: { ...model.extras, ...extraFields(raw) }
     };
     await save(next, "匯入前還原點");
-    const retained = plan.retained ? `保留 ${plan.retained} 筆已刪除作品。` : "";
+    const skipped = imported.skippedTombstoneImportCount;
+    const retained = skipped ? `保留 ${skipped} 筆已刪除作品。` : "";
     show(`已匯入 ${imported.importedAnimeCount} 部作品與 ${historyCount} 筆觀看歷史。${retained}`);
 }
 
