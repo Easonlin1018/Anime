@@ -67,21 +67,25 @@
         <h2 id="editor-title">作品資料</h2>
         <button id="cancel-edit" type="button">取消</button>
       </div>
-      <label>作品名稱<input name="title" required maxlength="500" autocomplete="off"></label>
-      <label>AniList ID<input name="anilistId" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="10"
-        autocomplete="off" aria-describedby="anilist-help"></label>
-      <p id="anilist-help" class="subtle field-help">離線輸入只會保存為待確認編號。</p>
-      <label>分類<select name="category"></select></label>
-      <div class="form-row">
-        <label>目前集數<input name="currentEpisode" type="number" inputmode="numeric" min="0" step="1"></label>
-        <label>總集數<input name="totalEpisodes" type="number" inputmode="numeric" min="1" step="1" placeholder="未知"></label>
+      <div class="editor-fields">
+        <label>作品名稱<input name="title" required maxlength="500" autocomplete="off"></label>
+        <label>AniList ID<input name="anilistId" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="10"
+          autocomplete="off" aria-describedby="anilist-help"></label>
+        <p id="anilist-help" class="subtle field-help">離線輸入只會保存為待確認編號。</p>
+        <label>分類<select name="category"></select></label>
+        <div class="form-row">
+          <label>目前集數<input name="currentEpisode" type="number" inputmode="numeric" min="0" step="1"></label>
+          <label>總集數<input name="totalEpisodes" type="number" inputmode="numeric" min="1" step="1" placeholder="未知"></label>
+        </div>
+        <label>評分<input name="rating" type="number" inputmode="decimal" min="0" max="10" step="0.1" placeholder="未評分"></label>
+        <label>筆記<textarea name="notes" rows="3"></textarea></label>
       </div>
-      <label>評分<input name="rating" type="number" inputmode="decimal" min="0" max="10" step="0.1" placeholder="未評分"></label>
-      <label>筆記<textarea name="notes" rows="3"></textarea></label>
-      <p id="editor-status" class="notice" role="status" hidden></p>
-      <div class="actions">
-        <button id="save-anime" class="primary" type="submit" data-write>儲存作品</button>
-        <button id="delete-anime" class="danger" type="button" data-write hidden>刪除作品</button>
+      <div class="editor-footer">
+        <p id="editor-status" class="notice" role="status" hidden></p>
+        <div class="actions">
+          <button id="save-anime" class="primary" type="submit" data-write>儲存作品</button>
+          <button id="delete-anime" class="danger" type="button" data-write hidden>刪除作品</button>
+        </div>
       </div>
     </form>
   </dialog>

@@ -11,6 +11,7 @@ const byId = id => document.getElementById(id);
 const editor = byId("editor");
 const form = byId("anime-form");
 const decision = byId("decision");
+const viewport = window.visualViewport;
 const dateTime = new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeStyle: "short" });
 const shapeKeys = new Set(Object.keys(V.createBackup({})).concat([V.HISTORY_KEY, "backupFormat"]));
 const active = item => !item.deletedAt && item.category !== "_deleted";
@@ -23,6 +24,17 @@ let storageBlocked = false;
 let currentTab = "library";
 let historyLimit = 50;
 let editing = null;
+
+function sizeDialogs() {
+    document.documentElement.style.setProperty("--visible-top", `${viewport.offsetTop}px`);
+    document.documentElement.style.setProperty("--visible-height", `${viewport.height}px`);
+}
+
+if (viewport) {
+    viewport.addEventListener("resize", sizeDialogs);
+    viewport.addEventListener("scroll", sizeDialogs);
+    sizeDialogs();
+}
 
 function node(tag, text, className) {
     const element = document.createElement(tag);

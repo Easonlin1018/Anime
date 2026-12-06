@@ -59,8 +59,29 @@ progress { width: 100%; accent-color: var(--accent); height: .38rem; }
 .plain-list { list-style: none; padding: 0; margin: .35rem 0 .7rem; }
 .plain-list li { padding: .7rem .15rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .row { display: flex; justify-content: space-between; gap: .65rem; align-items: center; }
-dialog { width: min(94%, 31rem); max-height: min(90dvh, 42rem); overflow: auto; border: 1px solid var(--line); border-radius: .95rem; background: var(--surface); color: inherit; padding: 1rem; }
+dialog {
+  --dialog-max-height: min(calc(var(--visible-height, 100dvh) - 2rem), 42rem);
+  position: fixed;
+  inset: calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) / 2) 0 auto;
+  transform: translateY(-50%);
+  margin: 0 auto;
+  width: min(94%, 31rem);
+  max-height: var(--dialog-max-height);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: .95rem;
+  background: var(--surface);
+  color: inherit;
+  padding: 1rem;
+}
 dialog::backdrop { background: #071116bd; }
 dialog form { display: grid; gap: .7rem; }
+#editor { padding: 0; overflow: hidden; }
+#editor form { max-height: calc(var(--dialog-max-height) - 2px); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; }
+#editor .dialog-head, .editor-footer { padding: .75rem 1rem; }
+#editor .dialog-head { border-bottom: 1px solid var(--line); }
+.editor-footer { border-top: 1px solid var(--line); }
+.editor-footer .notice { margin: 0 0 .65rem; }
+.editor-fields { display: grid; gap: .7rem; padding: .75rem 1rem; overflow-y: auto; overscroll-behavior: contain; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
 .field-help { font-size: .8rem; margin-top: -.45rem; }
