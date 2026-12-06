@@ -136,7 +136,16 @@ final class FilesImportTests: XCTestCase {
             return prefix + " native Cancel not present\n\(fixtureApp.debugDescription)"
         }
         let documents = fixtureApp.cells.matching(nativeFileLabel("Anime QA Collection"))
-        guard openLocalFilesRoot(in: fixtureApp), documents.firstMatch.waitForExistence(timeout: 12),
+        let reachedLocalFiles = openLocalFilesRoot(in: fixtureApp)
+        if reachedLocalFiles && !documents.firstMatch.waitForExistence(timeout: 12) {
+            let container = fixtureApp.cells["Anime QA Fixtures, Container"].firstMatch
+            if container.exists && container.isHittable && container.isEnabled {
+                attach("control-asCopy-\(asCopy)-open-fixture-container")
+                container.tap()
+                _ = documents.firstMatch.waitForExistence(timeout: 15)
+            }
+        }
+        guard reachedLocalFiles,
               let collection = hittableFileItem(documents, below: cancel.frame.maxY), collection.isEnabled else {
             let diagnosis = prefix + " exact collection cell unavailable\n\(fixtureApp.debugDescription)"
             attach("control-asCopy-\(asCopy)-document-unavailable")
