@@ -33,7 +33,7 @@ targets:
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: 'YES'
         SWIFT_VERSION: '5.0'
         MARKETING_VERSION: '0.1.0'
-        CURRENT_PROJECT_VERSION: '1'
+        CURRENT_PROJECT_VERSION: '2'
         TARGETED_DEVICE_FAMILY: '1'
   AnimeTrackerUITests:
     type: bundle.ui-testing
@@ -87,6 +87,17 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: org.animetracker.ios.files-uitests
         GENERATE_INFOPLIST_FILE: 'YES'
         SWIFT_VERSION: '5.0'
+  AnimeTrackerUpgradeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [upgrade-uitests]
+    dependencies:
+      - target: AnimeFixtureProvider
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.animetracker.ios.upgrade-uitests
+        GENERATE_INFOPLIST_FILE: 'YES'
+        SWIFT_VERSION: '5.0'
 schemes:
   AnimeTracker:
     build:
@@ -109,3 +120,11 @@ schemes:
     test:
       preferredScreenCaptureFormat: screenshots
       targets: [AnimeTrackerFilesUITests]
+  AnimeTrackerUpgradeQA:
+    build:
+      targets:
+        AnimeFixtureProvider: all
+        AnimeTrackerUpgradeUITests: [test]
+    test:
+      preferredScreenCaptureFormat: screenshots
+      targets: [AnimeTrackerUpgradeUITests]

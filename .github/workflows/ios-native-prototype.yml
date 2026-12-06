@@ -19,7 +19,7 @@ concurrency:
 jobs:
   ios:
     runs-on: macos-26
-    timeout-minutes: 38
+    timeout-minutes: 52
     defaults:
       run:
         working-directory: native/ios-app
@@ -108,6 +108,11 @@ jobs:
           mkdir -p .build/unsigned/Payload
           ditto .build/device/Build/Products/Release-iphoneos/AnimeTracker.app .build/unsigned/Payload/AnimeTracker.app
           ditto -c -k --keepParent .build/unsigned/Payload "$ANIME_NATIVE_RESULTS/AnimeTracker-iPhone-unsigned.ipa"
+      - name: Verify an installed iOS App upgrade
+        if: ${{ !cancelled() && steps.simulator_build.outcome == 'success' }}
+        timeout-minutes: 12
+        shell: bash
+        run: bash upgrade-test.sh "$ANIME_NATIVE_RESULTS"
       - name: Export native screenshots and upload evidence
         if: always()
         shell: bash
@@ -120,6 +125,13 @@ jobs:
             xcrun xcresulttool export attachments --path "$ANIME_NATIVE_RESULTS/AnimeTrackerFiles.xcresult" \
               --output-path "$ANIME_NATIVE_RESULTS/files-screenshots"
           fi
+          for phase in baseline candidate; do
+            result="$ANIME_NATIVE_RESULTS/upgrade/$phase.xcresult"
+            if [[ -d "$result" ]]; then
+              xcrun xcresulttool export attachments --path "$result" \
+                --output-path "$ANIME_NATIVE_RESULTS/upgrade/$phase-screenshots"
+            fi
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
