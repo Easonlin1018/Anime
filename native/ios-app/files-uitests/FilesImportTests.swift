@@ -12,12 +12,23 @@ final class FilesImportTests: XCTestCase {
     @MainActor
     func testImportCollectionAndRestoreArchiveThroughNativeFiles() throws {
         continueAfterFailure = false
+        let fixtureFolder: String
+        switch ProcessInfo.processInfo.environment["ANIME_FILES_FIXTURE_DELIVERY"] ?? "coordinated" {
+        case "coordinated":
+            fixtureFolder = "Anime QA Fixtures"
+        case "safari":
+            try downloadFixturesInSafari()
+            fixtureFolder = "Downloads"
+        case let delivery:
+            XCTFail("Unknown Files fixture delivery: \(delivery)")
+            return
+        }
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         launchReadyApp(app)
         try openData(app)
 
-        try selectFile("Anime QA Collection", confirming: "取代收藏",
+        try selectFile("Anime QA Collection", from: fixtureFolder, confirming: "取代收藏",
                        in: app, screenshot: "01-collection-in-native-files")
         try tap(app.buttons["取代收藏"].firstMatch, in: app)
         expectText("已匯入 3 部作品與 1 筆觀看歷史。", in: app)
@@ -55,7 +66,7 @@ final class FilesImportTests: XCTestCase {
         attach("04-imported-viewing-history-after-restart")
 
         try openData(app)
-        try selectFile("Anime QA Restore Archive", confirming: "匯入還原點",
+        try selectFile("Anime QA Restore Archive", from: fixtureFolder, confirming: "匯入還原點",
                        in: app, screenshot: "05-restore-archive-in-native-files")
         try tap(app.buttons["匯入還原點"].firstMatch, in: app)
         expectText("已匯入 1 份本機還原點。", in: app)
@@ -92,6 +103,55 @@ final class FilesImportTests: XCTestCase {
             app.buttons["匯出還原點 " + archiveReason].firstMatch,
             filenamePrefix: "anime-restore-point-", in: app, screenshot: "09-native-restore-point-share"
         )
+    }
+
+    @MainActor
+    private func downloadFixturesInSafari() throws {
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        safari.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        safari.launch()
+        safari.open(try XCTUnwrap(URL(string: "http://127.0.0.1:43279/")))
+
+        try downloadInSafari("Download collection fixture", named: "Anime QA Collection", in: safari)
+        try downloadInSafari("Download restore archive fixture", named: "Anime QA Restore Archive", in: safari)
+
+        let downloads = safari.buttons.matching(NSPredicate(
+            format: "label IN %@", ["Downloads", "Show Downloads"]
+        )).firstMatch
+        if !downloads.waitForExistence(timeout: 8) {
+            let pageMenu = safari.buttons.matching(NSPredicate(
+                format: "label IN %@", ["Page Menu", "Page Controls"]
+            )).firstMatch
+            try tap(pageMenu, in: safari, towardTop: true)
+        }
+        try tap(downloads, in: safari)
+
+        let titles = safari.descendants(matching: .any)
+        let collection = titles.matching(NSPredicate(format: "label CONTAINS %@", "Anime QA Collection")).firstMatch
+        if !collection.waitForExistence(timeout: 5), downloads.exists, downloads.isHittable {
+            downloads.tap()
+        }
+        XCTAssertTrue(collection.waitForExistence(timeout: 15), safari.debugDescription)
+        XCTAssertTrue(titles.matching(NSPredicate(format: "label CONTAINS %@", "Anime QA Restore Archive")).firstMatch
+            .waitForExistence(timeout: 15), safari.debugDescription)
+        attach("00-safari-system-downloads")
+    }
+
+    @MainActor
+    private func downloadInSafari(_ linkTitle: String, named name: String, in safari: XCUIApplication) throws {
+        let link = safari.webViews.firstMatch.links[linkTitle].firstMatch
+        try tap(link, in: safari, towardTop: true)
+        let prompt = safari.alerts.firstMatch
+        let download = prompt.buttons["Download"].firstMatch
+        if !download.waitForExistence(timeout: 6), link.isHittable {
+            link.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(download.waitForExistence(timeout: 20), safari.debugDescription)
+        XCTAssertTrue(prompt.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS %@", name + ".json"
+        )).firstMatch.exists, safari.debugDescription)
+        try tap(download, in: safari)
+        XCTAssertTrue(prompt.waitForNonExistence(timeout: 15), safari.debugDescription)
     }
 
     @MainActor
@@ -157,7 +217,7 @@ final class FilesImportTests: XCTestCase {
     }
 
     @MainActor
-    private func selectFile(_ name: String, confirming action: String,
+    private func selectFile(_ name: String, from folderName: String, confirming action: String,
                             in app: XCUIApplication, screenshot: String) throws {
         try tap(app.buttons["匯入 JSON"].firstMatch, in: app)
         let confirmation = app.webViews.firstMatch.buttons[action].firstMatch
@@ -172,7 +232,7 @@ final class FilesImportTests: XCTestCase {
         let files = app.descendants(matching: .any).matching(filename)
         let folders = app.descendants(matching: .any).matching(NSPredicate(
             format: "label == %@ OR label BEGINSWITH %@",
-            "Anime QA Fixtures", "Anime QA Fixtures,"
+            folderName, folderName + ","
         ))
         let locations = app.descendants(matching: .any).matching(NSPredicate(
             format: "label == %@ OR label BEGINSWITH %@", "On My iPhone", "On My iPhone,"
@@ -231,7 +291,7 @@ final class FilesImportTests: XCTestCase {
             }
         }
         attach("files-picker-location-failure")
-        XCTFail("Files in On My iPhone did not expose \(name).\n\(app.debugDescription)")
+        XCTFail("Files in On My iPhone did not expose \(name) under \(folderName).\n\(app.debugDescription)")
     }
 
     @MainActor

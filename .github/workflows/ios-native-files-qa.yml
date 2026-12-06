@@ -2,7 +2,7 @@ name: iOS Files verification
 
 on:
   push:
-    branches: [qa/native-files-verification]
+    branches: [qa/native-files-verification, qa/native-files-safari-fallback]
 
 permissions:
   contents: read
@@ -13,6 +13,7 @@ jobs:
     timeout-minutes: 25
     env:
       ANIME_APP_SHA: 9aa76914e6b8674e348629fa929eeef9d74156a7
+      ANIME_FILES_FIXTURE_DELIVERY: ${{ github.ref_name == 'qa/native-files-safari-fallback' && 'safari' || 'coordinated' }}
       ANIME_FILES_RESULTS: ${{ github.workspace }}/artifacts/ios-files
     defaults:
       run:
@@ -33,7 +34,7 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: product/native/ios-app/package-lock.json
-      - name: Prepare the exact App and the Files fixture
+      - name: Prepare the exact App
         run: |
           mkdir -p "$ANIME_FILES_RESULTS"
           [[ "$(git rev-parse HEAD)" == "$ANIME_APP_SHA" ]]
@@ -50,6 +51,10 @@ jobs:
           device="$(node select-simulator.cjs "$ANIME_FILES_RESULTS/simulator.json")"
           echo "ANIME_FILES_DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device" || true
+      - name: Publish the Files fixtures from their dedicated app
+        if: env.ANIME_FILES_FIXTURE_DELIVERY == 'coordinated'
+        run: |
+          device="$ANIME_FILES_DEVICE"
           fixture_source="$GITHUB_WORKSPACE/harness/native/ios-app"
           (
             cd "$fixture_source"
@@ -85,8 +90,20 @@ jobs:
           done
           (cd "$provider_data/Documents" && shasum -a 256 *.json) | tee "$ANIME_FILES_RESULTS/files-fixtures.sha256"
       - name: Verify native JSON import, restore and sharing
-        timeout-minutes: 13
+        timeout-minutes: 15
         run: |
+          printf '%s\n' "$ANIME_FILES_FIXTURE_DELIVERY" | tee "$ANIME_FILES_RESULTS/fixture-delivery.txt"
+          export TEST_RUNNER_ANIME_FILES_FIXTURE_DELIVERY="$ANIME_FILES_FIXTURE_DELIVERY"
+          if [[ "$ANIME_FILES_FIXTURE_DELIVERY" == safari ]]; then
+            xcrun simctl bootstatus "$ANIME_FILES_DEVICE" -b
+            fixtures="$GITHUB_WORKSPACE/harness/native/ios-app/files-fixtures"
+            (cd "$fixtures" && shasum -a 256 *.json) | tee "$ANIME_FILES_RESULTS/files-fixtures.sha256"
+            node "$fixtures/serve.cjs" > "$ANIME_FILES_RESULTS/safari-fixture-server.log" 2>&1 &
+            fixture_pid=$!
+            trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
+            curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:43279/ \
+              > "$ANIME_FILES_RESULTS/safari-fixture-index.html"
+          fi
           xcodebuild test -project AnimeTracker.xcodeproj -scheme AnimeTrackerFilesQA \
             -destination "platform=iOS Simulator,id=$ANIME_FILES_DEVICE" -destination-timeout 120 \
             -parallel-testing-enabled NO -derivedDataPath .build/simulator \
@@ -98,7 +115,7 @@ jobs:
         run: |
           if [[ -n "${ANIME_FILES_DEVICE:-}" ]]; then
             xcrun simctl spawn "$ANIME_FILES_DEVICE" log show --last 12m --style compact \
-              --predicate 'process == "fileproviderd" OR process == "DocumentsApp" OR subsystem BEGINSWITH "com.apple.DocumentManager"' \
+              --predicate 'process == "fileproviderd" OR process == "DocumentsApp" OR process == "MobileSafari" OR subsystem BEGINSWITH "com.apple.DocumentManager"' \
               > "$ANIME_FILES_RESULTS/files-system.log" 2>&1 || true
           fi
           if [[ -f "$ANIME_FILES_RESULTS/Files.xcresult/Info.plist" ]]; then
