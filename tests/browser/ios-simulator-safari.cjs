@@ -174,11 +174,13 @@ async function chooseImport(safari, contents) {
     `,contents);
 }
 
-async function importLegacy(safari) {
-    await chooseImport(safari,JSON.stringify(backup));
-    await waitFor("import preview",async () => (await safari.text("#v11-import-preview")).includes("版本：11"));
+async function importBackup(safari, source = backup) {
+    await chooseImport(safari,JSON.stringify(source));
+    await waitFor("import preview",() => safari.js("return !document.querySelector('#v11-import-modal').hidden;"));
+    assert.match(await safari.text("#v11-import-preview"),/版本：11/u);
     await safari.click('[data-import-mode="merge"]');
-    await waitFor("import commit",async () => (await safari.text("#toast-msg")).includes("匯入完成"));
+    await waitFor("import commit",() => safari.js(`return document.querySelector("#v11-import-modal").hidden
+        && document.querySelector("#toast-msg").textContent.includes("匯入完成");`),45_000);
 }
 
 async function storage(safari) {
@@ -197,6 +199,24 @@ async function detectPageErrors(safari) {
         window.addEventListener("error",event => { if (event.message) window.simSafariErrors.push(event.message); });
         window.addEventListener("unhandledrejection",event => window.simSafariErrors.push(String(event.reason)));
     `);
+}
+
+function capacityFixture(snapshot) {
+    const createdAt = "2025-06-01T00:00:00.000Z";
+    const imported = JSON.parse(snapshot.raw);
+    const history = JSON.parse(snapshot.history);
+    const active = imported.filter(row => row.category !== "_deleted" && !row.deletedAt);
+    const rows = Array.from({length:400 - active.length},(_,index) => ({
+        id:`sim-capacity-${index}`, title:`模擬器容量作品 ${index + 1}`,
+        category:"backlog", categorySource:"manual", categoryManuallyEdited:true,
+        episodes:12, watched:0, note:`合成容量筆記 ${index + 1}`, rating:7,
+        createdAt, updatedAt:createdAt
+    }));
+    const records = Array.from({length:4000 - history.length},(_,index) => ({
+        id:`sim-capacity-history-${index}`, animeId:rows[index % rows.length].id,
+        episode:(index % 12) + 1, delta:1, at:createdAt, type:"normal"
+    }));
+    return {schemaVersion:11, anime_list_v8_8:rows, watchHistory:records};
 }
 
 function startServer(preview) {
@@ -245,7 +265,7 @@ async function acceptLocal(safari, preview, server) {
     let original;
     await check("Legacy JSON import, all protected fields, cross-category groups and waiting cards",async () => {
         await safari.click(nav("data"));
-        await importLegacy(safari);
+        await importBackup(safari);
         original = await storage(safari);
         const rows = JSON.parse(original.raw);
         const input = backup.anime_list_v8_8;
@@ -293,7 +313,7 @@ async function acceptLocal(safari, preview, server) {
         await chooseImport(safari,"{invalid JSON");
         await waitFor("invalid JSON toast",async () => (await safari.text("#toast-msg")).includes("匯入失敗"));
         assert.deepEqual(await storage(safari),original);
-        await importLegacy(safari);
+        await importBackup(safari);
         const duplicate = await storage(safari);
         assert.deepEqual(JSON.parse(duplicate.raw),JSON.parse(original.raw));
         assert.deepEqual(JSON.parse(duplicate.history),JSON.parse(original.history));
@@ -312,6 +332,36 @@ async function acceptLocal(safari, preview, server) {
         assert.equal(JSON.parse(updated.history).length,backup.watchHistory.length + 1);
         assert.deepEqual(await safari.js("return window.simSafariErrors;"),[]);
         screenshot("03-progress");
+    });
+
+    await check("400 active records, 4,000 history entries and 3 retained IndexedDB restore points",async () => {
+        const before = updated;
+        const fixture = capacityFixture(before);
+        await safari.click(nav("data"));
+        await importBackup(safari,fixture);
+        updated = await storage(safari);
+        const rows = JSON.parse(updated.raw);
+        const history = JSON.parse(updated.history);
+        const active = rows.filter(row => row.category !== "_deleted" && !row.deletedAt);
+        assert.equal(active.length,400);
+        assert.equal(history.length,4000);
+        const previousRows = JSON.parse(before.raw);
+        const previousHistory = JSON.parse(before.history);
+        assert.deepEqual(rows.map(row => row.id).sort(),[...previousRows,...fixture.anime_list_v8_8].map(row => row.id).sort());
+        const byId = new Map(rows.map(row => [row.id,row]));
+        for (const row of fixture.anime_list_v8_8) {
+            const actual = byId.get(row.id);
+            for (const key of ["title","category","watched","note","rating"]) assert.deepEqual(actual[key],row[key]);
+        }
+        for (const row of previousRows) assert.deepEqual(byId.get(row.id),row);
+        const historyById = new Map(history.map(record => [record.id,record]));
+        for (const entry of [...previousHistory,...fixture.watchHistory]) assert.deepEqual(historyById.get(entry.id),entry);
+        assert.equal(updated.keys.length,3);
+        const newPointKey = updated.keys.find(key => !before.keys.includes(key));
+        const point = await safari.asyncJs(key => window.animeStorageVault.get(key),newPointKey);
+        assert.deepEqual(point.data.anime_list_v8_8,previousRows);
+        assert.deepEqual(point.data.watchHistory,previousHistory);
+        return {active:active.length, raw:rows.length, history:history.length, restorePoints:updated.keys.length};
     });
 
     await check("Offline navigation, IndexedDB persistence and return online",async () => {
