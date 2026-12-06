@@ -197,7 +197,7 @@ final class AnimeCollectionDatabase {
             guard current.revision == expectedRevision else { throw AnimeStoreError.revisionConflict }
             var count = 0
             for point in points {
-                if try archivedPointExists(point) { continue }
+                if try archivedPointExists(point) || nativePointExists(point) { continue }
                 try insertRestorePoint(data: point.data, reason: point.reason, createdAt: point.createdAt, archiveId: point.archiveId)
                 count += 1
             }
@@ -219,6 +219,37 @@ final class AnimeCollectionDatabase {
                 throw AnimeStoreError.archiveIdentifierConflict
             }
             return true
+        }
+    }
+
+    private func nativePointExists(_ point: ArchivedRestorePoint) throws -> Bool {
+        guard point.archiveId.hasPrefix("native-"),
+              let date = fractionalTimestamp.date(from: point.createdAt) ?? timestamp.date(from: point.createdAt) else {
+            return false
+        }
+        let preciseTime = fractionalTimestamp.string(from: date)
+        let secondsTime = timestamp.string(from: date)
+        // JavaScript serializes an integral second with ".000Z". Older native rows omit it.
+        let alternateTime = timestamp.date(from: secondsTime) == date ? secondsTime : preciseTime
+        return try statement("""
+            SELECT created_at, data FROM restore_point
+            WHERE archive_id IS NULL AND reason = ? AND created_at IN (?, ?)
+                  AND length(CAST(data AS BLOB)) <= ?
+            """) { query in
+            try bind(point.reason, to: query, at: 1)
+            try bind(preciseTime, to: query, at: 2)
+            try bind(alternateTime, to: query, at: 3)
+            try check(sqlite3_bind_int(query, 4, Int32(Self.maximumBackupFileBytes)))
+            while try advance(query) {
+                let createdAt = try storedString(query, 0)
+                let data = try storedString(query, 1)
+                guard Self.nativeArchiveId(raw: Data(data.utf8), createdAt: createdAt, reason: point.reason) == point.archiveId else {
+                    continue
+                }
+                guard data.utf8.elementsEqual(point.data.utf8) else { throw AnimeStoreError.archiveIdentifierConflict }
+                return true
+            }
+            return false
         }
     }
 

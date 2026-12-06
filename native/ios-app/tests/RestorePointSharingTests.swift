@@ -32,6 +32,50 @@ final class RestorePointSharingTests: XCTestCase {
         XCTAssertEqual(try store.listRestorePoints().count, 1)
     }
 
+    func testReimportingNativeRestorePointWithJavaScriptTimestampKeepsOriginal() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("collection.sqlite")
+        let store = try AnimeCollectionDatabase(url: url)
+        let data = [
+            #"{"schemaVersion":11,"exportedAt":"2026-07-01T00:00:00.000Z","anime_list_v8_8":[{"id":"saved","title":"保留"}],"#,
+            #""works":[],"mediaEntries":[],"manga_read_history_v1":[],"mangaReminders":[],"manualMediaRelations":[],"#,
+            #""eventOverrides":{},"eventAnimeOverrides":{},"settings":{},"watchHistory":[],"reminders":{},"preferences":{}}"#
+        ].joined()
+        _ = try store.commit(expectedRevision: 0, data: data, reason: nil)
+        _ = try store.commit(expectedRevision: 1, data: raw, reason: "裝置還原點")
+        let original = try XCTUnwrap(store.listRestorePoints().first)
+        let json = try store.exportRestorePoint(id: original.id)
+        let archive = try XCTUnwrap(JSONSerialization.jsonObject(with: json) as? [[String: Any]])
+        let exported = try XCTUnwrap(archive.first)
+        let archiveId = try XCTUnwrap(exported["id"] as? String)
+        let exportedTime = try XCTUnwrap(exported["createdAt"] as? String)
+        XCTAssertTrue(exportedTime.hasSuffix("Z"))
+        XCTAssertFalse(exportedTime.contains("."))
+        // JavaScript's new Date(exportedTime).toISOString() includes milliseconds.
+        let importedTime = String(exportedTime.dropLast()) + ".000Z"
+        let point = AnimeCollectionDatabase.ArchivedRestorePoint(
+            archiveId: archiveId, createdAt: importedTime, reason: original.reason, data: data
+        )
+
+        let reopened = try AnimeCollectionDatabase(url: url)
+        let result = try reopened.importRestorePoints(expectedRevision: 2, points: [point])
+        XCTAssertEqual(result.importedCount, 0)
+        XCTAssertEqual(result.revision, 2)
+        XCTAssertEqual(try reopened.listRestorePoints().map(\.id), [original.id])
+        XCTAssertEqual(try reopened.read().data, raw)
+        XCTAssertEqual(try reopened.exportRestorePoint(id: original.id), json)
+
+        let changed = AnimeCollectionDatabase.ArchivedRestorePoint(
+            archiveId: archiveId, createdAt: point.createdAt, reason: original.reason, data: raw
+        )
+        XCTAssertThrowsError(try reopened.importRestorePoints(expectedRevision: 2, points: [changed])) { error in
+            XCTAssertEqual((error as? AnimeStoreError)?.code, "RESTORE_ARCHIVE_CONFLICT")
+        }
+        XCTAssertEqual(try reopened.listRestorePoints().count, 1)
+    }
+
     func testNativeIdentityIsDeterministicAndEnvelopeMustFitImportLimit() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
