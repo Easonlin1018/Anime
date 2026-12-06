@@ -221,8 +221,8 @@ final class FilesImportTests: XCTestCase {
         let filename = nativeFileLabel(name)
         let files = app.descendants(matching: .any).matching(filename)
         let folders = app.descendants(matching: .any).matching(NSPredicate(
-            format: "label == %@ OR label BEGINSWITH %@",
-            "Downloads", "Downloads,"
+            format: "label IN %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
+            ["Anime QA Fixtures", "Downloads"], "Anime QA Fixtures,", "Downloads,"
         ))
         let locations = app.descendants(matching: .any).matching(NSPredicate(
             format: "label == %@ OR label BEGINSWITH %@", "On My iPhone", "On My iPhone,"
@@ -231,6 +231,7 @@ final class FilesImportTests: XCTestCase {
         let browseTab = app.tabBars.buttons["Browse"].firstMatch
         let browseButton = app.buttons["Browse"].firstMatch
         let backButton = app.navigationBars.buttons["Back"].firstMatch
+        let documentGrid = app.collectionViews["File View"].firstMatch
         let contentTop = cancel.frame.maxY
 
         // The second presentation can reopen directly in the last-used fixture folder.
@@ -274,10 +275,9 @@ final class FilesImportTests: XCTestCase {
                 .first(where: { $0.exists && $0.isHittable }) {
                 browse.tap()
                 _ = locations.firstMatch.waitForExistence(timeout: 4)
-            } else if attempt.isMultiple(of: 2) {
-                app.swipeDown()
-            } else {
-                app.swipeUp()
+            } else if documentGrid.exists && documentGrid.isHittable {
+                if attempt.isMultiple(of: 2) { documentGrid.swipeDown() }
+                else { documentGrid.swipeUp() }
             }
         }
         attach("files-picker-location-failure")
