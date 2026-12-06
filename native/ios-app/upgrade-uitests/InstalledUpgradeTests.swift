@@ -8,6 +8,8 @@ final class InstalledUpgradeTests: XCTestCase {
     func testSeedOldInstallation() throws {
         continueAfterFailure = false
         let app = launchInstalledApp()
+        defer { app.terminate() }
+        try waitForLibrary(in: app, phase: "baseline")
         expect("0 / 0 部", in: app)
         let add = app.buttons["新增作品"].firstMatch
         try tap(add, in: app)
@@ -20,19 +22,19 @@ final class InstalledUpgradeTests: XCTestCase {
         expect("已記錄觀看進度。", in: app)
         try verifyHistory(in: app)
         attach("baseline-app-wrote-one-work-and-one-episode")
-        app.terminate()
     }
 
     @MainActor
     func testUpgradedInstallationRetainsSeed() throws {
         continueAfterFailure = false
         let app = launchInstalledApp()
+        defer { app.terminate() }
+        try waitForLibrary(in: app, phase: "candidate")
         expect("1 / 1 部", in: app)
         expect(fixtureTitle, in: app)
         attach("candidate-collection-after-installed-update")
         try verifyHistory(in: app)
         attach("candidate-history-after-installed-update")
-        app.terminate()
     }
 
     @MainActor
@@ -40,8 +42,31 @@ final class InstalledUpgradeTests: XCTestCase {
         // The scheme hosts this test in AnimeFixtureProvider. It does not install the App under test.
         let app = XCUIApplication(bundleIdentifier: "org.animetracker.ios")
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launch()
+        executionTimeAllowance = 240
+        if app.state == .notRunning {
+            app.launch()
+        } else {
+            app.activate()
+        }
         return app
+    }
+
+    @MainActor
+    private func waitForLibrary(in app: XCUIApplication, phase: String) throws {
+        let add = app.buttons["新增作品"].firstMatch
+        let ready = NSPredicate(format: "exists == YES AND enabled == YES")
+        let initialLoad = XCTNSPredicateExpectation(predicate: ready, object: add)
+        if XCTWaiter.wait(for: [initialLoad], timeout: 50) == .completed { return }
+
+        // Retry only before any user action so the baseline still starts with an empty database.
+        attach("\(phase)-library-before-relaunch")
+        print("The \(phase) library is still unavailable after 50 seconds. Relaunching once.\n\(app.debugDescription)")
+        app.launch()
+        let relaunched = XCTNSPredicateExpectation(predicate: ready, object: add)
+        let result = XCTWaiter.wait(for: [relaunched], timeout: 35)
+        if result != .completed { attach("\(phase)-library-unavailable") }
+        _ = try XCTUnwrap(result == .completed ? add : nil,
+                          "The \(phase) library did not initialize after the relaunch.\n\(app.debugDescription)")
     }
 
     @MainActor

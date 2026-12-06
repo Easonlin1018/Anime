@@ -67,8 +67,6 @@ destination="platform=iOS Simulator,id=$device"
 runner=( -project "$native/AnimeTracker.xcodeproj" -scheme AnimeTrackerUpgradeQA
   -destination "$destination" -destination-timeout 120 -derivedDataPath "$derived"
   -clonedSourcePackagesDirPath "$derived/SourcePackages" )
-xcodebuild build-for-testing "${runner[@]}" CODE_SIGNING_ALLOWED=NO 2>&1 |
-  tee "$evidence/build-upgrade-runner.log"
 
 record_installed_app() {
   local phase="$1" expected_sha="$2" expected_build="$3" installed info
@@ -76,12 +74,38 @@ record_installed_app() {
   info="$installed/Info.plist"
   [[ "$(plutil -extract CFBundleIdentifier raw "$info")" == "$bundle" ]]
   [[ "$(plutil -extract CFBundleVersion raw "$info")" == "$expected_build" ]]
+  [[ -s "$installed/public/index.html" && -s "$installed/public/app.js" && -s "$installed/capacitor.config.json" ]]
   node -e '
     const build = require(process.argv[1]);
     if (build.sha !== process.argv[2]) throw Error("Unexpected installed build: " + build.sha);
     console.log(JSON.stringify({ ...build, bundleIdentifier: process.argv[3], buildNumber: Number(process.argv[4]) }));
   ' "$installed/public/build.json" "$expected_sha" "$bundle" "$expected_build" |
     tee "$evidence/$phase-app.json"
+}
+
+launch_installed_app() {
+  if ! xcrun simctl launch "$device" "$bundle" -AppleLanguages '(en)' -AppleLocale en_US 2>&1 |
+    tee "$evidence/$1-launch.log"; then
+    take_diagnostics "$1" || true
+    return 1
+  fi
+}
+
+take_diagnostics() {
+  local phase="$1"
+  node -e '
+    const { spawnSync } = require("node:child_process");
+    const [device, screenshot] = process.argv.slice(1);
+    const options = { stdio: "inherit", timeout: 20_000, killSignal: "SIGKILL" };
+    for (const command of [
+      ["io", device, "screenshot", screenshot],
+      ["spawn", device, "log", "show", "--last", "15m", "--style", "compact", "--info",
+        "--predicate", "process == \"AnimeTracker\" OR subsystem BEGINSWITH \"com.apple.WebKit\""]
+    ]) {
+      const result = spawnSync("xcrun", ["simctl", ...command], options);
+      if (result.error) console.warn(result.error.message);
+    }
+  ' "$device" "$evidence/$phase-failure.png" > "$evidence/$phase-runtime.log" 2>&1
 }
 
 snapshot_collection() {
@@ -119,21 +143,30 @@ SQL
 }
 
 test_phase() {
-  xcodebuild test-without-building "${runner[@]}" -parallel-testing-enabled NO \
+  if ! xcodebuild test-without-building "${runner[@]}" -parallel-testing-enabled NO \
+    -test-timeouts-enabled YES \
     -only-testing:"AnimeTrackerUpgradeUITests/InstalledUpgradeTests/$2" \
     -resultBundlePath "$evidence/$1.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 |
-    tee "$evidence/$1-ui.log"
+    tee "$evidence/$1-ui.log"; then
+    take_diagnostics "$1" || true
+    return 1
+  fi
 }
 
 xcrun simctl install "$device" "$baseline_app"
 record_installed_app baseline "$baseline" 1
+launch_installed_app baseline
+xcodebuild build-for-testing "${runner[@]}" CODE_SIGNING_ALLOWED=NO 2>&1 |
+  tee "$evidence/build-upgrade-runner.log"
 test_phase baseline testSeedOldInstallation
 record_installed_app baseline-after-test "$baseline" 1
 snapshot_collection baseline
 
-# The old app has stopped. Installing the candidate without uninstalling preserves the container.
+# The test normally stops the old process. Installing without uninstalling preserves its container.
+xcrun simctl terminate "$device" "$bundle" 2>/dev/null || true
 xcrun simctl install "$device" "$candidate_app"
 record_installed_app candidate "$candidate" 2
+launch_installed_app candidate
 test_phase candidate testUpgradedInstallationRetainsSeed
 record_installed_app candidate-after-test "$candidate" 2
 snapshot_collection candidate
