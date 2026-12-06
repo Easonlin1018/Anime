@@ -498,7 +498,7 @@ window.animeUiReady = (async function () {
     function insertAnimeTools() {
         const toolbar = document.querySelector(".anime-list-toolbar"); if (!toolbar) return;
         toolbar.insertAdjacentHTML("afterend", '<details class="v11-filter-panel"><summary>進階篩選</summary><div class="v11-filter-grid"><label>狀態<select data-filter="status"><option value="">全部</option>'+animeCategoryOptions()+'</select></label><label>平台<input data-filter="platform" placeholder="平台"></label><label>標籤<input data-filter="tags" placeholder="標籤"></label><label>年份<input data-filter="year" type="number" min="1900" max="2200"></label><label>季度<select data-filter="season"><option value="">全部</option><option>WINTER</option><option>SPRING</option><option>SUMMER</option><option>FALL</option></select></label><label><input data-filter="unfinished" type="checkbox"> 尚未看完</label><label><input data-filter="stale" type="checkbox"> 30 天未觀看</label><label><input data-filter="hasEvents" type="checkbox"> 有活動</label><label><input data-filter="hasNextSeason" type="checkbox"> 有下一季</label><label><input data-filter="reminder" type="checkbox"> 有提醒</label><label><input data-filter="rated" type="checkbox"> 有評分</label></div><div id="v11-filter-chips"></div><button data-clear-filters>全部清除</button></details><div class="v11-toolbar"><button data-batch-toggle>批次選取模式</button><button data-select-visible>選取目前結果</button><button data-select-all>全選目前主頁結果</button><button data-select-none>取消全選</button><select id="v11-batch-action"><option value="status">修改狀態</option><option value="platform">修改平台</option><option value="add-tag">新增標籤</option><option value="remove-tag">移除標籤</option><option value="reminder">啟用／停用提醒</option><option value="complete">移到已看完</option><option value="delete">刪除</option></select><select id="v11-batch-category" aria-label="批次分類">'+animeCategoryOptions("watching")+'</select><input id="v11-batch-value" placeholder="操作值" hidden><button data-run-batch>套用批次操作</button><button data-undo>復原上一步</button></div><div class="tiny-note">選取及批次操作僅限「我的動漫」目前顯示結果，切換篩選或頁面會取消隱藏作品的選取。</div>');
-        document.querySelectorAll("[data-filter]").forEach(input => { const value = state.filters[input.dataset.filter]; if (input.type === "checkbox") input.checked = Boolean(value); else input.value = Array.isArray(value) ? value[0] || "" : value || ""; });
+        refreshFilterControls();
         toolbar.insertAdjacentHTML("afterend", '<div class="v11-toolbar"><button type="button" data-v11-recover-covers>恢復舊封面</button><button type="button" data-v11-recover-series>更新系列資料</button></div>');
     }
 
@@ -601,6 +601,14 @@ window.animeUiReady = (async function () {
         if (window.__ANIME_STARTUP_STORAGE__?.recoveryPending) return false;
         try { save(FILTER_KEY, state.filters); return true; }
         catch (error) { window.warnAnimeStartupStorage?.("view-filters", error); return false; }
+    }
+
+    function refreshFilterControls() {
+        document.querySelectorAll("[data-filter]").forEach(input => {
+            const value = state.filters[input.dataset.filter];
+            if (input.type === "checkbox") input.checked = Boolean(value);
+            else input.value = Array.isArray(value) ? value[0] || "" : value || "";
+        });
     }
 
     function renderFilterChips() { const box = document.getElementById("v11-filter-chips"); if (!box) return; box.innerHTML = Object.entries(state.filters).map(([key,value]) => `<span class="v11-chip">${escapeHtml(key)}：${escapeHtml(Array.isArray(value)?value.join("、"):value===true?"是":value)}<button data-remove-filter="${escapeHtml(key)}" aria-label="清除 ${escapeHtml(key)}">×</button></span>`).join(""); }
@@ -1314,14 +1322,24 @@ window.animeUiReady = (async function () {
         if (totalWorks === 0 && !confirm("此備份包含 0 部作品。確定仍要繼續匯入？")) return;
         if (mode === "replace" && !confirm("完全覆蓋會取代目前資料。系統會先建立還原點，確定繼續？")) return;
         return runDurableChange(async commit => {
-            const result = V.importBackup(snapshot({ persistedOnly:true, allowEmpty:true }), backup, mode);
-            const id = await createRestorePoint("匯入前自動還原點");
-            await applyImportedData(result, commit, { restoreSettings:true });
+            const { result, id } = await applyLocalBackup(backup, mode, "匯入前自動還原點", commit);
             state.lastImportRestore = id;
             pendingImport = null;
             closeV11Modals();
             showToast(`匯入完成：已處理 ${result.importedAnimeCount} 部動畫、${result.importedWorkCount} 個作品主體`);
         });
+    }
+    async function applyLocalBackup(backup, mode, reason, commit) {
+        const result = V.importBackup(snapshot({ persistedOnly:true, allowEmpty:true }), backup, mode);
+        const preferences = backup.preferences === undefined ? undefined : result.preferences;
+        const writes = importedSettingsWrites(backup.settings ?? {}, preferences);
+        const originals = new Map(writes.map(({ key }) => [key, localStorage.getItem(key)]));
+        const id = await createRestorePoint(reason);
+        if (writes.some(({ key }) => localStorage.getItem(key) !== originals.get(key))) {
+            throw Error("設定已在其他分頁變更，請重新執行此操作。");
+        }
+        await applyImportedData(result, commit, writes);
+        return { result, id };
     }
     function importedSettingsWrites(settings, preferences) {
         const writes = [];
@@ -1351,11 +1369,12 @@ window.animeUiReady = (async function () {
     function refreshLocalSettings() {
         eventSettings = parse(EVENT_SETTINGS_KEY, {});
         state.filters = parse(FILTER_KEY, {});
+        refreshFilterControls();
         const sort = window.getAnimeStartupStoredItem(ANIME_SORT_KEY);
         animeListSort = [...animeListSortSelect.options].some(option => option.value === sort) ? sort : "watching-first";
         animeListSortSelect.value = animeListSort;
     }
-    function applyImportedData(result, durableCommit = null, { restoreSettings = false } = {}) {
+    function applyImportedData(result, durableCommit = null, settingsWrites = null) {
         const original = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
         const normalized = V.migrateList(result.animeList);
         const nextList = window.migrateExistingAnimeRecords?.(normalized)?.list ?? normalized;
@@ -1369,13 +1388,13 @@ window.animeUiReady = (async function () {
             [EVENT_OVERRIDES_KEY, nextOverrides], [EVENT_ANIME_OVERRIDES_KEY, nextAnimeOverrides],
             [V.WORKS_KEY, nextWorks], [V.MANGA_HISTORY_KEY, nextMangaHistory]
         ].map(([key, value]) => ({ key, value:JSON.stringify(value) }));
-        if (restoreSettings) writes.push(...importedSettingsWrites(result.settings, result.preferences));
+        if (settingsWrites) writes.push(...settingsWrites);
         const publish = () => {
             animeList = nextList;
             eventOverrides = nextOverrides;
             eventAnimeOverrides = nextAnimeOverrides;
             watchHistory = nextHistory;
-            if (restoreSettings) refreshLocalSettings();
+            if (settingsWrites) refreshLocalSettings();
             window.CrossMediaTracker?.applyPersistedSnapshot?.(nextWorks, nextMangaHistory);
             window.CrossMediaTracker?.renderMangaPage?.();
             renderList(); renderEvents(); refreshV11();
@@ -1490,9 +1509,7 @@ window.animeUiReady = (async function () {
         return runDurableChange(async commit => {
             const current = (await storedRestorePoints()).points.get(id);
             if (!current) throw Error("還原點已變更，請重新選擇。");
-            const result = V.importBackup(snapshot({ persistedOnly:true, allowEmpty:true }),current.data,"replace");
-            await createRestorePoint("還原前自動備份");
-            await applyImportedData(result, commit, { restoreSettings:true });
+            await applyLocalBackup(current.data, "replace", "還原前自動備份", commit);
             if (state.lastImportRestore === id) state.lastImportRestore = null;
             showToast("還原完成");
         });
