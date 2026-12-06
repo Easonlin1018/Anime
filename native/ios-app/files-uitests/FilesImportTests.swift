@@ -17,7 +17,8 @@ final class FilesImportTests: XCTestCase {
         app.launch()
         try openData(app)
 
-        try selectFile("Anime QA Collection", in: app, screenshot: "01-collection-in-native-files")
+        try selectFile("Anime QA Collection", confirming: "取代收藏",
+                       in: app, screenshot: "01-collection-in-native-files")
         try tap(app.buttons["取代收藏"].firstMatch, in: app)
         expectText("已匯入 3 部作品與 1 筆觀看歷史。", in: app)
 
@@ -54,7 +55,8 @@ final class FilesImportTests: XCTestCase {
         attach("04-imported-viewing-history-after-restart")
 
         try openData(app)
-        try selectFile("Anime QA Restore Archive", in: app, screenshot: "05-restore-archive-in-native-files")
+        try selectFile("Anime QA Restore Archive", confirming: "匯入還原點",
+                       in: app, screenshot: "05-restore-archive-in-native-files")
         try tap(app.buttons["匯入還原點"].firstMatch, in: app)
         expectText("已匯入 1 份本機還原點。", in: app)
         let restore = app.buttons["還原 " + archiveReason].firstMatch
@@ -128,8 +130,10 @@ final class FilesImportTests: XCTestCase {
     }
 
     @MainActor
-    private func selectFile(_ name: String, in app: XCUIApplication, screenshot: String) throws {
+    private func selectFile(_ name: String, confirming action: String,
+                            in app: XCUIApplication, screenshot: String) throws {
         try tap(app.buttons["匯入 JSON"].firstMatch, in: app)
+        let confirmation = app.webViews.firstMatch.buttons[action].firstMatch
         let cancel = app.buttons["Cancel"].firstMatch
         let pickerReady = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == YES AND hittable == YES"), object: cancel
@@ -137,10 +141,8 @@ final class FilesImportTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [pickerReady], timeout: 45), .completed, app.debugDescription)
         XCTAssertFalse(app.webViews.firstMatch.buttons["Cancel"].exists)
 
-        let files = app.descendants(matching: .any).matching(NSPredicate(
-            format: "label == %@ OR label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
-            name, name + ".json", name + ",", name + ".json,"
-        ))
+        let filename = nativeFileLabel(name)
+        let files = app.descendants(matching: .any).matching(filename)
         let folders = app.descendants(matching: .any).matching(NSPredicate(
             format: "label == %@ OR label BEGINSWITH %@",
             "Anime QA Fixtures", "Anime QA Fixtures,"
@@ -165,15 +167,20 @@ final class FilesImportTests: XCTestCase {
                 } else {
                     file.tap()
                 }
-                if cancel.waitForNonExistence(timeout: 7) { return }
                 // Retry only if the picker still shows the same enabled document.
-                if cancel.isHittable, let remaining = hittableFileItem(files, below: contentTop),
-                   remaining.isEnabled {
-                    attach(screenshot + "-selection-retry")
-                    remaining.tap()
+                if !cancel.waitForNonExistence(timeout: 7), cancel.isHittable {
+                    if let remaining = hittableFileItem(files, below: contentTop), remaining.isEnabled {
+                        attach(screenshot + "-selection-retry")
+                        remaining.tap()
+                        _ = cancel.waitForNonExistence(timeout: 8)
+                    }
+                    if cancel.isHittable {
+                        try selectFileFromSearch(name, label: filename, in: app, screenshot: screenshot)
+                    }
                 }
-                XCTAssertTrue(cancel.waitForNonExistence(timeout: 18),
+                XCTAssertTrue(confirmation.waitForExistence(timeout: 25),
                               "Files never returned the selected document \(name).\n\(app.debugDescription)")
+                XCTAssertTrue(cancel.waitForNonExistence(timeout: 12), app.debugDescription)
                 return
             }
             if let folder = hittableFileItem(folders, below: contentTop) {
@@ -198,6 +205,34 @@ final class FilesImportTests: XCTestCase {
         }
         attach("files-picker-location-failure")
         XCTFail("Files in On My iPhone did not expose \(name).\n\(app.debugDescription)")
+    }
+
+    @MainActor
+    private func selectFileFromSearch(_ name: String, label: NSPredicate,
+                                      in app: XCUIApplication, screenshot: String) throws {
+        let search = app.searchFields["Search"].firstMatch
+        try tap(search, in: app, towardTop: true)
+        search.typeText(name + ".json")
+        let submit = app.keyboards.buttons["Search"].firstMatch
+        if submit.exists && submit.isHittable { submit.tap() }
+
+        let otherName = name == "Anime QA Collection" ? "Anime QA Restore Archive" : "Anime QA Collection"
+        let otherFile = app.cells.matching(nativeFileLabel(otherName)).firstMatch
+        let filtered = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hittable == NO"), object: otherFile
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [filtered], timeout: 10), .completed, app.debugDescription)
+        let result = app.cells.matching(label).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 15), app.debugDescription)
+        attach(screenshot + "-native-search-result")
+        try tap(result, in: app)
+    }
+
+    private func nativeFileLabel(_ name: String) -> NSPredicate {
+        NSPredicate(
+            format: "label == %@ OR label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
+            name, name + ".json", name + ",", name + ".json,"
+        )
     }
 
     @MainActor
