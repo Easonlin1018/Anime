@@ -209,17 +209,35 @@ final class FilesImportTests: XCTestCase {
     @MainActor
     private func selectFile(_ name: String, confirming action: String,
                             in app: XCUIApplication, screenshot: String) throws {
-        try tap(app.buttons["匯入 JSON"].firstMatch, in: app)
         let confirmation = app.webViews.firstMatch.buttons[action].firstMatch
         let cancel = app.buttons["Cancel"].firstMatch
-        let pickerReady = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == YES AND hittable == YES"), object: cancel
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [pickerReady], timeout: 45), .completed, app.debugDescription)
-        XCTAssertFalse(app.webViews.firstMatch.buttons["Cancel"].exists)
+        for presentation in 1...2 {
+            try tap(app.buttons["匯入 JSON"].firstMatch, in: app)
+            let pickerReady = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "exists == YES AND hittable == YES"), object: cancel
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [pickerReady], timeout: 45), .completed, app.debugDescription)
+            XCTAssertFalse(app.webViews.firstMatch.buttons["Cancel"].exists)
+            let file = try XCTUnwrap(visibleNativeFixture(name, in: app, below: cancel.frame.maxY),
+                                     "Files did not expose \(name).\n\(app.debugDescription)")
+            attach(presentation == 1 ? screenshot : screenshot + "-reopened-picker")
+            file.tap()
+            if confirmation.waitForExistence(timeout: 20) {
+                XCTAssertTrue(cancel.waitForNonExistence(timeout: 12), app.debugDescription)
+                return
+            }
+            guard presentation == 1, cancel.isHittable else { break }
+            // The system can leave the picker visible when it fails to resolve a tapped item.
+            attach(screenshot + "-no-document-before-reopening")
+            cancel.tap()
+            XCTAssertTrue(cancel.waitForNonExistence(timeout: 12), app.debugDescription)
+        }
+        XCTFail("Files never returned the selected document \(name).\n\(app.debugDescription)")
+    }
 
-        let filename = nativeFileLabel(name)
-        let files = app.descendants(matching: .any).matching(filename)
+    @MainActor
+    private func visibleNativeFixture(_ name: String, in app: XCUIApplication, below contentTop: CGFloat) -> XCUIElement? {
+        let files = app.cells.matching(nativeFileLabel(name))
         let folders = app.descendants(matching: .any).matching(NSPredicate(
             format: "label IN %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
             ["Anime QA Fixtures", "Downloads"], "Anime QA Fixtures,", "Downloads,"
@@ -232,34 +250,11 @@ final class FilesImportTests: XCTestCase {
         let browseButton = app.buttons["Browse"].firstMatch
         let backButton = app.navigationBars.buttons["Back"].firstMatch
         let documentGrid = app.collectionViews["File View"].firstMatch
-        let contentTop = cancel.frame.maxY
 
         // The second presentation can reopen directly in the last-used fixture folder.
         for attempt in 0..<7 {
             if let file = hittableFileItem(files, below: contentTop), file.isEnabled {
-                attach(screenshot)
-                // In icon mode the cell also spans multiline labels and empty padding.
-                let thumbnail = file.images.firstMatch
-                if thumbnail.exists && !thumbnail.frame.isEmpty && file.frame.contains(thumbnail.frame) {
-                    thumbnail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-                } else {
-                    file.tap()
-                }
-                // Retry only if the picker still shows the same enabled document.
-                if !cancel.waitForNonExistence(timeout: 7), cancel.isHittable {
-                    if let remaining = hittableFileItem(files, below: contentTop), remaining.isEnabled {
-                        attach(screenshot + "-selection-retry")
-                        remaining.tap()
-                        _ = cancel.waitForNonExistence(timeout: 8)
-                    }
-                    if cancel.isHittable {
-                        try selectFileFromSearch(name, label: filename, in: app, screenshot: screenshot)
-                    }
-                }
-                XCTAssertTrue(confirmation.waitForExistence(timeout: 25),
-                              "Files never returned the selected document \(name).\n\(app.debugDescription)")
-                XCTAssertTrue(cancel.waitForNonExistence(timeout: 12), app.debugDescription)
-                return
+                return file
             }
             if let folder = hittableFileItem(folders, below: contentTop) {
                 folder.tap()
@@ -280,29 +275,7 @@ final class FilesImportTests: XCTestCase {
                 else { documentGrid.swipeUp() }
             }
         }
-        attach("files-picker-location-failure")
-        XCTFail("Files in On My iPhone did not expose \(name).\n\(app.debugDescription)")
-    }
-
-    @MainActor
-    private func selectFileFromSearch(_ name: String, label: NSPredicate,
-                                      in app: XCUIApplication, screenshot: String) throws {
-        let search = app.searchFields["Search"].firstMatch
-        try tap(search, in: app, towardTop: true)
-        search.typeText(name + ".json")
-        let submit = app.keyboards.buttons["Search"].firstMatch
-        if submit.exists && submit.isHittable { submit.tap() }
-
-        let otherName = name == "Anime QA Collection" ? "Anime QA Restore Archive" : "Anime QA Collection"
-        let otherFile = app.cells.matching(nativeFileLabel(otherName)).firstMatch
-        let filtered = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "hittable == NO"), object: otherFile
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [filtered], timeout: 10), .completed, app.debugDescription)
-        let result = app.cells.matching(label).firstMatch
-        XCTAssertTrue(result.waitForExistence(timeout: 15), app.debugDescription)
-        attach(screenshot + "-native-search-result")
-        try tap(result, in: app)
+        return nil
     }
 
     private func nativeFileLabel(_ name: String) -> NSPredicate {
