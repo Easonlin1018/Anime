@@ -1,12 +1,21 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const { createServer } = require("node:http");
-const { buildPreview, respond } = require("../../tools/integration-preview/serve.cjs");
+const { resolve } = require("node:path");
 
 const host = "127.0.0.1";
+const repo = resolve(__dirname,"../..");
+const checkoutSha = execFileSync("git",["rev-parse","HEAD"],{cwd:repo,encoding:"utf8"}).trim();
+assert.equal(checkoutSha,process.env.ANIME_EXPECTED_SHA || checkoutSha);
+const worktree = process.env.ANIME_PWA_PREVIEW_WORKTREE || repo;
+const { buildPreview, respond } = require(resolve(worktree,"tools/integration-preview/serve.cjs"));
 const preview = buildPreview();
-assert.equal(preview.revision,process.env.ANIME_EXPECTED_SHA || preview.revision);
+assert.equal(preview.revision,process.env.ANIME_PWA_PREVIEW_SHA || checkoutSha);
+if (process.env.ANIME_PWA_PREVIEW_RELEASE) assert.equal(preview.release,process.env.ANIME_PWA_PREVIEW_RELEASE);
+const identity = { target:process.env.ANIME_PWA_TARGET || "candidate", checkoutSha,
+    revision:preview.revision, release:preview.release };
 const config = preview.files["/Anime/sync-config.js"];
 config.body += `
 ;(() => {
@@ -28,12 +37,12 @@ const app = createServer((request,response) => {
     response.writeHead(result.status,result.headers);
     response.end(result.body ?? undefined);
 });
-app.listen(43277,host,() => console.log("Home Screen preview " + preview.revision));
+app.listen(43277,host,() => console.log("Home Screen preview " + JSON.stringify(identity)));
 
 const control = createServer((request,response) => {
     if (request.method === "GET" && request.url === "/status") {
         response.writeHead(200,{"Content-Type":"application/json"});
-        return response.end(JSON.stringify({revision:preview.revision,release:preview.release,online:app.listening}));
+        return response.end(JSON.stringify({ ...identity, online:app.listening }));
     }
     if (request.method === "POST" && request.url === "/offline") {
         if (!app.listening) return response.writeHead(409).end();

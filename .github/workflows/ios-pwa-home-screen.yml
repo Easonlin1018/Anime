@@ -19,15 +19,29 @@ concurrency:
 
 jobs:
   home-screen:
+    name: Home Screen (${{ matrix.target }})
     runs-on: macos-26
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: candidate
+          - target: v7-loopback
+            # Exact app SHA served by the historical HTTPS site. The later handoff adds documentation only.
+            historical_sha: 6a102a42fb0a4194acba6a6fec389c6490dd86fc
+            historical_release: series-storage-integration-7
     env:
       ANIME_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-      ANIME_PWA_RESULTS: test-results/ios-pwa
+      ANIME_PWA_PREVIEW_SHA: ${{ matrix.historical_sha || github.event.pull_request.head.sha || github.sha }}
+      ANIME_PWA_PREVIEW_RELEASE: ${{ matrix.historical_release }}
+      ANIME_PWA_TARGET: ${{ matrix.target }}
+      ANIME_PWA_RESULTS: test-results/ios-pwa/${{ matrix.target }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -37,6 +51,12 @@ jobs:
           brew install xcodegen
           xcodegen generate --spec tests/ios-pwa/Project.yml
           node scripts/update-shell-hashes.cjs --check
+          if [[ "$ANIME_PWA_TARGET" == v7-loopback ]]; then
+            historical_worktree="$RUNNER_TEMP/anime-pwa-v7"
+            git worktree add --detach "$historical_worktree" "$ANIME_PWA_PREVIEW_SHA"
+            node "$historical_worktree/scripts/update-shell-hashes.cjs" --check
+            echo "ANIME_PWA_PREVIEW_WORKTREE=$historical_worktree" >> "$GITHUB_ENV"
+          fi
       - name: Install and open the web app from iOS SpringBoard
         timeout-minutes: 14
         run: |
@@ -54,7 +74,7 @@ jobs:
             -resultBundlePath "$ANIME_PWA_RESULTS/HomeScreen.xcresult" \
             2>&1 | tee "$ANIME_PWA_RESULTS/xcodebuild.log"
           curl -fsS http://127.0.0.1:43278/status | tee "$ANIME_PWA_RESULTS/final-preview.json"
-          node -e 'const p = require("./test-results/ios-pwa/final-preview.json"); if (p.online !== false || p.revision !== process.env.ANIME_EXPECTED_SHA) process.exit(1);'
+          node -e 'const p = JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); const env = process.env; require("node:assert/strict").deepEqual([p.online,p.checkoutSha,p.revision,p.target],[false,env.ANIME_EXPECTED_SHA,env.ANIME_PWA_PREVIEW_SHA,env.ANIME_PWA_TARGET]);' "$ANIME_PWA_RESULTS/final-preview.json"
       - name: Export native screenshots
         if: always()
         run: |
@@ -65,7 +85,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: ios-pwa-${{ env.ANIME_EXPECTED_SHA }}
+          name: ios-pwa-${{ matrix.target }}-${{ env.ANIME_EXPECTED_SHA }}
           path: ${{ env.ANIME_PWA_RESULTS }}
           if-no-files-found: warn
           retention-days: 7
