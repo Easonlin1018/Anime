@@ -1,0 +1,416 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { execFileSync, spawn } = require("node:child_process");
+const { mkdirSync, openSync, closeSync, writeFileSync } = require("node:fs");
+const { createServer } = require("node:http");
+const path = require("node:path");
+const { setTimeout: delay } = require("node:timers/promises");
+const { buildPreview, respond } = require("../../tools/integration-preview/serve.cjs");
+const { backup, expected, groups } = require("./fixtures/series-category-audit.cjs");
+
+const hosted = "https://anime-series-storage-qa.belovedquail1.chatgpt.site";
+const hostedV7 = "6a102a42fb0a4194acba6a6fec389c6490dd86fc";
+const appPath = "/Anime/";
+const driverOrigin = "http://127.0.0.1:4444";
+const evidence = path.resolve(process.env.ANIME_SAFARI_RESULTS || "test-results/ios-safari");
+const report = { status:"failed", checks:[] };
+const nav = page => `nav [data-v11-page="${page}"]`;
+const progress = "#v11-currently-list [data-progress-action=increment][data-anime-id=category-audit-b-2]";
+const watchedId = "category-audit-b-2";
+
+function run(command, args, timeout = 45_000) {
+    return execFileSync(command,args,{ encoding:"utf8", timeout, maxBuffer:4*1024*1024 }).trim();
+}
+
+async function waitFor(description, operation, timeout = 25_000) {
+    const deadline = Date.now() + timeout;
+    while (Date.now() < deadline) {
+        const result = await operation();
+        if (result) return result;
+        await delay(300);
+    }
+    throw Error("Timed out waiting for " + description);
+}
+
+async function webdriver(command, method = "GET", body, timeout = 30_000) {
+    const options = { method, signal:AbortSignal.timeout(timeout) };
+    if (body !== undefined) {
+        options.headers = { "Content-Type":"application/json" };
+        options.body = JSON.stringify(body);
+    }
+    const response = await fetch(driverOrigin + command,options);
+    const { value } = await response.json();
+    if (!response.ok || value?.error) {
+        throw Error(`${method} ${command}: ${value?.error || response.status}: ${value?.message || ""}`);
+    }
+    return value;
+}
+
+class Safari {
+    constructor(id) { this.id = id; }
+
+    command(command, method, body) {
+        return webdriver(`/session/${this.id}${command}`,method,body);
+    }
+
+    navigate(url) { return this.command("/url","POST",{url}); }
+
+    js(script, ...args) { return this.command("/execute/sync","POST",{script,args}); }
+
+    asyncJs(fn, ...args) {
+        return this.command("/execute/async","POST",{
+            script:`const done = arguments[arguments.length - 1];
+                Promise.resolve().then(() => (${fn})(...Array.from(arguments).slice(0,-1)))
+                    .then(value => done({value}), error => done({error:String(error)}));`,
+            args
+        }).then(result => {
+            if (result.error) throw Error(result.error);
+            return result.value;
+        });
+    }
+
+    async element(selector) {
+        const element = await this.command("/element","POST",{ using:"css selector", value:selector });
+        const id = element["element-6066-11e4-a52e-4f735466cecf"];
+        assert.ok(id, "Expected a W3C element for " + selector);
+        return "/element/" + id;
+    }
+
+    async click(selector) {
+        await this.js("document.querySelector(arguments[0])?.scrollIntoView({block:'center'});",selector);
+        const element = await this.element(selector);
+        await this.command(element + "/click","POST",{});
+    }
+
+    async type(selector, value) {
+        const element = await this.element(selector);
+        await this.command(element + "/value","POST",{ text:value, value:[...value] });
+    }
+
+    text(selector) { return this.js("return document.querySelector(arguments[0])?.textContent || '';",selector); }
+}
+
+function iphoneSimulator() {
+    const inventory = run("xcrun",["simctl","list","devices","available","--json"]);
+    writeFileSync(path.join(evidence,"simulators.json"),inventory);
+    const runtimes = Object.entries(JSON.parse(inventory).devices)
+        .filter(([name]) => name.startsWith("com.apple.CoreSimulator.SimRuntime.iOS-"))
+        .sort(([left],[right]) => right.localeCompare(left,"en",{numeric:true}));
+    const deviceName = process.env.ANIME_SIMULATOR_NAME || "iPhone 17";
+    for (const [runtime, devices] of runtimes) {
+        const device = devices.find(entry => entry.isAvailable && entry.name === deviceName);
+        if (device) return { runtime, ...device };
+    }
+    throw Error("No available iOS Simulator named " + deviceName);
+}
+
+function screenshot(label) {
+    run("xcrun",["simctl","io",report.simulator.udid,"screenshot",path.join(evidence,label + ".png")]);
+}
+
+async function check(name, operation) {
+    const result = { name, status:"failed" };
+    report.checks.push(result);
+    console.log("Running " + name);
+    const details = await operation();
+    if (details !== undefined) result.details = details;
+    result.status = "passed";
+}
+
+async function verifyHttp(origin, sha, release) {
+    for (const route of ["/",appPath,appPath + "sw.js"]) {
+        const response = await fetch(origin + route,{
+            redirect:"error", signal:AbortSignal.timeout(10_000)
+        });
+        assert.equal(response.status,200,route);
+        assert.equal(response.headers.get("x-anime-preview-commit"),sha,route);
+        assert.equal(response.headers.get("x-anime-preview-release"),release,route);
+        await response.arrayBuffer();
+    }
+}
+
+async function appReady(safari, origin, sha, release) {
+    await waitFor("controlled MobileSafari App",() => safari.js(
+        "return Boolean(window.animeUiReady && window.AnimeLiveCategoryAudit && navigator.serviceWorker.controller);"
+    ),45_000);
+    const verified = await safari.asyncJs(async () => {
+        await window.animeUiReady;
+        return window.AnimeLiveCategoryAudit.version();
+    });
+    assert.equal(verified.revision,sha);
+    assert.equal(verified.shell,release);
+    assert.equal(verified.ui,release);
+    assert.equal(verified.registration.active,"activated");
+    assert.equal(verified.verified,true,JSON.stringify(verified.errors));
+    assert.ok(verified.assets.length > 0 && verified.assets.every(asset => asset.status === "verified"));
+    assert.deepEqual(await safari.asyncJs(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        return { scope:registration.scope, path:location.pathname };
+    }),{ scope:origin + appPath, path:appPath });
+    return verified;
+}
+
+async function openPreview(safari, origin, sha, release) {
+    await verifyHttp(origin,sha,release);
+    await safari.navigate(origin + "/");
+    await safari.click("#prepare");
+    await waitFor("offline shell preparation",async () =>
+        (await safari.text("#status")).includes("離線資源已就緒"),55_000)
+        .catch(async error => { throw Error(error.message + ": " + await safari.text("#status")); });
+    await safari.click("#open-app");
+    return appReady(safari,origin,sha,release);
+}
+
+async function chooseImport(safari, contents) {
+    // Exercise the app's real FileReader and confirmation flow. This supplies
+    // the synthetic file to the input instead of using the system Files picker.
+    await safari.js(`
+        const input = document.querySelector("#v11-import-file");
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([arguments[0]],"simulator-synthetic.json",{type:"application/json"}));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event("change",{bubbles:true}));
+    `,contents);
+}
+
+async function importLegacy(safari) {
+    await chooseImport(safari,JSON.stringify(backup));
+    await waitFor("import preview",async () => (await safari.text("#v11-import-preview")).includes("版本：11"));
+    await safari.click('[data-import-mode="merge"]');
+    await waitFor("import commit",async () => (await safari.text("#toast-msg")).includes("匯入完成"));
+}
+
+async function storage(safari) {
+    return safari.asyncJs(async () => {
+        const core = window.AnimeTrackerV11;
+        const raw = localStorage.getItem(core.STORAGE_KEY);
+        const history = localStorage.getItem(core.HISTORY_KEY);
+        const keys = await window.animeStorageVault.keys();
+        return { raw, history, keys:keys.filter(key => key.startsWith("point:")).sort() };
+    });
+}
+
+async function detectPageErrors(safari) {
+    await safari.js(`
+        window.simSafariErrors = [];
+        window.addEventListener("error",event => { if (event.message) window.simSafariErrors.push(event.message); });
+        window.addEventListener("unhandledrejection",event => window.simSafariErrors.push(String(event.reason)));
+    `);
+}
+
+function startServer(preview) {
+    let server;
+    return {
+        async listen(port = 0) {
+            assert.equal(server,undefined);
+            server = createServer((request,response) => {
+                const result = respond(preview,request.method,new URL(request.url,"http://127.0.0.1"));
+                response.writeHead(result.status,result.headers);
+                response.end(result.body ?? undefined);
+            });
+            await new Promise((resolve,reject) => {
+                server.once("error",reject);
+                server.listen(port,"127.0.0.1",resolve);
+            });
+            return server.address().port;
+        },
+        async stop() {
+            if (!server) return;
+            await new Promise((resolve,reject) => server.close(error => error ? reject(error) : resolve()));
+            server = undefined;
+        }
+    };
+}
+
+async function acceptLocal(safari, preview, server) {
+    const port = await server.listen();
+    const origin = "http://127.0.0.1:" + port;
+    const { revision, release } = preview;
+    await check("Same-SHA preview, cold launch, worker scope and shell integrity",async () => {
+        const verified = await openPreview(safari,origin,revision,release);
+        await detectPageErrors(safari);
+        const view = await safari.js(`return {
+            userAgent:navigator.userAgent, touch:navigator.maxTouchPoints,
+            width:window.innerWidth, scrollWidth:document.documentElement.scrollWidth
+        };`);
+        assert.match(view.userAgent,/iPhone.*Safari/u);
+        assert.ok(view.touch > 0);
+        assert.ok(view.width <= 440, JSON.stringify(view));
+        assert.ok(view.scrollWidth <= view.width + 1, JSON.stringify(view));
+        screenshot("01-first-launch");
+        return { ...view, cache:verified.cacheVersion, verifiedFiles:verified.assets.length };
+    });
+
+    let original;
+    await check("Legacy JSON import, all protected fields, cross-category groups and waiting cards",async () => {
+        await safari.click(nav("data"));
+        await importLegacy(safari);
+        original = await storage(safari);
+        const rows = JSON.parse(original.raw);
+        const input = backup.anime_list_v8_8;
+        assert.deepEqual(rows.map(row => row.id).sort(),input.map(row => row.id).sort());
+        const protectedFields = ["category","categorySource","categoryManuallyEdited","anilistId","sourceId",
+            "watched","currentEpisode","reviewWatched","rating","note","favorite","deletedAt"];
+        for (const row of input) {
+            const saved = rows.find(item => item.id === row.id);
+            for (const field of protectedFields) {
+                if (row[field] !== undefined) assert.deepEqual(saved[field],row[field],`${row.id} ${field}`);
+            }
+        }
+        assert.deepEqual(JSON.parse(original.history),backup.watchHistory);
+        assert.equal(original.keys.length,1);
+        const points = await safari.asyncJs(async (keys) => Promise.all(keys.map(key => window.animeStorageVault.get(key))),original.keys);
+        assert.ok(points[0]?.id && points[0]?.data,"Expected an IndexedDB restore-point record");
+        const grouping = await safari.js(`
+            const core = window.AnimeTrackerV11;
+            return Object.fromEntries(core.projectAnimeSeries(arguments[0]).map(row => [row.id,core.getAnimeSeriesKey(row)]));
+        `,rows);
+        const groupKeys = groups.map(group => [...new Set(group.map(row => grouping[row.id]))]);
+        assert.ok(groupKeys.every(keys => keys.length === 1 && keys[0]));
+        assert.equal(new Set(groupKeys.flat()).size,groups.length);
+        await safari.click(nav("anime"));
+        const visible = await safari.js(`
+            return Array.from(document.querySelectorAll("#list-waiting .anime-item[data-anime-id]"))
+                .filter(card => card.getClientRects().length && card.querySelector(".btn-group button"))
+                .map(card => card.dataset.animeId);
+        `);
+        assert.deepEqual(visible.sort(),expected.filter(row => row.expected === "waiting").map(row => row.id).sort());
+        screenshot("02-imported-cards");
+        return { records:rows.length, history:JSON.parse(original.history).length, groups:groupKeys.length,
+            visibleWaitingCards:visible.length, indexedDbRestorePoints:original.keys.length };
+    });
+
+    await check("Search, invalid JSON rejection and duplicate import",async () => {
+        await safari.type("#anime-list-search","空白港灣");
+        await waitFor("search update",async () => (await safari.text("#anime-list-summary")).includes("2／"));
+        const matches = await safari.js(`
+            return Array.from(document.querySelectorAll('#list-waiting .anime-item[data-anime-id]'))
+                .map(card => card.dataset.animeId);
+        `);
+        assert.deepEqual(matches,["category-audit-f-2"]);
+        await safari.click(nav("data"));
+        await chooseImport(safari,"{invalid JSON");
+        await waitFor("invalid JSON toast",async () => (await safari.text("#toast-msg")).includes("匯入失敗"));
+        assert.deepEqual(await storage(safari),original);
+        await importLegacy(safari);
+        const duplicate = await storage(safari);
+        assert.deepEqual(JSON.parse(duplicate.raw),JSON.parse(original.raw));
+        assert.deepEqual(JSON.parse(duplicate.history),JSON.parse(original.history));
+        assert.equal(duplicate.keys.length,2);
+    });
+
+    let updated;
+    await check("Progress and history recorded through MobileSafari controls",async () => {
+        await safari.click(nav("currently-watching"));
+        await safari.click(progress);
+        await waitFor("incremented episode and history",async () => {
+            updated = await storage(safari);
+            const row = JSON.parse(updated.raw).find(row => row.id === watchedId);
+            return row.currentEpisode === 5 && JSON.parse(updated.history).some(entry => entry.animeId === watchedId && entry.episode === 5);
+        });
+        assert.equal(JSON.parse(updated.history).length,backup.watchHistory.length + 1);
+        assert.deepEqual(await safari.js("return window.simSafariErrors;"),[]);
+        screenshot("03-progress");
+    });
+
+    await check("Offline navigation, IndexedDB persistence and return online",async () => {
+        await safari.navigate("about:blank");
+        await server.stop();
+        await assert.rejects(fetch(origin + "/",{signal:AbortSignal.timeout(2000)}));
+        await safari.navigate(origin + appPath);
+        await appReady(safari,origin,revision,release);
+        assert.deepEqual(await storage(safari),updated);
+        screenshot("04-offline-reopen");
+        await server.listen(port);
+        await verifyHttp(origin,revision,release);
+        await safari.navigate(origin + appPath);
+        await appReady(safari,origin,revision,release);
+        assert.deepEqual(await storage(safari),updated);
+        return { simulatedOutage:"loopback HTTP origin stopped for the offline navigation" };
+    });
+}
+
+async function startSafari(simulator) {
+    if (simulator.state !== "Booted") run("xcrun",["simctl","boot",simulator.udid]);
+    run("xcrun",["simctl","bootstatus",simulator.udid,"-b"],180_000);
+    run("xcrun",["simctl","status_bar",simulator.udid,"override",
+        "--time","9:41","--dataNetwork","wifi","--wifiMode","active","--wifiBars","3","--batteryState","charged"]);
+    const log = openSync(path.join(evidence,"safaridriver.log"),"w");
+    const driver = spawn("/usr/bin/safaridriver",["-p","4444"],{stdio:["ignore",log,log]});
+    closeSync(log);
+    try {
+        await waitFor("Apple safaridriver",async () => {
+            return webdriver("/status","GET",undefined,2000).then(status => status.ready).catch(() => false);
+        });
+        const created = await webdriver("/session","POST",{capabilities:{alwaysMatch:{
+            browserName:"Safari", platformName:"iOS", "safari:useSimulator":true, "safari:deviceUDID":simulator.udid
+        }}},120_000);
+        const capabilities = created.capabilities;
+        assert.match(capabilities.platformName,/^ios$/iu);
+        assert.match(capabilities.browserName,/^safari$/iu);
+        assert.equal(capabilities["safari:useSimulator"],true);
+        assert.equal(capabilities["safari:deviceUDID"].toUpperCase(),simulator.udid.toUpperCase());
+        assert.ok(capabilities["safari:platformVersion"]);
+        assert.ok(capabilities.browserVersion);
+        report.capabilities = capabilities;
+        return { driver, safari:new Safari(created.sessionId) };
+    } catch (error) {
+        driver.kill();
+        throw error;
+    }
+}
+
+async function main() {
+    assert.equal(process.platform,"darwin","Apple iOS Simulator Safari requires macOS and Xcode");
+    const preview = buildPreview();
+    report.sha = preview.revision;
+    report.release = preview.release;
+    report.xcode = run("xcodebuild",["-version"]);
+    report.macOS = run("sw_vers",[]);
+    assert.equal(preview.revision,process.env.ANIME_EXPECTED_SHA || preview.revision);
+    report.simulator = iphoneSimulator();
+    const server = startServer(preview);
+    let session;
+    try {
+        await check("Apple WebDriver starts genuine MobileSafari",async () => {
+            session = await startSafari(report.simulator);
+            await session.safari.command("/timeouts","POST",{script:35_000,pageLoad:25_000});
+        });
+        await acceptLocal(session.safari,preview,server);
+        await check("Separately deployed v7 HTTPS preview and matching shell integrity",async () => {
+            const deployed = await openPreview(session.safari,hosted,hostedV7,"series-storage-integration-7");
+            screenshot("05-hosted-v7");
+            return { sha:deployed.revision, release:deployed.shell, cache:deployed.cacheVersion };
+        });
+        report.status = "passed";
+    } catch (error) {
+        try { screenshot("failure"); } catch { /* Simulator may have failed before boot. */ }
+        throw error;
+    } finally {
+        if (session) {
+            try { await session.safari.command("","DELETE"); }
+            catch (error) { report.sessionCleanupError = String(error); }
+            session.driver.kill();
+        }
+        await server.stop();
+        try {
+            const logs = run("xcrun",["simctl","spawn",report.simulator.udid,"log","show","--last","8m","--style","compact",
+                "--predicate",'process == "MobileSafari" OR process BEGINSWITH "com.apple.WebKit"'],25_000);
+            writeFileSync(path.join(evidence,"simulator-safari.log"),logs);
+        } catch (error) {
+            writeFileSync(path.join(evidence,"simulator-log-error.txt"),String(error));
+        }
+    }
+}
+
+mkdirSync(evidence,{recursive:true});
+main().catch(error => {
+    report.status = "failed";
+    report.error = error.stack;
+    process.exitCode = 1;
+}).finally(() => {
+    const output = JSON.stringify(report,null,2);
+    writeFileSync(path.join(evidence,"safari-report.json"),output + "\n");
+    console.log(output);
+});
