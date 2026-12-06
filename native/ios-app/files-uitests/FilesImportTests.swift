@@ -80,11 +80,51 @@ final class FilesImportTests: XCTestCase {
         expectText("2 / 6 集 · 評分 7.5 / 10", in: app, containing: true)
         XCTAssertFalse(app.staticTexts[anchorTitle].firstMatch.exists, app.debugDescription)
         attach("07-restored-archive-persists-after-restart")
+
+        try openData(app)
+        try verifyNativeShare(
+            app.buttons["匯出 JSON"].firstMatch,
+            filenamePrefix: "anime_tracker_v11_", in: app, screenshot: "08-native-collection-share"
+        )
+        try verifyNativeShare(
+            app.buttons["匯出還原點 " + archiveReason].firstMatch,
+            filenamePrefix: "anime-restore-point-", in: app, screenshot: "09-native-restore-point-share"
+        )
     }
 
     @MainActor
     private func openData(_ app: XCUIApplication) throws {
         try tap(app.buttons["資料管理"].firstMatch, in: app, towardTop: true)
+    }
+
+    @MainActor
+    private func verifyNativeShare(_ export: XCUIElement, filenamePrefix: String,
+                                   in app: XCUIApplication, screenshot: String) throws {
+        try tap(export, in: app)
+        let previewOrFilesAction = NSPredicate(
+            format: "label CONTAINS[c] %@ OR label BEGINSWITH[c] %@",
+            filenamePrefix, "Save to Files"
+        )
+        let evidence = app.descendants(matching: .any).matching(previewOrFilesAction).firstMatch
+        XCTAssertTrue(evidence.waitForExistence(timeout: 15), app.debugDescription)
+        let webEvidence = app.webViews.firstMatch.descendants(matching: .any)
+            .matching(previewOrFilesAction).firstMatch
+        XCTAssertFalse(webEvidence.exists, app.debugDescription)
+        attach(screenshot)
+
+        let dismiss = app.buttons.matching(NSPredicate(format: "label IN %@", ["Close", "Cancel", "Dismiss"]))
+        if let button = dismiss.allElementsBoundByIndex.first(where: { $0.isHittable }) {
+            button.tap()
+        } else {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.53))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.93))
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
+        XCTAssertTrue(evidence.waitForNonExistence(timeout: 10), app.debugDescription)
+        let ready = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == YES AND enabled == YES"), object: export
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, app.debugDescription)
     }
 
     @MainActor
