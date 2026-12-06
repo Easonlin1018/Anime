@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  ANIME_APP_SHA: 6ae06ce8951f7fab86d0c7afc785f02b633574ec
+  ANIME_APP_SHA: 8f44e8a930ca65920c504dbaa344992d09132e2b
 
 jobs:
   files:
@@ -89,10 +89,18 @@ jobs:
             -parallel-testing-enabled NO -derivedDataPath .build/simulator \
             -resultBundlePath "$ANIME_FILES_RESULTS/Files.xcresult" CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee "$ANIME_FILES_RESULTS/files-tests.log"
+          info=.build/simulator/Build/Products/Debug-iphonesimulator/AnimeTracker.app/Info.plist
+          [[ "$(plutil -extract LSSupportsOpeningDocumentsInPlace raw "$info")" == true ]]
+          [[ "$(plutil -extract UIFileSharingEnabled raw "$info" 2>/dev/null || true)" != true ]]
       - name: Preserve screenshots and system picker diagnostics
         if: always()
         timeout-minutes: 2
         run: |
+          info=.build/simulator/Build/Products/Debug-iphonesimulator/AnimeTracker.app/Info.plist
+          if [[ -f "$info" ]]; then
+            plutil -extract LSSupportsOpeningDocumentsInPlace raw "$info" \
+              > "$ANIME_FILES_RESULTS/opens-documents-in-place.txt" || true
+          fi
           if [[ -n "${ANIME_FILES_DEVICE:-}" ]]; then
             xcrun simctl spawn "$ANIME_FILES_DEVICE" log show --last 12m --style compact \
               --predicate 'process == "fileproviderd" OR process == "DocumentsApp" OR subsystem BEGINSWITH "com.apple.DocumentManager"' \
@@ -148,6 +156,9 @@ jobs:
           xcodebuild build -project AnimeTracker.xcodeproj -scheme AnimeTracker -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath .build/device \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 | tee "$ANIME_DEVICE_RESULTS/iphone-build.log"
+          info=.build/device/Build/Products/Release-iphoneos/AnimeTracker.app/Info.plist
+          [[ "$(plutil -extract LSSupportsOpeningDocumentsInPlace raw "$info")" == true ]]
+          [[ "$(plutil -extract UIFileSharingEnabled raw "$info" 2>/dev/null || true)" != true ]]
           mkdir -p .build/unsigned/Payload
           ditto .build/device/Build/Products/Release-iphoneos/AnimeTracker.app .build/unsigned/Payload/AnimeTracker.app
           ditto -c -k --keepParent .build/unsigned/Payload "$ANIME_DEVICE_RESULTS/AnimeTracker-iPhone-unsigned.ipa"
