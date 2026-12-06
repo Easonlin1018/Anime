@@ -151,11 +151,32 @@ test("series, every category, sorting, search, local import and offline reopen a
     async ({ request, context, browser, baseURL }, info) => {
         const release = await releaseFromPreview(request, browser, info.project.name, info);
         const evidence = await auditCollection(context, baseURL, {
-            version: release,
+            expectedRelease: release,
             browserVersion: browser.version(),
             capture: (page, name) => screenshot(info, page, name)
         });
         await report(info, "collection-audit", evidence);
+    });
+
+test("a fresh direct app visit shows the read-only gate without an unhandled rejection",
+    async ({ page, request, browser }, info) => {
+        const release = await releaseFromPreview(request, browser, info.project.name, info);
+        const errors = [];
+        page.on("pageerror", error => errors.push({ name: error.name, message: error.message, stack: error.stack }));
+        expect((await page.goto("/Anime/", { waitUntil: "domcontentloaded" })).ok()).toBe(true);
+        await expect(page.locator('meta[name="anime-shell-release"]')).toHaveAttribute("content", release);
+        await expect(page.locator(nav("anime"))).toBeVisible();
+        await expect(page.locator("#anime-startup-storage-warning")).toBeVisible();
+        await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === "activated");
+        const state = await page.evaluate(() => ({
+            controlled: Boolean(navigator.serviceWorker.controller),
+            readOnly: window.__ANIME_STARTUP_STORAGE__?.recoveryPending,
+            notice: document.getElementById("anime-startup-storage-warning").textContent
+        }));
+        await report(info, "cold-direct-launch", { ...state, errors });
+        await screenshot(info, page, "cold-direct-launch");
+        expect(state).toMatchObject({ controlled: false, readOnly: true });
+        expect(errors).toEqual([]);
     });
 
 test("legacy 400-title, 4,000-history, three-point migration preserves export, restore and restart",

@@ -2,7 +2,10 @@
 
 const { defineConfig, devices } = require("@playwright/test");
 
-const previewPort = 43311;
+const previewPort = Number(process.env.ANIME_PLAYWRIGHT_PORT || 43311);
+if (!Number.isInteger(previewPort) || previewPort < 1024 || previewPort > 65535) {
+    throw Error("ANIME_PLAYWRIGHT_PORT must be a loopback port between 1024 and 65535.");
+}
 const baseURL = `http://127.0.0.1:${previewPort}`;
 
 module.exports = defineConfig({

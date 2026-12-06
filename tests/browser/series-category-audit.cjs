@@ -97,9 +97,8 @@ function expectZeroIssues(report, phase) {
     }
 }
 
-async function run(context, destination, { baseline = false, version = "series-storage-integration-" + (baseline ? "2" : "7"),
-        browserVersion, capture = async () => {} } = {}) {
-    const { origin } = new URL(destination);
+async function run(context, destination, { baseline = false, expectedRelease, browserVersion, capture = async () => {} } = {}) {
+    const { origin, protocol } = new URL(destination);
     assert.match(origin, /^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/anime-series-storage-qa\.belovedquail1\.chatgpt\.site)$/u,
         "Run this synthetic data test only on the isolated integration preview.");
     const offOrigin = [], writes = [], errors = [];
@@ -112,7 +111,11 @@ async function run(context, destination, { baseline = false, version = "series-s
     context.on("page", page => page.on("pageerror", error => errors.push(error.message)));
     try {
         const page = await context.newPage();
-        assert.equal((await page.goto(origin + "/", { waitUntil:"domcontentloaded" })).status(), 200);
+        const response = await page.goto(origin + "/", { waitUntil:"domcontentloaded" });
+        assert.equal(response.status(), 200);
+        const version = expectedRelease || (baseline ? "series-storage-integration-2" : protocol === "https:"
+            ? "series-storage-integration-7" : response.headers()["x-anime-preview-release"]);
+        assert.match(version ?? "", /^series-storage-integration-\d+$/u, "Preview release identity is required");
         await page.locator("#prepare").click();
         await page.locator("#status").getByText("離線資源已就緒", { exact:false }).waitFor({timeout:55000});
         await page.locator("#open-app").click();
@@ -208,9 +211,9 @@ async function run(context, destination, { baseline = false, version = "series-s
         const freshTab = await context.newPage();
         await page.close();
         await context.setOffline(true);
-        const response = await freshTab.goto(origin + "/Anime/", { waitUntil:"domcontentloaded" });
-        assert.equal(response.status(), 200);
-        assert.equal(response.fromServiceWorker(), true);
+        const offlineResponse = await freshTab.goto(origin + "/Anime/", { waitUntil:"domcontentloaded" });
+        assert.equal(offlineResponse.status(), 200);
+        assert.equal(offlineResponse.fromServiceWorker(), true);
         await appReady(freshTab, version);
         expectZeroIssues(await inspectDOM(freshTab), "offline fresh tab");
         assert.deepEqual(await snapshot(freshTab), initial.original);
