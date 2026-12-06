@@ -1,0 +1,228 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { once } = require("node:events");
+const { createServer } = require("node:http");
+const { readFile } = require("node:fs/promises");
+const { after, before, test } = require("node:test");
+const { chromium, firefox, webkit } = require(process.env.POSTER_PLAYWRIGHT || "playwright");
+const { buildPreview, respond } = require("../../tools/integration-preview/serve.cjs");
+
+const appPath = "/Anime/";
+const listKey = "anime_list_v8_8";
+const pendingKey = "anime_tracker_startup_pending_v1";
+const keys = {
+    eventSettings:"anime_event_settings_v10",
+    filters:"anime_tracker_filters_v11",
+    animeListSort:"anime_list_sort_v10_6",
+    notificationPermissionAsked:"anime_notification_prompted_v11",
+    preferences:"anime_tracker_preferences_v11"
+};
+const originalSettings = {
+    eventSettings:{region:"臺中"}, filters:{status:["waiting"]}, animeListSort:"recent-added",
+    notificationPermissionAsked:false, preferences:{layout:"spacious"}
+};
+const incomingSettings = {
+    eventSettings:{region:"高雄"}, filters:{status:["completed"]}, animeListSort:"name",
+    notificationPermissionAsked:true, preferences:{layout:"compact",showExtras:true}
+};
+const defaults = {eventSettings:{},filters:{},animeListSort:"watching-first",notificationPermissionAsked:false,preferences:{}};
+const row = (id,title, fields = {}) => ({id,title,category:"backlog",episodes:12,...fields});
+const originalRow = row("qa-settings-original","合成作品原稿");
+const incomingRow = row("qa-settings-incoming","合成作品匯入");
+
+let server, browser, origin;
+
+before(async () => {
+    const preview = buildPreview();
+    server = createServer((request,response) => {
+        const result = respond(preview,request.method,new URL(request.url,origin));
+        response.writeHead(result.status,result.headers);
+        response.end(result.body);
+    });
+    server.listen(0,"127.0.0.1");
+    await once(server,"listening");
+    origin = `http://127.0.0.1:${server.address().port}`;
+    const engine = process.env.ANIME_BROWSER || "chromium";
+    const browsers = {chromium,firefox,webkit};
+    if (!browsers[engine]) throw Error(`Unsupported ANIME_BROWSER: ${engine}`);
+    const options = process.env.POSTER_EDGE_EXECUTABLE && engine === "chromium"
+        ? {executablePath:process.env.POSTER_EDGE_EXECUTABLE} : {};
+    browser = await browsers[engine].launch(options);
+});
+
+after(async () => {
+    if (browser) await browser.close();
+    if (server) await new Promise(resolve => server.close(resolve));
+});
+
+function backup(record, values) {
+    const { preferences, ...settings } = values;
+    return {schemaVersion:11,[listKey]:[record],settings,preferences};
+}
+
+async function openApp(context) {
+    const page = await context.newPage();
+    page.on("dialog", dialog => dialog.accept());
+    const response = await page.goto(origin + appPath);
+    assert.equal(response.status(),200);
+    await page.evaluate(async () => {
+        await window.animeUiReady;
+        if (!navigator.serviceWorker.controller || window.__ANIME_STARTUP_STORAGE__?.recoveryPending) {
+            throw Error("App did not finish controlled startup");
+        }
+    });
+    await page.locator('[data-v11-page="data"]').click();
+    return page;
+}
+
+async function profile(t, values = originalSettings) {
+    const context = await browser.newContext({acceptDownloads:true});
+    t.after(() => context.close());
+    await context.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    const initializer = await context.newPage();
+    await initializer.goto(origin);
+    await initializer.evaluate(async ({ keys, values, listKey, originalRow, appPath }) => {
+        localStorage.setItem(listKey,JSON.stringify([originalRow]));
+        Object.entries(values).forEach(([name,value]) => {
+            const stored = typeof value === "boolean" ? String(Number(value))
+                : typeof value === "string" ? value : JSON.stringify(value);
+            localStorage.setItem(keys[name],stored);
+        });
+        const registration = await navigator.serviceWorker.register(appPath + "sw.js");
+        if (registration.active) return;
+        const worker = registration.installing || registration.waiting;
+        if (!worker) throw Error("The preview worker did not begin installation");
+        await new Promise((resolve,reject) => {
+            const changed = () => {
+                if (worker.state === "activated") resolve();
+                if (worker.state === "redundant") reject(Error("The preview worker failed installation"));
+            };
+            worker.addEventListener("statechange",changed);
+            changed();
+        });
+    },{keys,values,listKey,originalRow,appPath});
+    await initializer.close();
+    return {context,page:await openApp(context)};
+}
+
+async function importBackup(page, data, { mode = "replace", success = true } = {}) {
+    await page.locator("#v11-import-file").setInputFiles({
+        name:"synthetic-settings.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))
+    });
+    await page.locator(`[data-import-mode="${mode}"]`).click();
+    await page.getByText(success ? "匯入完成：已處理" : "資料尚未儲存：",{exact:false}).waitFor();
+}
+
+function persistedSettings(page) {
+    return page.evaluate(({keys,defaults}) => ({
+        eventSettings:JSON.parse(localStorage.getItem(keys.eventSettings)) ?? defaults.eventSettings,
+        filters:JSON.parse(localStorage.getItem(keys.filters)) ?? defaults.filters,
+        animeListSort:localStorage.getItem(keys.animeListSort) ?? defaults.animeListSort,
+        notificationPermissionAsked:localStorage.getItem(keys.notificationPermissionAsked) === "1",
+        preferences:JSON.parse(localStorage.getItem(keys.preferences)) ?? defaults.preferences
+    }),{keys,defaults});
+}
+
+function persistedIds(page) {
+    return page.evaluate(key => JSON.parse(localStorage.getItem(key)).map(record => record.id),listKey);
+}
+
+async function exportBackup(page) {
+    const [download] = await Promise.all([page.waitForEvent("download"),page.locator("#v11-export").click()]);
+    return JSON.parse(await readFile(await download.path(),"utf8"));
+}
+
+test("complete JSON import and re-export preserve explicit settings and preferences", {timeout:30000}, async t => {
+    const { page,context } = await profile(t);
+    await importBackup(page,backup(incomingRow,incomingSettings));
+    assert.deepEqual(await persistedIds(page),[incomingRow.id]);
+    assert.deepEqual(await persistedSettings(page),incomingSettings);
+
+    const exported = await exportBackup(page);
+    const { preferences, ...settings } = incomingSettings;
+    assert.deepEqual(exported.settings,settings);
+    assert.deepEqual(exported.preferences,preferences);
+
+    await page.close();
+    const reopened = await openApp(context);
+    assert.deepEqual(await persistedSettings(reopened),incomingSettings);
+    const previous = reopened.locator("[data-restore-id]");
+    await previous.click();
+    await reopened.getByText("還原完成",{exact:true}).waitFor();
+    assert.deepEqual(await persistedIds(reopened),[originalRow.id]);
+    assert.deepEqual(await persistedSettings(reopened),originalSettings);
+});
+
+test("legacy imports preserve omitted preferences and an explicit modern reset applies", {timeout:30000}, async t => {
+    const { page } = await profile(t,incomingSettings);
+    await importBackup(page,[incomingRow]);
+    assert.deepEqual(await persistedIds(page),[incomingRow.id]);
+    assert.deepEqual(await persistedSettings(page),incomingSettings);
+
+    await importBackup(page,backup(originalRow,defaults));
+    assert.deepEqual(await persistedIds(page),[originalRow.id]);
+    assert.deepEqual(await persistedSettings(page),defaults);
+});
+
+test("a partial merge imports supplied settings and keeps other local values", {timeout:30000}, async t => {
+    const { page } = await profile(t);
+    await importBackup(page,{
+        [listKey]:[incomingRow],schemaVersion:11,settings:{animeListSort:"name"},preferences:{showExtras:true}
+    },{mode:"merge"});
+    assert.deepEqual((await persistedIds(page)).sort(),[incomingRow.id,originalRow.id].sort());
+    assert.deepEqual(await persistedSettings(page),{
+        ...originalSettings,animeListSort:"name",preferences:{...originalSettings.preferences,showExtras:true}
+    });
+});
+
+test("an export reads the sort persisted by a second tab", {timeout:30000}, async t => {
+    const { page,context } = await profile(t);
+    const second = await openApp(context);
+    await second.locator('[data-v11-page="anime"]').click();
+    await second.locator("#anime-list-sort").selectOption("name");
+    assert.equal((await persistedSettings(second)).animeListSort,"name");
+    assert.equal((await exportBackup(page)).settings.animeListSort,"name");
+});
+
+test("a late collection write failure rolls back settings already written by the same transaction", {timeout:30000}, async t => {
+    const { page } = await profile(t);
+    await page.evaluate(key => {
+        const setItem = Storage.prototype.setItem;
+        let injected = false;
+        window.settingsTestWrites = [];
+        Storage.prototype.setItem = function (name,value) {
+            if (this === localStorage && name === key && !injected) {
+                injected = true;
+                throw new DOMException("Synthetic late collection write failure","QuotaExceededError");
+            }
+            if (this === localStorage && !injected) window.settingsTestWrites.push(name);
+            return setItem.call(this,name,value);
+        };
+    },listKey);
+    await importBackup(page,backup({...incomingRow,note:"synthetic long note ".repeat(200)},incomingSettings),{success:false});
+    const writes = await page.evaluate(() => window.settingsTestWrites);
+    assert.ok(writes.includes(keys.eventSettings),"the fixture exercises rollback after a settings write");
+    assert.deepEqual(await persistedIds(page),[originalRow.id]);
+    assert.deepEqual(await persistedSettings(page),originalSettings);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key),pendingKey),null);
+});
+
+test("startup recovers the interrupted collection and settings transaction together", {timeout:30000}, async t => {
+    const { context,page } = await profile(t);
+    await page.evaluate(async ({ keys, listKey, pendingKey, incomingRow }) => {
+        const id = "qa-interrupted-settings-transaction";
+        const originals = Object.fromEntries([listKey,keys.eventSettings,keys.preferences].map(key => [key,localStorage.getItem(key)]));
+        await window.animeStorageVault.put("pending:" + id,{originals});
+        localStorage.setItem(pendingKey,JSON.stringify({vault:1,id,state:0}));
+        localStorage.setItem(listKey,JSON.stringify([incomingRow]));
+        localStorage.setItem(keys.eventSettings,JSON.stringify({region:"基隆"}));
+        localStorage.setItem(keys.preferences,JSON.stringify({layout:"partially written"}));
+    },{keys,listKey,pendingKey,incomingRow});
+    await page.close();
+
+    const resumed = await openApp(context);
+    assert.deepEqual(await persistedIds(resumed),[originalRow.id]);
+    assert.deepEqual(await persistedSettings(resumed),originalSettings);
+    assert.equal(await resumed.evaluate(key => localStorage.getItem(key),pendingKey),null);
+});
