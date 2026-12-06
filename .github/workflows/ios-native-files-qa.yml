@@ -10,7 +10,7 @@ permissions:
 jobs:
   files:
     runs-on: macos-26
-    timeout-minutes: 22
+    timeout-minutes: 25
     env:
       ANIME_APP_SHA: 9aa76914e6b8674e348629fa929eeef9d74156a7
       ANIME_FILES_RESULTS: ${{ github.workspace }}/artifacts/ios-files
@@ -50,10 +50,16 @@ jobs:
           device="$(node select-simulator.cjs "$ANIME_FILES_RESULTS/simulator.json")"
           echo "ANIME_FILES_DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device" || true
-          xcodebuild build -project AnimeTracker.xcodeproj -scheme AnimeFixtureProvider \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/simulator \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$ANIME_FILES_RESULTS/fixture-build.log"
-          provider=.build/simulator/Build/Products/Debug-iphonesimulator/AnimeFixtureProvider.app
+          fixture_source="$GITHUB_WORKSPACE/harness/native/ios-app"
+          (
+            cd "$fixture_source"
+            mkdir -p generated
+            xcodegen generate --spec FilesFixtureProvider.yml
+            xcodebuild build -project AnimeFilesFixtureProvider.xcodeproj -scheme AnimeFilesFixtureProvider \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/fixture \
+              CODE_SIGNING_ALLOWED=NO
+          ) 2>&1 | tee "$ANIME_FILES_RESULTS/fixture-build.log"
+          provider="$fixture_source/.build/fixture/Build/Products/Debug-iphonesimulator/AnimeFilesFixtureProvider.app"
           [[ "$(plutil -extract UIFileSharingEnabled raw "$provider/Info.plist")" == true ]]
           [[ "$(plutil -extract LSSupportsOpeningDocumentsInPlace raw "$provider/Info.plist")" == true ]]
           xcrun simctl bootstatus "$device" -b
@@ -61,10 +67,23 @@ jobs:
           provider_id=org.animetracker.ios.fixture-provider
           provider_data="$(xcrun simctl get_app_container "$device" "$provider_id" data)"
           [[ -d "$provider_data" && "$provider_data" = /* ]]
-          mkdir -p "$provider_data/Documents"
-          cp files-fixtures/*.json "$provider_data/Documents/"
-          (cd "$provider_data/Documents" && shasum -a 256 *.json) | tee "$ANIME_FILES_RESULTS/files-fixtures.sha256"
           xcrun simctl launch "$device" "$provider_id"
+          fixture_status="$provider_data/Library/Application Support/AnimeFixtureProvider"
+          ready="$fixture_status/fixtures-ready.json"
+          for (( attempt=0; attempt<30; attempt++ )); do
+            if [[ -s "$ready" ]]; then break; fi
+            if [[ -s "$fixture_status/fixtures-error.txt" ]]; then
+              cat "$fixture_status/fixtures-error.txt" | tee "$ANIME_FILES_RESULTS/fixture-error.txt"
+              exit 1
+            fi
+            sleep 1
+          done
+          [[ -s "$ready" ]]
+          cat "$ready" | tee "$ANIME_FILES_RESULTS/fixture-ready.json"
+          for name in 'Anime QA Collection.json' 'Anime QA Restore Archive.json'; do
+            cmp "$fixture_source/files-fixtures/$name" "$provider_data/Documents/$name"
+          done
+          (cd "$provider_data/Documents" && shasum -a 256 *.json) | tee "$ANIME_FILES_RESULTS/files-fixtures.sha256"
       - name: Verify native JSON import, restore and sharing
         timeout-minutes: 13
         run: |
