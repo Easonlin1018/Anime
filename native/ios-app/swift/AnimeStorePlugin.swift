@@ -24,6 +24,7 @@ public final class AnimeStorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
     }
 
     private let storageQueue = DispatchQueue(label: "org.animetracker.storage", qos: .userInitiated)
+    private let externalImportQueue = DispatchQueue(label: "org.animetracker.external-import", qos: .userInitiated)
     private var pendingPick: CAPPluginCall?
 
     @objc func read(_ call: CAPPluginCall) {
@@ -101,7 +102,7 @@ public final class AnimeStorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
                 call.reject("目前無法開啟檔案選擇器。", "PRESENTATION_UNAVAILABLE")
                 return
             }
-            let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.json], asCopy: true)
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.json], asCopy: false)
             picker.delegate = self
             picker.allowsMultipleSelection = false
             self.pendingPick = call
@@ -122,20 +123,12 @@ public final class AnimeStorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
             call.resolve(["cancelled": true])
             return
         }
-        storageQueue.async {
+        externalImportQueue.async {
             let securityScoped = url.startAccessingSecurityScopedResource()
             defer { if securityScoped { url.stopAccessingSecurityScopedResource() } }
             do {
-                let file = try FileHandle(forReadingFrom: url)
-                defer { try? file.close() }
                 let maximumImportBytes = AnimeCollectionDatabase.maximumBackupFileBytes
-                let readLimit = maximumImportBytes + 1
-                var contents = Data()
-                while contents.count < readLimit,
-                      let chunk = try file.read(upToCount: min(256 * 1024, readLimit - contents.count)),
-                      !chunk.isEmpty {
-                    contents.append(chunk)
-                }
+                let contents = try Self.readCoordinated(at: url, limit: maximumImportBytes + 1)
                 guard contents.count <= maximumImportBytes else {
                     call.reject("匯入檔案不可超過 10 MiB。", "FILE_TOO_LARGE")
                     return
@@ -149,6 +142,28 @@ public final class AnimeStorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
                 call.reject("無法讀取選取的備份。", "FILE_READ_FAILED")
             }
         }
+    }
+
+    private static func readCoordinated(at url: URL, limit: Int) throws -> Data {
+        var coordinationError: NSError?
+        var result: Result<Data, Error>?
+        let coordinator = NSFileCoordinator(filePresenter: nil)
+        coordinator.coordinate(readingItemAt: url, options: .withoutChanges, error: &coordinationError) { coordinatedURL in
+            result = Result {
+                let file = try FileHandle(forReadingFrom: coordinatedURL)
+                defer { try? file.close() }
+                var contents = Data()
+                while contents.count < limit,
+                      let chunk = try file.read(upToCount: min(256 * 1024, limit - contents.count)),
+                      !chunk.isEmpty {
+                    contents.append(chunk)
+                }
+                return contents
+            }
+        }
+        if let coordinationError { throw coordinationError }
+        guard let result else { throw CocoaError(.fileReadUnknown) }
+        return try result.get()
     }
 
     @objc func shareJSON(_ call: CAPPluginCall) {
