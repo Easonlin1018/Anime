@@ -48,7 +48,7 @@ final class FilesImportTests: XCTestCase {
         let done = app.toolbars.buttons["Done"].firstMatch
         if done.exists && done.isHittable { done.tap() }
 
-        try tap(app.switches["觀看歷史"].firstMatch, in: app, towardTop: true)
+        try openTab("觀看歷史", showing: app.staticTexts["1 筆"].firstMatch, in: app)
         expectText("1 筆", in: app)
         expectText(anchorTitle, in: app)
         expectText("第 3 集", in: app, containing: true)
@@ -65,7 +65,7 @@ final class FilesImportTests: XCTestCase {
         XCTAssertTrue(restore.isHittable, app.debugDescription)
         attach("06-imported-restore-point-listed")
 
-        try tap(app.switches["收藏"].firstMatch, in: app, towardTop: true)
+        try openTab("收藏", showing: app.staticTexts["我的動漫"].firstMatch, in: app)
         expectText("3 / 3 部", in: app)
         expectText(anchorTitle, in: app)
         XCTAssertFalse(app.staticTexts[archivedTitle].firstMatch.exists, app.debugDescription)
@@ -106,7 +106,24 @@ final class FilesImportTests: XCTestCase {
 
     @MainActor
     private func openData(_ app: XCUIApplication) throws {
-        try tap(app.switches["資料管理"].firstMatch, in: app, towardTop: true)
+        try openTab("資料管理", showing: app.buttons["匯入 JSON"].firstMatch, in: app)
+    }
+
+    @MainActor
+    private func openTab(_ label: String, showing content: XCUIElement, in app: XCUIApplication) throws {
+        if content.exists { return }
+        let control = app.switches[label].firstMatch
+        try tap(control, in: app, towardTop: true)
+        if content.waitForExistence(timeout: 5) { return }
+
+        // Some simulator accessibility taps do not activate the web toggle even
+        // when XCTest reports the control as hittable.
+        if control.isHittable && control.isEnabled && !content.exists {
+            attach("tab-retry-" + label)
+            control.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(content.waitForExistence(timeout: 20),
+                      "The \(label) tab did not present its content.\n\(app.debugDescription)")
     }
 
     @MainActor
