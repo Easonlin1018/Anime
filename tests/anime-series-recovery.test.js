@@ -169,7 +169,9 @@ test("provider refresh retains the saved display title, aliases and series label
         aliases:["已保存的舊譯名"], relations:[], format:"TV", startDate:{year:2018}
     };
     const original = anime(101291,{ seriesMetadata, groupTitle:"本機欄位的系列名稱", aliases:["本機搜尋別名"] });
-    const run = runtime([original]);
+    const run = runtime([original], { response:ids => ids.map(id => ({
+        ...responseMedia(id), synonyms:["新版來源的中文別名"]
+    })) });
     assert.equal(await run.recover(true),1);
     const [{seriesMetadata:updated,...record}] = run.read();
     const {seriesMetadata:discard,...expected} = original;
@@ -177,6 +179,7 @@ test("provider refresh retains the saved display title, aliases and series label
     assert.equal(updated.title,seriesMetadata.title);
     assert.equal(updated.groupTitle,seriesMetadata.groupTitle);
     assert.ok(updated.aliases.includes("已保存的舊譯名"));
+    assert.ok(updated.aliases.includes("新版來源的中文別名"));
     assert.ok(updated.aliases.includes(responseMedia(101291).title.english));
     assert.deepEqual(updated.startDate,responseMedia(101291).startDate);
     assert.deepEqual(seriesMetadata.aliases,["已保存的舊譯名"]);

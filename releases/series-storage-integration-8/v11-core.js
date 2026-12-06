@@ -214,12 +214,11 @@
 
     function preserveAnimeSeriesDisplayMetadata(metadata, previous) {
         if (previous?.source !== "anilist" || previous.id !== metadata.id) return metadata;
-        const title = !hasChineseTitleContext(metadata.title) && hasChineseTitleContext(previous.title)
-            ? previous.title : metadata.title;
+        const title = hasChineseTitleContext(previous.title) ? previous.title : metadata.title;
         const groupTitle = typeof previous.groupTitle === "string" && previous.groupTitle.trim()
             ? previous.groupTitle : metadata.groupTitle;
         return { ...metadata, title, groupTitle,
-            aliases:localizedAliasList([title, ...arrayOf(metadata.aliases), previous.title, ...arrayOf(previous.aliases)]) };
+            aliases:localizedAliasList([title, metadata.title, ...arrayOf(metadata.aliases), previous.title, ...arrayOf(previous.aliases)]) };
     }
 
     function getVerifiedAnimeSeriesMetadata(item) {
