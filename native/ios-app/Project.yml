@@ -46,12 +46,27 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: org.animetracker.ios.uitests
         GENERATE_INFOPLIST_FILE: 'YES'
         SWIFT_VERSION: '5.0'
+  AnimeTrackerTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [tests]
+    dependencies:
+      - target: AnimeTracker
+      - sdk: libsqlite3.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.animetracker.ios.tests
+        GENERATE_INFOPLIST_FILE: 'YES'
+        SWIFT_VERSION: '5.0'
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/AnimeTracker.app/AnimeTracker
+        BUNDLE_LOADER: $(TEST_HOST)
 schemes:
   AnimeTracker:
     build:
       targets:
         AnimeTracker: all
+        AnimeTrackerTests: [test]
         AnimeTrackerUITests: [test]
     test:
       preferredScreenCaptureFormat: screenshots
-      targets: [AnimeTrackerUITests]
+      targets: [AnimeTrackerTests, AnimeTrackerUITests]
