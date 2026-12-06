@@ -17,7 +17,7 @@ targets:
         CFBundleDisplayName: Anime QA Fixtures
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
-        AnimeSeedBundledFixtures: true
+        AnimeExportBundledFixtures: true
         UILaunchScreen: {}
     settings:
       base:

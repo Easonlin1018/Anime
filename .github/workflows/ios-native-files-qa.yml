@@ -2,7 +2,7 @@ name: iOS Files verification
 
 on:
   push:
-    branches: [qa/native-files-verification]
+    branches: [qa/native-files-user-export]
 
 permissions:
   contents: read
@@ -33,7 +33,7 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: product/native/ios-app/package-lock.json
-      - name: Prepare the exact App and the Files fixture
+      - name: Prepare the exact App and bundled Files fixtures
         run: |
           mkdir -p "$ANIME_FILES_RESULTS"
           [[ "$(git rev-parse HEAD)" == "$ANIME_APP_SHA" ]]
@@ -62,28 +62,13 @@ jobs:
           provider="$fixture_source/.build/fixture/Build/Products/Debug-iphonesimulator/AnimeFilesFixtureProvider.app"
           [[ "$(plutil -extract UIFileSharingEnabled raw "$provider/Info.plist")" == true ]]
           [[ "$(plutil -extract LSSupportsOpeningDocumentsInPlace raw "$provider/Info.plist")" == true ]]
+          [[ "$(plutil -extract AnimeExportBundledFixtures raw "$provider/Info.plist")" == true ]]
+          for name in 'Anime QA Collection.json' 'Anime QA Restore Archive.json'; do
+            cmp "$fixture_source/files-fixtures/$name" "$provider/files-fixtures/$name"
+          done
+          (cd "$provider/files-fixtures" && shasum -a 256 *.json) | tee "$ANIME_FILES_RESULTS/files-fixtures.sha256"
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" "$provider"
-          provider_id=org.animetracker.ios.fixture-provider
-          provider_data="$(xcrun simctl get_app_container "$device" "$provider_id" data)"
-          [[ -d "$provider_data" && "$provider_data" = /* ]]
-          xcrun simctl launch "$device" "$provider_id"
-          fixture_status="$provider_data/Library/Application Support/AnimeFixtureProvider"
-          ready="$fixture_status/fixtures-ready.json"
-          for (( attempt=0; attempt<30; attempt++ )); do
-            if [[ -s "$ready" ]]; then break; fi
-            if [[ -s "$fixture_status/fixtures-error.txt" ]]; then
-              cat "$fixture_status/fixtures-error.txt" | tee "$ANIME_FILES_RESULTS/fixture-error.txt"
-              exit 1
-            fi
-            sleep 1
-          done
-          [[ -s "$ready" ]]
-          cat "$ready" | tee "$ANIME_FILES_RESULTS/fixture-ready.json"
-          for name in 'Anime QA Collection.json' 'Anime QA Restore Archive.json'; do
-            cmp "$fixture_source/files-fixtures/$name" "$provider_data/Documents/$name"
-          done
-          (cd "$provider_data/Documents" && shasum -a 256 *.json) | tee "$ANIME_FILES_RESULTS/files-fixtures.sha256"
       - name: Verify native JSON import, restore and sharing
         timeout-minutes: 13
         run: |

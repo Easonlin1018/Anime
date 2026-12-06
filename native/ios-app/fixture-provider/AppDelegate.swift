@@ -1,4 +1,3 @@
-import CryptoKit
 import UIKit
 
 @main
@@ -9,87 +8,83 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        let viewController = UIViewController()
-        viewController.view.backgroundColor = .systemBackground
         let window = UIWindow(frame: UIScreen.main.bounds)
-        window.rootViewController = viewController
+        let exportEnabled = Bundle.main.object(forInfoDictionaryKey: "AnimeExportBundledFixtures") as? Bool == true
+        window.rootViewController = exportEnabled ? FixtureExportViewController() : UIViewController()
         self.window = window
         window.makeKeyAndVisible()
-        if Bundle.main.object(forInfoDictionaryKey: "AnimeSeedBundledFixtures") as? Bool == true {
-            DispatchQueue.global(qos: .utility).async { FixtureSeed.publish() }
-        }
         return true
     }
 }
 
-private enum FixtureSeed {
-    private struct Fixture: Encodable {
-        let name: String
-        let bytes: Int
-        let sha256: String
+private final class FixtureExportViewController: UIViewController, UIDocumentPickerDelegate {
+    private let fixtureNames = ["Anime QA Collection", "Anime QA Restore Archive"]
+    private let status = UILabel()
+    private var stagingDirectory: URL?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+        let button = UIButton(type: .system)
+        button.setTitle("Save synthetic fixtures", for: .normal)
+        button.addTarget(self, action: #selector(exportFixtures), for: .touchUpInside)
+        status.numberOfLines = 0
+        status.textAlignment = .center
+        let stack = UIStackView(arrangedSubviews: [button, status])
+        stack.axis = .vertical
+        stack.spacing = 16
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.centerYAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerYAnchor),
+            stack.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor)
+        ])
     }
 
-    private struct Readiness: Encodable {
-        let files: [Fixture]
-    }
-
-    static func publish() {
+    @objc private func exportFixtures() {
         let files = FileManager.default
-        guard let support = files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
-            NSLog("Unable to locate application support for the Files fixtures.")
-            return
-        }
-        let status = support.appendingPathComponent("AnimeFixtureProvider", isDirectory: true)
-        let ready = status.appendingPathComponent("fixtures-ready.json")
-        let failure = status.appendingPathComponent("fixtures-error.txt")
+        let directory = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        stagingDirectory = directory
         do {
-            try files.createDirectory(at: status, withIntermediateDirectories: true)
-            for marker in [ready, failure] where files.fileExists(atPath: marker.path) {
-                try files.removeItem(at: marker)
-            }
-
-            let documents = try files.url(for: .documentDirectory, in: .userDomainMask,
-                                          appropriateFor: nil, create: true)
-            let fixtures = try ["Anime QA Collection", "Anime QA Restore Archive"].map { name in
-                guard let source = Bundle.main.url(forResource: name, withExtension: "json",
-                                                   subdirectory: "files-fixtures") else {
+            try files.createDirectory(at: directory, withIntermediateDirectories: false)
+            let sources = try fixtureNames.map { name in
+                guard let resource = Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "files-fixtures") else {
                     throw CocoaError(.fileReadNoSuchFile, userInfo: [NSFilePathErrorKey: name + ".json"])
                 }
-                let data = try Data(contentsOf: source)
-                let destination = documents.appendingPathComponent(source.lastPathComponent)
-                try write(data, to: destination)
-                let hash = SHA256.hash(data: data).map { String(format: "%02x", Int($0)) }.joined()
-                return Fixture(name: destination.lastPathComponent, bytes: data.count, sha256: hash)
+                let url = directory.appendingPathComponent(resource.lastPathComponent)
+                try files.copyItem(at: resource, to: url)
+                return url
             }
-
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.sortedKeys]
-            try encoder.encode(Readiness(files: fixtures)).write(to: ready, options: .atomic)
-            NSLog("Prepared both Files fixtures from the App bundle.")
+            status.text = nil
+            let picker = UIDocumentPickerViewController(forExporting: sources, asCopy: true)
+            picker.delegate = self
+            present(picker, animated: true)
         } catch {
-            let message = "Unable to publish the Files fixtures: \(error as NSError)"
-            NSLog("%@", message)
-            try? message.write(to: failure, atomically: true, encoding: .utf8)
+            finish("Unable to prepare the synthetic files: \(error.localizedDescription)")
         }
     }
 
-    private static func write(_ data: Data, to destination: URL) throws {
-        var coordinationError: NSError?
-        var writeError: Error?
-        NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: destination, options: [],
-                                                         error: &coordinationError) { url in
-            do {
-                if (try? Data(contentsOf: url)) != data {
-                    try data.write(to: url)
-                }
-                guard try Data(contentsOf: url) == data else {
-                    throw CocoaError(.fileWriteUnknown, userInfo: [NSURLErrorKey: url])
-                }
-            } catch {
-                writeError = error
-            }
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        let expected = Set(fixtureNames.map { $0 + ".json" })
+        let selectedNames = Set(urls.map(\.lastPathComponent))
+        let selectedDownloads = urls.allSatisfy { $0.deletingLastPathComponent().lastPathComponent == "Downloads" }
+        guard urls.count == expected.count, selectedNames == expected, selectedDownloads else {
+            finish("Files returned unexpected export destinations: \(urls.map(\.path).joined(separator: ", "))")
+            return
         }
-        if let coordinationError { throw coordinationError }
-        if let writeError { throw writeError }
+        finish("Both fixtures saved to Downloads")
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        finish("Files export cancelled")
+    }
+
+    private func finish(_ message: String) {
+        if let stagingDirectory {
+            try? FileManager.default.removeItem(at: stagingDirectory)
+            self.stagingDirectory = nil
+        }
+        status.text = message
     }
 }
