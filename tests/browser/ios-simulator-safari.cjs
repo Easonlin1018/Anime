@@ -472,6 +472,8 @@ async function startSafari(simulator) {
     console.log("Simulator boot verified, starting Apple WebDriver");
     run("xcrun",["simctl","status_bar",simulator.udid,"override",
         "--time","9:41","--dataNetwork","wifi","--wifiMode","active","--wifiBars","3","--batteryState","charged"]);
+    const safariBundle = "com.apple.mobilesafari";
+    run("xcrun",["simctl","launch",simulator.udid,safariBundle],60_000);
     const log = openSync(path.join(evidence,"safaridriver.log"),"w");
     const driver = spawn("/usr/bin/safaridriver",["-p","4444"],{stdio:["ignore",log,log]});
     closeSync(log);
@@ -480,9 +482,21 @@ async function startSafari(simulator) {
             return webdriver("/status","GET",undefined,2000).then(status => status.ready).catch(() => false);
         });
         console.log("Apple WebDriver is accepting sessions");
-        const created = await webdriver("/session","POST",{capabilities:{alwaysMatch:{
+        const request = {capabilities:{alwaysMatch:{
             browserName:"Safari", platformName:"iOS", "safari:useSimulator":true, "safari:deviceUDID":simulator.udid
-        }}},120_000);
+        }}};
+        let created;
+        try { created = await webdriver("/session","POST",request,120_000); }
+        catch (error) {
+            if (!/session not created.*Safari|WebDriver response.*timeout/iu.test(error.message)) throw error;
+            report.safariSessionRetry = error.message;
+            saveReport();
+            console.warn("Apple WebDriver did not find a remote Safari session, retrying once after restarting Safari");
+            try { run("xcrun",["simctl","terminate",simulator.udid,safariBundle],30_000); }
+            catch (terminateError) { console.warn("Safari restart did not find an active process:",terminateError.message); }
+            run("xcrun",["simctl","launch",simulator.udid,safariBundle],60_000);
+            created = await webdriver("/session","POST",request,120_000);
+        }
         const capabilities = created.capabilities;
         assert.match(capabilities.platformName,/^ios$/iu);
         assert.match(capabilities.browserName,/^safari$/iu);
