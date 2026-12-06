@@ -68,12 +68,13 @@ private final class FixtureExportViewController: UIViewController, UIDocumentPic
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
         let expected = Set(fixtureNames.map { $0 + ".json" })
         let selectedNames = Set(urls.map(\.lastPathComponent))
-        let selectedDownloads = urls.allSatisfy { $0.deletingLastPathComponent().lastPathComponent == "Downloads" }
-        guard urls.count == expected.count, selectedNames == expected, selectedDownloads else {
+        let folders = Set(urls.map { $0.deletingLastPathComponent().standardizedFileURL })
+        guard urls.count == expected.count, selectedNames == expected, folders.count == 1,
+              !folders.contains(where: { $0 == stagingDirectory?.standardizedFileURL }) else {
             finish("Files returned unexpected export destinations: \(urls.map(\.path).joined(separator: ", "))")
             return
         }
-        finish("Both fixtures saved to Downloads")
+        finish("Both fixtures saved to Files")
     }
 
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {

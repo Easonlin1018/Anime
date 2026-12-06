@@ -12,7 +12,7 @@ final class FilesImportTests: XCTestCase {
     @MainActor
     func testImportCollectionAndRestoreArchiveThroughNativeFiles() throws {
         continueAfterFailure = false
-        try exportFixturesToDownloads()
+        try exportFixturesToLocalFiles()
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         launchReadyApp(app)
@@ -96,7 +96,7 @@ final class FilesImportTests: XCTestCase {
     }
 
     @MainActor
-    private func exportFixturesToDownloads() throws {
+    private func exportFixturesToLocalFiles() throws {
         let fixtureApp = XCUIApplication(bundleIdentifier: "org.animetracker.ios.fixture-provider")
         fixtureApp.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         fixtureApp.launch()
@@ -105,51 +105,26 @@ final class FilesImportTests: XCTestCase {
         XCTAssertTrue(navigation.waitForExistence(timeout: 45), fixtureApp.debugDescription)
         let save = navigation.buttons.matching(NSPredicate(format: "label IN %@", ["Save", "Copy"]))
             .firstMatch
-        let downloads = fixtureApp.descendants(matching: .any).matching(NSPredicate(
-            format: "label == %@ OR label BEGINSWITH %@", "Downloads", "Downloads,"
-        ))
         let localFiles = fixtureApp.descendants(matching: .any).matching(NSPredicate(
             format: "label == %@ OR label BEGINSWITH %@", "On My iPhone", "On My iPhone,"
         ))
-        let downloadsTitle = navigation.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Downloads"))
-            .firstMatch
-        let downloadsRoot = fixtureApp.otherElements.matching(NSPredicate(
-            format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@", "DOC.browsingRoot ", "Title: Downloads"
+        let localRoot = fixtureApp.otherElements.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@", "DOC.browsingRoot ", "Title: On My iPhone"
         )).firstMatch
 
         for _ in 0..<6 {
-            if downloadsTitle.exists || downloadsRoot.exists {
+            if localRoot.exists {
                 attach("00-native-export-destination")
                 try tap(save, in: fixtureApp)
-                let complete = fixtureApp.staticTexts["Both fixtures saved to Downloads"].firstMatch
+                let complete = fixtureApp.staticTexts["Both fixtures saved to Files"].firstMatch
                 XCTAssertTrue(complete.waitForExistence(timeout: 45), fixtureApp.debugDescription)
                 attach("00-native-export-complete")
                 return
             }
             let headerBottom = navigation.frame.maxY
-            if let folder = hittableFileItem(downloads, below: headerBottom) {
-                folder.tap()
-                _ = downloadsTitle.waitForExistence(timeout: 4)
-                continue
-            }
             if let local = hittableFileItem(localFiles, below: headerBottom) {
                 local.tap()
-                _ = downloads.firstMatch.waitForExistence(timeout: 4)
-                continue
-            }
-            let localTitle = navigation.staticTexts.matching(NSPredicate(
-                format: "label BEGINSWITH %@", "On My iPhone"
-            )).firstMatch
-            if localTitle.exists {
-                // A clean simulator can lack a Downloads folder until its first save.
-                let newFolder = navigation.buttons["New Folder"].firstMatch
-                if !newFolder.exists { try tap(navigation.buttons["More"].firstMatch, in: fixtureApp) }
-                try tap(fixtureApp.buttons["New Folder"].firstMatch, in: fixtureApp)
-                let name = fixtureApp.textViews["DOC.inlineRenameField"].firstMatch
-                XCTAssertTrue(name.waitForExistence(timeout: 12), fixtureApp.debugDescription)
-                name.typeText("Downloads")
-                XCTAssertEqual(name.value as? String, "Downloads", fixtureApp.debugDescription)
-                try tap(fixtureApp.keyboards.buttons["Done"].firstMatch, in: fixtureApp)
+                _ = localRoot.waitForExistence(timeout: 12)
                 continue
             }
             let browse = [navigation.buttons["Browse"].firstMatch, navigation.buttons["BackButton"].firstMatch,
@@ -159,7 +134,7 @@ final class FilesImportTests: XCTestCase {
             }
             _ = localFiles.firstMatch.waitForExistence(timeout: 4)
         }
-        XCTFail("The native Files export did not reach Downloads.\n\(fixtureApp.debugDescription)")
+        XCTFail("The native Files export did not reach On My iPhone.\n\(fixtureApp.debugDescription)")
     }
 
     @MainActor
