@@ -14,7 +14,7 @@ final class FilesImportTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launch()
+        launchReadyApp(app)
         try openData(app)
 
         try selectFile("Anime QA Collection", confirming: "取代收藏",
@@ -23,7 +23,7 @@ final class FilesImportTests: XCTestCase {
         expectText("已匯入 3 部作品與 1 筆觀看歷史。", in: app)
 
         app.terminate()
-        app.launch()
+        launchReadyApp(app)
         expectText("3 / 3 部", in: app)
         expectText(seriesLabel, in: app)
         expectText(anchorTitle, in: app)
@@ -75,7 +75,7 @@ final class FilesImportTests: XCTestCase {
         try tap(app.buttons["確認還原"].firstMatch, in: app)
         expectText("已還原收藏。", in: app)
         app.terminate()
-        app.launch()
+        launchReadyApp(app)
         expectText("1 / 1 部", in: app)
         expectText(archivedTitle, in: app)
         expectText("QA preserved archive note", in: app)
@@ -92,6 +92,16 @@ final class FilesImportTests: XCTestCase {
             app.buttons["匯出還原點 " + archiveReason].firstMatch,
             filenamePrefix: "anime-restore-point-", in: app, screenshot: "09-native-restore-point-share"
         )
+    }
+
+    @MainActor
+    private func launchReadyApp(_ app: XCUIApplication) {
+        app.launch()
+        let newWork = app.buttons["新增作品"].firstMatch
+        let ready = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == YES AND enabled == YES"), object: newWork
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 85), .completed, app.debugDescription)
     }
 
     @MainActor
