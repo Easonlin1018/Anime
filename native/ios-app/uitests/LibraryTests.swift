@@ -15,6 +15,9 @@ final class LibraryTests: XCTestCase {
         XCTAssertTrue(titleField.waitForExistence(timeout: 10), app.debugDescription)
         titleField.tap()
         titleField.typeText(title)
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10) && !keyboard.frame.isEmpty,
+                      "The software keyboard must be visible for the editor test.\n\(app.debugDescription)")
         let save = app.buttons["儲存作品"].firstMatch
         try KeyboardForm.reveal(save, in: app)
         attach("00-save-visible-in-editor")

@@ -19,3 +19,15 @@
 | TestFlight／App Store | Apple Developer Program、App Store Connect、帳號與簽署授權。未達所在地法定成年年齡時，付費加入計畫須由符合資格的成人處理。 | 目前標示每年 US$99，依地區調整。TestFlight 測試版本最長 90 天。 |
 
 來源：[AltStore Windows 安裝](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows) · [AltStore 使用與續簽](https://faq.altstore.io/altstore-classic/your-altstore) · [Apple 開發者帳號](https://developer.apple.com/help/account/basics/about-your-developer-account) · [Apple 計畫登記](https://developer.apple.com/help/account/membership/program-enrollment/) · [TestFlight](https://developer.apple.com/testflight/)
+
+### 驗收產物與 Windows 安裝流程
+
+1. 從 [Draft PR #12](https://github.com/Easonlin1018/Anime/pull/12) 的 Native iOS prototype run 下載該提交的 `anime-ios-native-<SHA>` 產物。核對 `commit.txt`、`shared-core.json`、XCTest 結果與 PR 的提交。需要留存時下載整份產物，GitHub Actions 只保留七天。
+2. `AnimeTracker-Simulator.zip` 解壓後得到 `AnimeTracker.app`。可在同架構的 Mac 和相容的 iOS Simulator 使用 `xcrun simctl install booted AnimeTracker.app`，再用 `xcrun simctl launch booted org.animetracker.ios` 啟動。Simulators 的安裝由 CI 驗證。
+3. 實體 iPhone 使用 `AnimeTracker-iPhone-unsigned.ipa`。待候選通過驗收後，按官方 Windows 指南在自己電腦安裝 AltServer 和 AltStore Classic，在 iPhone 上透過 AltStore 選擇該 IPA，由自己的 Apple 帳號在本機簽署。續簽時讓 AltStore 能連到 AltServer。以裝置實際安裝及啟動的結果確認相容性。 [Windows 設定](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows) · [側載與續簽](https://faq.altstore.io/altstore-classic/your-altstore)
+
+### 資料遷移與回復
+
+- 遷移時先保留 Safari 匯出的完整收藏 JSON。Web v9 的個別或整批還原點 JSON 另外留存，再在 iOS 的「資料管理」經由檔案選取器匯入。封存匯入只新增還原點，使用「還原」確認後才變更收藏。
+- 確認分類、分組、AniList 關聯、作品進度、評分、筆記、觀看歷史和還原點符合來源之後，再選擇何時停用舊站。更新測試版或更換簽署方式之前，先把收藏和需要的還原點匯出到檔案。
+- App 內先使用改動前的本機還原點回復收藏。重裝或簽署異常時，用保留的 JSON 對照後再匯入。Web 原始備份與 Web 同來源回滾的順序保存在 [專案規範](./AGENTS.md)。
