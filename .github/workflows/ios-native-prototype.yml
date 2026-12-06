@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/ios-native-prototype.yml'
       - 'native/ios-app/**'
+      - 'releases/**'
+      - 'sw.js'
   workflow_dispatch:
 
 permissions:

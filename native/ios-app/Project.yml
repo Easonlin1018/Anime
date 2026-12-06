@@ -1,7 +1,7 @@
 name: AnimeTracker
 options:
   deploymentTarget:
-    iOS: '15.0'
+    iOS: '16.4'
 packages:
   capacitor-swift-pm:
     url: https://github.com/ionic-team/capacitor-swift-pm.git
@@ -21,6 +21,8 @@ targets:
     dependencies:
       - package: capacitor-swift-pm
         product: Capacitor
+      - package: capacitor-swift-pm
+        product: Cordova
       - sdk: libsqlite3.tbd
     settings:
       base:

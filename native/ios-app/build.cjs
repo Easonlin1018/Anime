@@ -20,7 +20,7 @@ for (const file of ["index.html", "tracker.css"]) {
 copyFileSync(join(shared, "v11-core.js"), join(output, "v11-core.js"));
 copyFileSync(join(shared, "vendor", "opencc-js-1.4.1-full.js"), join(output, "opencc.js"));
 buildSync({ entryPoints: [join(__dirname, "src", "app.js")], outfile: join(output, "app.js"),
-    bundle: true, format: "esm", platform: "browser", target: "safari15" });
+    bundle: true, format: "esm", platform: "browser", target: "safari16.4" });
 
 writeFileSync(join(__dirname, "generated", "capacitor.config.json"), JSON.stringify({
     appId: "org.animetracker.ios", appName: "Anime Tracker", webDir: "public",

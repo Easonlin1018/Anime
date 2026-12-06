@@ -21,13 +21,16 @@ final class LibraryTests: XCTestCase {
         save.tap()
 
         XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
-        let progress = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "+1 集")).firstMatch
+        let progress = app.buttons[title + " 增加一集"].firstMatch
         XCTAssertTrue(progress.exists, app.debugDescription)
         progress.tap()
         let history = app.buttons["觀看歷史"].firstMatch
         history.tap()
         let watched = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        let episode = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "第 1 集")).firstMatch
         XCTAssertTrue(watched.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(episode.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["1 筆"].firstMatch.exists, app.debugDescription)
         attach("01-history-before-restart")
 
         app.terminate()
@@ -35,6 +38,8 @@ final class LibraryTests: XCTestCase {
         XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 25), app.debugDescription)
         app.buttons["觀看歷史"].firstMatch.tap()
         XCTAssertTrue(watched.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(episode.exists, app.debugDescription)
+        XCTAssertTrue(app.staticTexts["1 筆"].firstMatch.exists, app.debugDescription)
         attach("02-history-after-restart")
     }
 
