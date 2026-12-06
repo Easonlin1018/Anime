@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="dark">
+  <title>Anime Tracker</title>
+  <link rel="stylesheet" href="./tracker.css">
+  <script defer src="./opencc.js"></script>
+  <script defer src="./v11-core.js"></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap header-row">
+      <a class="brand" href="#library" aria-label="Anime Tracker 收藏">Anime Tracker</a>
+      <button id="add" class="primary" type="button" data-write disabled>新增作品</button>
+    </div>
+    <nav class="wrap tabs" aria-label="主導覽">
+      <button id="library-tab" type="button" data-tab="library" aria-pressed="true">收藏</button>
+      <button id="history-tab" type="button" data-tab="history" aria-pressed="false">觀看歷史</button>
+      <button id="data-tab" type="button" data-tab="data" aria-pressed="false">資料管理</button>
+    </nav>
+  </header>
+  <main class="wrap">
+    <p id="status" class="notice" role="status" aria-live="polite">正在讀取本機資料…</p>
+    <button id="retry" type="button" hidden>重新讀取本機資料</button>
+    <section id="library" aria-labelledby="library-title">
+      <div class="heading">
+        <h1 id="library-title">我的動漫</h1>
+        <p id="collection-count" class="subtle"></p>
+      </div>
+      <div class="filters">
+        <label>搜尋作品<input id="search" type="search" placeholder="標題、別名或 AniList ID" autocomplete="off"></label>
+        <label>分類<select id="category-filter"><option value="">全部</option></select></label>
+      </div>
+      <p id="library-empty" class="empty" hidden></p>
+      <div id="collection"></div>
+    </section>
+    <section id="history" aria-labelledby="history-title" hidden>
+      <div class="heading"><h1 id="history-title">觀看歷史</h1><p id="history-count" class="subtle"></p></div>
+      <p id="history-empty" class="empty" hidden>目前沒有觀看紀錄。</p>
+      <ol id="history-list" class="plain-list"></ol>
+      <button id="more-history" type="button" hidden>顯示更多</button>
+    </section>
+    <section id="data" aria-labelledby="data-title" hidden>
+      <div class="heading"><h1 id="data-title">資料管理</h1></div>
+      <div class="panel">
+        <h2>JSON 備份</h2>
+        <p class="subtle">可從「檔案」選取既有 Anime Tracker 備份，或使用分享選單保存本機收藏。</p>
+        <div class="actions">
+          <button id="import-json" class="primary" type="button" data-write>匯入 JSON</button>
+          <button id="export-json" type="button" data-write>匯出 JSON</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>本機還原點</h2>
+        <p id="restore-status" class="subtle" role="status"></p>
+        <ol id="restore-points" class="plain-list"></ol>
+      </div>
+    </section>
+  </main>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="anime-form">
+      <div class="dialog-head">
+        <h2 id="editor-title">作品資料</h2>
+        <button id="cancel-edit" type="button">取消</button>
+      </div>
+      <label>作品名稱<input name="title" required maxlength="500" autocomplete="off"></label>
+      <label>AniList ID<input name="anilistId" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="10"
+        autocomplete="off" aria-describedby="anilist-help"></label>
+      <p id="anilist-help" class="subtle field-help">填入已確認的 AniList 作品編號即可手動關聯。</p>
+      <label>分類<select name="category"></select></label>
+      <div class="form-row">
+        <label>目前集數<input name="currentEpisode" type="number" inputmode="numeric" min="0" step="1"></label>
+        <label>總集數<input name="totalEpisodes" type="number" inputmode="numeric" min="1" step="1" placeholder="未知"></label>
+      </div>
+      <label>評分<input name="rating" type="number" inputmode="decimal" min="0" max="10" step="0.1" placeholder="未評分"></label>
+      <label>筆記<textarea name="notes" rows="3"></textarea></label>
+      <p id="editor-status" class="notice" role="status" hidden></p>
+      <div class="actions">
+        <button id="save-anime" class="primary" type="submit" data-write>儲存作品</button>
+        <button id="delete-anime" class="danger" type="button" data-write hidden>刪除作品</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="decision" aria-labelledby="decision-title">
+    <form method="dialog">
+      <h2 id="decision-title"></h2>
+      <p id="decision-detail" class="subtle"></p>
+      <div class="actions" id="decision-actions"></div>
+    </form>
+  </dialog>
+</body>
+</html>
