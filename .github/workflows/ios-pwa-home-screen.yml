@@ -1,0 +1,71 @@
+name: iOS Simulator Home Screen web app
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ios-pwa-home-screen.yml'
+      - 'tests/ios-pwa/**'
+      - 'tools/integration-preview/**'
+      - 'releases/**'
+      - 'sw.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-pwa-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  home-screen:
+    runs-on: macos-26
+    timeout-minutes: 20
+    env:
+      ANIME_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      ANIME_PWA_RESULTS: test-results/ios-pwa
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Prepare the XCTest target and verify immutable assets
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec tests/ios-pwa/Project.yml
+          node scripts/update-shell-hashes.cjs --check
+      - name: Install and open the web app from iOS SpringBoard
+        timeout-minutes: 14
+        run: |
+          set -euo pipefail
+          mkdir -p "$ANIME_PWA_RESULTS"
+          node tests/ios-pwa/serve.cjs > "$ANIME_PWA_RESULTS/loopback.log" 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:43278/status | tee "$ANIME_PWA_RESULTS/preview.json"
+          xcodebuild test \
+            -project tests/ios-pwa/AnimeHomeScreenQA.xcodeproj \
+            -scheme AnimeHomeScreenQA \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+            -parallel-testing-enabled NO \
+            -resultBundlePath "$ANIME_PWA_RESULTS/HomeScreen.xcresult" \
+            2>&1 | tee "$ANIME_PWA_RESULTS/xcodebuild.log"
+          curl -fsS http://127.0.0.1:43278/status | tee "$ANIME_PWA_RESULTS/final-preview.json"
+          node -e 'const p = require("./test-results/ios-pwa/final-preview.json"); if (p.online !== false || p.revision !== process.env.ANIME_EXPECTED_SHA) process.exit(1);'
+      - name: Export native screenshots
+        if: always()
+        run: |
+          if [ -d "$ANIME_PWA_RESULTS/HomeScreen.xcresult" ]; then
+            xcrun xcresulttool export attachments --path "$ANIME_PWA_RESULTS/HomeScreen.xcresult" --output-path "$ANIME_PWA_RESULTS/attachments"
+          fi
+      - name: Save evidence and XCTest result bundle
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ios-pwa-${{ env.ANIME_EXPECTED_SHA }}
+          path: ${{ env.ANIME_PWA_RESULTS }}
+          if-no-files-found: warn
+          retention-days: 7
