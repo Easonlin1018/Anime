@@ -82,6 +82,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p artifacts/evidence
+          export ANIME_ROLLBACK_V7_WORKTREE="$RUNNER_TEMP/anime-v7-worktree"
+          git worktree add --detach "$ANIME_ROLLBACK_V7_WORKTREE" 1cce7d843a227ddb02cf1804e3e0cb8047a7245f
           failed=0
           for suite in service-worker-upgrade quota-storage-recovery poster-storage settings-backup; do
             node "tests/browser/$suite.cjs" 2>&1 | tee "artifacts/evidence/$suite.txt" || failed=1

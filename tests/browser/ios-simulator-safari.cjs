@@ -135,8 +135,19 @@ class Safari {
     text(selector) { return this.js("return document.querySelector(arguments[0])?.textContent || '';",selector); }
 }
 
-function iphoneSimulator() {
-    const inventory = run("xcrun",["simctl","list","devices","available","--json"]);
+async function iphoneSimulator() {
+    const args = ["simctl","list","devices","available","--json"];
+    let inventory;
+    console.log("Waiting for CoreSimulator to list available iOS runtimes");
+    try { inventory = run("xcrun",args,120_000); }
+    catch (error) {
+        if (error.code !== "ETIMEDOUT") throw error;
+        report.inventoryRetry = "The first CoreSimulator inventory command timed out after 120 seconds";
+        saveReport();
+        console.warn(report.inventoryRetry);
+        await delay(3000);
+        inventory = run("xcrun",args,90_000);
+    }
     writeFileSync(path.join(evidence,"simulators.json"),inventory);
     const runtimes = Object.entries(JSON.parse(inventory).devices)
         .filter(([name]) => name.startsWith("com.apple.CoreSimulator.SimRuntime.iOS-"))
@@ -479,7 +490,10 @@ async function main() {
     report.xcode = run("xcodebuild",["-version"]);
     report.macOS = run("sw_vers",[]);
     assert.equal(preview.revision,process.env.ANIME_EXPECTED_SHA || preview.revision);
-    report.simulator = iphoneSimulator();
+    await check("Enumerate available iOS Simulator devices",async () => {
+        report.simulator = await iphoneSimulator();
+        return { runtime:report.simulator.runtime, device:report.simulator.name };
+    });
     const server = startServer(preview);
     let session;
     try {
