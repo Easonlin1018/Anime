@@ -419,9 +419,13 @@ async function renderRestores() {
             const row = node("li", undefined, "row");
             const description = node("div");
             description.append(node("strong", point.reason), node("p", dateLabel(point.createdAt), "subtle"));
-            row.append(description, button("還原", () => run(() => restorePoint(point)), {
+            const actions = node("div", undefined, "actions");
+            actions.append(button("還原", () => run(() => restorePoint(point)), {
                 label: `還原 ${point.reason}`, write: true
+            }), button("匯出", () => run(() => store.shareRestorePoint({ id: point.id })), {
+                label: `匯出還原點 ${point.reason}`
             }));
+            row.append(description, actions);
             return row;
         }));
     } catch {
