@@ -16,7 +16,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 18
     env:
-      ANIME_SAFARI_RESULTS: ${{ runner.temp }}/anime-ios-safari
+      ANIME_SAFARI_RESULTS: test-results/ios-safari
       ANIME_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
