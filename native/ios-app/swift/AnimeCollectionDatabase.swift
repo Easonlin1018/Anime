@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import SQLite3
 
@@ -7,6 +8,7 @@ enum AnimeStoreError: LocalizedError {
     case archiveIdentifierConflict
     case revisionConflict
     case missingRestorePoint
+    case archiveTooLarge
     case unsupportedDatabaseVersion
     case invalidDatabaseContents
     case unavailable(String)
@@ -18,6 +20,7 @@ enum AnimeStoreError: LocalizedError {
         case .archiveIdentifierConflict: return "還原點識別碼重複，但原始內容不同。"
         case .revisionConflict: return "收藏已更新，請重新讀取後再試。"
         case .missingRestorePoint: return "找不到指定的還原點。"
+        case .archiveTooLarge: return "這份還原點超過 10 MiB 的可匯入檔案大小。"
         case .unsupportedDatabaseVersion: return "此資料庫需要更新版的 App。"
         case .invalidDatabaseContents: return "本機資料無法安全讀取。"
         case .unavailable(let detail): return detail
@@ -31,6 +34,7 @@ enum AnimeStoreError: LocalizedError {
         case .archiveIdentifierConflict: return "RESTORE_ARCHIVE_CONFLICT"
         case .revisionConflict: return "REVISION_CONFLICT"
         case .missingRestorePoint: return "RESTORE_POINT_NOT_FOUND"
+        case .archiveTooLarge: return "FILE_TOO_LARGE"
         case .unsupportedDatabaseVersion: return "UNSUPPORTED_DATABASE_VERSION"
         case .invalidDatabaseContents: return "INVALID_DATABASE_CONTENTS"
         case .unavailable: return "STORAGE_UNAVAILABLE"
@@ -39,6 +43,8 @@ enum AnimeStoreError: LocalizedError {
 }
 
 final class AnimeCollectionDatabase {
+    static let maximumBackupFileBytes = 10 * 1024 * 1024
+
     struct Snapshot {
         let revision: Int
         let data: String?
@@ -121,6 +127,60 @@ final class AnimeCollectionDatabase {
             }
             return points
         }
+    }
+
+    func exportRestorePoint(id: Int) throws -> Data {
+        try statement("""
+            SELECT archive_id, created_at, reason,
+                   CASE WHEN length(CAST(data AS BLOB)) <= ? THEN data END
+            FROM restore_point WHERE id = ?
+            """) { query in
+            let maxBytes = Self.maximumBackupFileBytes
+            try check(sqlite3_bind_int(query, 1, Int32(maxBytes)))
+            try check(sqlite3_bind_int64(query, 2, Int64(id)))
+            guard try advance(query) else { throw AnimeStoreError.missingRestorePoint }
+            guard sqlite3_column_type(query, 3) != SQLITE_NULL else { throw AnimeStoreError.archiveTooLarge }
+            let createdAt = try storedString(query, 1)
+            let reason = try storedString(query, 2)
+            let data = try storedString(query, 3)
+            let raw = Data(data.utf8)
+            // A document BOM cannot be embedded in the middle of an archive envelope.
+            let whitespace: Set<UInt8> = [0x09, 0x0A, 0x0D, 0x20]
+            guard raw.first(where: { !whitespace.contains($0) }) == 0x7B else {
+                throw AnimeStoreError.invalidBackup
+            }
+            let archiveId: String
+            if sqlite3_column_type(query, 0) == SQLITE_NULL {
+                archiveId = Self.nativeArchiveId(raw: raw, createdAt: createdAt, reason: reason)
+            } else {
+                archiveId = try storedString(query, 0)
+            }
+            let metadata = try JSONSerialization.data(withJSONObject: [
+                "id": archiveId, "createdAt": createdAt, "reason": reason,
+                "animeCount": try validateBackup(raw)
+            ], options: [.sortedKeys])
+            let dataKey = Data(",\"data\":".utf8)
+            let closing = Data("}]".utf8)
+            let size = metadata.count + dataKey.count + raw.count + closing.count
+            guard size <= maxBytes else { throw AnimeStoreError.archiveTooLarge }
+            var archive = Data(capacity: size)
+            archive.append(0x5B) // [
+            archive.append(contentsOf: metadata.dropLast())
+            archive.append(dataKey)
+            archive.append(raw)
+            archive.append(closing)
+            return archive
+        }
+    }
+
+    private static func nativeArchiveId(raw: Data, createdAt: String, reason: String) -> String {
+        var hash = SHA256()
+        // The byte length separates the three fields even when they contain delimiters.
+        for field in [raw, Data(createdAt.utf8), Data(reason.utf8)] {
+            hash.update(data: Data("\(field.count):".utf8))
+            hash.update(data: field)
+        }
+        return "native-" + hash.finalize().map { String(format: "%02x", Int($0)) }.joined()
     }
 
     func importRestorePoints(expectedRevision: Int, points: [ArchivedRestorePoint]) throws -> (revision: Int, importedCount: Int) {
@@ -214,10 +274,15 @@ final class AnimeCollectionDatabase {
         }
     }
 
-    private func validateBackup(_ data: String) throws {
-        guard let backup = try? JSONSerialization.jsonObject(with: Data(data.utf8)) as? [String: Any],
+    @discardableResult
+    private func validateBackup(_ data: String) throws -> Int {
+        try validateBackup(Data(data.utf8))
+    }
+
+    private func validateBackup(_ data: Data) throws -> Int {
+        guard let backup = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               backup["schemaVersion"] as? Int == 11,
-              backup["anime_list_v8_8"] is [[String: Any]] else {
+              let anime = backup["anime_list_v8_8"] as? [[String: Any]] else {
             throw AnimeStoreError.invalidBackup
         }
         for key in ["works", "mediaEntries", "watchHistory", "manga_read_history_v1", "mangaReminders", "manualMediaRelations"] {
@@ -230,6 +295,7 @@ final class AnimeCollectionDatabase {
                 throw AnimeStoreError.invalidBackup
             }
         }
+        return anime.count
     }
 
     private func write(_ data: String, previousRevision: Int) throws -> Int {

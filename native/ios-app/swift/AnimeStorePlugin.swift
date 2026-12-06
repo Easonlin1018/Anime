@@ -13,6 +13,7 @@ public final class AnimeStorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
         CAPPluginMethod(name: "listRestorePoints", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "importRestorePoints", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "shareRestorePoint", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pickJSON", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareJSON", returnType: CAPPluginReturnPromise)
     ]
@@ -22,7 +23,6 @@ public final class AnimeStorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
         let points: [AnimeCollectionDatabase.ArchivedRestorePoint]
     }
 
-    private static let maximumImportBytes = 10 * 1024 * 1024
     private let storageQueue = DispatchQueue(label: "org.animetracker.storage", qos: .userInitiated)
     private var pendingPick: CAPPluginCall?
 
@@ -81,6 +81,17 @@ public final class AnimeStorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
         }
     }
 
+    @objc func shareRestorePoint(_ call: CAPPluginCall) {
+        guard let id = call.getInt("id"), id > 0 else {
+            call.reject("分享需要有效的還原點。", "INVALID_ARGUMENT")
+            return
+        }
+        onDatabase(call) { database in
+            let data = try database.exportRestorePoint(id: id)
+            self.writeSharedFile(data, filename: "anime-restore-point-\(id).json", call: call)
+        }
+    }
+
     @objc func pickJSON(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             guard self.pendingPick == nil,
@@ -117,14 +128,15 @@ public final class AnimeStorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
             do {
                 let file = try FileHandle(forReadingFrom: url)
                 defer { try? file.close() }
-                let readLimit = Self.maximumImportBytes + 1
+                let maximumImportBytes = AnimeCollectionDatabase.maximumBackupFileBytes
+                let readLimit = maximumImportBytes + 1
                 var contents = Data()
                 while contents.count < readLimit,
                       let chunk = try file.read(upToCount: min(256 * 1024, readLimit - contents.count)),
                       !chunk.isEmpty {
                     contents.append(chunk)
                 }
-                guard contents.count <= Self.maximumImportBytes else {
+                guard contents.count <= maximumImportBytes else {
                     call.reject("匯入檔案不可超過 10 MiB。", "FILE_TOO_LARGE")
                     return
                 }
@@ -146,19 +158,23 @@ public final class AnimeStorePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPick
         }
         let filename = Self.backupFilename(call.getString("filename"))
         storageQueue.async {
-            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-            let file = directory.appendingPathComponent(filename)
-            do {
-                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
-                try Data(data.utf8).write(to: file, options: [.atomic, .completeFileProtection])
-            } catch {
-                try? FileManager.default.removeItem(at: directory)
-                call.reject("無法建立要分享的備份。", "FILE_WRITE_FAILED")
-                return
-            }
-            DispatchQueue.main.async {
-                self.presentShare(file, directory: directory, call: call)
-            }
+            self.writeSharedFile(Data(data.utf8), filename: filename, call: call)
+        }
+    }
+
+    private func writeSharedFile(_ data: Data, filename: String, call: CAPPluginCall) {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let file = directory.appendingPathComponent(filename)
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+            try data.write(to: file, options: [.atomic, .completeFileProtection])
+        } catch {
+            try? FileManager.default.removeItem(at: directory)
+            call.reject("無法建立要分享的備份。", "FILE_WRITE_FAILED")
+            return
+        }
+        DispatchQueue.main.async {
+            self.presentShare(file, directory: directory, call: call)
         }
     }
 
