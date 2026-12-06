@@ -9,16 +9,20 @@ enum KeyboardForm {
         let dialog = app.webViews.firstMatch.descendants(matching: .other)
             .matching(NSPredicate(format: "label ENDSWITH %@", ", web dialog")).firstMatch
         _ = try XCTUnwrap(dialog.waitForExistence(timeout: 5) ? dialog : nil, app.debugDescription)
+        let cancel = dialog.buttons["取消"].firstMatch
+        let save = dialog.buttons["儲存作品"].firstMatch
+        _ = try XCTUnwrap(cancel.exists && save.exists ? save : nil, app.debugDescription)
 
         for _ in 0..<4 {
             let visible = visibleDialog(dialog, in: app)
             if visible.contains(control.frame) && control.isHittable { return }
             guard visible.height >= 70, visible.width >= 40 else { break }
-            // Drag inside the sheet’s padding where the keyboard and fields cannot absorb the gesture.
+            // Drag within the fields' scrollport, between the fixed editor header and footer.
             let anchor = app.coordinate(withNormalizedOffset: .zero)
             let x = visible.maxX - app.frame.minX - 9
-            let top = visible.minY - app.frame.minY + 20
-            let bottom = visible.maxY - app.frame.minY - 20
+            let top = max(visible.minY, cancel.frame.maxY) - app.frame.minY + 12
+            let bottom = min(visible.maxY, save.frame.minY) - app.frame.minY - 12
+            guard bottom - top >= 36 else { break }
             let start = anchor.withOffset(CGVector(dx: x, dy: towardTop ? top : bottom))
             let end = anchor.withOffset(CGVector(dx: x, dy: towardTop ? bottom : top))
             start.press(forDuration: 0.04, thenDragTo: end)
