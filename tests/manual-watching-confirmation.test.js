@@ -116,6 +116,7 @@ function runtime(list = [legacy()], options = {}) {
         animeList:copy(list), STORAGE_KEY:V.STORAGE_KEY, localStorage,
         runAnimeStorageWrite:operation => operation(),
         EVENT_OVERRIDES_KEY:"anime_event_overrides_v10", EVENT_ANIME_OVERRIDES_KEY:"anime_event_anime_overrides_v11",
+        EVENT_SETTINGS_KEY:"anime_event_settings_v10", ANIME_SORT_KEY:"anime_list_sort_v10_6",
         eventOverrides:{}, eventAnimeOverrides:{}, eventSettings:{}, animeListSort:"watching-first",
         AnimeTrackerV11:guardedV, window:{ AnimeTrackerV11:guardedV, withAnimeStorageWrite:operation => operation() },
         document:{ addEventListener:(type, handler) => { if (type === "click") trace.clickHandlers.push(handler); } },

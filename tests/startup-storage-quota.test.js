@@ -157,6 +157,7 @@ function runtime(localStorage) {
         animeList:[], animeListQuery:"", animeListSort:"watching-first", animeSyncing:false,
         STORAGE_KEY:V.STORAGE_KEY, OLD_KEYS:["anime_list_v8_7"], ANIME_SYNC_KEY:"anime_metadata_sync_v10_1",
         EVENT_OVERRIDES_KEY:EVENT_KEY, EVENT_ANIME_OVERRIDES_KEY:EVENT_ANIME_KEY, EVENT_MATCH_DEBUG:false,
+        EVENT_SETTINGS_KEY:"anime_event_settings_v10", ANIME_SORT_KEY:"anime_list_sort_v10_6",
         eventOverrides:JSON.parse(localStorage.getItem(EVENT_KEY) || "{}"),
         eventAnimeOverrides:JSON.parse(localStorage.getItem(EVENT_ANIME_KEY) || "{}"),
         eventSettings:{}, toastTimer:null,

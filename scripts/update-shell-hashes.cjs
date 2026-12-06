@@ -6,7 +6,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const workerPath = path.join(root, "sw.js");
-const worker = fs.readFileSync(workerPath, "utf8");
+const worker = fs.readFileSync(workerPath, "utf8").replace(/\r\n/g, "\n");
 const release = worker.match(/^const SHELL_RELEASE = "([a-z0-9-]+)";/m)[1];
 const hashBlock = /^const SHELL_HASHES = (\{[\s\S]*?^\});/m;
 const files = Object.keys(JSON.parse(worker.match(hashBlock)[1]));

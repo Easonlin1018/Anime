@@ -9,9 +9,9 @@ const { buildAuditFrame } = require("./category-audit-renderer.cjs");
 const { readCategoryAuditDom } = require("./category-audit-dom.cjs");
 
 const repo = path.resolve(__dirname, "../..");
-const currentRelease = "series-storage-integration-7";
+const currentRelease = "series-storage-integration-8";
 const workAuditBaseline = "series-storage-integration-5";
-const previousReleases = ["series-storage-integration-6",workAuditBaseline,"series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
+const previousReleases = ["series-storage-integration-7","series-storage-integration-6",workAuditBaseline,"series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
 const base = "/Anime/";
 const mime = {
     ".css":"text/css; charset=utf-8",
@@ -24,7 +24,7 @@ const mime = {
 
 function buildPreview() {
     const revision = execFileSync("git",["rev-parse","HEAD"],{cwd:repo,encoding:"utf8"}).trim();
-    const read = file => readFileSync(path.join(repo,file),"utf8");
+    const read = file => readFileSync(path.join(repo,file),"utf8").replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n");
     const readPreview = file => readFileSync(path.join(__dirname,file),"utf8");
     const worker = read("sw.js");
     const release = worker.match(/^const SHELL_RELEASE = "([^"]+)";/m)?.[1];
@@ -40,7 +40,7 @@ function buildPreview() {
         files[route] = {body,type};
     };
     for (const [file, expected] of Object.entries(hashes)) {
-        const body = read(versionRoot + file).replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n");
+        const body = read(versionRoot + file);
         const digest = createHash("sha256").update(body).digest("hex");
         if (digest !== expected) throw Error("Integration shell hash mismatch: " + file);
         add(base + versionRoot + file,body);
@@ -110,7 +110,7 @@ function respond(preview, method, url) {
         return {status:405,headers:{...headers,Allow:"GET, HEAD"},body:null};
     }
     const workerRequest = url.pathname === "/Anime/sw.js";
-    const supportedWorkerVersion = /^\?v=series-storage-integration-[1234567]$/u.test(url.search);
+    const supportedWorkerVersion = /^\?v=series-storage-integration-[1-8]$/u.test(url.search);
     if (url.search && !(workerRequest && supportedWorkerVersion)) return {status:404,headers,body:null};
     if (url.pathname === "/Anime") return {status:308,headers:{...headers,Location:"/Anime/"},body:null};
     const asset = Object.hasOwn(preview.files,url.pathname) ? preview.files[url.pathname] : null;
