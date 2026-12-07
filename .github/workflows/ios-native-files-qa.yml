@@ -2,7 +2,7 @@ name: Native Files on Intel Simulator
 
 on:
   push:
-    branches: [qa/native-files-intel-comparison]
+    branches: [qa/native-files-intel-candidate-retry]
 
 permissions:
   contents: read
@@ -16,8 +16,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - variant: PR12-9aa7691
-            app-sha: 9aa76914e6b8674e348629fa929eeef9d74156a7
           - variant: in-place-8f44e8a
             app-sha: 8f44e8a930ca65920c504dbaa344992d09132e2b
     env:
