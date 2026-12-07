@@ -13,11 +13,19 @@ const relation = require("../../tools/integration-preview/series-relation-audit-
 const {normalize} = require("../../tools/integration-preview/provider-evidence.js");
 
 const args = process.argv.slice(2);
-const [backupPath, workPath, proofPath, beforeUrl, afterUrl, reportDir, previousUrl, candidateRelease, candidateSha] = args;
+const [backupPath, workPath, proofPath, beforeUrl, afterUrl, reportDir, previousUrl,
+    candidateRelease, candidateSha, expectedSplitOption] = args;
 assert.ok([backupPath,workPath,proofPath,beforeUrl,afterUrl,reportDir,previousUrl].every(Boolean),
     "Provide backup, Work evidence, public evidence, v5 loopback URL, candidate loopback URL, private report directory, and comparison loopback URL.");
-assert.ok(args.length === 7 || args.length === 9,
-    "For a newer candidate, append both its release name and full Git SHA. The comparison then uses v7.");
+assert.ok([7,9,10].includes(args.length),
+    "For a newer candidate, append its release and full Git SHA, optionally followed by --allow-unproven-legacy-splits=N. The comparison then uses v7.");
+let expectedLegacySplits = 0;
+if (expectedSplitOption !== undefined) {
+    const match = /^--allow-unproven-legacy-splits=([1-9][0-9]*)$/u.exec(expectedSplitOption);
+    assert.ok(match, "Use --allow-unproven-legacy-splits=N with a positive integer.");
+    expectedLegacySplits = Number(match[1]);
+    assert.ok(Number.isSafeInteger(expectedLegacySplits), "The expected split count is outside the supported range.");
+}
 const repo = path.resolve(__dirname,"../..");
 const releasePrefix = "series-storage-integration-";
 const releases = {
@@ -25,7 +33,7 @@ const releases = {
     comparison:releasePrefix + (candidateRelease ? "7" : "6"),
     candidate:candidateRelease ?? releasePrefix + "7"
 };
-if (args.length === 9) {
+if (args.length >= 9) {
     assert.match(candidateRelease,/^series-storage-integration-(?:[89]|[1-9][0-9]+)$/u,
         "An explicit candidate must be newer than the pinned v7 comparison.");
     assert.match(candidateSha,/^[0-9a-f]{40}$/u,"An explicit candidate requires its full Git SHA.");
@@ -229,7 +237,7 @@ function compareGrouping(from, to) {
     return { before:before.size, after:after.size, dropped:only(before,after), added:only(after,before) };
 }
 
-function corroborateNewPairs(pairs, independentAudit, evidence) {
+function corroboratePairs(pairs, independentAudit, evidence) {
     const reverseType = { PREQUEL:"SEQUEL", SEQUEL:"PREQUEL", PARENT:"SIDE_STORY",
         SIDE_STORY:"PARENT", ALTERNATIVE:"ALTERNATIVE" };
     const byMedia = new Map(evidence.entries.map(entry => [String(entry.id),entry]));
@@ -285,6 +293,37 @@ function corroborateNewPairs(pairs, independentAudit, evidence) {
     });
 }
 
+function classifyLegacySplits(pairs, previous, candidate, independentAudit) {
+    const sourceOf = view => new Map(view.trace.map(row => [String(row.id),row.seriesKeySource]));
+    const previousSource = sourceOf(previous), candidateSource = sourceOf(candidate);
+    const storedById = new Map(rows.map(row => [String(row.id),row]));
+    const auditById = new Map(independentAudit.members.map(member => [member.id,member]));
+    const pinnedIds = new Set(proof.entries.map(entry => String(entry.id)));
+    const workIds = new Set(expected.candidates.flatMap(group => group.chain.map(String)));
+    return corroboratePairs(pairs,independentAudit,proof).map(({pair,path}) => {
+        const ids = pair.map(work => work.id);
+        const members = ids.map(id => auditById.get(id));
+        const hasUnverifiedLegacyEndpoint = ids.some((id,index) => {
+            const member = members[index];
+            return previousSource.get(id) === "legacy-group" && candidateSource.get(id) === "local-record"
+                && member?.identity.status === "pending" && member.mediaIds.length === 1
+                && !pinnedIds.has(member.mediaIds[0]);
+        });
+        const hasManualGrouping = ids.some(id => storedById.get(id)?.seriesMembership != null
+            || storedById.get(id)?.seriesKeySource === "manual-series"
+            || previousSource.get(id) === "manual-series" || candidateSource.get(id) === "manual-series");
+        const hasRequiredWorkMember = members.some(member => member?.mediaIds.some(id => workIds.has(id)));
+        const hasActiveReciprocalPath = independentAudit.components.some(component => {
+            const memberIds = new Set(component.members.map(member => member.id));
+            return ids.every(id => memberIds.has(id));
+        });
+        const unsupportedByPinnedEvidence = members.every(Boolean) && hasUnverifiedLegacyEndpoint
+            && !hasManualGrouping && !hasRequiredWorkMember && !hasActiveReciprocalPath && !path;
+        return {pair,hasUnverifiedLegacyEndpoint,hasManualGrouping,hasRequiredWorkMember,
+            hasActiveReciprocalPath,independentProviderPath:path,unsupportedByPinnedEvidence};
+    });
+}
+
 async function main() {
     const {chromium} = require(process.env.POSTER_PLAYWRIGHT || "playwright");
     const browser = await chromium.launch({channel:"msedge"});
@@ -311,12 +350,14 @@ async function main() {
         const groupedCount = audit => audit.components.filter(group => group.before.split && group.after.status === "grouped").length;
         const groupingDiff = compareGrouping(priorResult,afterResult);
         const withoutProofDiff = compareGrouping(withoutProofResult,afterResult);
-        const addedPairEvidence = corroborateNewPairs(groupingDiff.added,dom,proof);
+        const addedPairEvidence = corroboratePairs(groupingDiff.added,dom,proof);
+        const legacySplitEvidence = classifyLegacySplits(groupingDiff.dropped,prior,after,dom);
+        const unsupportedLegacySplits = legacySplitEvidence.filter(entry => entry.unsupportedByPinnedEvidence).length;
         const restored = { prior:groupedCount(priorDom), withoutProof:groupedCount(withoutProofDom), after:groupedCount(dom) };
         const report = {sourceHashes,browser:browser.version(),releases,candidateSha:after.version.revision,phase1:original.totals,
             projected:projection,dom,priorDom,withoutProofDom,baseline:{...before,...beforeResult},
             prior:{...prior,...priorResult},withoutProof:{...withoutProof,...withoutProofResult},verified:{...after,...afterResult},
-            groupingDiff,withoutProofDiff,addedPairEvidence,restored,
+            groupingDiff,withoutProofDiff,addedPairEvidence,legacySplitEvidence,expectedLegacySplits,unsupportedLegacySplits,restored,
             protectedSourceUnchanged:digest(fs.readFileSync(backupPath)) === sourceHash,iPhoneSafariVerified:false};
         fs.mkdirSync(privateOutput,{recursive:true});
         fs.writeFileSync(path.join(privateOutput,"work-collection-dom-report.json"),JSON.stringify(report,null,2));
@@ -357,6 +398,8 @@ async function main() {
             "",
             "## 同組作品變動",
             "",
+            `明確預期的舊版拆分 ${expectedLegacySplits} 對。原有組合缺少固定證據支持的拆分 ${unsupportedLegacySplits} 對。`,
+            "",
             ...groupingDiff.dropped.map(pair => `- 離開同組：${pair.map(work => work.anilistId ?? "—").join("／")}`),
             ...addedPairEvidence.map(({pair,path}) => `- 加入同組：${pair.map(work => work.anilistId ?? "—").join("／")}。獨立關聯證據 ${path
                 ? path.map(link => `${link.from} ${link.type} ${link.to} (${link.basis})`).join("、") : "不足"}。`),
@@ -376,6 +419,7 @@ async function main() {
         console.log(JSON.stringify({browser:browser.version(),releases,candidateSha:after.version.revision,sourceHash,phase1:original.totals,restored,
             actualCards:afterResult.models.totals.actual,categories:afterResult.models.counts,errors:afterResult.models.totals.errors,
             groupingDiff:{before:groupingDiff.before,after:groupingDiff.after,dropped:groupingDiff.dropped.length,added:groupingDiff.added.length},
+            expectedLegacySplits,unsupportedLegacySplits,
             groupedWithPendingEvidence:dom.components.filter(group=>group.pairs.some(pair=>pair.status==="pending")).length,
             oneWay:dom.oneWay.length,reportStatus:after.auditStatus,offline:true,protectedSourceUnchanged:report.protectedSourceUnchanged,reportDir:privateOutput}));
         assert.equal(after.proofSha,sourceHashes.publicEvidence);
@@ -393,7 +437,10 @@ async function main() {
         assert.ok(targetGroups.every(group => group.pairs.every(pair => pair.status === "verified" && pair.publicReciprocal)));
         assert.equal(afterResult.perWork.filter(work => work.deleted && work.after.length).length,0);
         assert.match(after.auditStatus,/實際 App(?: DOM)? 驗收通過/u);
-        assert.equal(groupingDiff.dropped.length,0,"The previously verified app grouped works that are no longer grouped; see the private report.");
+        assert.equal(groupingDiff.dropped.length,expectedLegacySplits,
+            "The number of historical pairs split differs from the explicit expectation; see the private report.");
+        assert.equal(unsupportedLegacySplits,expectedLegacySplits,
+            "Some historical pairs have active reciprocal, pinned provider, or manual grouping evidence; see the private report.");
         assert.equal(withoutProofDiff.dropped.length + withoutProofDiff.added.length,0,
             "The actual grouping changed after adding independent provider evidence; see the private report.");
         assert.ok(addedPairEvidence.every(item => item.path),"An added work pair lacks a verified provider path; see the private report.");
