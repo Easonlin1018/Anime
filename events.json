@@ -3,25 +3,25 @@
     "schemaVersion": 7,
     "sourceName": "巴哈姆特 GNN＋Google News 多來源",
     "sourceUrl": "https://gnn.gamer.com.tw/rss.xml",
-    "updatedAt": "2026-12-06T07:28:15.579Z",
-    "lastSuccessfulUpdateAt": "2026-12-06T07:28:15.579Z",
+    "updatedAt": "2026-12-07T08:03:39.960Z",
+    "lastSuccessfulUpdateAt": "2026-12-07T08:03:39.960Z",
     "fetchStatus": "success",
     "fetchedRssCount": 30,
     "fetchedTagItemCount": 210,
-    "fetchedExternalItemCount": 425,
-    "uniqueNewsCount": 630,
-    "articleCandidateCount": 231,
-    "articleFetchSuccessCount": 34,
+    "fetchedExternalItemCount": 424,
+    "uniqueNewsCount": 635,
+    "articleCandidateCount": 234,
+    "articleFetchSuccessCount": 33,
     "articleFetchFailureCount": 0,
-    "matchedEventCount": 19,
-    "newEventCount": 4,
-    "cachedEventCount": 53,
+    "matchedEventCount": 23,
+    "newEventCount": 7,
+    "cachedEventCount": 51,
     "rateLimitedCount": 0,
-    "archiveCount": 0,
+    "archiveCount": 2,
     "storedEventCount": 61,
     "expiredRemovedCount": 16,
     "recapRemovedCount": 0,
-    "undatedOldRemovedCount": 54,
+    "undatedOldRemovedCount": 52,
     "missingDateRemovedCount": 0,
     "foreignRemovedCount": 1,
     "nonActivityRemovedCount": 134,
@@ -61,6 +61,39 @@
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-11-06T06:40:09.861Z",
       "lastSeenAt": "2026-11-06T06:40:09.861Z"
+    },
+    {
+      "id": "gnn-316298",
+      "title": "angela 睽違三年台北開唱 攜手獻上滿滿「STARCHILD」經典歌曲連發",
+      "summary": "日本雙人音樂組合 angela（主唱 atsuko、吉他手 KATSU）於 12 月 7 日晚間在 Zepp New Taipei 舉辦「angela Live 2026 ~All About StarChild?!~ in Taipei」專場演唱會。這是兩人睽違三年再度於台北合體開唱，吉他手 KATSU 歷經休養後以完全健康的姿態正式重返海外舞台，開演前便在場外簽名背板上親筆寫下「我轉來矣～！」「ただいま♡（我回來了）」與「ジー",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=316298",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "舞台／演出",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-07T07:41:30.000Z",
+      "eventStartDate": "2026-12-07",
+      "eventEndDate": null,
+      "eventStatus": "ongoing-unconfirmed",
+      "venue": "",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "STARCHILD",
+        "angela Live 2026 ~All About StarChild?!~ in Taipei",
+        "我轉來矣～！",
+        "ただいま♡（我回來了）"
+      ],
+      "searchCorpus": "angela 睽違三年台北開唱 攜手獻上滿滿「STARCHILD」經典歌曲連發 日本雙人音樂組合 angela（主唱 atsuko、吉他手 KATSU）於 12 月 7 日晚間在 Zepp New Taipei 舉辦「angela Live 2026 ~All About StarChild?!~ in Taipei」專場演唱會。這是兩人睽違三年再度於台北合體開唱，吉他手 KATSU 歷經休養後以完全健康的姿態正式重返海外舞台，開演前便在場外簽名背板上親筆寫下「我轉來矣～！」「ただいま♡（我回來了）」與「ジー",
+      "dateConfidence": "medium",
+      "dateSource": "12 月 7 日",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-07T08:03:39.960Z",
+      "lastSeenAt": "2026-12-07T08:03:39.960Z"
     },
     {
       "id": "gnn-313424",
@@ -185,6 +218,36 @@
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-12-04T01:03:11.281Z",
       "lastSeenAt": "2026-12-04T01:03:11.281Z"
+    },
+    {
+      "id": "ext-94178947d4b5f712",
+      "title": "《KERORO軍曹☆》主題 Café 11 月 6 日北中南同步登場！主題餐點、限定特典、精彩周邊，全面引爆藍星人的味蕾與荷包！",
+      "summary": "SouNova 少女星",
+      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5iRjVFS2pnSXZyNmg0Nmk3RDNsZjc2WjVzYVBCVXZ2Ry1Zb1VIQjYyaFZnUVRIeV9QN09yc1U0U0lMSTZna2lJRHZKazF1a3B2YUVhSmlhMFVRd2YwLUs3REVVeTNBOVRIVlVza2lleGE?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "主題餐廳／咖啡廳",
+      "locations": [
+        "全台"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-10-30T07:00:00.000Z",
+      "eventStartDate": "2026-11-06",
+      "eventEndDate": null,
+      "eventStatus": "ongoing-unconfirmed",
+      "venue": "",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "KERORO軍曹☆"
+      ],
+      "searchCorpus": "《KERORO軍曹☆》主題 Café 11 月 6 日北中南同步登場！主題餐點、限定特典、精彩周邊，全面引爆藍星人的味蕾與荷包！ SouNova 少女星",
+      "dateConfidence": "medium",
+      "dateSource": "11 月 6 日",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-07T08:03:39.960Z",
+      "lastSeenAt": "2026-12-07T08:03:39.960Z"
     },
     {
       "id": "gnn-314506",
@@ -403,71 +466,6 @@
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-11-05T06:42:55.444Z",
       "lastSeenAt": "2026-11-05T06:42:55.444Z"
-    },
-    {
-      "id": "gnn-312758",
-      "title": "「K-Pop 獵魔女團」一週年快閃店夢時代登場 大型 Derpy 首次登場迎接粉絲到來",
-      "summary": "由重星戰略與鑫夢想共同舉辦的《K-Pop 獵魔女團》（K-Pop Demon Hunters）一週年官方巡迴快閃店，繼台北、台中場後，終於迎來台灣巡迴最終站，今日起（10 月 2 日）至 10 月 26 日進駐高雄夢時代，為全台巡迴之旅寫下最終篇章。 現場集結上百款官方周邊，從 HUNTR/X 造型玩偶、Saja Boys 實用周邊到神獸 Derpy 和",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=312758",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：快閃店",
-      "sourceTag": "快閃店",
-      "type": "快閃店",
-      "locations": [
-        "台北",
-        "台中",
-        "高雄",
-        "全台"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-10-02T07:04:12.000Z",
-      "eventStartDate": "2026-10-02",
-      "eventEndDate": null,
-      "eventStatus": "ongoing-unconfirmed",
-      "venue": "高雄夢時代",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "K-Pop 獵魔女團"
-      ],
-      "searchCorpus": "「K-Pop 獵魔女團」一週年快閃店夢時代登場 大型 Derpy 首次登場迎接粉絲到來 由重星戰略與鑫夢想共同舉辦的《K-Pop 獵魔女團》（K-Pop Demon Hunters）一週年官方巡迴快閃店，繼台北、台中場後，終於迎來台灣巡迴最終站，今日起（10 月 2 日）至 10 月 26 日進駐高雄夢時代，為全台巡迴之旅寫下最終篇章。 現場集結上百款官方周邊，從 HUNTR/X 造型玩偶、Saja Boys 實用周邊到神獸 Derpy 和",
-      "dateConfidence": "medium",
-      "dateSource": "10 月 2 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-10-13T06:46:02.845Z",
-      "lastSeenAt": "2026-10-13T06:46:02.845Z"
-    },
-    {
-      "id": "gnn-312412",
-      "title": "日本插畫角色「麻吉鴨鴨」POP UP STORE 將 10/2 起於台北西門 A-BASE 登場",
-      "summary": "位於台北西門的「A-BASE」，將於 2026 年 10 月 2 日（五）起舉辦日本插畫家 moca 原創角色「もちもちアヒル（麻吉鴨鴨）」POP UP STORE。活動時間自至 10 月 12 日（一）為止。 日本插畫家 moca 以「麻吉鴨鴨」中的鴨鴨、柯基等角色為主進行創作，作品呈現柔和、溫暖又帶有幽默感的角色世界。moca 的 Instagram 目前約有 95000 名追蹤者。除了在日本",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=312412",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：快閃店",
-      "sourceTag": "快閃店",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-09-29T04:44:04.000Z",
-      "eventStartDate": "2026-10-02",
-      "eventEndDate": null,
-      "eventStatus": "ongoing-unconfirmed",
-      "venue": "",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "麻吉鴨鴨",
-        "A-BASE",
-        "もちもちアヒル（麻吉鴨鴨）"
-      ],
-      "searchCorpus": "日本插畫角色「麻吉鴨鴨」POP UP STORE 將 10/2 起於台北西門 A-BASE 登場 位於台北西門的「A-BASE」，將於 2026 年 10 月 2 日（五）起舉辦日本插畫家 moca 原創角色「もちもちアヒル（麻吉鴨鴨）」POP UP STORE。活動時間自至 10 月 12 日（一）為止。 日本插畫家 moca 以「麻吉鴨鴨」中的鴨鴨、柯基等角色為主進行創作，作品呈現柔和、溫暖又帶有幽默感的角色世界。moca 的 Instagram 目前約有 95000 名追蹤者。除了在日本",
-      "dateConfidence": "medium",
-      "dateSource": "2026 年 10 月 2 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-10-13T06:46:02.845Z",
-      "lastSeenAt": "2026-10-13T06:46:02.845Z"
     },
     {
       "id": "ext-583ea8fcd9aa73e4",
@@ -820,36 +818,6 @@
       "lastSeenAt": "2026-09-09T04:40:05.018Z"
     },
     {
-      "id": "ext-94178947d4b5f712",
-      "title": "《KERORO軍曹☆》主題 Café 11 月 6 日北中南同步登場！主題餐點、限定特典、精彩周邊，全面引爆藍星人的味蕾與荷包！",
-      "summary": "SouNova 少女星",
-      "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5iRjVFS2pnSXZyNmg0Nmk3RDNsZjc2WjVzYVBCVXZ2Ry1Zb1VIQjYyaFZnUVRIeV9QN09yc1U0U0lMSTZna2lJRHZKazF1a3B2YUVhSmlhMFVRd2YwLUs3REVVeTNBOVRIVlVza2lleGE?oc=5",
-      "source": "Google News－官方主辦單位",
-      "discoverySource": "Google News－官方主辦單位",
-      "sourceTag": "外部來源",
-      "type": "主題餐廳／咖啡廳",
-      "locations": [
-        "全台"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-10-30T05:00:00.000Z",
-      "eventStartDate": "2026-11-06",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "KERORO軍曹☆"
-      ],
-      "searchCorpus": "《KERORO軍曹☆》主題 Café 11 月 6 日北中南同步登場！主題餐點、限定特典、精彩周邊，全面引爆藍星人的味蕾與荷包！ SouNova 少女星",
-      "dateConfidence": "medium",
-      "dateSource": "11 月 6 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-11-04T06:17:08.332Z",
-      "lastSeenAt": "2026-11-04T06:17:08.332Z"
-    },
-    {
       "id": "gnn-314972",
       "title": "《超時空輝耀姬！》聯名咖啡廳下周起於台北登場「特殊浴衣」限定造型首度登場",
       "summary": "《超時空輝耀姬！》攜手 OU-EN （日文：應援；讀音：歐 AN）推出聯名咖啡廳，將於 2026 年 11 月 16 日至 12 月 16 日在 OU-EN 信義松菸店期間限定登場。本次活動由 CAPSULE 旗下 IP 事業營運的 OU-EN 主辦，亮點為台灣首度亮相的「特殊浴衣」造型。酒寄彩葉、輝耀與月見八千代換上和風浴衣，邀請粉絲一同感受充滿作品魅力的節慶氛圍。 《超時空",
@@ -1106,8 +1074,8 @@
       "dateConfidence": "medium",
       "dateSource": "12/10",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-06T07:28:15.579Z",
-      "lastSeenAt": "2026-12-06T07:28:15.579Z"
+      "discoveredAt": "2026-12-07T08:03:39.960Z",
+      "lastSeenAt": "2026-12-07T08:03:39.960Z"
     },
     {
       "id": "ext-daefded44d48c51f",
@@ -1164,23 +1132,23 @@
       "dateConfidence": "high",
       "dateSource": "12/11~12/14",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-12-06T07:28:15.579Z",
-      "lastSeenAt": "2026-12-06T07:28:15.579Z"
+      "discoveredAt": "2026-12-07T08:03:39.960Z",
+      "lastSeenAt": "2026-12-07T08:03:39.960Z"
     },
     {
       "id": "ext-4bdc12db351c0ed8",
       "title": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店 12/11 起限時四日開啟應援",
       "summary": "GNN 新聞網",
       "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9qSlVPU3BqSXdxYkQxdDVUdFZyVzlIXzVtaVFucmVvV0c3ay1hc19kRHNkcGFWaUxCeVdvWUdPNEVTcF9EVU1zbzlrWWhra2NSaUh1NXBlS0M?oc=5",
-      "source": "Google News－台灣動漫活動",
-      "discoverySource": "Google News－台灣動漫活動",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
       "sourceTag": "外部來源",
       "type": "快閃店",
       "locations": [
         "台北"
       ],
       "confidence": "high",
-      "publishedAt": "2026-11-27T06:51:36.000Z",
+      "publishedAt": "2026-11-27T08:00:00.000Z",
       "eventStartDate": "2026-12-11",
       "eventEndDate": "2026-12-14",
       "eventStatus": "upcoming",
@@ -1194,8 +1162,8 @@
       "dateConfidence": "high",
       "dateSource": "12/11",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-11-27T08:27:07.568Z",
-      "lastSeenAt": "2026-11-27T08:27:07.568Z"
+      "discoveredAt": "2026-12-07T08:03:39.960Z",
+      "lastSeenAt": "2026-12-07T08:03:39.960Z"
     },
     {
       "id": "gnn-315809",
@@ -1256,8 +1224,8 @@
       "dateConfidence": "medium",
       "dateSource": "12 月 18 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-06T07:28:15.579Z",
-      "lastSeenAt": "2026-12-06T07:28:15.579Z"
+      "discoveredAt": "2026-12-07T08:03:39.960Z",
+      "lastSeenAt": "2026-12-07T08:03:39.960Z"
     },
     {
       "id": "ext-7589f44a2b0fbf10",
@@ -1568,8 +1536,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-06T07:28:15.579Z",
-      "lastSeenAt": "2026-12-06T07:28:15.579Z"
+      "discoveredAt": "2026-12-07T08:03:39.960Z",
+      "lastSeenAt": "2026-12-07T08:03:39.960Z"
     },
     {
       "id": "ext-7528ceaeeb551aa7",
@@ -1656,8 +1624,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-06T07:28:15.579Z",
-      "lastSeenAt": "2026-12-06T07:28:15.579Z"
+      "discoveredAt": "2026-12-07T08:03:39.960Z",
+      "lastSeenAt": "2026-12-07T08:03:39.960Z"
     },
     {
       "id": "ext-f4144be79680257a",
@@ -1844,8 +1812,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-06T07:28:15.579Z",
-      "lastSeenAt": "2026-12-06T07:28:15.579Z"
+      "discoveredAt": "2026-12-07T08:03:39.960Z",
+      "lastSeenAt": "2026-12-07T08:03:39.960Z"
     },
     {
       "id": "gnn-315690",
@@ -1935,7 +1903,107 @@
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-02T21:36:51.617Z",
       "lastSeenAt": "2026-12-02T21:36:51.617Z"
+    },
+    {
+      "id": "gnn-316281",
+      "title": "【TiCA27】東立動漫節將邀《百瀨同學的初戀破綻百出。》漫畫家晴川シンタ來台舉辦簽名會",
+      "summary": "東立出版社宣布將於明（2027）年的台北國際動漫節中，邀請到《百瀨同學的初戀破綻百出。》漫畫家晴川シンタ來台舉辦簽名會活動。 《百瀨同學的初戀破綻百出。》的作者晴川 シンタ是一位題材多元的創作者，原為 BL 漫畫家，其中知名作品《前輩，這不叫戀愛！》也改編為真人電視劇。2021 年起在講談社月刊 Afternoon 連載黑暗奇幻少年",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=316281",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "簽名會",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-07T04:30:12.000Z",
+      "eventStartDate": null,
+      "eventEndDate": null,
+      "eventStatus": "date-unknown",
+      "venue": "",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "百瀨同學的初戀破綻百出。",
+        "前輩，這不叫戀愛！",
+        "TiCA27"
+      ],
+      "searchCorpus": "【TiCA27】東立動漫節將邀《百瀨同學的初戀破綻百出。》漫畫家晴川シンタ來台舉辦簽名會 東立出版社宣布將於明（2027）年的台北國際動漫節中，邀請到《百瀨同學的初戀破綻百出。》漫畫家晴川シンタ來台舉辦簽名會活動。 《百瀨同學的初戀破綻百出。》的作者晴川 シンタ是一位題材多元的創作者，原為 BL 漫畫家，其中知名作品《前輩，這不叫戀愛！》也改編為真人電視劇。2021 年起在講談社月刊 Afternoon 連載黑暗奇幻少年",
+      "dateConfidence": "unknown",
+      "dateSource": "",
+      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
+      "discoveredAt": "2026-12-07T08:03:39.960Z",
+      "lastSeenAt": "2026-12-07T08:03:39.960Z"
     }
   ],
-  "archive": []
+  "archive": [
+    {
+      "id": "gnn-312758",
+      "title": "「K-Pop 獵魔女團」一週年快閃店夢時代登場 大型 Derpy 首次登場迎接粉絲到來",
+      "summary": "由重星戰略與鑫夢想共同舉辦的《K-Pop 獵魔女團》（K-Pop Demon Hunters）一週年官方巡迴快閃店，繼台北、台中場後，終於迎來台灣巡迴最終站，今日起（10 月 2 日）至 10 月 26 日進駐高雄夢時代，為全台巡迴之旅寫下最終篇章。 現場集結上百款官方周邊，從 HUNTR/X 造型玩偶、Saja Boys 實用周邊到神獸 Derpy 和",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=312758",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "台北",
+        "台中",
+        "高雄",
+        "全台"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-10-02T07:04:12.000Z",
+      "eventStartDate": "2026-10-02",
+      "eventEndDate": null,
+      "eventStatus": "expired",
+      "venue": "高雄夢時代",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "K-Pop 獵魔女團"
+      ],
+      "searchCorpus": "「K-Pop 獵魔女團」一週年快閃店夢時代登場 大型 Derpy 首次登場迎接粉絲到來 由重星戰略與鑫夢想共同舉辦的《K-Pop 獵魔女團》（K-Pop Demon Hunters）一週年官方巡迴快閃店，繼台北、台中場後，終於迎來台灣巡迴最終站，今日起（10 月 2 日）至 10 月 26 日進駐高雄夢時代，為全台巡迴之旅寫下最終篇章。 現場集結上百款官方周邊，從 HUNTR/X 造型玩偶、Saja Boys 實用周邊到神獸 Derpy 和",
+      "dateConfidence": "medium",
+      "dateSource": "10 月 2 日",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-10-13T06:46:02.845Z",
+      "lastSeenAt": "2026-10-13T06:46:02.845Z",
+      "archivedAt": "2026-12-07T08:03:39.960Z"
+    },
+    {
+      "id": "gnn-312412",
+      "title": "日本插畫角色「麻吉鴨鴨」POP UP STORE 將 10/2 起於台北西門 A-BASE 登場",
+      "summary": "位於台北西門的「A-BASE」，將於 2026 年 10 月 2 日（五）起舉辦日本插畫家 moca 原創角色「もちもちアヒル（麻吉鴨鴨）」POP UP STORE。活動時間自至 10 月 12 日（一）為止。 日本插畫家 moca 以「麻吉鴨鴨」中的鴨鴨、柯基等角色為主進行創作，作品呈現柔和、溫暖又帶有幽默感的角色世界。moca 的 Instagram 目前約有 95000 名追蹤者。除了在日本",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=312412",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-09-29T04:44:04.000Z",
+      "eventStartDate": "2026-10-02",
+      "eventEndDate": null,
+      "eventStatus": "expired",
+      "venue": "",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "麻吉鴨鴨",
+        "A-BASE",
+        "もちもちアヒル（麻吉鴨鴨）"
+      ],
+      "searchCorpus": "日本插畫角色「麻吉鴨鴨」POP UP STORE 將 10/2 起於台北西門 A-BASE 登場 位於台北西門的「A-BASE」，將於 2026 年 10 月 2 日（五）起舉辦日本插畫家 moca 原創角色「もちもちアヒル（麻吉鴨鴨）」POP UP STORE。活動時間自至 10 月 12 日（一）為止。 日本插畫家 moca 以「麻吉鴨鴨」中的鴨鴨、柯基等角色為主進行創作，作品呈現柔和、溫暖又帶有幽默感的角色世界。moca 的 Instagram 目前約有 95000 名追蹤者。除了在日本",
+      "dateConfidence": "medium",
+      "dateSource": "2026 年 10 月 2 日",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-10-13T06:46:02.845Z",
+      "lastSeenAt": "2026-10-13T06:46:02.845Z",
+      "archivedAt": "2026-12-07T08:03:39.960Z"
+    }
+  ]
 }
