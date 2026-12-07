@@ -1268,7 +1268,8 @@
         };
         const titleCandidates = records.flatMap((item, index) => {
             if (!active.has(item) || trusted.has(index) || aliases.has(index) || reviewByIndex.has(index)
-                || item.seriesMembership?.mode === "separate" || !ANIME_SERIES_FORMATS.has(legacyFormat(item))) return [];
+                || item.seriesMembership?.mode === "separate" || !ANIME_SERIES_FORMATS.has(legacyFormat(item))
+                || hasLegacySeriesIdentityConflict(item)) return [];
             if (IDByIndex.has(index)) {
                 const year = Number(item.startDate?.year || item.year);
                 if (!Number.isInteger(year) || year < 1900

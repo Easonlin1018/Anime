@@ -199,4 +199,10 @@ test("an old mapped AniList title cannot attach an unrelated local record withou
     const independentlyNamedLocal = { ...local, title:"Synthetic Cloud Journal Season 2" };
     assert.equal(groupCount(current.core, [mapped[0], independentlyNamedLocal]), 1);
     assert.equal(groupCount(current.core, [alternative[0], independentlyNamedLocal]), 1);
+    for (const claim of [{ anilistId:"invalid" },{ aniListId:-3 }]) {
+        const suspect = { ...independentlyNamedLocal, ...claim };
+        const result = current.core.describeAnimeSeriesProjection([mapped[0],suspect]);
+        assert.equal(new Set(result.projected.map(current.core.getAnimeSeriesKey)).size, 2);
+        assert.ok(result.reviewByIndex.has(1));
+    }
 });
