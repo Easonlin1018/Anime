@@ -604,25 +604,33 @@
         ["legacy-title-year-format","legacy-work-sourceId"].includes(item.identitySource);
     const animeProviderTitles = values =>
         [values?.romaji,values?.native,values?.english].filter(value => typeof value === "string");
-    function hasIndependentProviderSeriesTitles(items) {
-        // The original AniList title fields are separate from display titles
-        // and group labels that older versions generated or carried forward.
-        const candidates = items.map(item => {
-            const groups = new Map();
+    function independentProviderSeriesCandidates(records, indexes) {
+        // Discover candidates from the original provider titles, never from
+        // a localized title or group label saved by an earlier version.
+        const byTitle = new Map();
+        for (const index of indexes) {
+            const item = records[index];
             for (const title of animeProviderTitles(item.anilistTitles)) {
                 const group = legacyTitleBase(title);
                 const slot = legacyTitleSlot(item, group, title, false);
                 if (!slot) continue;
-                if (!groups.has(group)) groups.set(group, new Set());
-                groups.get(group).add(slot);
+                if (!byTitle.has(group)) byTitle.set(group, new Map());
+                const groupSlots = byTitle.get(group);
+                if (!groupSlots.has(index)) groupSlots.set(index, new Set());
+                groupSlots.get(index).add(slot);
             }
-            return groups;
-        });
-        return [...candidates[0].keys()].some(group => {
-            const slots = candidates.map(groups => groups.get(group));
-            return slots.every(values => values?.size === 1)
-                && new Set(slots.map(values => [...values][0])).size === items.length;
-        });
+        }
+        const candidates = new Map();
+        for (const members of byTitle.values()) {
+            if (members.size < 2 || [...members.values()].some(slots => slots.size !== 1)) continue;
+            const slots = [...members.values()].map(slot => [...slot][0]);
+            if (new Set(slots).size !== members.size) continue;
+            const ids = [...members.keys()].sort((a,b) => a-b);
+            const original = ids.find(index => members.get(index).has("original"));
+            if (original !== undefined && ids.some(index => legacySeriesYear(records[index]) < legacySeriesYear(records[original]))) continue;
+            candidates.set(ids.join(","), ids);
+        }
+        return [...candidates.values()];
     }
 
     const animeContinuationType = type => type === "PREQUEL" || type === "SEQUEL";
@@ -1253,6 +1261,27 @@
             const [key,label] = [...anchors][0] || [`legacy-relations:${JSON.stringify(String(records[first].id))}`, legacySeriesLabel(records[first])];
             merge(members,key,"legacy-relations",label);
         }
+        const providerIndexes = [...IDByIndex.keys()].filter(index => {
+            const item = records[index];
+            return active.has(item) && !trusted.has(index) && !aliases.has(index)
+                && !reviewByIndex.has(index) && item.seriesMembership?.mode !== "separate"
+                && ANIME_SERIES_FORMATS.has(legacyFormat(item))
+                && Number(item.startDate?.year || item.year) >= 1900
+                && getAnimeAniListClaims(item).every(id => !blocked.has(id) && counts.get(id) === 1);
+        });
+        const providerCandidates = independentProviderSeriesCandidates(records, providerIndexes);
+        const candidateCounts = new Map();
+        for (const indexes of providerCandidates) {
+            for (const index of indexes) candidateCounts.set(index, (candidateCounts.get(index) || 0) + 1);
+        }
+        for (const indexes of providerCandidates) {
+            if (indexes.some(index => candidateCounts.get(index) > 1)) {
+                needsReview(indexes, "AniList 原始片名符合多個系列候選");
+                continue;
+            }
+            const first = indexes.slice().sort((a,b) => compareAnimeSeriesRelease(records[a],records[b]))[0];
+            merge(indexes, relationKey(first), "legacy-group", legacySeriesLabel(records[first]));
+        }
         const groupsByHash = new Map();
         for (const [group, members] of legacyGroups) {
             const hash = stableHash(group);
@@ -1318,8 +1347,7 @@
                 "舊系列欄位尚不能唯一對應同一個系列");
                 continue;
             }
-            if (confirmed.length > 1 && unsupported.length
-                && !hasIndependentProviderSeriesTitles(confirmed.map(({ index }) => records[index]))) {
+            if (confirmed.length > 1 && unsupported.length) {
                 const indexes = unsupported.map(({ index }) => index);
                 needsReview(indexes, "舊版系列標籤缺少獨立的 AniList 片名或前後作證據");
                 continue;

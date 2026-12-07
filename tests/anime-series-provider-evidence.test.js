@@ -134,6 +134,33 @@ test("the same continuation graph stays equivalent after replacing every AniList
     assert.deepEqual(projectionByPosition(second), expected);
 });
 
+test("bilingual provider-title candidates are discovered independently of legacy localized titles", () => {
+    const rowsFor = ids => mediaFor(ids, [["Synthetic Harbor Ledger","TV",2021],
+        ["Synthetic Harbor Ledger Season 2","TV",2025]]).map((row,index) => ({
+        ...row, title:{ ...row.title, native:index ? "星曜港旅人" : "雲城旅記" }
+    }));
+    const ids = [132405,154768];
+    const alternate = [9132405,9154768];
+    const older = rowsFor(ids).map(historical.build);
+    const olderAlternate = rowsFor(alternate).map(historical.build);
+    const olderControl = rowsFor(ids).map(withoutHistoricalLabels.build);
+    const fresh = rowsFor(ids).map(current.build);
+    const freshAlternate = rowsFor(alternate).map(current.build);
+    assert.equal(groupCount(historical.core, older), 1);
+    assert.equal(groupCount(historical.core, olderAlternate), 2);
+    const compare = rows => {
+        const backup = historical.core.createBackup({ animeList:rows }, { preserveStoredRecords:true });
+        const imported = current.core.importBackup({ animeList:[], works:[], watchHistory:[] },backup,"replace");
+        assert.equal(groupCount(current.core, imported.animeList), 1);
+        return projectionByPosition(imported.animeList);
+    };
+    const reference = compare(older);
+    assert.deepEqual(compare(olderAlternate), reference);
+    assert.deepEqual(compare(olderControl), reference);
+    assert.deepEqual(compare(fresh), reference);
+    assert.deepEqual(compare(freshAlternate), reference);
+});
+
 test("independent provider titles still corroborate a group with translated legacy labels", () => {
     const records = built(current, [810001,810002], [["Harbor Ledger","TV",2018],["Harbor Ledger Season 2","TV",2022]]);
     const preserved = records.map((row,index) => ({
