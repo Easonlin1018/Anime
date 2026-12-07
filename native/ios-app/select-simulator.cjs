@@ -5,7 +5,8 @@ const { writeFileSync } = require("node:fs");
 
 function simulator(args) {
     return execFileSync("xcrun", ["simctl", ...args], {
-        encoding: "utf8", timeout: 120_000, killSignal: "SIGKILL"
+        // The first hosted Intel invocation can wait for the installed runtime images to mount.
+        encoding: "utf8", timeout: args[0] === "list" ? 360_000 : 120_000, killSignal: "SIGKILL"
     }).trim();
 }
 
