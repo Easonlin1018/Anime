@@ -105,7 +105,7 @@ final class HomeScreenTests: XCTestCase {
         while Date() < deadline {
             for app in candidates where app.state == .runningForeground {
                 if displayMode("standalone", in: app).exists
-                    && !app.buttons["MoreMenuButton"].firstMatch.exists {
+                    && !safariMoreButton(in: app).exists {
                     return app
                 }
             }
@@ -142,10 +142,15 @@ final class HomeScreenTests: XCTestCase {
     }
 
     @MainActor
+    private func safariMoreButton(in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "MoreMenuButton", "More")).firstMatch
+    }
+
+    @MainActor
     private func openShareSheet(in safari: XCUIApplication) throws {
         let share = safari.descendants(matching: .any)
             .matching(NSPredicate(format: "label IN %@", ["Share", "Share…", "Share..."])).firstMatch
-        let more = safari.buttons["MoreMenuButton"].firstMatch
+        let more = safariMoreButton(in: safari)
         for _ in 0..<4 {
             if share.exists && share.isHittable {
                 share.tap()
