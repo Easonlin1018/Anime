@@ -98,6 +98,53 @@ for (const { ids, name, titles } of cases) {
     });
 }
 
+test("a generated legacy label cannot corroborate a one-way relation between incomplete AniList claims", () => {
+    const { ids, titles } = cases[0];
+    const candidates = (mappedIds, release) => built(release, mappedIds, titles).map((source, index, records) => {
+        const row = { ...source, id:`row-${index}`, relations:index ? [] : [{ relationType:"SEQUEL",
+            node:{ id:records[1].anilistId,type:"ANIME",format:"MOVIE" } }] };
+        delete row.source;
+        delete row.sourceId;
+        delete row.seriesMetadata;
+        return row;
+    });
+    const mapped = candidates(ids, historical);
+    const controls = [candidates(ids,withoutHistoricalLabels),
+        candidates(ids.map(id => id + 9_000_000),historical)];
+    assert.equal(groupCount(historical.core,mapped),1);
+    assert.deepEqual(controls.map(rows => groupCount(historical.core,rows)),[2,2]);
+    for (const rows of [mapped,...controls]) {
+        assert.equal(groupCount(current.core,rows),2);
+        const { relationAudit } = current.core.describeAnimeSeriesProjection(rows);
+        assert.equal(relationAudit.edges.length,1);
+        assert.equal(relationAudit.edges[0].accepted,false);
+    }
+});
+
+test("a generated display title cannot validate a verified work's one-way link to an incomplete claim", () => {
+    const { ids, titles } = cases[0];
+    for (const mappedIds of [ids,ids.map(id => id + 9_000_000)]) {
+        const [anchor, followup] = built(historical,mappedIds,titles);
+        const incomplete = { ...followup, title:"Generated local display name", canonicalTitle:"Generated local display name",
+            source:undefined,sourceId:undefined,seriesMetadata:undefined,aliases:["Generated local display name"] };
+        const link = english => ({ ...anchor, relations:[{ relationType:"SEQUEL",
+            node:{ id:mappedIds[1],type:"ANIME",format:"MOVIE",title:{ english } } }] });
+        assert.equal(groupCount(current.core,[link(incomplete.title),incomplete]),2);
+        assert.equal(groupCount(current.core,[link(incomplete.anilistTitles.english),incomplete]),1);
+    }
+});
+
+test("same-direction legacy relation claims cannot stand in for a reciprocal prequel and sequel", () => {
+    for (const ids of [[132405,154768],[9132405,9154768]]) {
+        const rows = ids.map((id,index) => ({ id:`record-${index}`,anilistId:id,category:"backlog",
+            format:"TV",year:2021 + index,title:["Harbor Ledger","Observatory Journal"][index],
+            relations:[{ relationType:"SEQUEL",node:{ id:ids[1 - index],type:"ANIME",format:"TV" } }] }));
+        assert.equal(groupCount(current.core,rows),2);
+        rows[1].relations[0].relationType = "PREQUEL";
+        assert.equal(groupCount(current.core,rows),1);
+    }
+});
+
 function continuationPayload(ids) {
     const rows = mediaFor(ids, [["Alpha Harbor", "TV", 2018], ["Brass Observatory", "MOVIE", 2021], ["Cobalt Gallery", "TV", 2025]]);
     for (const [index, row] of rows.entries()) {

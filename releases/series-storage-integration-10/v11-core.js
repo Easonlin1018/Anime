@@ -499,15 +499,17 @@
         return !sources.length ? normalizeAniListMediaId(item.id) : "";
     }
 
-    function legacyRelationConfirms(from, to, fromId, toId) {
+    function legacyRelationConfirms(from, to, fromId, toId, expectedType) {
         return storedAnimeContinuationEdges(from,fromId).some(({edge,type}) => {
             const node = animeRelationNode(edge);
             if (!isSafeAnimeSeriesRelation(edge) || !["PREQUEL", "SEQUEL"].includes(type)
+                || (expectedType && type !== expectedType)
                 || explicitRelationNodeId(edge) !== toId || fromId === toId) return false;
             if (conflictsWithOfficialContinuation(fromId,toId,type) || !matchesStoredTargetDetails(to,edge)) return false;
             const nodeTitles = [node.title?.native, node.title?.romaji, node.title?.english].map(seriesTitleKey).filter(Boolean);
-            const titles = [to.title, to.canonicalTitle, to.anilistTitles?.native, to.anilistTitles?.romaji,
-                to.anilistTitles?.english, ...arrayOf(to.aliases)].map(seriesTitleKey);
+            const originalTitles = animeProviderTitles(to.anilistTitles).map(seriesTitleKey).filter(Boolean);
+            const titles = originalTitles.length ? originalTitles
+                : [to.title, to.canonicalTitle, ...arrayOf(to.aliases)].map(seriesTitleKey);
             // Numeric local keys were also used for custom works, so their
             // relation title must identify the work exactly.
             return [to.anilistId, to.aniListId, to.sourceId].some(hasAniListIdentityValue)
@@ -1188,6 +1190,11 @@
             }
         };
         const relationKey = index => trusted.get(index)?.key || getAnimeSeriesKey(assigned[index]);
+        const hasProviderClaim = index => {
+            const item = records[index];
+            return IDByIndex.has(index) || getAnimeAniListClaims(item).length > 0
+                || [item.source, item.dataSource, item.seriesMetadata?.source].some(isAniListSource);
+        };
         // A verified member can independently vouch for one incomplete row.
         // Without one, require two stored records that corroborate each other.
         const verifiedLinks = new Map();
@@ -1223,12 +1230,13 @@
                 if (otherIndex === undefined || counts.get(otherId) !== 1 || ambiguousLinks.has(otherIndex)) continue;
                 const to = records[otherIndex];
                 if (!legacyRelationConfirms(from, to, id, otherId)) continue;
-                const reciprocal = legacyRelationConfirms(to, from, otherId, id);
+                const reciprocal = legacyRelationConfirms(to, from, otherId, id, oppositeAnimeContinuation(type));
                 const label = legacySeriesLabel(from), otherLabel = legacySeriesLabel(to);
                 const year = legacySeriesYear(from), otherYear = legacySeriesYear(to);
                 const fromSlot = legacyGroupWorkKey(from,groupTitleKey(label),true);
                 const toSlot = legacyGroupWorkKey(to,groupTitleKey(otherLabel),true);
-                const corroborated = label && groupTitleKey(label) === groupTitleKey(otherLabel)
+                const corroborated = !hasProviderClaim(index) && !hasProviderClaim(otherIndex)
+                    && label && groupTitleKey(label) === groupTitleKey(otherLabel)
                     && year >= 1900 && otherYear >= 1900 && year !== otherYear
                     && fromSlot && toSlot && fromSlot !== toSlot
                     && ((type === "SEQUEL" && year < otherYear) || (type === "PREQUEL" && year > otherYear));
@@ -1261,11 +1269,6 @@
             const [key,label] = [...anchors][0] || [`legacy-relations:${JSON.stringify(String(records[first].id))}`, legacySeriesLabel(records[first])];
             merge(members,key,"legacy-relations",label);
         }
-        const hasProviderClaim = index => {
-            const item = records[index];
-            return IDByIndex.has(index) || getAnimeAniListClaims(item).length > 0
-                || [item.source, item.dataSource, item.seriesMetadata?.source].some(isAniListSource);
-        };
         const titleCandidates = records.flatMap((item, index) => {
             if (!active.has(item) || trusted.has(index) || aliases.has(index) || reviewByIndex.has(index)
                 || item.seriesMembership?.mode === "separate" || !ANIME_SERIES_FORMATS.has(legacyFormat(item))
