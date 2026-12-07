@@ -172,3 +172,31 @@ test("independent provider titles still corroborate a group with translated lega
     const conflicting = [{ ...preserved[0], sourceId:881001 },preserved[1]];
     assert.equal(groupCount(current.core, conflicting), 2);
 });
+
+test("an old mapped AniList title cannot attach an unrelated local record without a provider ID", () => {
+    const makeProvider = (release, id) => release.build(mediaFor([id], [["Synthetic Cloud Journal","TV",2021]])[0]);
+    const local = { id:"qa-manual-second", title:"戀上換裝娃娃 第二季", groupTitle:"戀上換裝娃娃",
+        year:2025, format:"TV", category:"completed" };
+    const mapped = [makeProvider(historical, 132405), local];
+    const alternative = [makeProvider(historical, 9132405), local];
+    const unmapped = [makeProvider(withoutHistoricalLabels, 132405), local];
+    assert.equal(groupCount(historical.core, mapped), 1);
+    for (const rows of [mapped, alternative, unmapped]) {
+        const before = structuredClone(rows);
+        assert.equal(groupCount(current.core, rows), 2);
+        const backup = historical.core.createBackup({ animeList:rows }, { preserveStoredRecords:true });
+        const imported = current.core.importBackup({ animeList:[], works:[], watchHistory:[] },backup,"replace");
+        assert.equal(groupCount(current.core, imported.animeList), 2);
+        assert.equal(current.core.getConfirmedAnimeAniListId(imported.animeList[1]), "");
+        assert.deepEqual(rows, before);
+    }
+    const localOriginal = { ...local, id:"qa-manual-original", title:"戀上換裝娃娃", year:2021 };
+    for (const record of [mapped[0], alternative[0], unmapped[0]]) {
+        const projected = current.core.projectAnimeSeries([record, localOriginal, local]);
+        assert.notEqual(projected[0].seriesKey, projected[1].seriesKey);
+        assert.equal(projected[1].seriesKey, projected[2].seriesKey);
+    }
+    const independentlyNamedLocal = { ...local, title:"Synthetic Cloud Journal Season 2" };
+    assert.equal(groupCount(current.core, [mapped[0], independentlyNamedLocal]), 1);
+    assert.equal(groupCount(current.core, [alternative[0], independentlyNamedLocal]), 1);
+});

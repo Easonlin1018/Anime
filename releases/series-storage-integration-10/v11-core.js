@@ -604,13 +604,13 @@
         ["legacy-title-year-format","legacy-work-sourceId"].includes(item.identitySource);
     const animeProviderTitles = values =>
         [values?.romaji,values?.native,values?.english].filter(value => typeof value === "string");
-    function independentProviderSeriesCandidates(records, indexes) {
-        // Discover candidates from the original provider titles, never from
-        // a localized title or group label saved by an earlier version.
+    function independentProviderSeriesCandidates(records, titleCandidates) {
+        // Discover candidates from original provider titles and local titles
+        // without provider claims. Older generated labels do not create candidates.
         const byTitle = new Map();
-        for (const index of indexes) {
+        for (const { index, titles } of titleCandidates) {
             const item = records[index];
-            for (const title of animeProviderTitles(item.anilistTitles)) {
+            for (const title of titles) {
                 const group = legacyTitleBase(title);
                 const slot = legacyTitleSlot(item, group, title, false);
                 if (!slot) continue;
@@ -1261,15 +1261,27 @@
             const [key,label] = [...anchors][0] || [`legacy-relations:${JSON.stringify(String(records[first].id))}`, legacySeriesLabel(records[first])];
             merge(members,key,"legacy-relations",label);
         }
-        const providerIndexes = [...IDByIndex.keys()].filter(index => {
+        const hasProviderClaim = index => {
             const item = records[index];
-            return active.has(item) && !trusted.has(index) && !aliases.has(index)
-                && !reviewByIndex.has(index) && item.seriesMembership?.mode !== "separate"
-                && ANIME_SERIES_FORMATS.has(legacyFormat(item))
-                && Number(item.startDate?.year || item.year) >= 1900
-                && getAnimeAniListClaims(item).every(id => !blocked.has(id) && counts.get(id) === 1);
+            return IDByIndex.has(index) || getAnimeAniListClaims(item).length > 0
+                || [item.source, item.dataSource, item.seriesMetadata?.source].some(isAniListSource);
+        };
+        const titleCandidates = records.flatMap((item, index) => {
+            if (!active.has(item) || trusted.has(index) || aliases.has(index) || reviewByIndex.has(index)
+                || item.seriesMembership?.mode === "separate" || !ANIME_SERIES_FORMATS.has(legacyFormat(item))) return [];
+            if (IDByIndex.has(index)) {
+                const year = Number(item.startDate?.year || item.year);
+                if (!Number.isInteger(year) || year < 1900
+                    || !getAnimeAniListClaims(item).every(id => !blocked.has(id) && counts.get(id) === 1)) return [];
+                return [{ index, titles:animeProviderTitles(item.anilistTitles) }];
+            }
+            const year = legacySeriesYear(item);
+            if (hasProviderClaim(index) || !Number.isInteger(year) || year < 1900) return [];
+            const title = hasManualAnimeTitle(item) ? item.canonicalTitle : item.title || item.canonicalTitle;
+            return typeof title === "string" ? [{ index, titles:[title] }] : [];
         });
-        const providerCandidates = independentProviderSeriesCandidates(records, providerIndexes);
+        const providerCandidates = independentProviderSeriesCandidates(records, titleCandidates)
+            .filter(indexes => indexes.some(index => IDByIndex.has(index)));
         const candidateCounts = new Map();
         for (const indexes of providerCandidates) {
             for (const index of indexes) candidateCounts.set(index, (candidateCounts.get(index) || 0) + 1);
@@ -1280,7 +1292,8 @@
                 continue;
             }
             const first = indexes.slice().sort((a,b) => compareAnimeSeriesRelease(records[a],records[b]))[0];
-            merge(indexes, relationKey(first), "legacy-group", legacySeriesLabel(records[first]));
+            const anchor = indexes.find(index => IDByIndex.has(index));
+            merge(indexes, relationKey(anchor), "legacy-group", legacySeriesLabel(records[first]));
         }
         const groupsByHash = new Map();
         for (const [group, members] of legacyGroups) {
@@ -1296,12 +1309,32 @@
             }
         }
         for (const [group, members] of legacyGroups) {
-            const usable = members.filter(({ index, work }) => work && !ambiguousLinks.has(index)
+            const eligible = members.filter(({ index, work }) => work && !ambiguousLinks.has(index)
                 && records[index].seriesMembership?.mode !== "separate"
                 && !hasLegacySeriesIdentityConflict(records[index])
                 && getAnimeAniListClaims(records[index]).every(id => !blocked.has(id) && counts.get(id) === 1));
+            if (new Set(eligible.map(member => member.work)).size > 1) {
+                needsReview(eligible.map(member => member.index)
+                    .filter(index => getVerifiedAnimeSeriesMetadata(records[index])?.groupTitle
+                        && !trusted.has(index) && !aliases.has(index)),
+                    "舊版系列標籤缺少獨立的 AniList 片名或前後作證據");
+            }
+            const usable = eligible.filter(({ index }) =>
+                !hasProviderClaim(index) && !trusted.has(index) && !aliases.has(index));
             const others = usable.filter(member => member.work !== "original");
-            const originals = usable.filter(member => member.work === "original");
+            const usableSet = new Set(usable);
+            const originals = eligible.filter(member => {
+                if (member.work !== "original") return false;
+                if (usableSet.has(member)) return true;
+                const item = records[member.index];
+                const providerTitles = animeProviderTitles(item.anilistTitles);
+                if (providerTitles.length) {
+                    return providerTitles.some(title => legacyTitleSlot(item, group, title, false) === "original");
+                }
+                // Unlabelled historical homonyms can make a local original
+                // ambiguous. They cannot act as a grouping anchor themselves.
+                return !item.seriesMetadata && !item.titleSource;
+            });
             const year = ({ index }) => legacySeriesYear(records[index]) || 0;
             const bySlot = new Map();
             for (const member of others) {
@@ -1316,47 +1349,26 @@
                 }
             }
             if (originals.length === 1) {
-                distinct.push(originals[0]);
+                if (usableSet.has(originals[0])) distinct.push(originals[0]);
             } else if (distinct.length) {
                 const firstFollowup = Math.min(...distinct.map(year));
                 const earlier = originals.filter(member => year(member) > 0 && year(member) < firstFollowup);
                 const explicit = originals.filter(member => member.label && (!firstFollowup || !year(member) || year(member) < firstFollowup));
                 const eligible = explicit.length ? explicit : earlier;
-                if (eligible.length === 1) distinct.push(eligible[0]);
+                if (eligible.length === 1 && usableSet.has(eligible[0])) distinct.push(eligible[0]);
                 else if (eligible.length > 1) needsLegacyNameReview(eligible.map(member => member.index), "有多部同名首作符合舊系列紀錄");
             }
             if (distinct.length < 2 || !distinct.some(member => member.work !== "original")) continue;
-            const established = new Set(distinct.map(({ index }) => trusted.get(index)?.key || aliases.get(index)?.key
-                || (assigned[index].seriesKeySource === "anilist-relations" ? relationKey(index) : "")).filter(Boolean));
-            const confirmed = distinct.filter(({ index }) => IDByIndex.has(index));
-            const unsupported = confirmed.filter(({ index }) => !established.has(aliases.get(index)?.key || relationKey(index)));
             const explicitSequence = distinct.every(member => member.label);
             const distinctYears = new Set(distinct.map(year).filter(value => value >= 1900));
             const datedSequence = distinct.every(member => year(member) >= 1900);
             const original = distinct.find(member => member.work === "original");
             if (!explicitSequence && (!datedSequence || distinctYears.size < 2
                 || (original && distinct.some(member => year(member) < year(original))))) continue;
-            const datedFormats = datedSequence && distinct.every(({ index }) =>
-                ANIME_SERIES_FORMATS.has(legacyFormat(records[index])));
-            const oldKeys = distinct.map(({ index }) => storedLegacySeriesKey(records[index]));
-            const sameStoredKey = oldKeys[0] && oldKeys.every(key => key === oldKeys[0]);
-            const storedSequence = datedFormats && explicitSequence && (!established.size || sameStoredKey);
-            if (established.size > 1 || confirmed.length > 1 && unsupported.length && !storedSequence) {
-                needsLegacyNameReview(distinct.filter(({ index }) => !aliases.has(index)
-                    && assigned[index].seriesKeySource !== "anilist-relations").map(({ index }) => index),
-                "舊系列欄位尚不能唯一對應同一個系列");
-                continue;
-            }
-            if (confirmed.length > 1 && unsupported.length) {
-                const indexes = unsupported.map(({ index }) => index);
-                needsReview(indexes, "舊版系列標籤缺少獨立的 AniList 片名或前後作證據");
-                continue;
-            }
             const hash = stableHash(group);
             const legacyKey = groupsByHash.get(hash) === 1 ? `legacy-series:${hash}` : `legacy-group:${group}`;
-            const key = [...established][0] || (confirmed.length ? relationKey(confirmed[0].index) : legacyKey);
             const label = original?.label || distinct.find(member => member.label)?.label || "";
-            merge(distinct.map(member => member.index), key, "legacy-group", label);
+            merge(distinct.map(member => member.index), legacyKey, "legacy-group", label);
         }
         const natural = index => trusted.has(index) ? { ...trusted.get(index), source:"anilist-relations" } : aliases.get(index)
             || { key:getAnimeSeriesKey(assigned[index]), source:assigned[index].seriesKeySource,
