@@ -499,23 +499,20 @@
         return !sources.length ? normalizeAniListMediaId(item.id) : "";
     }
 
-    function legacyRelationConfirms(from, to, fromId, toId, expectedType) {
-        return storedAnimeContinuationEdges(from,fromId).some(({edge,type}) => {
-            const node = animeRelationNode(edge);
-            if (!isSafeAnimeSeriesRelation(edge) || !["PREQUEL", "SEQUEL"].includes(type)
-                || (expectedType && type !== expectedType)
-                || explicitRelationNodeId(edge) !== toId || fromId === toId) return false;
-            if (conflictsWithOfficialContinuation(fromId,toId,type) || !matchesStoredTargetDetails(to,edge)) return false;
-            const nodeTitles = [node.title?.native, node.title?.romaji, node.title?.english].map(seriesTitleKey).filter(Boolean);
-            const originalTitles = animeProviderTitles(to.anilistTitles).map(seriesTitleKey).filter(Boolean);
-            const titles = originalTitles.length ? originalTitles
-                : [to.title, to.canonicalTitle, ...arrayOf(to.aliases)].map(seriesTitleKey);
-            // Numeric local keys were also used for custom works, so their
-            // relation title must identify the work exactly.
-            return [to.anilistId, to.aniListId, to.sourceId].some(hasAniListIdentityValue)
-                ? !nodeTitles.length || nodeTitles.some(title => titles.includes(title))
-                : nodeTitles.some(title => titles.includes(title));
-        });
+    function legacyRelationConfirms(to, fromId, toId, edge, type) {
+        const node = animeRelationNode(edge);
+        if (!isSafeAnimeSeriesRelation(edge) || !animeContinuationType(type)
+            || explicitRelationNodeId(edge) !== toId || fromId === toId) return false;
+        if (conflictsWithOfficialContinuation(fromId,toId,type) || !matchesStoredTargetDetails(to,edge)) return false;
+        const nodeTitles = animeProviderTitles(node.title).map(seriesTitleKey).filter(Boolean);
+        const originalTitles = animeProviderTitles(to.anilistTitles).map(seriesTitleKey).filter(Boolean);
+        const titles = originalTitles.length ? originalTitles
+            : [to.title, to.canonicalTitle, ...arrayOf(to.aliases)].map(seriesTitleKey);
+        // Numeric local keys were also used for custom works, so their
+        // relation title must identify the work exactly.
+        return [to.anilistId, to.aniListId, to.sourceId].some(hasAniListIdentityValue)
+            ? !nodeTitles.length || nodeTitles.some(title => titles.includes(title))
+            : nodeTitles.some(title => titles.includes(title));
     }
 
     function legacyGroupWorkKey(item, key, explicit) {
@@ -1201,11 +1198,11 @@
         for (const [id, index] of known) {
             if (counts.get(id) !== 1 || IDByIndex.get(index) !== id) continue;
             const from = records[index];
-            for (const {edge} of storedAnimeContinuationEdges(from,id)) {
+            for (const {edge,type} of storedAnimeContinuationEdges(from,id)) {
                 const otherId = explicitRelationNodeId(edge), otherIndex = known.get(otherId);
                 if (otherIndex === undefined || counts.get(otherId) !== 1
                     || IDByIndex.has(otherIndex)
-                    || !legacyRelationConfirms(from, records[otherIndex], id, otherId)) continue;
+                    || !legacyRelationConfirms(records[otherIndex],id,otherId,edge,type)) continue;
                 if (!verifiedLinks.has(otherIndex)) verifiedLinks.set(otherIndex, new Map());
                 verifiedLinks.get(otherIndex).set(relationKey(index), trusted.get(index)?.label || legacySeriesLabel(from));
             }
@@ -1229,8 +1226,9 @@
                 const otherId = explicitRelationNodeId(edge), otherIndex = known.get(otherId);
                 if (otherIndex === undefined || counts.get(otherId) !== 1 || ambiguousLinks.has(otherIndex)) continue;
                 const to = records[otherIndex];
-                if (!legacyRelationConfirms(from, to, id, otherId)) continue;
-                const reciprocal = legacyRelationConfirms(to, from, otherId, id, oppositeAnimeContinuation(type));
+                if (!legacyRelationConfirms(to,id,otherId,edge,type)) continue;
+                const reciprocal = storedAnimeContinuationEdges(to,otherId).some(({edge:reverse,type:reverseType}) =>
+                    reverseType === oppositeAnimeContinuation(type) && legacyRelationConfirms(from,otherId,id,reverse,reverseType));
                 const label = legacySeriesLabel(from), otherLabel = legacySeriesLabel(to);
                 const year = legacySeriesYear(from), otherYear = legacySeriesYear(to);
                 const fromSlot = legacyGroupWorkKey(from,groupTitleKey(label),true);

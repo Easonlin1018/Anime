@@ -142,6 +142,9 @@ test("same-direction legacy relation claims cannot stand in for a reciprocal pre
         assert.equal(groupCount(current.core,rows),2);
         rows[1].relations[0].relationType = "PREQUEL";
         assert.equal(groupCount(current.core,rows),1);
+        rows[0].relations[0].relationType = "PREQUEL";
+        rows[0].relations.push({ relationType:"SIDE_STORY",node:{ id:ids[1],type:"ANIME",format:"TV" } });
+        assert.equal(groupCount(current.core,rows),2);
     }
 });
 
