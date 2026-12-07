@@ -1,0 +1,31 @@
+name: AnimeFilesFixtureProvider
+options:
+  deploymentTarget:
+    iOS: '16.4'
+targets:
+  AnimeFilesFixtureProvider:
+    type: application
+    platform: iOS
+    sources:
+      - path: fixture-provider
+      - path: files-fixtures
+        type: folder
+        buildPhase: resources
+    info:
+      path: generated/FilesFixtureProvider-Info.plist
+      properties:
+        CFBundleDisplayName: Anime QA Fixtures
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        AnimeExportBundledFixtures: true
+        UILaunchScreen: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.animetracker.ios.fixture-provider
+        SWIFT_VERSION: '5.0'
+        TARGETED_DEVICE_FAMILY: '1'
+schemes:
+  AnimeFilesFixtureProvider:
+    build:
+      targets:
+        AnimeFilesFixtureProvider: all

@@ -12,17 +12,19 @@ final class FilesImportTests: XCTestCase {
     @MainActor
     func testImportCollectionAndRestoreArchiveThroughNativeFiles() throws {
         continueAfterFailure = false
+        try exportFixturesToLocalFiles()
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launch()
+        launchReadyApp(app)
         try openData(app)
 
-        try selectFile("Anime QA Collection", in: app, screenshot: "01-collection-in-native-files")
+        try selectFile("Anime QA Collection", confirming: "取代收藏",
+                       in: app, screenshot: "01-collection-in-native-files")
         try tap(app.buttons["取代收藏"].firstMatch, in: app)
         expectText("已匯入 3 部作品與 1 筆觀看歷史。", in: app)
 
         app.terminate()
-        app.launch()
+        launchReadyApp(app)
         expectText("3 / 3 部", in: app)
         expectText(seriesLabel, in: app)
         expectText(anchorTitle, in: app)
@@ -47,14 +49,15 @@ final class FilesImportTests: XCTestCase {
         let done = app.toolbars.buttons["Done"].firstMatch
         if done.exists && done.isHittable { done.tap() }
 
-        try tap(app.switches["觀看歷史"].firstMatch, in: app, towardTop: true)
+        try openTab("觀看歷史", showing: app.staticTexts["1 筆"].firstMatch, in: app)
         expectText("1 筆", in: app)
         expectText(anchorTitle, in: app)
         expectText("第 3 集", in: app, containing: true)
         attach("04-imported-viewing-history-after-restart")
 
         try openData(app)
-        try selectFile("Anime QA Restore Archive", in: app, screenshot: "05-restore-archive-in-native-files")
+        try selectFile("Anime QA Restore Archive", confirming: "匯入還原點",
+                       in: app, screenshot: "05-restore-archive-in-native-files")
         try tap(app.buttons["匯入還原點"].firstMatch, in: app)
         expectText("已匯入 1 份本機還原點。", in: app)
         let restore = app.buttons["還原 " + archiveReason].firstMatch
@@ -63,7 +66,7 @@ final class FilesImportTests: XCTestCase {
         XCTAssertTrue(restore.isHittable, app.debugDescription)
         attach("06-imported-restore-point-listed")
 
-        try tap(app.switches["收藏"].firstMatch, in: app, towardTop: true)
+        try openTab("收藏", showing: app.staticTexts["我的動漫"].firstMatch, in: app)
         expectText("3 / 3 部", in: app)
         expectText(anchorTitle, in: app)
         XCTAssertFalse(app.staticTexts[archivedTitle].firstMatch.exists, app.debugDescription)
@@ -73,7 +76,7 @@ final class FilesImportTests: XCTestCase {
         try tap(app.buttons["確認還原"].firstMatch, in: app)
         expectText("已還原收藏。", in: app)
         app.terminate()
-        app.launch()
+        launchReadyApp(app)
         expectText("1 / 1 部", in: app)
         expectText(archivedTitle, in: app)
         expectText("QA preserved archive note", in: app)
@@ -93,8 +96,84 @@ final class FilesImportTests: XCTestCase {
     }
 
     @MainActor
+    private func exportFixturesToLocalFiles() throws {
+        let fixtureApp = XCUIApplication(bundleIdentifier: "org.animetracker.ios.fixture-provider")
+        fixtureApp.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        fixtureApp.launch()
+        for name in ["Anime QA Collection", "Anime QA Restore Archive"] {
+            try tap(fixtureApp.buttons["Save " + name].firstMatch, in: fixtureApp)
+            try saveFixtureToLocalFiles(name, in: fixtureApp)
+        }
+    }
+
+    @MainActor
+    private func saveFixtureToLocalFiles(_ name: String, in fixtureApp: XCUIApplication) throws {
+        let navigation = fixtureApp.navigationBars.firstMatch
+        XCTAssertTrue(navigation.waitForExistence(timeout: 45), fixtureApp.debugDescription)
+        let save = navigation.buttons.matching(NSPredicate(format: "label IN %@", ["Save", "Copy"]))
+            .firstMatch
+        let localFiles = fixtureApp.descendants(matching: .any).matching(NSPredicate(
+            format: "label == %@ OR label BEGINSWITH %@", "On My iPhone", "On My iPhone,"
+        ))
+        let localRoot = fixtureApp.otherElements.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@", "DOC.browsingRoot ", "Title: On My iPhone"
+        )).firstMatch
+
+        for _ in 0..<6 {
+            if localRoot.exists {
+                attach("00-native-export-destination-\(name)")
+                try tap(save, in: fixtureApp)
+                let complete = fixtureApp.staticTexts[name + " saved to Files"].firstMatch
+                XCTAssertTrue(complete.waitForExistence(timeout: 45), fixtureApp.debugDescription)
+                attach("00-native-export-complete-\(name)")
+                return
+            }
+            let headerBottom = navigation.frame.maxY
+            if let local = hittableFileItem(localFiles, below: headerBottom) {
+                local.tap()
+                _ = localRoot.waitForExistence(timeout: 12)
+                continue
+            }
+            let browse = [navigation.buttons["Browse"].firstMatch, navigation.buttons["BackButton"].firstMatch,
+                          fixtureApp.tabBars.buttons["Browse"].firstMatch]
+            if let back = browse.first(where: { $0.exists && $0.isHittable }) {
+                back.tap()
+            }
+            _ = localFiles.firstMatch.waitForExistence(timeout: 4)
+        }
+        XCTFail("The native Files export did not reach On My iPhone.\n\(fixtureApp.debugDescription)")
+    }
+
+    @MainActor
+    private func launchReadyApp(_ app: XCUIApplication) {
+        app.launch()
+        let newWork = app.buttons["新增作品"].firstMatch
+        let ready = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == YES AND enabled == YES"), object: newWork
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 85), .completed, app.debugDescription)
+    }
+
+    @MainActor
     private func openData(_ app: XCUIApplication) throws {
-        try tap(app.switches["資料管理"].firstMatch, in: app, towardTop: true)
+        try openTab("資料管理", showing: app.buttons["匯入 JSON"].firstMatch, in: app)
+    }
+
+    @MainActor
+    private func openTab(_ label: String, showing content: XCUIElement, in app: XCUIApplication) throws {
+        if content.exists { return }
+        let control = app.switches[label].firstMatch
+        try tap(control, in: app, towardTop: true)
+        if content.waitForExistence(timeout: 5) { return }
+
+        // Some simulator accessibility taps do not activate the web toggle even
+        // when XCTest reports the control as hittable.
+        if control.isHittable && control.isEnabled && !content.exists {
+            attach("tab-retry-" + label)
+            control.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(content.waitForExistence(timeout: 20),
+                      "The \(label) tab did not present its content.\n\(app.debugDescription)")
     }
 
     @MainActor
@@ -128,22 +207,40 @@ final class FilesImportTests: XCTestCase {
     }
 
     @MainActor
-    private func selectFile(_ name: String, in app: XCUIApplication, screenshot: String) throws {
-        try tap(app.buttons["匯入 JSON"].firstMatch, in: app)
+    private func selectFile(_ name: String, confirming action: String,
+                            in app: XCUIApplication, screenshot: String) throws {
+        let confirmation = app.webViews.firstMatch.buttons[action].firstMatch
         let cancel = app.buttons["Cancel"].firstMatch
-        let pickerReady = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == YES AND hittable == YES"), object: cancel
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [pickerReady], timeout: 45), .completed, app.debugDescription)
-        XCTAssertFalse(app.webViews.firstMatch.buttons["Cancel"].exists)
+        for presentation in 1...2 {
+            try tap(app.buttons["匯入 JSON"].firstMatch, in: app)
+            let pickerReady = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "exists == YES AND hittable == YES"), object: cancel
+            )
+            XCTAssertEqual(XCTWaiter.wait(for: [pickerReady], timeout: 45), .completed, app.debugDescription)
+            XCTAssertFalse(app.webViews.firstMatch.buttons["Cancel"].exists)
+            let file = try XCTUnwrap(visibleNativeFixture(name, in: app, below: cancel.frame.maxY),
+                                     "Files did not expose \(name).\n\(app.debugDescription)")
+            attach(presentation == 1 ? screenshot : screenshot + "-reopened-picker")
+            file.tap()
+            if confirmation.waitForExistence(timeout: 20) {
+                XCTAssertTrue(cancel.waitForNonExistence(timeout: 12), app.debugDescription)
+                return
+            }
+            guard presentation == 1, cancel.isHittable else { break }
+            // The system can leave the picker visible when it fails to resolve a tapped item.
+            attach(screenshot + "-no-document-before-reopening")
+            cancel.tap()
+            XCTAssertTrue(cancel.waitForNonExistence(timeout: 12), app.debugDescription)
+        }
+        XCTFail("Files never returned the selected document \(name).\n\(app.debugDescription)")
+    }
 
-        let files = app.descendants(matching: .any).matching(NSPredicate(
-            format: "label == %@ OR label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
-            name, name + ".json", name + ",", name + ".json,"
-        ))
+    @MainActor
+    private func visibleNativeFixture(_ name: String, in app: XCUIApplication, below contentTop: CGFloat) -> XCUIElement? {
+        let files = app.cells.matching(nativeFileLabel(name))
         let folders = app.descendants(matching: .any).matching(NSPredicate(
-            format: "label == %@ OR label BEGINSWITH %@",
-            "Anime QA Fixtures", "Anime QA Fixtures,"
+            format: "label IN %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
+            ["Anime QA Fixtures", "Downloads"], "Anime QA Fixtures,", "Downloads,"
         ))
         let locations = app.descendants(matching: .any).matching(NSPredicate(
             format: "label == %@ OR label BEGINSWITH %@", "On My iPhone", "On My iPhone,"
@@ -152,29 +249,12 @@ final class FilesImportTests: XCTestCase {
         let browseTab = app.tabBars.buttons["Browse"].firstMatch
         let browseButton = app.buttons["Browse"].firstMatch
         let backButton = app.navigationBars.buttons["Back"].firstMatch
-        let contentTop = cancel.frame.maxY
+        let documentGrid = app.collectionViews["File View"].firstMatch
 
         // The second presentation can reopen directly in the last-used fixture folder.
         for attempt in 0..<7 {
             if let file = hittableFileItem(files, below: contentTop), file.isEnabled {
-                attach(screenshot)
-                // In icon mode the cell also spans multiline labels and empty padding.
-                let thumbnail = file.images.firstMatch
-                if thumbnail.exists && !thumbnail.frame.isEmpty && file.frame.contains(thumbnail.frame) {
-                    thumbnail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-                } else {
-                    file.tap()
-                }
-                if cancel.waitForNonExistence(timeout: 7) { return }
-                // Retry only if the picker still shows the same enabled document.
-                if cancel.isHittable, let remaining = hittableFileItem(files, below: contentTop),
-                   remaining.isEnabled {
-                    attach(screenshot + "-selection-retry")
-                    remaining.tap()
-                }
-                XCTAssertTrue(cancel.waitForNonExistence(timeout: 18),
-                              "Files never returned the selected document \(name).\n\(app.debugDescription)")
-                return
+                return file
             }
             if let folder = hittableFileItem(folders, below: contentTop) {
                 folder.tap()
@@ -190,14 +270,19 @@ final class FilesImportTests: XCTestCase {
                 .first(where: { $0.exists && $0.isHittable }) {
                 browse.tap()
                 _ = locations.firstMatch.waitForExistence(timeout: 4)
-            } else if attempt.isMultiple(of: 2) {
-                app.swipeDown()
-            } else {
-                app.swipeUp()
+            } else if documentGrid.exists && documentGrid.isHittable {
+                if attempt.isMultiple(of: 2) { documentGrid.swipeDown() }
+                else { documentGrid.swipeUp() }
             }
         }
-        attach("files-picker-location-failure")
-        XCTFail("Files in On My iPhone did not expose \(name).\n\(app.debugDescription)")
+        return nil
+    }
+
+    private func nativeFileLabel(_ name: String) -> NSPredicate {
+        NSPredicate(
+            format: "label == %@ OR label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
+            name, name + ".json", name + ",", name + ".json,"
+        )
     }
 
     @MainActor
