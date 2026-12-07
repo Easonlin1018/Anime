@@ -1,0 +1,147 @@
+
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { test } = require("node:test");
+const activeReleasePath = require("./release-path.cjs");
+
+const historicalRoot = path.join(__dirname, "../releases/series-storage-integration-7");
+const current = openRelease(activeReleasePath);
+const historical = openRelease(file => path.join(historicalRoot, file));
+const withoutHistoricalLabels = openRelease(file => path.join(historicalRoot, file), true);
+
+function between(source, start, end) {
+    const first = source.indexOf(start), last = source.indexOf(end, first);
+    assert.ok(first >= 0 && last > first, "Missing production section " + start);
+    return source.slice(first, last);
+}
+
+function openRelease(releasePath, removeHistoricalMapping = false) {
+    let core = require(releasePath("v11-core.js"));
+    if (removeHistoricalMapping) {
+        const source = fs.readFileSync(releasePath("v11-core.js"), "utf8");
+        const table = between(source, "const TW_ANIME_SERIES_LABELS = {", "\n    };");
+        const sandbox = vm.createContext({ module:{ exports:{} }, console });
+        vm.runInContext(source.replace(table, "const TW_ANIME_SERIES_LABELS = {"), sandbox);
+        core = sandbox.module.exports;
+    }
+    const html = fs.readFileSync(releasePath("index.html"), "utf8");
+    const production = [
+        between(html, "const MEDIA_FIELDS", "async function requestAniList"),
+        between(html, "function stripDisplayYear", "async function searchWikipedia"),
+        between(html, "function normalizeAnimeAliasList", "function deriveAliasVariants"),
+        between(html, "function getAniListMediaId", "function getDirectSequelNodes"),
+        between(html, "function normalizeStreamingLinks", "function directRelationMediaIds")
+    ].join("\n");
+    const sandbox = vm.createContext({ AnimeTrackerV11:core, window:{ AnimeTrackerV11:core }, animeList:[], console });
+    vm.runInContext(production, sandbox, { filename:releasePath("index.html") });
+    return { core, build:media => structuredClone(sandbox.buildAnimeRecordFromMedia(media)) };
+}
+
+const mediaFor = (ids, descriptions) => descriptions.map(([title, format, year], index) => ({
+    id:ids[index], type:"ANIME", format, title:{ english:title, romaji:title }, synonyms:[],
+    episodes:format === "MOVIE" ? 1 : 12, startDate:{ year, month:6, day:15 },
+    status:"FINISHED", relations:{ edges:[] }
+}));
+const groupCount = (core, rows) => new Set(core.projectAnimeSeries(rows).map(core.getAnimeSeriesKey)).size;
+const built = (release, ids, descriptions) => mediaFor(ids, descriptions).map(release.build);
+
+const cases = [
+    {
+        ids:[101291,104157],
+        name:"historical TV and film",
+        titles:[["Rascal Does Not Dream of Bunny Girl Senpai","TV",2018],
+            ["Rascal Does Not Dream of a Dreaming Girl","MOVIE",2019]]
+    },
+    {
+        ids:[132405,154768],
+        name:"historical two seasons with distinct synthetic provider titles",
+        titles:[["Synthetic Harbor Ledger","TV",2021],["Synthetic Observatory Journal","TV",2025]]
+    }
+];
+
+for (const { ids, name, titles } of cases) {
+    test("production A/B/C and legacy recovery ignore biased display labels: " + name, () => {
+        const alternate = ids.map(id => id + 9_000_000);
+        const old = built(historical, ids, titles);
+        const originalFields = structuredClone(old);
+        const oldProjection = historical.core.describeAnimeSeriesProjection(old);
+        assert.equal(groupCount(historical.core, old), 1);
+        assert.ok(oldProjection.projected.every(row => row.seriesKeySource === "legacy-group"));
+        assert.equal(oldProjection.relationAudit.edges.filter(edge => edge.accepted).length, 0);
+        assert.equal(oldProjection.relationAudit.components.length, 0);
+        assert.equal(groupCount(withoutHistoricalLabels.core, built(withoutHistoricalLabels, ids, titles)), 2);
+        assert.equal(groupCount(historical.core, built(historical, alternate, titles)), 2);
+        assert.equal(groupCount(current.core, built(current, ids, titles)), 2);
+        assert.equal(groupCount(current.core, built(current, alternate, titles)), 2);
+
+        const watchHistory = [{ id:"qa-series-history", animeId:old[0].id, delta:1, at:"2026-12-07T00:00:00Z" }];
+        const backup = historical.core.createBackup({ animeList:old, watchHistory }, { preserveStoredRecords:true });
+        const baseline = { animeList:[], works:[], watchHistory:[] };
+        for (const mode of ["merge","replace"]) {
+            const imported = current.core.importBackup(baseline, backup, mode);
+            assert.equal(groupCount(current.core, imported.animeList), 2);
+            assert.deepEqual(imported.watchHistory, watchHistory);
+            for (const field of ["id","title","groupTitle","category","notes","rating","watched"]) {
+                assert.deepEqual(imported.animeList.map(row => row[field]), old.map(row => current.core.migrateAnime(row)[field]));
+            }
+        }
+        assert.equal(groupCount(current.core, current.core.migrateList(old)), 2);
+        const fixed = current.core.describeAnimeSeriesProjection(old);
+        assert.ok(fixed.projected.every(row => row.seriesKeySource !== "legacy-group"));
+        assert.equal(fixed.reviewByIndex.size, 2);
+        for (const reason of fixed.reviewByIndex.values()) assert.match([...reason].join(" "), /缺少獨立的 AniList/);
+        assert.deepEqual(old, originalFields);
+    });
+}
+
+function continuationPayload(ids) {
+    const rows = mediaFor(ids, [["Alpha Harbor", "TV", 2018], ["Brass Observatory", "MOVIE", 2021], ["Cobalt Gallery", "TV", 2025]]);
+    for (const [index, row] of rows.entries()) {
+        for (const [offset, relationType] of [[-1,"PREQUEL"],[1,"SEQUEL"]]) {
+            const linked = rows[index + offset];
+            if (linked) {
+                const { id,type,format,startDate,title } = linked;
+                row.relations.edges.push({ relationType, node:{ id,type,format,startDate,title } });
+            }
+        }
+    }
+    return rows.map(current.build);
+}
+
+function projectionByPosition(rows) {
+    const info = current.core.describeAnimeSeriesProjection(rows);
+    const keys = info.projected.map(current.core.getAnimeSeriesKey);
+    return {
+        membership:keys.map(key => keys.indexOf(key)),
+        source:info.projected.map(row => row.seriesKeySource),
+        reviews:[...info.reviewByIndex].map(([index, reasons]) => [index, [...reasons]]),
+        order:[...info.projected].sort(current.core.compareAnimeSeriesRelease)
+            .map(row => rows.findIndex(record => record.id === row.id)),
+        accepted:info.relationAudit.edges.filter(edge => edge.accepted).length
+    };
+}
+
+test("the same continuation graph stays equivalent after replacing every AniList and relation ID", () => {
+    const first = continuationPayload([101291,104157,154967]);
+    const second = continuationPayload([9100291,9104157,9154967]);
+    const expected = projectionByPosition(first);
+    assert.deepEqual(expected.membership, [0,0,0]);
+    assert.ok(expected.accepted > 0);
+    assert.deepEqual(projectionByPosition(second), expected);
+});
+
+test("independent provider titles still corroborate a group with translated legacy labels", () => {
+    const records = built(current, [810001,810002], [["Harbor Ledger","TV",2018],["Harbor Ledger Season 2","TV",2022]]);
+    const preserved = records.map((row,index) => ({
+        ...row, title:index ? "港口日誌 第二季" : "港口日誌", groupTitle:"港口日誌"
+    }));
+    assert.equal(groupCount(current.core, preserved), 1);
+    const manualSplit = [{ ...preserved[0], seriesMembership:{ mode:"separate", updatedAt:"2026-12-07T00:00:00Z" } }, preserved[1]];
+    assert.equal(groupCount(current.core, manualSplit), 2);
+    const conflicting = [{ ...preserved[0], sourceId:881001 },preserved[1]];
+    assert.equal(groupCount(current.core, conflicting), 2);
+});

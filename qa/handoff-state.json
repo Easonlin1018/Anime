@@ -50,9 +50,11 @@
   ],
   "gates": {
     "workflowResults": "https://github.com/Easonlin1018/Anime/pull/11/checks",
-    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/47635681805",
-    "latestVerifiedWebSha": "eb92195ac8ff7402deecb019b19c74fbf8a8a91d",
-    "latestVerifiedIsolatedSite": "https://anime-series-storage-v8-qa.belovedquail1.chatgpt.site/",
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/47641412644",
+    "latestVerifiedWebSha": "8a99b3fe48dd9413ae4692ec32c0cead50892554",
+    "latestVerifiedWebResult": "Node 618/618, Playwright 16/16 and backup/settings 10/10 passed, including the 400-work and 4,000-history fixture with three restore points and same-origin rollback to v7.",
+    "latestVerifiedIsolatedSite": "https://anime-series-storage-v9-qa.belovedquail1.chatgpt.site/",
+    "latestVerifiedIsolatedRelease": "series-storage-integration-9",
     "simulatorSafariBaselineRun": "https://github.com/Easonlin1018/Anime/actions/runs/47626367242",
     "simulatorSafariBaselineResult": "iPhone 17 Safari 26.5 started and loaded the local preview. Safari first-run onboarding intercepted the initial control; automation captured failure.png.",
     "simulatorSafariV8Run": "https://github.com/Easonlin1018/Anime/actions/runs/47627078975",
@@ -63,15 +65,31 @@
     "simulatorSafariStartupResult": "The Simulator booted, then the cosmetic simctl status bar command timed out. The cosmetic step was removed and MobileSafari prelaunch became best effort.",
     "simulatorSafariTransportRun": "https://github.com/Easonlin1018/Anime/actions/runs/47635103423",
     "simulatorSafariTransportResult": "MobileSafari 26.5 loaded the exact candidate and verified its assets. A WebDriver execute request lost its HTTP connection before the legacy import, and subsequent session cleanup succeeded. Each command now requests a fresh connection and reports the transport error code.",
-    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47635681810/artifacts/15982266697",
-    "simulatorSafariCandidateResult": "Exact eb92195 on iPhone 17 Safari 26.5 passed all eight candidate cases, including 400 works, 4,000 history records, three retained restore points, and offline reopening. Only the separately deployed historical v7 shell preparation timed out. That probe now has a fresh independent simulator job with its pinned SHA.",
+    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47641412685/artifacts/15984308940",
+    "simulatorSafariCandidateResult": "Exact 8a99b3f on iPhone 17 Simulator Safari 26.5 passed all eight candidate cases, including 400 works, 4,000 history records, three retained restore points and offline reopening. The separate hosted v7 reference job timed out waiting for Apple safaridriver.",
     "homeScreenWorkflowResults": "https://github.com/Easonlin1018/Anime/actions/workflows/ios-pwa-home-screen.yml",
     "homeScreenInstallRun": "https://github.com/Easonlin1018/Anime/actions/runs/47630243747",
     "homeScreenInstallResult": "XCTest compiled, installed the web app through Safari and tapped the new SpringBoard icon. App process foreground state was ambiguous. The next test measures the browser's standalone display mode and rediscovers the icon on relaunch.",
-    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47635681798/artifacts/15981932167",
+    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47641412623/artifacts/15983554647",
+    "latestHomeScreenResult": "Exact 8a99b3f installed from Safari on iPhone 17 Simulator, opened in standalone mode and reopened offline from the Home Screen. The separate v7-loopback reference job failed a Safari UI interaction.",
     "physicalIPhoneSafari": "pending",
     "physicalIPhoneHomeScreen": "pending",
-    "nativeIOS": "independent prototype from the verified eb92195 candidate; no signing or production release yet",
+    "nativeIOS": "The independent native prototype and device testing are tracked separately in Draft PR #12: https://github.com/Easonlin1018/Anime/pull/12",
     "productionReleaseApproved": false
+  },
+  "historicalEvidence": {
+    "v8": {
+      "webSha": "eb92195ac8ff7402deecb019b19c74fbf8a8a91d",
+      "webRun": "https://github.com/Easonlin1018/Anime/actions/runs/47635681805",
+      "isolatedSite": "https://anime-series-storage-v8-qa.belovedquail1.chatgpt.site/",
+      "simulatorSafariEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47635681810/artifacts/15982266697",
+      "simulatorSafariResult": "All eight v8 candidate cases passed, including capacity and offline reopening. The separate hosted v7 reference timed out.",
+      "simulatorHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47635681798/artifacts/15981932167"
+    },
+    "v7": {
+      "hostedSafariEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47639913453/artifacts/15983817305",
+      "loopbackHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47644127127/artifacts/15985432808",
+      "result": "Separate iPhone Simulator runs verified the pinned hosted HTTPS shell and the pinned loopback Home Screen installation and offline relaunch."
+    }
   }
 }

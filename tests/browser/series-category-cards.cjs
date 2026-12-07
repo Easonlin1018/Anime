@@ -45,7 +45,7 @@ async function snapshot(page) {
 async function appReady(page) {
     await page.waitForFunction(() => navigator.serviceWorker.controller && window.animeUiReady, null, { timeout:25000 });
     await page.evaluate(() => window.animeUiReady);
-    assert.equal(await page.locator('meta[name="anime-shell-release"]').getAttribute("content"), "series-storage-integration-9");
+    assert.equal(await page.locator('meta[name="anime-shell-release"]').getAttribute("content"), "series-storage-integration-10");
 }
 
 async function assertCategoryCards(page) {

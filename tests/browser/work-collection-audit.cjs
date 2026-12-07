@@ -5,19 +5,35 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {execFileSync} = require("node:child_process");
 const {createHash} = require("node:crypto");
-const { chromium } = require(process.env.POSTER_PLAYWRIGHT || "playwright");
 const raw = require("../../tools/integration-preview/raw-continuation-audit.js");
 const category = require("../../tools/integration-preview/category-audit-model.js");
 const relation = require("../../tools/integration-preview/series-relation-audit-model.js");
-const oldCore = require("../../releases/series-storage-integration-5/v11-core.js");
-const previousCore = require("../../releases/series-storage-integration-6/v11-core.js");
-const newCore = require("../../releases/series-storage-integration-7/v11-core.js");
 const {normalize} = require("../../tools/integration-preview/provider-evidence.js");
 
-const [backupPath, workPath, proofPath, beforeUrl, afterUrl, reportDir, previousUrl] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const [backupPath, workPath, proofPath, beforeUrl, afterUrl, reportDir, previousUrl, candidateRelease, candidateSha] = args;
 assert.ok([backupPath,workPath,proofPath,beforeUrl,afterUrl,reportDir,previousUrl].every(Boolean),
-    "Provide backup, Work evidence, public evidence, v5 loopback URL, v7 loopback URL, a private report directory, and v6 loopback URL.");
+    "Provide backup, Work evidence, public evidence, v5 loopback URL, candidate loopback URL, private report directory, and comparison loopback URL.");
+assert.ok(args.length === 7 || args.length === 9,
+    "For a newer candidate, append both its release name and full Git SHA. The comparison then uses v7.");
+const repo = path.resolve(__dirname,"../..");
+const releasePrefix = "series-storage-integration-";
+const releases = {
+    baseline:releasePrefix + "5",
+    comparison:releasePrefix + (candidateRelease ? "7" : "6"),
+    candidate:candidateRelease ?? releasePrefix + "7"
+};
+if (args.length === 9) {
+    assert.match(candidateRelease,/^series-storage-integration-(?:[89]|[1-9][0-9]+)$/u,
+        "An explicit candidate must be newer than the pinned v7 comparison.");
+    assert.match(candidateSha,/^[0-9a-f]{40}$/u,"An explicit candidate requires its full Git SHA.");
+    const checkoutSha = execFileSync("git",["rev-parse","HEAD"],{cwd:repo,encoding:"utf8"}).trim();
+    assert.equal(checkoutSha,candidateSha,"Run the audit from the exact candidate checkout.");
+}
+const releaseLabel = release => release.replace(releasePrefix,"v");
+const [beforeLabel,comparisonLabel,candidateLabel] = Object.values(releases).map(releaseLabel);
 const digest = value => createHash("sha256").update(value).digest("hex");
 const readJson = filename => JSON.parse(fs.readFileSync(filename,"utf8").replace(/^\uFEFF/u,""));
 const baseline = new URL(beforeUrl).origin, target = new URL(afterUrl).origin, previous = new URL(previousUrl).origin;
@@ -25,8 +41,12 @@ const origins = new Set([baseline,target,previous]);
 assert.equal(origins.size,3);
 for (const origin of origins) assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/u);
 const privateOutput = path.resolve(reportDir);
-assert.equal(path.relative(path.resolve(__dirname,"../.."),privateOutput).startsWith(".."),true,
+assert.equal(path.relative(repo,privateOutput).startsWith(".."),true,
     "Private report must be outside the Git checkout");
+const loadCore = release => require(`../../releases/${release}/v11-core.js`);
+const oldCore = loadCore(releases.baseline);
+const previousCore = loadCore(releases.comparison);
+const newCore = loadCore(releases.candidate);
 const work = readJson(workPath);
 const sourceBytes = fs.readFileSync(backupPath), sourceHash = digest(sourceBytes);
 assert.equal(sourceHash,work.fileHashes.backup,"The backup does not match Work's pinned SHA-256");
@@ -50,7 +70,7 @@ const fields = {
     manga_read_history_v1:JSON.stringify(backup.manga_read_history_v1)
 };
 
-async function collect(browser, origin, release, {withProof = false, inspectReport = false} = {}) {
+async function collect(browser, origin, release, {withProof = false, inspectReport = false, expectedSha} = {}) {
     const context = await browser.newContext({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
     let externalRequests = 0, externalResponses = 0;
     const nonReads = [], errors = [];
@@ -87,7 +107,9 @@ async function collect(browser, origin, release, {withProof = false, inspectRepo
     },{origin,fields});
     try {
         const home = await context.newPage();
-        assert.equal((await home.goto(origin + "/",{waitUntil:"domcontentloaded"})).status(),200);
+        const response = await home.goto(origin + "/",{waitUntil:"domcontentloaded"});
+        assert.equal(response.status(),200);
+        if (expectedSha) assert.equal(response.headers()["x-anime-preview-commit"],expectedSha);
         if (withProof) {
             await home.locator("#provider-evidence").setInputFiles(proofPath);
             await home.locator("#provider-evidence-status").getByText(/已在這台裝置保存/u).waitFor();
@@ -107,6 +129,7 @@ async function collect(browser, origin, release, {withProof = false, inspectRepo
             },Object.keys(fields));
             assert.equal(snapshot.version.verified,true,JSON.stringify(snapshot.version.errors));
             assert.equal(snapshot.version.shell,release);
+            if (expectedSha) assert.equal(snapshot.version.revision,expectedSha);
             for (const [key,value] of Object.entries(fields)) {
                 assert.ok(stored[key] === value,"Read-only copy changed at " + key);
             }
@@ -134,9 +157,9 @@ async function collect(browser, origin, release, {withProof = false, inspectRepo
         const offline = await context.newPage();
         await home.close();
         await context.setOffline(true);
-        const response = await offline.goto(origin + "/Anime/",{waitUntil:"domcontentloaded"});
-        assert.equal(response.status(),200);
-        assert.equal(response.fromServiceWorker(),true);
+        const offlineResponse = await offline.goto(origin + "/Anime/",{waitUntil:"domcontentloaded"});
+        assert.equal(offlineResponse.status(),200);
+        assert.equal(offlineResponse.fromServiceWorker(),true);
         const reopened = await measure(offline);
         for (const replay of [reloaded,reopened]) {
             const cardFingerprint = views => views.expanded.map(card =>
@@ -263,13 +286,14 @@ function corroborateNewPairs(pairs, independentAudit, evidence) {
 }
 
 async function main() {
+    const {chromium} = require(process.env.POSTER_PLAYWRIGHT || "playwright");
     const browser = await chromium.launch({channel:"msedge"});
     try {
         const [before,prior,withoutProof,after] = await Promise.all([
-            collect(browser,baseline,"series-storage-integration-5"),
-            collect(browser,previous,"series-storage-integration-6",{withProof:true}),
-            collect(browser,target,"series-storage-integration-7"),
-            collect(browser,target,"series-storage-integration-7",{withProof:true,inspectReport:true})
+            collect(browser,baseline,releases.baseline),
+            collect(browser,previous,releases.comparison,{withProof:true}),
+            collect(browser,target,releases.candidate,{expectedSha:candidateSha}),
+            collect(browser,target,releases.candidate,{expectedSha:candidateSha,withProof:true,inspectReport:true})
         ]);
         const beforeResult = summarize(before,oldCore);
         const sourceHashes = { backup:sourceHash,work:digest(fs.readFileSync(workPath)),publicEvidence:digest(fs.readFileSync(proofPath)) };
@@ -289,7 +313,7 @@ async function main() {
         const withoutProofDiff = compareGrouping(withoutProofResult,afterResult);
         const addedPairEvidence = corroborateNewPairs(groupingDiff.added,dom,proof);
         const restored = { prior:groupedCount(priorDom), withoutProof:groupedCount(withoutProofDom), after:groupedCount(dom) };
-        const report = {sourceHashes,browser:browser.version(),phase1:original.totals,
+        const report = {sourceHashes,browser:browser.version(),releases,candidateSha:after.version.revision,phase1:original.totals,
             projected:projection,dom,priorDom,withoutProofDom,baseline:{...before,...beforeResult},
             prior:{...prior,...priorResult},withoutProof:{...withoutProof,...withoutProofResult},verified:{...after,...afterResult},
             groupingDiff,withoutProofDiff,addedPairEvidence,restored,
@@ -302,24 +326,25 @@ async function main() {
             "# 真實收藏唯讀驗收",
             "",
             `來源備份 SHA-256 \`${sourceHash}\`，驗收前後相同。Chrome 引擎環境為 Edge ${browser.version()}。iPhone Safari 尚未實測。`,
+            `基準為 ${releases.baseline}，比對為 ${releases.comparison}。候選 ${releases.candidate} 的 App 修訂為 \`${after.version.revision}\`。`,
             "",
-            `候選清冊 v5 為 ${original.totals.candidates} 組，${original.totals.beforeSplitCandidates} 組拆分共 ${original.totals.beforeSplitWorks} 部。加載公開證據後，v6 有 ${restored.prior} 組、v7 有 ${restored.after} 組在實際 DOM 恢復。只用備份內證據的 v7 恢復 ${restored.withoutProof} 組。`,
+            `候選清冊 ${beforeLabel} 為 ${original.totals.candidates} 組，${original.totals.beforeSplitCandidates} 組拆分共 ${original.totals.beforeSplitWorks} 部。加載公開證據後，${comparisonLabel} 有 ${restored.prior} 組、${candidateLabel} 有 ${restored.after} 組在實際 DOM 恢復。只用備份內證據的 ${candidateLabel} 恢復 ${restored.withoutProof} 組。`,
             "",
             `有效作品 ${afterResult.models.totals.active}、完整實際卡片 ${afterResult.models.totals.actual}、刪除標記 ${afterResult.models.totals.deleted}。分類或卡片異常 ${afterResult.models.totals.errors}、誤併 ${afterResult.splits.incorrectMerges.length}。`,
-            `v6 → v7 實際同組的作品配對由 ${groupingDiff.before} 變為 ${groupingDiff.after}，離開同組 ${groupingDiff.dropped.length} 對、加入同組 ${groupingDiff.added.length} 對。`,
-            `v7 加載公開證據前後分別有 ${withoutProofDiff.before} 與 ${withoutProofDiff.after} 對；差異 ${withoutProofDiff.added.length + withoutProofDiff.dropped.length} 對。`,
+            `${comparisonLabel} → ${candidateLabel} 實際同組的作品配對由 ${groupingDiff.before} 變為 ${groupingDiff.after}，離開同組 ${groupingDiff.dropped.length} 對、加入同組 ${groupingDiff.added.length} 對。`,
+            `${candidateLabel} 加載公開證據前後分別有 ${withoutProofDiff.before} 與 ${withoutProofDiff.after} 對；差異 ${withoutProofDiff.added.length + withoutProofDiff.dropped.length} 對。`,
             "",
             ...afterResult.models.counts.map(group => `- ${group.category}，預期 ${group.expected} 張、實際 ${group.actual} 張`),
             "",
             "## Work 的十組候選",
-            ...targetGroups.flatMap(group => ["",`### ${group.mediaIds.join("、")}`,`v5 ${group.before.seriesKeys.length} 個系列鍵，v6 ${priorDom.components.find(entry => entry.key === group.key).after.seriesKeys.length} 個系列鍵，v7 ${group.after.seriesKeys.length} 個系列鍵。證據狀態 ${group.after.status}。`,
-                `v5 ${group.before.seriesKeys.map(clean).join("、")}。`,
-                `v7 ${group.after.seriesKeys.map(clean).join("、")}。`,
+            ...targetGroups.flatMap(group => ["",`### ${group.mediaIds.join("、")}`,`${beforeLabel} ${group.before.seriesKeys.length} 個系列鍵，${comparisonLabel} ${priorDom.components.find(entry => entry.key === group.key).after.seriesKeys.length} 個系列鍵，${candidateLabel} ${group.after.seriesKeys.length} 個系列鍵。證據狀態 ${group.after.status}。`,
+                `${beforeLabel} ${group.before.seriesKeys.map(clean).join("、")}。`,
+                `${candidateLabel} ${group.after.seriesKeys.map(clean).join("、")}。`,
                 ...group.pairs.map(pair => `- ${dom.members[pair.left].mediaId}／${dom.members[pair.right].mediaId}，${pair.status}，${pair.reason}`)]),
             "",
             "## 全部有效作品 DOM",
             "",
-            "| AniList | 原始分類 | v5 投影鍵 | v5 卡片數與位置 | v6 投影鍵 | v6 卡片數與位置 | v7 投影鍵 | v7 卡片數與位置 |",
+            `| AniList | 原始分類 | ${beforeLabel} 投影鍵 | ${beforeLabel} 卡片數與位置 | ${comparisonLabel} 投影鍵 | ${comparisonLabel} 卡片數與位置 | ${candidateLabel} 投影鍵 | ${candidateLabel} 卡片數與位置 |`,
             "|---|---|---|---|---|---|---|---|",
             ...afterResult.perWork.flatMap((work,index) => {
                 if (work.deleted) return [];
@@ -344,11 +369,11 @@ async function main() {
             "",
             "## 資料完整性",
             "",
-            ...Object.entries(after.hashes).map(([key,hash]) => `- \`${key}\`，v5／v6／v7／重新整理／離線重開皆為 \`${hash}\``),
+            ...Object.entries(after.hashes).map(([key,hash]) => `- \`${key}\`，${beforeLabel}／${comparisonLabel}／${candidateLabel}／重新整理／離線重開皆為 \`${hash}\``),
             ""
         ].join("\n");
         fs.writeFileSync(path.join(privateOutput,"work-collection-dom-report.md"),markdown);
-        console.log(JSON.stringify({browser:browser.version(),sourceHash,phase1:original.totals,restored,
+        console.log(JSON.stringify({browser:browser.version(),releases,candidateSha:after.version.revision,sourceHash,phase1:original.totals,restored,
             actualCards:afterResult.models.totals.actual,categories:afterResult.models.counts,errors:afterResult.models.totals.errors,
             groupingDiff:{before:groupingDiff.before,after:groupingDiff.after,dropped:groupingDiff.dropped.length,added:groupingDiff.added.length},
             groupedWithPendingEvidence:dom.components.filter(group=>group.pairs.some(pair=>pair.status==="pending")).length,
