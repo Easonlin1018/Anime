@@ -124,6 +124,18 @@ final class HomeScreenTests: XCTestCase {
         try dismissSafariTip(in: safari)
         prepare.tap()
         let enter = web.links["開啟整合版 App"].firstMatch
+        let initial = web.staticTexts["請先保持連線，讓瀏覽器下載整合版本。"].firstMatch
+        let tipClose = safariTipClose(in: safari)
+        if !enter.waitForExistence(timeout: 6), tipClose.exists,
+           initial.exists, prepare.exists, prepare.isEnabled {
+            // The native onboarding popover can appear during the first tap.
+            attach("00-Safari-tip-intercepted-prepare")
+            try dismissSafariTip(in: safari)
+            if !enter.exists, initial.exists, prepare.isEnabled, prepare.isHittable {
+                attach("00-Safari-tip-dismissed-before-retry")
+                prepare.tap()
+            }
+        }
         _ = try XCTUnwrap(enter.waitForExistence(timeout: 60) ? enter : nil, safari.debugDescription)
         XCTAssertTrue(webLabel(containing: "離線資源已就緒", in: safari).exists, safari.debugDescription)
         enter.tap()
@@ -152,8 +164,13 @@ final class HomeScreenTests: XCTestCase {
     }
 
     @MainActor
+    private func safariTipClose(in safari: XCUIApplication) -> XCUIElement {
+        safari.otherElements["TipView"].firstMatch.buttons["xmark.circle.fill"].firstMatch
+    }
+
+    @MainActor
     private func dismissSafariTip(in safari: XCUIApplication) throws {
-        let close = safari.otherElements["TipView"].firstMatch.buttons["xmark.circle.fill"].firstMatch
+        let close = safariTipClose(in: safari)
         guard close.exists else { return }
         if close.isHittable {
             close.tap()

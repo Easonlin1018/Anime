@@ -474,6 +474,56 @@ async function acceptLocal(safari, preview, server) {
     });
 }
 
+async function startSafariDriver() {
+    report.safariDriverAttempts = [];
+    for (const attempt of [1, 2]) {
+        const logName = attempt === 1 ? "safaridriver.log" : "safaridriver-retry.log";
+        const startup = { attempt, log:logName, probes:0 };
+        report.safariDriverAttempts.push(startup);
+        const started = Date.now();
+        const log = openSync(path.join(evidence,logName),"w");
+        const driver = spawn("/usr/bin/safaridriver",["-p","4444"],{stdio:["ignore",log,log]});
+        closeSync(log);
+        const stopped = new Promise(resolve => {
+            driver.once("close",(code,signal) => {
+                startup.exit = { code, signal };
+                console.log("Apple WebDriver process closed",JSON.stringify({ attempt, ...startup.exit }));
+                resolve(true);
+            });
+        });
+        driver.once("error",error => { startup.processError = error.message; });
+        try {
+            await waitFor("Apple safaridriver /status",async () => {
+                if (startup.processError) throw Error(startup.processError);
+                if (startup.exit) throw Error("Apple safaridriver exited before readiness: " + JSON.stringify(startup.exit));
+                startup.probes++;
+                try {
+                    const status = await webdriver("/status","GET",undefined,2000);
+                    startup.lastProbe = { ready:status?.ready ?? null, message:status?.message ?? null };
+                    return status?.ready === true;
+                } catch (error) {
+                    startup.lastProbe = { error:error.message };
+                    return false;
+                }
+            },75_000);
+            startup.elapsedMs = Date.now() - started;
+            saveReport();
+            console.log("Apple WebDriver is accepting sessions",JSON.stringify(startup));
+            return driver;
+        } catch (error) {
+            startup.elapsedMs = Date.now() - started;
+            startup.failure = error.message;
+            if (!startup.exit) startup.terminatedByHarness = driver.kill("SIGKILL");
+            const exited = await Promise.race([stopped,delay(5000,false,{ref:false})]);
+            saveReport();
+            console.warn("Apple WebDriver startup failed",JSON.stringify(startup));
+            if (!exited) throw Error("Apple safaridriver did not exit after its startup timeout",{cause:error});
+            if (attempt === 2) throw error;
+            console.warn("Restarting Apple WebDriver once before opening a Safari session");
+        }
+    }
+}
+
 async function startSafari(simulator) {
     console.log(`Booting ${simulator.name} on ${simulator.runtime}`);
     if (simulator.state !== "Booted") run("xcrun",["simctl","boot",simulator.udid]);
@@ -492,22 +542,8 @@ async function startSafari(simulator) {
         }
     };
     prelaunch();
-    const log = openSync(path.join(evidence,"safaridriver.log"),"w");
-    const driver = spawn("/usr/bin/safaridriver",["-p","4444"],{stdio:["ignore",log,log]});
-    closeSync(log);
-    driver.once("exit",(code,signal) => {
-        report.safariDriverExit = { code, signal };
-        console.log("Apple WebDriver process exited",JSON.stringify(report.safariDriverExit));
-    });
-    driver.once("error",error => {
-        report.safariDriverProcessError = error.message;
-        console.warn("Apple WebDriver process error:",error.message);
-    });
+    const driver = await startSafariDriver();
     try {
-        await waitFor("Apple safaridriver",async () => {
-            return webdriver("/status","GET",undefined,2000).then(status => status.ready).catch(() => false);
-        });
-        console.log("Apple WebDriver is accepting sessions");
         const request = {capabilities:{alwaysMatch:{
             browserName:"Safari", platformName:"iOS", "safari:useSimulator":true, "safari:deviceUDID":simulator.udid
         }}};

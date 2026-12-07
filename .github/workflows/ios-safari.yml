@@ -44,6 +44,7 @@ jobs:
         if: matrix.target == 'candidate'
         run: node scripts/update-shell-hashes.cjs --check
       - name: Enable Apple WebDriver
+        shell: bash
         run: |
           mkdir -p "$ANIME_SAFARI_RESULTS"
           sudo /usr/bin/safaridriver --enable 2>&1 | tee "$ANIME_SAFARI_RESULTS/safaridriver-enable.log"
