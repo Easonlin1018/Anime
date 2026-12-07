@@ -7,7 +7,7 @@ const { backup, deleted, pairs, rowsKey, standaloneWaiting } = require("./fixtur
 const { origin } = new URL(process.argv[2] || "http://127.0.0.1:43245/");
 assert.match(origin, /^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/anime-series-storage-qa\.belovedquail1\.chatgpt\.site)$/u,
     "Use only an isolated integration preview for this synthetic-data test.");
-const expectedRelease = "series-storage-integration-10";
+const expectedRelease = "series-storage-integration-11";
 const trackedFields = ["category","watched","categorySource","categoryManuallyEdited","note","favorite","rating","anilistId","deletedAt"];
 const historyKey = "anime_tracker_watch_history_v1";
 
@@ -83,9 +83,10 @@ async function verifyWaitingCards(page, checkDetail = false) {
     assert.equal(actual.cards.length, pairs.length + 1);
     assert.ok(actual.cards.some(card => card.id === standaloneWaiting.id));
     assert.ok(!actual.cards.some(card => card.id === deleted.id));
-    for (const { row } of pairs) {
+    for (const { row,linkedByProviderEvidence } of pairs) {
         const [card] = actual.cards.filter(card => card.id === row.id);
-        assert.ok(card?.visible && card.detail && card.meta && card.controls && card.seriesKey, String(row.anilistId));
+        assert.ok(card?.visible && card.detail && card.meta && card.controls, String(row.anilistId));
+        assert.equal(Boolean(card.seriesKey),linkedByProviderEvidence,String(row.anilistId));
         if (!checkDetail) continue;
         await page.locator(`#list-waiting .anime-item[data-anime-id="${row.id}"] button[data-open-detail]`).click();
         const detail = page.locator("#v11-detail-modal");
@@ -139,14 +140,14 @@ async function run() {
         const byId = new Map(projection.map(record => [record.id,record]));
         await page.locator(mainPage).click();
         const liveCards = await verifyWaitingCards(page,true);
-        const finalTrace = pairs.map(({prior,row}) => {
+        const finalTrace = pairs.map(({prior,row,linkedByProviderEvidence}) => {
             const [before] = historical.cards.filter(card => card.id === row.id);
             const [after] = liveCards.filter(card => card.id === row.id);
             const projected = byId.get(row.id);
             assert.equal(before?.category,prior.category,String(row.anilistId));
             assert.equal(projected?.category,row.category,String(row.anilistId));
-            assert.equal(projected?.seriesKey,byId.get(prior.id)?.seriesKey,String(row.anilistId));
-            assert.equal(after?.seriesKey,projected.seriesKey,String(row.anilistId));
+            assert.equal(projected?.seriesKey === byId.get(prior.id)?.seriesKey,linkedByProviderEvidence,String(row.anilistId));
+            assert.equal(after?.seriesKey,linkedByProviderEvidence ? projected.seriesKey : null,String(row.anilistId));
             return { id:row.id, anilistId:row.anilistId, raw:row.category, projected:projected.category, priorCategory:prior.category,
                 legacyCardCategory:before.category, liveCardCategory:"waiting", liveCardDirect:after.visible, liveCardOperable:after.detail };
         });

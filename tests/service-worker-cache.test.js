@@ -9,8 +9,8 @@ const { webcrypto } = require("node:crypto");
 
 const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-const RELEASE = "series-storage-integration-10";
-const VERSION = "anime-tracker-v11-series-storage-integration-10";
+const RELEASE = "series-storage-integration-11";
+const VERSION = "anime-tracker-v11-series-storage-integration-11";
 const LEGACY = "anime-tracker-v11-currently-watching-1";
 const base = "https://isolated.example/Anime/";
 const release = "releases/" + RELEASE + "/";

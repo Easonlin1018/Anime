@@ -127,10 +127,52 @@ test("a generated display title cannot validate a verified work's one-way link t
         const [anchor, followup] = built(historical,mappedIds,titles);
         const incomplete = { ...followup, title:"Generated local display name", canonicalTitle:"Generated local display name",
             source:undefined,sourceId:undefined,seriesMetadata:undefined,aliases:["Generated local display name"] };
-        const link = english => ({ ...anchor, relations:[{ relationType:"SEQUEL",
-            node:{ id:mappedIds[1],type:"ANIME",format:"MOVIE",title:{ english } } }] });
+        const link = (english, details = {}) => ({ ...anchor, relations:[{ relationType:"SEQUEL",
+            node:{ id:mappedIds[1],type:"ANIME",format:"MOVIE",title:{ english }, ...details } }] });
+        const original = incomplete.anilistTitles.english;
         assert.equal(groupCount(current.core,[link(incomplete.title),incomplete]),2);
-        assert.equal(groupCount(current.core,[link(incomplete.anilistTitles.english),incomplete]),1);
+        assert.equal(groupCount(current.core,[link(undefined),incomplete]),2);
+        assert.equal(groupCount(current.core,[link(original,{ type:"MANGA" }),incomplete]),2);
+        assert.equal(groupCount(current.core,[link(original,{ format:"TV" }),incomplete]),2);
+        assert.equal(groupCount(current.core,[link(original,{ startDate:{ year:2070 } }),incomplete]),2);
+        assert.equal(groupCount(current.core,[link(original),{ ...incomplete, anilistId:undefined }]),2);
+        assert.equal(groupCount(current.core,[link(original),incomplete]),1);
+    }
+});
+
+test("a one-way continuation cannot replace missing provider titles with old display labels on import or migration", () => {
+    const { ids, titles } = cases[0];
+    const fixedRelationTitle = built(historical,ids,titles)[1].title;
+    const settings = [ [historical,ids], [withoutHistoricalLabels,ids],
+        [historical,ids.map(id => id + 9_000_000)] ];
+    for (const [release,mappedIds] of settings) {
+        const [anchor,target] = built(release,mappedIds,titles);
+        delete target.source;
+        delete target.anilistTitles;
+        Object.assign(target,{ category:"completed", currentEpisode:1, watched:1, note:"保留原筆記", rating:8 });
+        anchor.relations = [{ relationType:"SEQUEL",node:{ id:mappedIds[1],type:"ANIME",format:"MOVIE",
+            title:{ english:fixedRelationTitle } } }];
+        const rows = [anchor,target];
+        const savedRows = structuredClone(rows);
+        const watchHistory = [{ id:"retained-watch", animeId:target.id, at:"2026-12-08T00:00:00Z", delta:1 }];
+        const backup = historical.core.createBackup({ animeList:rows,watchHistory },{ preserveStoredRecords:true });
+        const baseline = { animeList:[], works:[], watchHistory:[] };
+        const imported = ["merge","replace"].map(mode => current.core.importBackup(baseline,backup,mode));
+        const migrated = current.core.migrateList(rows);
+        for (const list of [rows,migrated,...imported.map(result => result.animeList)]) {
+            const projection = current.core.describeAnimeSeriesProjection(list);
+            assert.equal(new Set(projection.projected.map(current.core.getAnimeSeriesKey)).size,2);
+            assert.deepEqual(projection.relationAudit.edges.map(edge => [edge.accepted,edge.reason]),
+                [[false,"unverified-target-identity"]]);
+            assert.equal(list[1].title,target.title);
+            assert.equal(list[1].anilistId,mappedIds[1]);
+            assert.equal(list[1].category,"completed");
+            assert.equal(list[1].watched,1);
+            assert.equal(list[1].notes ?? list[1].note,"保留原筆記");
+            assert.equal(list[1].rating,8);
+        }
+        for (const result of imported) assert.deepEqual(result.watchHistory,watchHistory);
+        assert.deepEqual(rows,savedRows);
     }
 });
 

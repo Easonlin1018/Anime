@@ -67,7 +67,8 @@ const pairs = reportedAniListIds.map((anilistId, index) => {
         delete row.startDate;
         break;
     }
-    return { prior, row };
+    // The last row has only an incoming relation and a generated display title.
+    return { prior, row, linkedByProviderEvidence:index !== 5 };
 });
 
 const standaloneWaiting = {

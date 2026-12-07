@@ -46,18 +46,20 @@ test("all six link-only records reproduce in the historical v1 actual renderer, 
     assert.deepEqual(rows, backup[rowsKey]);
 });
 
-test("modern renderer keeps all six waiting cards and series links while retaining identities, categories and user tracking fields", () => {
+test("the modern renderer keeps all six waiting cards and only adds series links supported by provider evidence", () => {
     const rows = structuredClone(backup[rowsKey]);
     const { core, sections } = render(livePath, rows);
     const expected = [standaloneWaiting.id,...pairs.map(({row}) => row.id)].sort();
     assert.deepEqual(ids(sections.waiting).sort(), expected);
     assert.doesNotMatch(sections.waiting,/<details\b/u);
-    assert.equal([...sections.waiting.matchAll(/data-v11-series-link="anime"/gu)].length,pairs.length);
+    assert.equal([...sections.waiting.matchAll(/data-v11-series-link="anime"/gu)].length,
+        pairs.filter(pair => pair.linkedByProviderEvidence).length);
     const projected = new Map(core.projectAnimeSeries(rows).map(row => [row.id,row]));
-    for (const { prior,row } of pairs) {
+    for (const { prior,row,linkedByProviderEvidence } of pairs) {
         assert.deepEqual(ids(sections[prior.category]).filter(id => id === prior.id || id === row.id), [prior.id]);
         assert.equal(projected.get(row.id).category, "waiting");
-        assert.equal(core.getAnimeSeriesKey(projected.get(row.id)), core.getAnimeSeriesKey(projected.get(prior.id)));
+        const linked = core.getAnimeSeriesKey(projected.get(row.id)) === core.getAnimeSeriesKey(projected.get(prior.id));
+        assert.equal(linked,linkedByProviderEvidence);
         const searched = render(livePath, rows, row.title);
         assert.deepEqual(ids(searched.sections.waiting), [row.id]);
     }
