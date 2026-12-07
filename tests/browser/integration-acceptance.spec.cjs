@@ -1,10 +1,13 @@
 "use strict";
 
 const { execFileSync } = require("node:child_process");
+const { once } = require("node:events");
 const { readFile } = require("node:fs/promises");
+const { createServer } = require("node:http");
 const { test, expect } = require("@playwright/test");
 const { appReady, run: auditCollection } = require("./series-category-audit.cjs");
 const { backup: seriesFixture } = require("./fixtures/series-category-audit.cjs");
+const { buildPreview, respond } = require("../../tools/integration-preview/serve.cjs");
 
 const rowsKey = "anime_list_v8_8";
 const historyKey = "anime_tracker_watch_history_v1";
@@ -145,6 +148,47 @@ test("fresh isolated launch is responsive and controlled by the verified worker"
         expect(errors).toEqual([]);
         await report(info, "fresh-launch", { touchInputRequested: hasTouch, ...state });
         await screenshot(info, page, "fresh-launch");
+    });
+
+test("offline preparation retains same-origin access to a private preview's runtime files",
+    async ({ page, context }) => {
+        const cookie = "anime_qa_preview=authorized";
+        const runtimeFiles = new Set(["sync-config.js","spotify-config.js","manifest.webmanifest","icons/app-icon.svg","events.json"]
+            .map(file => "/Anime/" + file));
+        const authenticated = new Set();
+        const preview = buildPreview();
+        const server = createServer((request,response) => {
+            const url = new URL(request.url,"http://127.0.0.1");
+            if (runtimeFiles.has(url.pathname)) {
+                const cookies = (request.headers.cookie || "").split(/;\s*/u);
+                if (!cookies.includes(cookie)) {
+                    response.writeHead(401).end();
+                    return;
+                }
+                authenticated.add(url.pathname);
+            }
+            const { status,headers,body } = respond(preview,request.method,url);
+            if (url.pathname === "/") headers["Set-Cookie"] = `${cookie}; Path=/; HttpOnly; SameSite=Lax`;
+            response.writeHead(status,headers).end(body);
+        });
+        server.listen(0,"127.0.0.1");
+        try {
+            await once(server,"listening");
+            await page.goto(`http://127.0.0.1:${server.address().port}/`,{ waitUntil:"domcontentloaded" });
+            await page.locator("#prepare").click();
+            const status = page.locator("#status");
+            await expect(status).toContainText(/離線資源已就緒|離線資源不完整/u,{ timeout:55_000 });
+            await expect(status).toContainText("離線資源已就緒",{ timeout:1000 });
+            await expect(page.locator("#open-app")).toBeVisible();
+            expect(authenticated).toEqual(runtimeFiles);
+            await page.locator("#open-app").click();
+            await appReady(page,preview.release);
+            await context.setOffline(true);
+            await page.reload({ waitUntil:"domcontentloaded" });
+            await appReady(page,preview.release);
+        } finally {
+            await new Promise(resolve => server.close(resolve));
+        }
     });
 
 test("series, every category, sorting, search, local import and offline reopen agree with the collection audit",

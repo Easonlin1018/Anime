@@ -90,7 +90,7 @@ prepare.addEventListener("click",async () => {
         const required = ["sync-config.js","spotify-config.js","manifest.webmanifest","icons/app-icon.svg","events.json"];
         await withDeadline(Promise.all(required.map(async file => {
             const key = preview.base + file;
-            const response = await fetch(key,{cache:"no-store",redirect:"error",credentials:"omit"});
+            const response = await fetch(key,{cache:"no-store",redirect:"error",credentials:"same-origin"});
             if (!response.ok) throw new Error("離線資源不完整：" + file);
             await runtime.put(key,response);
         })),15000);
