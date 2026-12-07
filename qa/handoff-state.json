@@ -3,6 +3,102 @@
   "branch": "integration/series-and-storage-quota",
   "pullRequest": 11,
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
+  "checkpointDate": "2026-12-08",
+  "verifiedCandidate": {
+    "release": "series-storage-integration-11",
+    "sha": "e992044152258c6283d272f1ba09d10e9b65712d",
+    "webPassed": true,
+    "simulatorSafariPassed": true,
+    "simulatorHomeScreenPassed": false
+  },
+  "deployedIsolatedRelease": {
+    "url": "https://anime-series-storage-v11-qa.belovedquail1.chatgpt.site/",
+    "release": "series-storage-integration-11",
+    "sha": "e992044152258c6283d272f1ba09d10e9b65712d",
+    "access": "owner-private",
+    "status": "deployed",
+    "result": "Hosting version 1 deployment succeeded and matches the checked source package. The online entrance presented the expected sign-in gate. Authenticated device verification remains pending.",
+    "simulatorSafariEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47942746866/artifacts/16117190174"
+  },
+  "nextProductCandidate": {
+    "release": "series-storage-integration-11",
+    "status": "web-and-safari-verified-home-screen-and-device-pending",
+    "sha": "e992044152258c6283d272f1ba09d10e9b65712d",
+    "verification": {
+      "providerAblations": 16,
+      "missingFieldsGroupCounts": {
+        "originalMapping": 2,
+        "mappingDisabled": 2,
+        "consistentIdReplacement": 2
+      },
+      "affectedPaths": [
+        "direct",
+        "migrate",
+        "merge",
+        "replace"
+      ],
+      "node": {
+        "passed": 628,
+        "total": 628
+      },
+      "playwright": {
+        "passed": 20,
+        "total": 20
+      },
+      "serviceWorkerUpgrade": {
+        "passed": 19,
+        "total": 19,
+        "includesV10ToV11": true
+      },
+      "independentReview": "passed",
+      "privateBackup": {
+        "active": 144,
+        "completeCards": 144,
+        "tombstones": 22,
+        "directlyVisibleWaiting": 11,
+        "groups": 10,
+        "groupMembers": 30,
+        "incorrectMerges": 0,
+        "documentedLegacySplits": 2,
+        "publiclyCorroboratedAdditions": 5,
+        "originalsUnchanged": true,
+        "offlineReopen": true
+      },
+      "nativeSharedCoreCompatibility": {
+        "nativeNodePassed": 4,
+        "browserEngines": [
+          "Chromium",
+          "WebKit"
+        ],
+        "nativePlatformValidation": "pending"
+      }
+    },
+    "ci": {
+      "web": {
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/47942747079",
+        "status": "passed"
+      },
+      "simulatorSafari": {
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/47942746866",
+        "status": "passed",
+        "job": "https://github.com/Easonlin1018/Anime/actions/runs/47942746866/job/147060189728",
+        "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/47942746866/artifacts/16117190174",
+        "result": "Exact e992044 passed all eight MobileSafari 26.5 candidate checks on iPhone 17 Simulator. Verified legacy data and waiting cards, 400 active works, 4,000 history entries, three restore points, offline reopening after stopping the loopback origin, and recovery online."
+      },
+      "simulatorHomeScreen": {
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/47942746935",
+        "status": "failed",
+        "job": "https://github.com/Easonlin1018/Anime/actions/runs/47942746935/job/147060189680",
+        "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/47942746935/artifacts/16117225007",
+        "result": "The iPhone 17 iOS 26.2 candidate prepared the offline resources, opened v11 and verified browser mode. XCTest did not find Add to Home Screen in Safari’s share interface. Installation, standalone mode and offline relaunch remain unverified."
+      }
+    },
+    "physicalIPhone": {
+      "safari": "pending",
+      "homeScreen": "pending"
+    }
+  },
+  "openDefects": [],
   "hostedBaseline": {
     "url": "https://anime-series-storage-qa.belovedquail1.chatgpt.site/",
     "release": "series-storage-integration-7",
@@ -12,18 +108,37 @@
   "agents": [
     {
       "task": "/root/review",
-      "roles": ["independent review", "data integrity"],
-      "commits": ["82b2fd26c99370e94ef8d2db6cccef2867be64e8", "e276e828bfa93e80a8d1b6294720d888a9274e8d"]
+      "roles": [
+        "independent review",
+        "data integrity"
+      ],
+      "commits": [
+        "82b2fd26c99370e94ef8d2db6cccef2867be64e8",
+        "e276e828bfa93e80a8d1b6294720d888a9274e8d"
+      ]
     },
     {
       "task": "/root/webqa",
-      "roles": ["browser automation", "web regression"],
-      "commits": ["c77921444c01d5b8e6783efa08d8653547921810", "fcee90f1ff99806755fc2c5d1618484ddf6ad0eb"]
+      "roles": [
+        "browser automation",
+        "web regression"
+      ],
+      "commits": [
+        "c77921444c01d5b8e6783efa08d8653547921810",
+        "fcee90f1ff99806755fc2c5d1618484ddf6ad0eb"
+      ]
     },
     {
       "task": "/root/iosqa",
-      "roles": ["iOS Simulator Safari", "native architecture evaluation"],
-      "commits": ["0a26357ed32dab05ab0d0d4a4f789a6685e847f7", "53ffdea42a6cf1f1df5fa5ebb027e6593a96f8fd", "dab5b27893fa068d4f6939a9c0ca09391380c896"]
+      "roles": [
+        "iOS Simulator Safari",
+        "native architecture evaluation"
+      ],
+      "commits": [
+        "0a26357ed32dab05ab0d0d4a4f789a6685e847f7",
+        "53ffdea42a6cf1f1df5fa5ebb027e6593a96f8fd",
+        "dab5b27893fa068d4f6939a9c0ca09391380c896"
+      ]
     }
   ],
   "repairEvidence": [
@@ -46,15 +161,57 @@
       "recheckedAt": "735bdb3d232cba148e8c3836116b5bb2756fcf9e",
       "command": "node --test --test-name-pattern 'completed settings and collection' tests/browser/settings-backup.cjs",
       "result": "Edge, Firefox and Playwright WebKit retained the same stored settings, collection and history, a verified export, and the IndexedDB restore point on the same origin."
+    },
+    {
+      "issue": "The one-way relation projection depends on the legacy ID mapping after provider name fields are removed from the target.",
+      "reproducedRelease": "series-storage-integration-10",
+      "status": "fixed-in-v11",
+      "targetFieldsRemoved": [
+        "source",
+        "anilistTitles"
+      ],
+      "targetFieldsRetained": [
+        "sourceId",
+        "seriesMetadata"
+      ],
+      "projectedResults": {
+        "originalMapping": 1,
+        "mappingDisabled": 2,
+        "consistentIdReplacement": 2
+      },
+      "equivalentPaths": [
+        "direct",
+        "migrate",
+        "merge",
+        "replace"
+      ],
+      "acceptedEdges": {
+        "originalMapping": 0,
+        "mappingDisabled": 0,
+        "consistentIdReplacement": 0
+      },
+      "rejectionReason": "unverified-target-identity",
+      "originalMappingProjectionSources": [
+        "anilist-media",
+        "legacy-relations"
+      ],
+      "recheckedAt": "e992044152258c6283d272f1ba09d10e9b65712d",
+      "fixedGroupCounts": {
+        "originalMapping": 2,
+        "mappingDisabled": 2,
+        "consistentIdReplacement": 2
+      },
+      "test": "tests/anime-series-provider-evidence.test.js",
+      "oneWayPolicy": "A verified origin, an explicit target AniList claim, a typed animation continuation and matching original AniList titles are required. Contradictory format, dates or public relations are rejected."
     }
   ],
   "gates": {
     "workflowResults": "https://github.com/Easonlin1018/Anime/pull/11/checks",
-    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/47641412644",
-    "latestVerifiedWebSha": "8a99b3fe48dd9413ae4692ec32c0cead50892554",
-    "latestVerifiedWebResult": "Node 618/618, Playwright 16/16 and backup/settings 10/10 passed, including the 400-work and 4,000-history fixture with three restore points and same-origin rollback to v7.",
-    "latestVerifiedIsolatedSite": "https://anime-series-storage-v9-qa.belovedquail1.chatgpt.site/",
-    "latestVerifiedIsolatedRelease": "series-storage-integration-9",
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/47942747079",
+    "latestVerifiedWebSha": "e992044152258c6283d272f1ba09d10e9b65712d",
+    "latestVerifiedWebResult": "Both Web CI jobs passed for e992044. Node 628/628, Playwright 20/20, and the existing upgrade, quota and storage suites passed.",
+    "latestVerifiedIsolatedSite": "https://anime-series-storage-v11-qa.belovedquail1.chatgpt.site/",
+    "latestVerifiedIsolatedRelease": "series-storage-integration-11",
     "simulatorSafariBaselineRun": "https://github.com/Easonlin1018/Anime/actions/runs/47626367242",
     "simulatorSafariBaselineResult": "iPhone 17 Safari 26.5 started and loaded the local preview. Safari first-run onboarding intercepted the initial control; automation captured failure.png.",
     "simulatorSafariV8Run": "https://github.com/Easonlin1018/Anime/actions/runs/47627078975",
@@ -65,19 +222,33 @@
     "simulatorSafariStartupResult": "The Simulator booted, then the cosmetic simctl status bar command timed out. The cosmetic step was removed and MobileSafari prelaunch became best effort.",
     "simulatorSafariTransportRun": "https://github.com/Easonlin1018/Anime/actions/runs/47635103423",
     "simulatorSafariTransportResult": "MobileSafari 26.5 loaded the exact candidate and verified its assets. A WebDriver execute request lost its HTTP connection before the legacy import, and subsequent session cleanup succeeded. Each command now requests a fresh connection and reports the transport error code.",
-    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47641412685/artifacts/15984308940",
-    "simulatorSafariCandidateResult": "Exact 8a99b3f on iPhone 17 Simulator Safari 26.5 passed all eight candidate cases, including 400 works, 4,000 history records, three retained restore points and offline reopening. The separate hosted v7 reference job timed out waiting for Apple safaridriver.",
+    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47942746866/artifacts/16117190174",
+    "simulatorSafariCandidateResult": "Exact e992044 passed all eight MobileSafari 26.5 candidate checks on iPhone 17 Simulator. Verified legacy data and waiting cards, 400 active works, 4,000 history entries, three restore points, offline reopening after stopping the loopback origin, and recovery online.",
     "homeScreenWorkflowResults": "https://github.com/Easonlin1018/Anime/actions/workflows/ios-pwa-home-screen.yml",
     "homeScreenInstallRun": "https://github.com/Easonlin1018/Anime/actions/runs/47630243747",
     "homeScreenInstallResult": "XCTest compiled, installed the web app through Safari and tapped the new SpringBoard icon. App process foreground state was ambiguous. The next test measures the browser's standalone display mode and rediscovers the icon on relaunch.",
-    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47641412623/artifacts/15983554647",
-    "latestHomeScreenResult": "Exact 8a99b3f installed from Safari on iPhone 17 Simulator, opened in standalone mode and reopened offline from the Home Screen. The separate v7-loopback reference job failed a Safari UI interaction.",
+    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47942746935/artifacts/16117225007",
+    "latestHomeScreenResult": "The iPhone 17 iOS 26.2 candidate prepared the offline resources, opened v11 and verified browser mode. XCTest did not find Add to Home Screen in Safari’s share interface. Installation, standalone mode and offline relaunch remain unverified.",
     "physicalIPhoneSafari": "pending",
     "physicalIPhoneHomeScreen": "pending",
     "nativeIOS": "The independent native prototype and device testing are tracked separately in Draft PR #12: https://github.com/Easonlin1018/Anime/pull/12",
-    "productionReleaseApproved": false
+    "productionReleaseApproved": false,
+    "latestHomeScreenJob": "https://github.com/Easonlin1018/Anime/actions/runs/47942746935/job/147060189680",
+    "previousV10HomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858",
+    "previousV10HomeScreenResult": "Exact 35cb1a4 launched Safari, but Prepare left the fixture at its untouched initial status. The new single retry in 4a09432 has yet to run in the candidate."
   },
   "historicalEvidence": {
+    "v9": {
+      "sha": "8a99b3fe48dd9413ae4692ec32c0cead50892554",
+      "webRun": "https://github.com/Easonlin1018/Anime/actions/runs/47641412644",
+      "webResult": "Node 618/618, Playwright 16/16 and backup/settings 10/10 passed, including the 400-work and 4,000-history fixture with three restore points and same-origin rollback to v7.",
+      "isolatedSite": "https://anime-series-storage-v9-qa.belovedquail1.chatgpt.site/",
+      "release": "series-storage-integration-9",
+      "simulatorSafariEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47641412685/artifacts/15984308940",
+      "simulatorSafariResult": "Exact 8a99b3f on iPhone 17 Simulator Safari 26.5 passed all eight candidate cases, including 400 works, 4,000 history records, three retained restore points and offline reopening. The separate hosted v7 reference job timed out waiting for Apple safaridriver.",
+      "simulatorHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47641412623/artifacts/15983554647",
+      "simulatorHomeScreenResult": "Exact 8a99b3f installed from Safari on iPhone 17 Simulator, opened in standalone mode and reopened offline from the Home Screen. The separate v7-loopback reference job failed a Safari UI interaction."
+    },
     "v8": {
       "webSha": "eb92195ac8ff7402deecb019b19c74fbf8a8a91d",
       "webRun": "https://github.com/Easonlin1018/Anime/actions/runs/47635681805",
@@ -90,6 +261,25 @@
       "hostedSafariEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47639913453/artifacts/15983817305",
       "loopbackHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47644127127/artifacts/15985432808",
       "result": "Separate iPhone Simulator runs verified the pinned hosted HTTPS shell and the pinned loopback Home Screen installation and offline relaunch."
+    },
+    "v10": {
+      "verifiedCandidate": {
+        "release": "series-storage-integration-10",
+        "sha": "4a094324be9332377a46f77ee14a7a936133dbe8",
+        "webPassed": true,
+        "simulatorSafariPassed": true,
+        "simulatorHomeScreenPassed": false
+      },
+      "isolatedDeployment": {
+        "url": "https://anime-series-storage-v10-qa.belovedquail1.chatgpt.site/",
+        "release": "series-storage-integration-10",
+        "sha": "69e5b7d5b8fffd8d725dedbb1b9cb4a56976ec3f",
+        "authenticated": true,
+        "result": "The authenticated site displayed the v10 verified cache and JavaScript marker. Anonymous requests are expected to return HTTP 401.",
+        "source": "https://github.com/Easonlin1018/Anime/commit/69e5b7d5b8fffd8d725dedbb1b9cb4a56976ec3f",
+        "simulatorSafariEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47833917150/artifacts/16068580143",
+        "subsequentChanges": "Only Home Screen acceptance harness files differ between the deployed source and the 4a09432 checkout."
+      }
     }
   }
 }

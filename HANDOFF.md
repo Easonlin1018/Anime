@@ -1,5 +1,39 @@
 # Anime Tracker 開發交接
 
+## 2026-12-08 現行候選 v11
+
+工作從 [Draft PR #11](https://github.com/Easonlin1018/Anime/pull/11) 的 `integration/series-and-storage-quota` 接續。v11 產品提交是 `e992044152258c6283d272f1ba09d10e9b65712d`。使用原 v10 核心跑附件重現，原映射、停用映射與一致換 ID 在直接投影、遷移、合併匯入及取代匯入都是 1／2／2 組。v11 重跑同一程式，四條路徑均為 2／2／2 組；完整 16 組缺欄組合也通過換 ID 對照。[產品差異](https://github.com/Easonlin1018/Anime/compare/4a094324be9332377a46f77ee14a7a936133dbe8...e992044152258c6283d272f1ba09d10e9b65712d)
+
+單向備援須由已有可信身分的前後作發出，目標也須有相符的 AniList ID 聲明。關聯要能辨識為動畫，節點原始片名須與目標保存的 `anilistTitles` 吻合，並通過格式、日期和公開關聯衝突檢查。證據不足的作品維持獨立，舊片名仍供顯示和手動建議使用。保留可信雙向關聯、手動分組與拆組、重複 ID 防護和刪除標記。
+
+v11 已部署至獨立的私有驗收站。部署紀錄指向已核對 `e992044` 與資源雜湊的包。使用 ChatGPT 帳號登入後即可進行實機驗收。v10 保有原驗收入口供對照。[v11 私有隔離站](https://anime-series-storage-v11-qa.belovedquail1.chatgpt.site/)
+
+- v11 本機驗收通過 Node 628／628、Playwright 20／20、Service Worker 升級 19／19，包含 v10 升至 v11 的中斷安裝。獨立審查通過。Native 共用核心相容性測試為 4／4，並通過 Chromium 與 WebKit 的模擬橋接驗收。
+- 真實備份唯讀稽核保留 144 部完整卡片、22 筆刪除標記、11 張直接可見的等待開播卡片、指定 10 組共 30 部。原備份與受保護資料的雜湊一致，重新整理和離線重開通過。相較 v7 的兩對缺證據拆分、另有五對公開雙向關聯支持的新增配對，均與 v10 驗收一致。個別紀錄與報告留在持有人本機。
+- `e992044` 的兩個 Web CI 工作均已通過。iPhone 17 Simulator 的 MobileSafari 26.5 候選通過 8／8，包含舊備份、原始欄位、等待開播、400 部作品與 4,000 筆歷史，以及停止來源後的離線重開。[Web](https://github.com/Easonlin1018/Anime/actions/runs/47942747079) · [Safari 候選報告](https://github.com/Easonlin1018/Anime/actions/runs/47942746866/artifacts/16117190174) · [機器可讀驗收狀態](qa/handoff-state.json)
+- v11 的 Home Screen 候選已在 iPhone 17 Simulator 開啟 App 並驗證快取和瀏覽器模式。XCTest 在原生分享介面找不到「加入主畫面」，仍未完成安裝、獨立模式及離線重開。[候選診斷](https://github.com/Easonlin1018/Anime/actions/runs/47942746935/artifacts/16117225007)
+- 原 iPhone 的 Safari 分頁與主畫面 Web App 均待實機驗收。先確認實際運行的 v11，使用隔離備份副本核對全收藏 DOM 和等待開播，加入主畫面並在線上開啟一次後，再分別用兩個入口在斷網下重開。主畫面 Simulator 及實機的狀態分開記錄。原生遷移和正式發布另行決定。
+
+## 2026-12-08 v10 基準與歷史驗收
+
+從 [Draft PR #11](https://github.com/Easonlin1018/Anime/pull/11) 的 `integration/series-and-storage-quota` 接續。2026-12-08 核對的 v10 CI 版本是 `4a094324be9332377a46f77ee14a7a936133dbe8`。v10 私有隔離站的部署來源為 `69e5b7d5b8fffd8d725dedbb1b9cb4a56976ec3f`。登入後已看到 v10「快取及 JS 已驗證」。匿名請求預期回應 HTTP 401。這兩個 SHA 之間的差異只涉及 Home Screen 驗收工具。正式 GitHub Pages 發布仍待批准。[v10 私有隔離站](https://anime-series-storage-v10-qa.belovedquail1.chatgpt.site/) · [部署來源](https://github.com/Easonlin1018/Anime/commit/69e5b7d5b8fffd8d725dedbb1b9cb4a56976ec3f) · [驗收工具差異](https://github.com/Easonlin1018/Anime/compare/69e5b7d5b8fffd8d725dedbb1b9cb4a56976ec3f...4a094324be9332377a46f77ee14a7a936133dbe8)
+
+| 驗收 | 截至本檢查點的狀態 |
+| --- | --- |
+| `4a09432` Web | Node 627／627、Playwright 20／20、備份及設定 10／10。既有升級、容量和封面儲存回歸亦通過。Chromium、Firefox、觸控 WebKit、隔離打包及不可變資源雜湊檢查通過。[Web Actions](https://github.com/Easonlin1018/Anime/actions/runs/47845120202) |
+| `4a09432` iPhone Simulator Safari | iPhone 17、iOS／MobileSafari 26.5 的候選工作通過 8／8。涵蓋冷啟動、Service Worker、舊備份、跨分類、等待開播、搜尋、資料防護、進度、400 筆有效作品、4,000 筆歷史、3 個 IndexedDB 還原點，以及停止本機來源後的離線重開和恢復連線。測試紀錄保留 WebDriver 真實點擊和 DOM 操作。整體 workflow 顯示失敗，原因是獨立的 hosted v7 參照工作連線 Apple WebDriver 逾時。[候選報告與截圖](https://github.com/Easonlin1018/Anime/actions/runs/47845120224/artifacts/16072925739)、[v7 參照工作](https://github.com/Easonlin1018/Anime/actions/runs/47845120224/job/146719511835) |
+| `4a09432` iPhone Simulator Home Screen | 未通過。Intel、Xcode 26.3、iPhone 17／iOS 26.2 的 XCTest 在初始化無障礙服務時逾時（`XCTFuture Code=1000`），未執行 Safari 操作，也未驗證這版的準備按鈕重試、主畫面安裝、獨立模式和離線重開。14 分鐘的步驟上限使結果包未完成。`35cb1a4` 的前一輪才是 Safari 已開啟、準備按鈕點擊後仍停在初始狀態。獨立 v7-loopback 參照工作在本輪通過。[最新候選工作日誌](https://github.com/Easonlin1018/Anime/actions/runs/47845120278/job/146718750283)、[診斷產物](https://github.com/Easonlin1018/Anime/actions/runs/47845120278/artifacts/16071647673)、[前一輪證據](https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858) |
+| 實體 iPhone Safari 分頁 | 本整合版待驗收。 |
+| 實體 iPhone 主畫面 Web App | 本整合版待驗收。 |
+
+v9（`8a99b3fe48dd9413ae4692ec32c0cead50892554`）的 Web、iPhone Simulator Safari 候選及 Home Screen 候選曾通過，保留其獨立模式與離線重開證據。公開隔離入口仍供 v7 參照使用，回應 SHA `6a102a42fb0a4194acba6a6fec389c6490dd86fc`。v7 的公開 HTTPS Safari 和 loopback Home Screen 曾各自通過。這些是各版歷史驗收，原生 App 則另由 Draft PR #12 追蹤。[v9 Web](https://github.com/Easonlin1018/Anime/actions/runs/47641412644)、[v9 Safari](https://github.com/Easonlin1018/Anime/actions/runs/47641412685/artifacts/15984308940)、[v9 Home Screen](https://github.com/Easonlin1018/Anime/actions/runs/47641412623/artifacts/15983554647)、[v7 HTTPS Safari](https://github.com/Easonlin1018/Anime/actions/runs/47639913453/artifacts/15983817305)、[v7 loopback Home Screen](https://github.com/Easonlin1018/Anime/actions/runs/47644127127/artifacts/15985432808)、[Draft PR #12](https://github.com/Easonlin1018/Anime/pull/12)
+
+### v10 缺欄位重現
+
+單向關聯測試只移除目標的 `source` 和 `anilistTitles`，並保留 `sourceId`、`seriesMetadata`。原映射、停用映射及一致換 ID 三組的投影結果為 1／2／2。各組的 direct、migrate、merge、replace 路徑結果一致。三組的 `acceptedEdges` 均為 0，拒絕原因為 `unverified-target-identity`，原映射的投影來源包含 `anilist-media` 與 `legacy-relations`。修復與重測記錄在上面的 v11 候選段落。
+
+## 2026-12-06 原始交接紀錄
+
 交接日期為 2026-12-06。從 GitHub 的整合開發分支接手，先完成 iPhone 驗收，再由維護者決定發布範圍。
 
 ## 任務與版本
