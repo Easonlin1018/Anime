@@ -1,0 +1,17 @@
+{
+  "name": "anime-tracker-ios",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node --test tests-js/*.test.cjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

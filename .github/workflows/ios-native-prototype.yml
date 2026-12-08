@@ -1,0 +1,236 @@
+name: Native iOS prototype
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ios-native-prototype.yml'
+      - 'native/ios-app/**'
+      - 'releases/**'
+      - 'sw.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-native-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: native/ios-app
+    env:
+      ANIME_NATIVE_RESULTS: ${{ github.workspace }}/artifacts/ios-native
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: native/ios-app/package-lock.json
+      - name: Package local UI and generate simulator project
+        id: project
+        shell: bash
+        run: |
+          mkdir -p "$ANIME_NATIVE_RESULTS"
+          git rev-parse HEAD | tee "$ANIME_NATIVE_RESULTS/commit.txt"
+          xcodebuild -version | tee "$ANIME_NATIVE_RESULTS/xcode.txt"
+          npm ci --ignore-scripts
+          npm test 2>&1 | tee "$ANIME_NATIVE_RESULTS/native-import-tests.txt"
+          npm run build | tee "$ANIME_NATIVE_RESULTS/web-build.txt"
+          cp generated/public/build.json "$ANIME_NATIVE_RESULTS/shared-core.json"
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate --spec Project.yml
+      - name: Compile the Simulator App
+        id: simulator_build
+        shell: bash
+        run: |
+          xcodebuild build -project AnimeTracker.xcodeproj -scheme AnimeTracker \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/simulator \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$ANIME_NATIVE_RESULTS/simulator-build.log"
+          ditto -c -k --keepParent .build/simulator/Build/Products/Debug-iphonesimulator/AnimeTracker.app \
+            "$ANIME_NATIVE_RESULTS/AnimeTracker-Simulator.zip"
+      - name: Exercise the real native App with XCTest
+        timeout-minutes: 21
+        shell: bash
+        run: |
+          device="$(node select-simulator.cjs "$ANIME_NATIVE_RESULTS/simulator.json")"
+          cat "$ANIME_NATIVE_RESULTS/simulator.json"
+          xcodebuild test -project AnimeTracker.xcodeproj -scheme AnimeTracker \
+            -destination "platform=iOS Simulator,id=$device" -destination-timeout 120 -parallel-testing-enabled NO \
+            -derivedDataPath .build/simulator -resultBundlePath "$ANIME_NATIVE_RESULTS/AnimeTracker.xcresult" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$ANIME_NATIVE_RESULTS/ui-tests.log"
+      - name: Build a separate unsigned iPhone package
+        if: ${{ !cancelled() && steps.project.outcome == 'success' }}
+        shell: bash
+        run: |
+          xcodebuild build -project AnimeTracker.xcodeproj -scheme AnimeTracker -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath .build/device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 | tee "$ANIME_NATIVE_RESULTS/iphone-build.log"
+          mkdir -p .build/unsigned/Payload
+          ditto .build/device/Build/Products/Release-iphoneos/AnimeTracker.app .build/unsigned/Payload/AnimeTracker.app
+          ditto -c -k --keepParent .build/unsigned/Payload "$ANIME_NATIVE_RESULTS/AnimeTracker-iPhone-unsigned.ipa"
+      - name: Export native screenshots and upload evidence
+        if: always()
+        shell: bash
+        run: |
+          if [[ -d "$ANIME_NATIVE_RESULTS/AnimeTracker.xcresult" ]]; then
+            xcrun xcresulttool export attachments --path "$ANIME_NATIVE_RESULTS/AnimeTracker.xcresult" \
+              --output-path "$ANIME_NATIVE_RESULTS/screenshots"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: anime-ios-native-${{ github.event.pull_request.head.sha || github.sha }}
+          path: artifacts/ios-native/
+          if-no-files-found: error
+          retention-days: 7
+
+  files:
+    name: Native Files import, restore and sharing
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    env:
+      ANIME_APP_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      ANIME_FILES_RESULTS: ${{ github.workspace }}/artifacts/ios-files
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      ANIME_IOS_RUNTIME: '26.2'
+    defaults:
+      run:
+        shell: bash
+        working-directory: native/ios-app
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.ANIME_APP_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: native/ios-app/package-lock.json
+      - name: Prepare the App and export fixtures through iOS Files
+        run: |
+          mkdir -p "$ANIME_FILES_RESULTS"
+          [[ "$(git rev-parse HEAD)" == "$ANIME_APP_SHA" ]]
+          git rev-parse HEAD | tee "$ANIME_FILES_RESULTS/commit.txt"
+          sw_vers | tee "$ANIME_FILES_RESULTS/macos.txt"
+          uname -m | tee "$ANIME_FILES_RESULTS/architecture.txt"
+          grep -Fx x86_64 "$ANIME_FILES_RESULTS/architecture.txt"
+          xcodebuild -version | tee "$ANIME_FILES_RESULTS/xcode.txt"
+          grep -Fx "Xcode 26.3" "$ANIME_FILES_RESULTS/xcode.txt"
+          npm ci --ignore-scripts
+          npm run build
+          cp generated/public/build.json "$ANIME_FILES_RESULTS/shared-core.json"
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate --spec Project.yml
+          device="$(node select-simulator.cjs "$ANIME_FILES_RESULTS/simulator.json" "$ANIME_IOS_RUNTIME")"
+          cat "$ANIME_FILES_RESULTS/simulator.json"
+          echo "ANIME_FILES_DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device" || true
+          xcodegen generate --spec FilesFixtureProvider.yml
+          xcodebuild build -project AnimeFilesFixtureProvider.xcodeproj -scheme AnimeFilesFixtureProvider \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/fixture \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$ANIME_FILES_RESULTS/fixture-build.log"
+          provider=.build/fixture/Build/Products/Debug-iphonesimulator/AnimeFilesFixtureProvider.app
+          [[ "$(plutil -extract UIFileSharingEnabled raw "$provider/Info.plist")" == true ]]
+          [[ "$(plutil -extract LSSupportsOpeningDocumentsInPlace raw "$provider/Info.plist")" == true ]]
+          [[ "$(plutil -extract AnimeExportBundledFixtures raw "$provider/Info.plist")" == true ]]
+          for name in 'Anime QA Collection.json' 'Anime QA Restore Archive.json'; do
+            cmp "files-fixtures/$name" "$provider/files-fixtures/$name"
+          done
+          (cd "$provider/files-fixtures" && shasum -a 256 *.json) | tee "$ANIME_FILES_RESULTS/files-fixtures.sha256"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$provider"
+      - name: Verify native JSON import, restore and sharing
+        timeout-minutes: 17
+        run: |
+          xcodebuild test -project AnimeTracker.xcodeproj -scheme AnimeTrackerFilesQA \
+            -destination "platform=iOS Simulator,id=$ANIME_FILES_DEVICE" -destination-timeout 120 \
+            -parallel-testing-enabled NO -derivedDataPath .build/simulator \
+            -resultBundlePath "$ANIME_FILES_RESULTS/Files.xcresult" CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$ANIME_FILES_RESULTS/files-tests.log"
+      - name: Preserve screenshots and system picker diagnostics
+        if: always()
+        timeout-minutes: 2
+        run: |
+          if [[ -n "${ANIME_FILES_DEVICE:-}" ]]; then
+            xcrun simctl spawn "$ANIME_FILES_DEVICE" log show --last 12m --style compact \
+              --predicate 'process == "fileproviderd" OR process == "DocumentsApp" OR subsystem BEGINSWITH "com.apple.DocumentManager"' \
+              > "$ANIME_FILES_RESULTS/files-system.log" 2>&1 || true
+          fi
+          if [[ -f "$ANIME_FILES_RESULTS/Files.xcresult/Info.plist" ]]; then
+            xcrun xcresulttool get test-results summary --path "$ANIME_FILES_RESULTS/Files.xcresult" \
+              > "$ANIME_FILES_RESULTS/test-summary.json" || true
+            xcrun xcresulttool export attachments --path "$ANIME_FILES_RESULTS/Files.xcresult" \
+              --output-path "$ANIME_FILES_RESULTS/screenshots"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: anime-ios-native-files-${{ env.ANIME_APP_SHA }}
+          path: artifacts/ios-files/
+          if-no-files-found: error
+          retention-days: 7
+
+  installed-upgrade:
+    name: Installed App upgrade
+    runs-on: macos-26
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: native/ios-app
+        shell: bash
+    env:
+      ANIME_NATIVE_RESULTS: ${{ github.workspace }}/artifacts/ios-installed-upgrade
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: native/ios-app/package-lock.json
+      - name: Compile the exact candidate for upgrade testing
+        run: |
+          mkdir -p "$ANIME_NATIVE_RESULTS"
+          git rev-parse HEAD | tee "$ANIME_NATIVE_RESULTS/commit.txt"
+          xcodebuild -version | tee "$ANIME_NATIVE_RESULTS/xcode.txt"
+          npm ci --ignore-scripts
+          npm run build
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate --spec Project.yml
+          xcodebuild build -project AnimeTracker.xcodeproj -scheme AnimeTracker \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/simulator \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$ANIME_NATIVE_RESULTS/candidate-build.log"
+      - name: Verify an installed iOS App upgrade
+        timeout-minutes: 28
+        run: bash upgrade-test.sh "$ANIME_NATIVE_RESULTS"
+      - name: Export screenshots from both installation phases
+        if: always()
+        run: |
+          for phase in baseline candidate; do
+            result="$ANIME_NATIVE_RESULTS/upgrade/$phase.xcresult"
+            if [[ -f "$result/Info.plist" ]]; then
+              if ! xcrun xcresulttool export attachments --path "$result" \
+                --output-path "$ANIME_NATIVE_RESULTS/upgrade/$phase-screenshots"; then
+                echo "::warning::The $phase XCTest result did not provide exportable attachments."
+              fi
+            fi
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: anime-ios-installed-upgrade-${{ github.event.pull_request.head.sha || github.sha }}
+          path: artifacts/ios-installed-upgrade/
+          if-no-files-found: error
+          retention-days: 7

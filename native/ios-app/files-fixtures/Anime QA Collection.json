@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 11,
+  "exportedAt": "2026-01-06T08:00:00.000Z",
+  "anime_list_v8_8": [
+    {
+      "id": "qa-files-glacier",
+      "title": "QA Glacier Entry",
+      "groupTitle": "QA Glacier Series",
+      "source": "anilist",
+      "sourceId": "1900001773",
+      "anilistId": 1900001773,
+      "identitySource": "user-confirmed-anilist",
+      "anilistTitles": { "romaji": "QA Glacier Entry" },
+      "format": "TV",
+      "startDate": { "year": 2021, "month": 4, "day": 1 },
+      "category": "watching",
+      "episodes": 12,
+      "watched": 3,
+      "rating": 8.5,
+      "notes": "QA preserved viewing note",
+      "updatedAt": "2026-01-05T08:00:00.000Z",
+      "relations": [
+        {
+          "relationType": "SEQUEL",
+          "node": {
+            "id": 1900001774,
+            "type": "ANIME",
+            "format": "TV",
+            "startDate": { "year": 2023, "month": 4, "day": 1 },
+            "title": { "romaji": "QA Orchard Signals" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "qa-files-orchard",
+      "title": "QA Orchard Signals",
+      "source": "anilist",
+      "sourceId": "1900001774",
+      "anilistId": 1900001774,
+      "identitySource": "user-confirmed-anilist",
+      "anilistTitles": { "romaji": "QA Orchard Signals" },
+      "format": "TV",
+      "startDate": { "year": 2023, "month": 4, "day": 1 },
+      "category": "completed",
+      "episodes": 12,
+      "watched": 12,
+      "updatedAt": "2026-01-05T08:00:00.000Z",
+      "relations": [
+        {
+          "relationType": "PREQUEL",
+          "node": {
+            "id": 1900001773,
+            "type": "ANIME",
+            "format": "TV",
+            "startDate": { "year": 2021, "month": 4, "day": 1 },
+            "title": { "romaji": "QA Glacier Entry" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "qa-files-harbor",
+      "title": "QA Separate Harbor",
+      "pendingAniListId": "1900001773",
+      "category": "backlog",
+      "updatedAt": "2026-01-05T08:00:00.000Z"
+    }
+  ],
+  "watchHistory": [
+    {
+      "id": "qa-files-watch-3",
+      "animeId": "qa-files-glacier",
+      "title": "QA Glacier Entry",
+      "episode": 3,
+      "delta": 1,
+      "at": "2026-01-05T07:55:00.000Z"
+    }
+  ]
+}
