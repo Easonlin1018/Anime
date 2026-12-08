@@ -284,17 +284,29 @@ test("a suggested legacy ID must match original provider details before an untou
     assert.equal(V.getConfirmedAnimeAniListId(run.getRows()[0]),"433");
 });
 
+test("an untouched suggestion rechecks updated provider details under the storage lock", async () => {
+    const first = record("legacy",{anilistId:432,identitySource:"legacy-work-sourceId",anilistTitles:{native:"Synthetic remote 432"}});
+    const newer = {...first,anilistTitles:{native:"Changed in another tab"}};
+    let run;
+    run = wireDirectApply([first], id => { run.setRows([newer]); return directMedia(id); });
+    await run.applyClick();
+    assert.equal(run.writes.length,0);
+    assert.deepEqual(run.getRows(),[newer]);
+    assert.match(run.status.textContent,/資料已變更/u);
+});
+
 test("explicit relink replaces the earlier provider's raw evidence while retaining manual series membership", async () => {
     const first = record("confirmed",{source:"anilist",sourceId:432,anilistId:432,
         anilistTitles:{native:"Earlier work"}, relations:[{relationType:"SEQUEL",node:{id:434,type:"ANIME"}}],
         seriesMembership:{mode:"separate"}});
-    const run = wireDirectApply([first],directMedia);
+    const newEdges = [{relationType:"ADAPTATION",node:{id:435,type:"MANGA",title:{native:"New source"}}}];
+    const run = wireDirectApply([first],id => ({...directMedia(id), relations:{edges:newEdges}}));
     run.enter("433");
     await run.applyClick();
     const changed = run.getRows()[0];
     assert.equal(V.getConfirmedAnimeAniListId(changed),"433");
     assert.deepEqual(changed.anilistTitles,{native:"Synthetic remote 433"});
-    assert.deepEqual(changed.relations,[]);
+    assert.deepEqual(changed.relations,newEdges);
     assert.equal(changed.seriesMetadata.id,"433");
     assert.deepEqual(changed.seriesMembership,first.seriesMembership);
     assert.equal(changed.title,first.title);

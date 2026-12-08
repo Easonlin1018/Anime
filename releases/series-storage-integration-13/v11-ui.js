@@ -882,6 +882,9 @@ window.animeUiReady = (async function () {
                     const latest = storedRows();
                     const original = Array.isArray(latest) ? latest.find(sameLocalId) : null;
                     const confirmedId = V.getConfirmedAnimeAniListId(original);
+                    if (revision === 0 && original && !confirmedId && !V.getAnimeCoverRecoveryTitle(original, media)) {
+                        throw new Error("舊紀錄的 AniList 資料已變更，請重新確認 ID。");
+                    }
                     const sameLink = confirmedId === id && V.hasUniqueConfirmedAnimeAniListId(latest, original);
                     const result = V.confirmAnimeAniListIdentity(latest, localId, snapshot, id, undefined, { allowRelink:true });
                     if (!result.anime) {
@@ -899,7 +902,7 @@ window.animeUiReady = (async function () {
                     if (cover && sameCover && (sameLink || !V.getStoredAniListPosterUrls(next).length)) next.anilistCover = cover;
                     if (!sameLink && series) {
                         next.seriesMetadata = V.preserveAnimeSeriesDisplayMetadata(series, original.seriesMetadata);
-                        next.relations = series.relations;
+                        next.relations = Array.isArray(media.relations?.edges) ? media.relations.edges : [];
                         next.anilistTitles = Object.fromEntries(["native", "romaji", "english"]
                             .filter(key => typeof media.title?.[key] === "string" && media.title[key].trim())
                             .map(key => [key, media.title[key]]));

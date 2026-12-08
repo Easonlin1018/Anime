@@ -356,6 +356,7 @@ async function directApplyAndAutomaticLegacyCover(browser) {
             assert.deepEqual(after.history,saved.history);
         }
         await page.reload();
+        await page.locator(nav).waitFor({state:"visible"});
         await page.evaluate(() => openAnimeDetail("60202"));
         await until(() => sees(60221),"corrected cover survives reload");
     } finally { await context.close(); }
