@@ -1,0 +1,150 @@
+name: iOS Simulator Home Screen web app
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ios-pwa-home-screen.yml'
+      - 'tests/ios-pwa/**'
+      - 'tests/ios-simulator.cjs'
+      - 'tools/integration-preview/**'
+      - 'releases/**'
+      - 'sw.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-pwa-arm26-2-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  home-screen:
+    name: Home Screen (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 26
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: candidate
+            runner: macos-15
+            xcode: /Applications/Xcode_26.3.app/Contents/Developer
+            ios: '26.2'
+          - target: v7-loopback
+            runner: macos-26
+            # Exact app SHA served by the historical HTTPS site. The later handoff adds documentation only.
+            historical_sha: 6a102a42fb0a4194acba6a6fec389c6490dd86fc
+            historical_release: series-storage-integration-7
+    env:
+      ANIME_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      ANIME_PWA_PREVIEW_SHA: ${{ matrix.historical_sha || github.event.pull_request.head.sha || github.sha }}
+      ANIME_PWA_PREVIEW_RELEASE: ${{ matrix.historical_release }}
+      ANIME_PWA_TARGET: ${{ matrix.target }}
+      ANIME_PWA_RESULTS: test-results/ios-pwa/${{ matrix.target }}
+      ANIME_SIMULATOR_IOS: ${{ matrix.ios }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Select the iOS 26.2 toolchain
+        if: matrix.xcode != ''
+        env:
+          XCODE_DIR: ${{ matrix.xcode }}
+        run: |
+          test "$(uname -m)" = arm64
+          DEVELOPER_DIR="$XCODE_DIR" xcodebuild -version
+          printf 'DEVELOPER_DIR=%s\n' "$XCODE_DIR" >> "$GITHUB_ENV"
+      - name: Pin the product and prepare the XCTest target
+        shell: bash
+        run: |
+          mkdir -p "$ANIME_PWA_RESULTS"
+          { uname -m; sw_vers; xcodebuild -version; } | tee "$ANIME_PWA_RESULTS/runner.txt"
+          node scripts/update-shell-hashes.cjs --check
+          preview_sha="$ANIME_PWA_PREVIEW_SHA"
+          preview_worktree="$GITHUB_WORKSPACE"
+          if [[ "$ANIME_PWA_TARGET" == candidate ]]; then
+            recorded_sha="$(node -p 'require("./qa/handoff-state.json").nextProductCandidate?.sha || ""')"
+            # Reuse the recorded product revision only for test and handoff changes.
+            if [[ "$recorded_sha" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$recorded_sha" "$ANIME_EXPECTED_SHA" &&
+              git diff --quiet "$recorded_sha" "$ANIME_EXPECTED_SHA" -- . \
+                ':(exclude).github/workflows' ':(exclude).codex' ':(exclude)tests/ios-pwa' \
+                ':(exclude)tests/ios-simulator.cjs' ':(exclude).gitignore' ':(exclude)HANDOFF.md' ':(exclude)AGENTS.md' \
+                ':(exclude)qa/handoff-state.json'; then
+              preview_sha="$recorded_sha"
+            fi
+          fi
+          if [[ "$preview_sha" != "$ANIME_EXPECTED_SHA" ]]; then
+            preview_worktree="$RUNNER_TEMP/anime-pwa-product"
+            git worktree add --detach "$preview_worktree" "$preview_sha"
+            node "$preview_worktree/scripts/update-shell-hashes.cjs" --check
+            printf 'ANIME_PWA_PREVIEW_WORKTREE=%s\n' "$preview_worktree" >> "$GITHUB_ENV"
+          fi
+          printf 'ANIME_PWA_PREVIEW_SHA=%s\n' "$preview_sha" >> "$GITHUB_ENV"
+          preview_release="$(node -e 'const worker = require("node:fs").readFileSync(process.argv[1], "utf8"); const match = worker.match(/^const SHELL_RELEASE = "([a-z0-9-]+)";/m); if (!match) process.exit(1); process.stdout.write(match[1]);' "$preview_worktree/sw.js")"
+          [[ -z "$ANIME_PWA_PREVIEW_RELEASE" || "$preview_release" == "$ANIME_PWA_PREVIEW_RELEASE" ]]
+          printf 'ANIME_PWA_PREVIEW_RELEASE=%s\n' "$preview_release" >> "$GITHUB_ENV"
+          mkdir -p tests/ios-pwa/Generated
+          printf 'let homeScreenExpectedRelease = "%s"\n' "$preview_release" > tests/ios-pwa/Generated/ExpectedProduct.swift
+          brew install xcodegen
+          xcodegen generate --spec tests/ios-pwa/Project.yml
+      - name: Select an available iPhone Simulator
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          device="$(node tests/ios-simulator.cjs "$ANIME_PWA_RESULTS")"
+          printf 'ANIME_PWA_DEVICE=%s\n' "$device" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$device" -b 2>&1 | tee "$ANIME_PWA_RESULTS/boot.log"
+      - name: Install and open the web app from iOS SpringBoard
+        timeout-minutes: 19
+        run: |
+          set -euo pipefail
+          mkdir -p "$ANIME_PWA_RESULTS"
+          node tests/ios-pwa/serve.cjs > "$ANIME_PWA_RESULTS/loopback.log" 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:43278/status | tee "$ANIME_PWA_RESULTS/preview.json"
+          run_home_screen() {
+            local output="$1"
+            xcodebuild test \
+              -project tests/ios-pwa/AnimeHomeScreenQA.xcodeproj \
+              -scheme AnimeHomeScreenQA \
+              -destination "platform=iOS Simulator,id=$ANIME_PWA_DEVICE" -destination-timeout 120 \
+              -parallel-testing-enabled NO \
+              -resultBundlePath "$output/HomeScreen.xcresult" \
+              2>&1 | tee "$output/xcodebuild.log"
+          }
+          if ! run_home_screen "$ANIME_PWA_RESULTS"; then
+            # Keep UI assertion failures intact. Retry only XCTest failing to start.
+            grep -q 'Timed out waiting for AX loaded notification' "$ANIME_PWA_RESULTS/xcodebuild.log"
+            if grep -Eq 'Test Case .* started\.' "$ANIME_PWA_RESULTS/xcodebuild.log"; then exit 1; fi
+            mkdir "$ANIME_PWA_RESULTS/initialization-failure"
+            mv "$ANIME_PWA_RESULTS/xcodebuild.log" "$ANIME_PWA_RESULTS/initialization-failure/"
+            if [[ -d "$ANIME_PWA_RESULTS/HomeScreen.xcresult" ]]; then
+              mv "$ANIME_PWA_RESULTS/HomeScreen.xcresult" "$ANIME_PWA_RESULTS/initialization-failure/"
+            fi
+            xcrun simctl shutdown "$ANIME_PWA_DEVICE"
+            xcrun simctl bootstatus "$ANIME_PWA_DEVICE" -b 2>&1 | tee "$ANIME_PWA_RESULTS/reboot.log"
+            run_home_screen "$ANIME_PWA_RESULTS"
+          fi
+          curl -fsS http://127.0.0.1:43278/status | tee "$ANIME_PWA_RESULTS/final-preview.json"
+          node -e 'const p = JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); const env = process.env; require("node:assert/strict").deepEqual([p.online,p.checkoutSha,p.revision,p.target,p.release],[false,env.ANIME_EXPECTED_SHA,env.ANIME_PWA_PREVIEW_SHA,env.ANIME_PWA_TARGET,env.ANIME_PWA_PREVIEW_RELEASE]);' "$ANIME_PWA_RESULTS/final-preview.json"
+      - name: Export native screenshots
+        if: always()
+        run: |
+          if [ -d "$ANIME_PWA_RESULTS/HomeScreen.xcresult" ]; then
+            xcrun xcresulttool export attachments --path "$ANIME_PWA_RESULTS/HomeScreen.xcresult" --output-path "$ANIME_PWA_RESULTS/attachments"
+          fi
+      - name: Save evidence and XCTest result bundle
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ios-pwa-${{ matrix.target }}-${{ env.ANIME_EXPECTED_SHA }}
+          path: ${{ env.ANIME_PWA_RESULTS }}
+          if-no-files-found: warn
+          retention-days: 7

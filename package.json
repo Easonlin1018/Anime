@@ -1,0 +1,15 @@
+{
+  "name": "anime-tracker-acceptance",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:web": "playwright test",
+    "check:shell": "node scripts/update-shell-hashes.cjs --check"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

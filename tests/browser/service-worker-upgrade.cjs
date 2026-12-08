@@ -11,11 +11,24 @@ const repo = path.resolve(process.env.POSTER_REPO || path.join(__dirname, "../..
 const gitRepo = path.resolve(process.env.POSTER_GIT_REPO || repo);
 const engine = process.env.POSTER_ENGINE === "webkit" ? "webkit" : "edge";
 const legacySha = "53f12d5abca2ee8b29a965a2cede2d6b4421d868";
-const previousSha = "e70bb8dba3fff37a6f7828a328e3a508c4ddfb16";
-const previous = "poster-fix-4";
+const predecessors = new Map([
+    ["series-identity-1","b5c43d73500df5971f4c42165871d19939a83487"],
+    ["legacy-series-7","ab9722649361d2a2468faf3eb191ec096aa39ac0"],
+    ["storage-quota-1","7c6fe3d300a4f79a3baee3e1091771ae2d5baf01"],
+    ["series-storage-integration-1","033c531c7516182334dab6f05d7b5c46f664527b"],
+    ["series-storage-integration-2","492f6ec883f2f78ee45bac27f2466c30330269e2"],
+    ["series-storage-integration-3","f1549d5c80bfebb57b995214b89d143b92c0d116"],
+    ["series-storage-integration-4","3db29c329967f962f92b1796e7df5e00650cd0d9"],
+    ["series-storage-integration-5","70d5307f61e7ca6c54c7658ae3618a076b6e04ea"],
+    ["series-storage-integration-6","3ce78d42cd2bdbfb5b1f26ec04f159d5289e0745"],
+    ["series-storage-integration-7","6a102a42fb0a4194acba6a6fec389c6490dd86fc"],
+    ["series-storage-integration-8","eb92195ac8ff7402deecb019b19c74fbf8a8a91d"],
+    ["series-storage-integration-10","69e5b7d5b8fffd8d725dedbb1b9cb4a56976ec3f"],
+    ["series-storage-integration-11","32a0b53b63ed4b699f25e35400cc2b4de038c3e0"]
+]);
 const old = "currently-watching-1";
 const legacyCache = "anime-tracker-v11-" + old;
-const version = "series-identity-1";
+const version = "series-storage-integration-12";
 const release = "releases/" + version + "/";
 const currentCache = "anime-tracker-v11-" + version;
 const area = "/Anime/";
@@ -23,18 +36,19 @@ const worker = fs.readFileSync(path.join(repo, "sw.js"), "utf8");
 const releaseFiles = Object.keys(JSON.parse(worker.match(/^const SHELL_HASHES = (\{[\s\S]*?^\});/m)[1]));
 const rootFiles = ["index.html","v11-core.js","v11-ui.js","v11-styles.css","cross-media.js","spotify-themes.js",
     "vendor/opencc-js-1.4.1-full.js","manifest.webmanifest","icons/app-icon.svg"];
-const legacySource = file => execFileSync("git",["show",legacySha + ":" + file],{cwd:gitRepo,maxBuffer:8*1024*1024});
+const sourceAt = (revision,file) => execFileSync("git",["show",revision + ":" + file],{cwd:gitRepo,maxBuffer:8*1024*1024});
+const legacySource = file => sourceAt(legacySha,file);
 const legacyWorker = legacySource("sw.js");
-const previousSource = file => execFileSync("git",["show",previousSha + ":" + file],{cwd:gitRepo,maxBuffer:8*1024*1024});
-const previousWorker = previousSource("sw.js");
+const previousWorkers = new Map([...predecessors].map(([version,sha])=>[version,sourceAt(sha,"sw.js")]));
 const root = Object.fromEntries(rootFiles.map(file => [file,fs.readFileSync(path.join(repo,file))]));
-const immutable = Object.fromEntries(releaseFiles.map(file => [file,fs.readFileSync(path.join(repo,release,file))]));
-const previousAssets = Object.fromEntries(releaseFiles.map(file => {
-    const name = "releases/" + previous + "/" + file;
-    const oldBytes = previousSource(name);
+const immutable = Object.fromEntries(releaseFiles.map(file => [file,Buffer.from(
+    fs.readFileSync(path.join(repo,release,file),"utf8").replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n"))]));
+const previousAssets = Object.fromEntries([...predecessors].flatMap(([version,sha]) => releaseFiles.map(file => {
+    const name = "releases/" + version + "/" + file;
+    const oldBytes = sourceAt(sha,name);
     assert.deepEqual(fs.readFileSync(path.join(repo,name)).toString("utf8").replace(/\r\n/g,"\n"),oldBytes.toString("utf8"));
     return [name,oldBytes];
-}));
+})));
 const digest = value => createHash("sha256").update(value).digest("hex");
 const canonicalDigest = bytes => digest(bytes.toString("utf8").replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n"));
 for (const file of rootFiles) assert.equal(canonicalDigest(root[file]), canonicalDigest(legacySource(file)), file + " legacy compatibility");
@@ -65,7 +79,7 @@ const server = http.createServer((req,res) => {
     trace.push({phase,fault,file,query:url.search});
     if (file === "sw.js") {
         if (phase === "next" && fault === "worker") return respond(res,503,file,"Synthetic unavailable new worker");
-        const source = phase === "legacy" ? legacyWorker : phase === "previous" ? previousWorker : worker;
+        const source = phase === "legacy" ? legacyWorker : previousWorkers.get(phase) || worker;
         return respond(res,200,file,source);
     }
     if (root[file]) return respond(res,200,file,root[file]);
@@ -293,13 +307,13 @@ async function gate(context) {
     await until(async()=>await safe(latest)===true,"legacy client gone and safety gate open");
     return {firstLegacyNotClaimed:true,blockedWhileUncontrolledLegacyOpen:true,unblockedAfterClose:true};
 }
-async function upgradeCurrentProduction(context) {
-    phase = "previous";
+async function upgradeFrom(context,previous) {
+    phase = previous;
     const starter = await context.newPage();
     await starter.goto(origin + "/__probe");
     await starter.evaluate(releaseVersion => navigator.serviceWorker.register("/Anime/sw.js?v=" + releaseVersion),previous);
     await until(() => starter.evaluate(url => navigator.serviceWorker.getRegistration(url)
-        .then(reg => reg?.active?.state === "activated"),app()),"production " + previous + " worker activated");
+        .then(reg => reg?.active?.state === "activated"),app()),previous + " worker activated");
     await starter.close();
     const prior = await context.newPage();
     await prior.goto(app());
@@ -361,7 +375,10 @@ async function run(name,scenario) {
     }
     await run("Online recovery after physical cache eviction",repair);
     await run("First-install storage client gate",gate);
-    await run("Direct production " + previous + " to " + version + " upgrade preserves offline data on interrupted install",upgradeCurrentProduction);
+    for (const previous of predecessors.keys()) {
+        await run("Direct " + previous + " to " + version + " upgrade preserves offline data on interrupted install",
+            context=>upgradeFrom(context,previous));
+    }
 })().catch(error=>{ report.environmentError = error.stack; }).finally(async()=>{
     await browser?.close().catch(()=>{});
     server.closeAllConnections();

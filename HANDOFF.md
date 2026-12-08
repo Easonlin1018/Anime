@@ -1,0 +1,126 @@
+# Anime Tracker 開發交接
+
+## Sentinel 獨立稽核
+
+Sentinel 是固定的分組規則與資料完整性 Reviewer。最近一次用原工作階段 UUID `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 成功續接，核對既有 v12 審查證據和產品位元組。最新已審查產品為 `56e6e0511cb153dd7be10f867192737c64ea77aa`。待辦、重現和適用驗收記在 `sentinel` 段落。請依工作階段續接規則分派下一次審查。[續接方式](.codex/agent-lifecycle.md) · [交接狀態](qa/handoff-state.json)
+
+## 2026-12-08 現行候選 v12
+
+v12 產品提交為 `56e6e0511cb153dd7be10f867192737c64ea77aa`，由 [Draft PR #11](https://github.com/Easonlin1018/Anime/pull/11) 的整合分支接續。私有隔離站版本 1 已部署，套件內的應用程式版本和資源雜湊已核對。v11 先前的私有驗收入口仍可用。[v12 私有隔離站](https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/) · [產品差異](https://github.com/Easonlin1018/Anime/compare/32a0b53b63ed4b699f25e35400cc2b4de038c3e0...56e6e0511cb153dd7be10f867192737c64ea77aa)
+
+- v11 有雙向篇章或替代版本關聯的舊作品，在缺少來源欄位時可能未列入分組。v12 核對雙端唯一的 AniList ID、動畫關聯方向、節點原始片名與格式、日期。這些證據只授予顯示分組資格。同步身分與前後作續接繼續採用原有規則。篇章與替代版本維持為系列末端成員，手動拆組和來源衝突防護保留。
+- 原備份兩個回報系列各有三張可操作卡片，原始離線資料與補充公開證據兩種模式都能各自同組。外部證據前後的配對差異為零。144 張完整卡片、22 筆刪除標記、11 張直接可見的等待開播卡片及原有 10 組共 30 部皆通過。重新整理、離線重開與受保護資料雜湊一致。私人明細保留在本機。
+- 同提交本機驗收通過 Node 629／629、Playwright 24／24、Service Worker 升級 20／20，含 v11 至 v12 的中斷安裝。獨立審查與備份驗收沿用原工作階段。雲端及原 iPhone 狀態見下方連結與驗收紀錄。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48034712365) · [iOS Simulator Safari](https://github.com/Easonlin1018/Anime/actions/runs/48034712449) · [iOS Simulator 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48034712636) · [機器可讀驗收狀態](qa/handoff-state.json)
+- 雲端 Web CI 兩項工作均通過。以 v12 核心對 Native 基準 `08fc8c97c083f03bb57ea4dac4e2b4fef26f6b57` 實際打包，Node 4／4 及 Chromium、WebKit 的模擬橋接通過。Native 的實體裝置里程碑另行記錄。
+- 同提交的 iPhone 17 模擬器 MobileSafari 26.5 通過 8／8，涵蓋舊備份、受保護欄位、等待開播和離線重開。[Safari 驗收報告](https://github.com/Easonlin1018/Anime/actions/runs/48034712449/artifacts/16155538086)
+- 主畫面重測固定原 v12 產品提交 `56e6e05`，在 Apple silicon、Xcode 26.3、iPhone 17／iOS 26.2 的同一輪 XCTest 通過安裝、獨立模式與離線重開。首次線上啟動未就緒時重開一次，驗證同一份 v12 快取後終止 Web App、關閉伺服器，再由原圖示重開並檢查 JSON 匯出入口。證據標示三次完整版本字樣和伺服器由 `online:true` 切換為 `online:false`。[候選工作](https://github.com/Easonlin1018/Anime/actions/runs/48049002538/job/147417534005) · [報告與截圖](https://github.com/Easonlin1018/Anime/actions/runs/48049002538/artifacts/16163202586)
+- 維護者於 2026-12-08 回報原 iPhone 的 v12 實機驗收通過，並批准合併 PR #11 及隨合併更新正式 GitHub Pages 站。實機結果來自維護者回報，相關自動化證據見前述報告。
+
+## 2026-12-08 v11 歷史驗收
+
+工作從 [Draft PR #11](https://github.com/Easonlin1018/Anime/pull/11) 的 `integration/series-and-storage-quota` 接續。v11 產品提交是 `e992044152258c6283d272f1ba09d10e9b65712d`。使用原 v10 核心跑附件重現，原映射、停用映射與一致換 ID 在直接投影、遷移、合併匯入及取代匯入都是 1／2／2 組。v11 重跑同一程式，四條路徑均為 2／2／2 組；完整 16 組缺欄組合也通過換 ID 對照。[產品差異](https://github.com/Easonlin1018/Anime/compare/4a094324be9332377a46f77ee14a7a936133dbe8...e992044152258c6283d272f1ba09d10e9b65712d)
+
+單向備援須由已有可信身分的前後作發出，目標也須有相符的 AniList ID 聲明。關聯要能辨識為動畫，節點原始片名須與目標保存的 `anilistTitles` 吻合，並通過格式、日期和公開關聯衝突檢查。證據不足的作品維持獨立，舊片名仍供顯示和手動建議使用。保留可信雙向關聯、手動分組與拆組、重複 ID 防護和刪除標記。
+
+v11 已部署至獨立的私有驗收站。部署紀錄指向已核對 `e992044` 與資源雜湊的包。使用 ChatGPT 帳號登入後即可進行實機驗收。v10 保有原驗收入口供對照。[v11 私有隔離站](https://anime-series-storage-v11-qa.belovedquail1.chatgpt.site/)
+
+- v11 本機驗收通過 Node 628／628、Playwright 20／20、Service Worker 升級 19／19，包含 v10 升至 v11 的中斷安裝。獨立審查通過。Native 共用核心相容性測試為 4／4，並通過 Chromium 與 WebKit 的模擬橋接驗收。
+- 真實備份唯讀稽核保留 144 部完整卡片、22 筆刪除標記、11 張直接可見的等待開播卡片、指定 10 組共 30 部。原備份與受保護資料的雜湊一致，重新整理和離線重開通過。相較 v7 的兩對缺證據拆分、另有五對公開雙向關聯支持的新增配對，均與 v10 驗收一致。個別紀錄與報告留在持有人本機。
+- `e992044` 的兩個 Web CI 工作均已通過。iPhone 17 Simulator 的 MobileSafari 26.5 候選通過 8／8，包含舊備份、原始欄位、等待開播、400 部作品與 4,000 筆歷史，以及停止來源後的離線重開。[Web](https://github.com/Easonlin1018/Anime/actions/runs/47942747079) · [Safari 候選報告](https://github.com/Easonlin1018/Anime/actions/runs/47942746866/artifacts/16117190174) · [機器可讀驗收狀態](qa/handoff-state.json)
+- v11 的 Home Screen 候選已在 iPhone 17 Simulator 開啟 App 並驗證快取和瀏覽器模式。XCTest 在原生分享介面找不到「加入主畫面」，仍未完成安裝、獨立模式及離線重開。[候選診斷](https://github.com/Easonlin1018/Anime/actions/runs/47942746935/artifacts/16117225007)
+- 原 iPhone 的 Safari 分頁與主畫面 Web App 均待實機驗收。先確認實際運行的 v11，使用隔離備份副本核對全收藏 DOM 和等待開播，加入主畫面並在線上開啟一次後，再分別用兩個入口在斷網下重開。主畫面 Simulator 及實機的狀態分開記錄。原生遷移和正式發布另行決定。
+
+## 2026-12-08 v10 基準與歷史驗收
+
+從 [Draft PR #11](https://github.com/Easonlin1018/Anime/pull/11) 的 `integration/series-and-storage-quota` 接續。2026-12-08 核對的 v10 CI 版本是 `4a094324be9332377a46f77ee14a7a936133dbe8`。v10 私有隔離站的部署來源為 `69e5b7d5b8fffd8d725dedbb1b9cb4a56976ec3f`。登入後已看到 v10「快取及 JS 已驗證」。匿名請求預期回應 HTTP 401。這兩個 SHA 之間的差異只涉及 Home Screen 驗收工具。正式 GitHub Pages 發布仍待批准。[v10 私有隔離站](https://anime-series-storage-v10-qa.belovedquail1.chatgpt.site/) · [部署來源](https://github.com/Easonlin1018/Anime/commit/69e5b7d5b8fffd8d725dedbb1b9cb4a56976ec3f) · [驗收工具差異](https://github.com/Easonlin1018/Anime/compare/69e5b7d5b8fffd8d725dedbb1b9cb4a56976ec3f...4a094324be9332377a46f77ee14a7a936133dbe8)
+
+| 驗收 | 截至本檢查點的狀態 |
+| --- | --- |
+| `4a09432` Web | Node 627／627、Playwright 20／20、備份及設定 10／10。既有升級、容量和封面儲存回歸亦通過。Chromium、Firefox、觸控 WebKit、隔離打包及不可變資源雜湊檢查通過。[Web Actions](https://github.com/Easonlin1018/Anime/actions/runs/47845120202) |
+| `4a09432` iPhone Simulator Safari | iPhone 17、iOS／MobileSafari 26.5 的候選工作通過 8／8。涵蓋冷啟動、Service Worker、舊備份、跨分類、等待開播、搜尋、資料防護、進度、400 筆有效作品、4,000 筆歷史、3 個 IndexedDB 還原點，以及停止本機來源後的離線重開和恢復連線。測試紀錄保留 WebDriver 真實點擊和 DOM 操作。整體 workflow 顯示失敗，原因是獨立的 hosted v7 參照工作連線 Apple WebDriver 逾時。[候選報告與截圖](https://github.com/Easonlin1018/Anime/actions/runs/47845120224/artifacts/16072925739)、[v7 參照工作](https://github.com/Easonlin1018/Anime/actions/runs/47845120224/job/146719511835) |
+| `4a09432` iPhone Simulator Home Screen | 未通過。Intel、Xcode 26.3、iPhone 17／iOS 26.2 的 XCTest 在初始化無障礙服務時逾時（`XCTFuture Code=1000`），未執行 Safari 操作，也未驗證這版的準備按鈕重試、主畫面安裝、獨立模式和離線重開。14 分鐘的步驟上限使結果包未完成。`35cb1a4` 的前一輪才是 Safari 已開啟、準備按鈕點擊後仍停在初始狀態。獨立 v7-loopback 參照工作在本輪通過。[最新候選工作日誌](https://github.com/Easonlin1018/Anime/actions/runs/47845120278/job/146718750283)、[診斷產物](https://github.com/Easonlin1018/Anime/actions/runs/47845120278/artifacts/16071647673)、[前一輪證據](https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858) |
+| 實體 iPhone Safari 分頁 | 本整合版待驗收。 |
+| 實體 iPhone 主畫面 Web App | 本整合版待驗收。 |
+
+v9（`8a99b3fe48dd9413ae4692ec32c0cead50892554`）的 Web、iPhone Simulator Safari 候選及 Home Screen 候選曾通過，保留其獨立模式與離線重開證據。公開隔離入口仍供 v7 參照使用，回應 SHA `6a102a42fb0a4194acba6a6fec389c6490dd86fc`。v7 的公開 HTTPS Safari 和 loopback Home Screen 曾各自通過。這些是各版歷史驗收，原生 App 則另由 Draft PR #12 追蹤。[v9 Web](https://github.com/Easonlin1018/Anime/actions/runs/47641412644)、[v9 Safari](https://github.com/Easonlin1018/Anime/actions/runs/47641412685/artifacts/15984308940)、[v9 Home Screen](https://github.com/Easonlin1018/Anime/actions/runs/47641412623/artifacts/15983554647)、[v7 HTTPS Safari](https://github.com/Easonlin1018/Anime/actions/runs/47639913453/artifacts/15983817305)、[v7 loopback Home Screen](https://github.com/Easonlin1018/Anime/actions/runs/47644127127/artifacts/15985432808)、[Draft PR #12](https://github.com/Easonlin1018/Anime/pull/12)
+
+### v10 缺欄位重現
+
+單向關聯測試只移除目標的 `source` 和 `anilistTitles`，並保留 `sourceId`、`seriesMetadata`。原映射、停用映射及一致換 ID 三組的投影結果為 1／2／2。各組的 direct、migrate、merge、replace 路徑結果一致。三組的 `acceptedEdges` 均為 0，拒絕原因為 `unverified-target-identity`，原映射的投影來源包含 `anilist-media` 與 `legacy-relations`。修復與重測記錄在上面的 v11 候選段落。
+
+## 2026-12-06 原始交接紀錄
+
+交接日期為 2026-12-06。從 GitHub 的整合開發分支接手，先完成 iPhone 驗收，再由維護者決定發布範圍。
+
+## 任務與版本
+
+原始目標是恢復舊收藏在 `poster-fix-4` 時期正確的自動系列分組，並整合本機儲存容量修復。真實舊備份曾出現 10 組、30 部作品的前後作鏈被拆開，以及等待開播卡片只剩跳轉連結。整合版要保留每部作品的獨立紀錄、原始分類、手動分組決定及刪除標記。
+
+| 用途 | 分支或版本 | Commit |
+| --- | --- | --- |
+| 接手分支 | `integration/series-and-storage-quota` | [GitHub 分支與最新 HEAD](https://github.com/Easonlin1018/Anime/tree/integration/series-and-storage-quota) |
+| 已部署至隔離站的程式基準 | `series-storage-integration-7` | `6a102a42fb0a4194acba6a6fec389c6490dd86fc` |
+| 工作所依據的 `main` 共同祖先 | `main` | `f911f415359dbf953bcf1ac1c212957bfa494cc9` |
+| 交接時讀到的遠端 `main` | `origin/main` | `2ed1e9e4e0420b9614068d9bb56017fa017bd005` |
+| 系列分組 [Draft PR #9](https://github.com/Easonlin1018/Anime/pull/9) | `fix/legacy-series-recovery` | `ab9722649361d2a2468faf3eb191ec096aa39ac0` |
+| IndexedDB 容量修復 [Draft PR #10](https://github.com/Easonlin1018/Anime/pull/10) | `fix/local-storage-quota` | `7c6fe3d300a4f79a3baee3e1091771ae2d5baf01` |
+
+整合分支保留全部整合提交。從 GitHub 取得此檔後，以 `git rev-parse HEAD` 確認手上的交接版本。整合開發與兩個原始 Draft PR 分別審查。交接時，遠端 `main` 從共同祖先起只更新 `events.json`。以 `git merge-tree` 驗證可合成工作樹，結果保留遠端 `events.json` 和 `.github`。GitHub Pages 的來源是 `main` 根目錄。
+
+## 已完成
+
+- `releases/series-storage-integration-7/v11-core.js` 移除固定系列目錄和作品附件對照。依一致、唯一的 AniList ID，核對舊資料保存的提供者片名、格式、日期與雙向前後作證據。可信關聯可跨季別、形式、別名及分類連通。對篇章或替代版本採用經核實的關聯，避免透過它們連接兩條無關系列。獨立的公開 AniList 資料可補充證據。
+- 系列分組是顯示用途。原始 AniList 身分、作品 ID、分類、進度、筆記、評分、收藏與歷史不由分組程序重寫。保留手動分開或連結、來源衝突、重複 ID 及已刪除紀錄的保護。舊分類相容規則仍需有可核對的證據。
+- `releases/series-storage-integration-7/index.html` 以同一系列身分跨分類連結。各分類顯示自己的成員，等待開播的完整卡片一開始就可見。「正在看」保留獨立顯示規則。
+- 保留 IndexedDB 還原點歸檔、容量不足復原、Undo、本機匯入保護及 Web Locks 寫入協調。歸檔失敗時保留原始副本。安全寫入條件不足時保留唯讀行為。
+- `tools/integration-preview/raw-continuation-audit.js` 直接讀原始備份關聯，列出身分被拒的候選與原因。`tools/integration-preview/category-audit-dom.cjs` 和 `category-audit.js` 逐筆核對實際 DOM、分類、展開前後的卡片及操作按鈕。正常群組收合列為資訊。判定等待開播是否漏卡時使用未展開的畫面。
+- `sw.js` 在新版 HTML、JS、CSS 資源完整且雜湊相符後才啟用。舊路徑與已發布的 `releases/` 保留舊版相容資源。新版安裝失敗時保留可用的離線版本。
+
+## 隔離驗收站
+
+- [HTTPS 驗收入口](https://anime-series-storage-qa.belovedquail1.chatgpt.site/)、[整合 App](https://anime-series-storage-qa.belovedquail1.chatgpt.site/Anime/)及[全收藏稽核](https://anime-series-storage-qa.belovedquail1.chatgpt.site/category-audit/)。
+- 交接時首頁回應 HTTP 200。`X-Anime-Preview-Release` 為 `series-storage-integration-7`，`X-Anime-Preview-Commit` 為 `6a102a42fb0a4194acba6a6fec389c6490dd86fc`。`sw.js` 使用 `anime-tracker-v11-series-storage-integration-7`。上一輪發布已核對 10 項入口及資源的 SHA-256 與本機建置相符。
+- 測試站使用獨立 origin，App 與稽核頁限制對外連線，停用正式 Supabase 設定。使用合成資料重跑公開測試。需要真實資料時，由持有人在隔離 App 逐次選取本機副本。備份、詳細私人報告、設定與憑證保存在原持有人端。
+- `tools/integration-preview/serve.cjs` 在 loopback 啟動相同驗收工具。`tools/integration-preview/build-site.cjs` 以獨立站原始碼目錄為輸出，打包前檢查 App、Service Worker 和稽核資源版本。正式 GitHub Pages 與隔離站是兩套發布流程。
+
+## 已執行的測試
+
+| 驗證 | 結果 |
+| --- | --- |
+| `node --test tests/*.test.js` | 2026-12-06 在 Node 24.22.3 重跑，607／607 通過 |
+| `node scripts/update-shell-hashes.cjs --check` 與 `git diff --check` | 交接檢查通過 |
+| `tests/browser/service-worker-upgrade.cjs` | Edge 158.0.4370.45，16／16 通過，含舊版直接升級、斷線、錯版資源、快取配額、核心檔遺失後修復 |
+| `tests/browser/quota-storage-recovery.cjs` | Edge 通過原生容量壓力、IndexedDB 歸檔失敗與重試、合併及超額匯入、筆記與進度、Undo、離線重開 |
+| `tests/browser/poster-storage.cjs` | Edge 4／4，涵蓋舊分頁寫入保護、雙分頁編輯、缺少 Web Locks、封面恢復 |
+| 四個分類／系列瀏覽器案例與實際站的全收藏合成稽核 | Edge 通過搜尋、篩選、跨分類、六筆等待開播重現、實際 DOM、重新整理及離線開啟 |
+| `tests/browser/work-collection-audit.cjs` | Edge 用真實備份唯讀對照 v5、v6、v7，全部通過 |
+
+真實資料唯讀結果為有效作品 144／144、等待開播 11／11 可立即操作、刪除標記 22 筆完整保留。Work 的 10 組、30 部全部恢復，未發現誤併、缺卡、重複或分類錯置。v6 的 127 個同組作品配對在 v7 全數保留，另有 5 個新增配對可經公開 AniList 資料獨立核實。v7 只用備份內的證據即可得到相同結果。原始備份和瀏覽器資料雜湊前後一致。
+
+基本重跑方式如下。瀏覽器測試需要 Playwright 與 Edge，使用 `POSTER_PLAYWRIGHT` 指向已安裝的 Playwright 模組。`poster-storage.cjs` 若要使用本機 Edge，可用 `POSTER_EDGE_EXECUTABLE` 指定執行檔。
+
+```sh
+gh repo clone Easonlin1018/Anime
+cd Anime
+git switch --track origin/integration/series-and-storage-quota
+git rev-parse HEAD
+node --test tests/*.test.js
+node scripts/update-shell-hashes.cjs --check
+node tools/integration-preview/serve.cjs 43277
+```
+
+在另一個終端機執行 `node tests/browser/series-category-audit.cjs http://127.0.0.1:43277/`。若持有人同意重跑真實備份，`work-collection-audit.cjs` 依序讀取備份、Work 證據、公開 AniList 證據、v5 loopback URL、v7 loopback URL、Git 工作樹外的私人輸出目錄及 v6 loopback URL。v5 參照 `70d5307f61e7ca6c54c7658ae3618a076b6e04ea`，v6 參照 `3ce78d42cd2bdbfb5b1f26ec04f159d5289e0745`。
+
+## 尚未完成與已知限制
+
+- 整合版 v7 尚未完成真實 iPhone Safari 分頁與主畫面 App 的完整驗收。Windows 本機缺少可用的 Playwright WebKit。Edge 的行動版模擬與先前各 PR 的個別 iPhone 驗收分別記錄。
+- 尚未在 Safari 實機確認同時多分頁寫入、已安裝的正式舊版直接升級、真實 Supabase 整合及正式發布回復。跨分頁安全仍依賴瀏覽器協調與已接管的 Service Worker。
+- 仍有一條原始備份內只有單向證據的關聯。該作品的系列歸屬已由其他可靠關聯證實。高信任來源如留下格式正確但過期的關聯，仍需用最新公開證據排查。
+- `tools/private-series-preview/` 保留了較早的私人驗收原型與相關測試。正式帳號永久刪除仍待設計跨裝置同步、還原點與防止紀錄復活的政策，應維持在發布範圍之外。
+
+## 接手順序與驗收標準
+
+1. 從 GitHub 整合 Draft PR 取得最新分支，核對程式基準、`HANDOFF.md`、兩個原始 Draft PR 及遠端 `main`。分派 Agent 時使用各自工作樹，避免同一分支出現並行寫入。
+2. 請持有人在 iPhone 的隔離站下載離線資源，核對 App 和 Service Worker 版號。使用現有隔離副本，或由持有人自行載入本機備份。核對系列、等待開播、跨分類、搜尋、進度與筆記。接著驗證 Safari、主畫面 App、飛航模式，以及有合成資料的多分頁寫入與容量復原。
+3. 全收藏稽核以真實 DOM 為驗收依據。已確認的前後作不得拆組或誤併。每部有效作品要有一張完整、可操作的卡片，等待開播必須直接可見。分類錯置、缺卡、重複和受保護資料變動都應為 0。證據不足的項目保留理由及原始資料。
+4. 維護者批准正式發布前，明確記錄備份、基準 SHA、升級及回復演練結果。重新 fetch 並核對 `events.json`，以實際載入的版本與雜湊查驗部署。發布審查期間維持 Draft，僅更新隔離環境。正式 Safari 資料與 Supabase 使用者資料由持有人操作。

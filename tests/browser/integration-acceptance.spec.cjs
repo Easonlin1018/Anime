@@ -1,0 +1,294 @@
+"use strict";
+
+const { execFileSync } = require("node:child_process");
+const { once } = require("node:events");
+const { readFile } = require("node:fs/promises");
+const { createServer } = require("node:http");
+const { test, expect } = require("@playwright/test");
+const { appReady, run: auditCollection } = require("./series-category-audit.cjs");
+const { backup: seriesFixture } = require("./fixtures/series-category-audit.cjs");
+const { buildPreview, respond } = require("../../tools/integration-preview/serve.cjs");
+
+const rowsKey = "anime_list_v8_8";
+const historyKey = "anime_tracker_watch_history_v1";
+const restoreKey = "anime_tracker_restore_points_v1";
+const nav = name => `[data-v11-page="${name}"]`;
+const checkedOutSha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+const testSha = process.env.ANIME_TEST_SHA || checkedOutSha;
+
+async function report(info, name, data) {
+    await info.attach(name, { body: JSON.stringify(data, null, 2), contentType: "application/json" });
+}
+
+async function screenshot(info, page, name) {
+    await info.attach(name, { body: await page.screenshot(), contentType: "image/png" });
+}
+
+async function releaseFromPreview(request, browser, project, info) {
+    const response = await request.get("/");
+    expect(response.ok()).toBe(true);
+    expect(response.headers()["x-anime-preview-commit"]).toBe(testSha);
+    const release = response.headers()["x-anime-preview-release"];
+    expect(release).toMatch(/^series-storage-integration-\d+$/u);
+    await report(info, "run-environment", {
+        sha: testSha,
+        release,
+        browser: browser.version(),
+        browserEngine: browser.browserType().name(),
+        platform: process.platform,
+        project
+    });
+    return release;
+}
+
+async function openApp(page, release) {
+    expect((await page.goto("/", { waitUntil: "domcontentloaded" })).ok()).toBe(true);
+    await page.locator("#prepare").click();
+    await expect(page.locator("#status")).toContainText("離線資源已就緒", { timeout: 55_000 });
+    await page.locator("#open-app").click();
+    await page.waitForURL("**/Anime/");
+    await appReady(page, release);
+    await expect(page.locator("#anime-startup-storage-warning")).toBeHidden();
+}
+
+async function exportBackup(page) {
+    await page.locator(nav("data")).click();
+    const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        page.locator("#v11-export").click()
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^anime_tracker_v11_.*\.json$/u);
+    return JSON.parse(await readFile(await download.path(), "utf8"));
+}
+
+async function importBackup(page, data) {
+    await page.locator(nav("data")).click();
+    await page.locator("#v11-import-file").setInputFiles({
+        name: "synthetic-backup.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(typeof data === "string" ? data : JSON.stringify(data))
+    });
+}
+
+function protectedFields(row) {
+    return {
+        id: row.id,
+        title: row.title,
+        anilistId: row.anilistId ?? null,
+        category: row.category,
+        watched: row.watched,
+        rating: row.rating,
+        note: row.notes ?? row.note,
+        deletedAt: row.deletedAt || null
+    };
+}
+
+function compareCollection(actual, expected) {
+    expect(actual[rowsKey].map(protectedFields)).toEqual(expected[rowsKey].map(protectedFields));
+    expect(actual.watchHistory).toEqual(expected.watchHistory);
+}
+
+const syntheticCollection = (() => {
+    const at = "2025-05-02T12:00:00.000Z";
+    const active = seriesFixture[rowsKey].filter(row => !row.deletedAt);
+    const rows = Array.from({ length: 400 }, (_, index) => {
+        if (index < active.length) return active[index];
+        return {
+            id: `legacy-load-${index}`, title: `負載驗收作品 ${index}`, category: "backlog",
+            categorySource: "manual", categoryManuallyEdited: true,
+            watched: index % 3, episodes: 12, note: `合成筆記 ${index}`, rating: 8,
+            createdAt: at, updatedAt: at
+        };
+    });
+    const watchHistory = Array.from({ length: 4000 }, (_, index) => ({
+        id: `legacy-history-${index}`, animeId: rows[index % rows.length].id,
+        episode: index % 12 + 1, delta: 1, at, type: "normal"
+    }));
+    const data = { schemaVersion: 10, [rowsKey]: rows, watchHistory };
+    const points = Array.from({ length: 3 }, (_, index) => ({
+        id: `legacy-point-${index}`, createdAt: at, reason: `舊版還原點 ${index}`,
+        animeCount: rows.length, data
+    }));
+    return { data, points };
+})();
+
+test("fresh isolated launch is responsive and controlled by the verified worker",
+    async ({ page, request, browser, isMobile, hasTouch, browserName }, info) => {
+        const release = await releaseFromPreview(request, browser, info.project.name, info);
+        const errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        await openApp(page, release);
+
+        const anime = page.locator(nav("anime"));
+        const data = page.locator(nav("data"));
+        if (hasTouch) {
+            await data.tap();
+            await expect(page.locator("#v11-export")).toBeVisible();
+            await anime.tap();
+        } else {
+            await data.click();
+            await expect(page.locator("#v11-export")).toBeVisible();
+            await anime.click();
+        }
+        await expect(page.locator("#anime-list-search")).toBeVisible();
+        const state = await page.evaluate(async () => {
+            const registration = await navigator.serviceWorker.getRegistration();
+            return {
+                scope: new URL(registration.scope).pathname,
+                controlledBy: new URL(navigator.serviceWorker.controller.scriptURL).pathname,
+                scrollWidth: document.documentElement.scrollWidth,
+                viewport: document.documentElement.clientWidth,
+                touchPoints: navigator.maxTouchPoints
+            };
+        });
+        expect(state.scope).toBe("/Anime/");
+        expect(state.controlledBy).toBe("/Anime/sw.js");
+        if (isMobile) expect(state.scrollWidth).toBeLessThanOrEqual(state.viewport + 1);
+        if (hasTouch && browserName === "chromium") expect(state.touchPoints).toBeGreaterThan(0);
+        expect(errors).toEqual([]);
+        await report(info, "fresh-launch", { touchInputRequested: hasTouch, ...state });
+        await screenshot(info, page, "fresh-launch");
+    });
+
+test("tracked preview entry links redirect to the same working app",
+    async ({ page, request }) => {
+        const tracked = "?utm_source=chatgpt.com&utm_medium=referral";
+        for (const [entry,canonical] of [["/","/"],["/Anime","/Anime/"],["/Anime/","/Anime/"],["/Anime/index.html","/Anime/"]]) {
+            const response = await request.get(entry + tracked,{ maxRedirects:0 });
+            expect(response.status()).toBe(308);
+            expect(response.headers().location).toBe(canonical);
+        }
+        expect((await request.get("/?next=https%3A%2F%2Fexample.com",{ maxRedirects:0 })).status()).toBe(404);
+        expect((await request.get("/Anime/" + tracked + "&eventMatchDebug=1",{ maxRedirects:0 })).status()).toBe(404);
+        expect((await request.get("/prepare.js" + tracked,{ maxRedirects:0 })).status()).toBe(404);
+        await page.goto("/" + tracked,{ waitUntil:"domcontentloaded" });
+        expect(new URL(page.url()).search).toBe("");
+        await expect(page.getByRole("button",{ name:"準備離線驗收" })).toBeVisible();
+    });
+
+test("offline preparation retains same-origin access to a private preview's runtime files",
+    async ({ page, context }) => {
+        const cookie = "anime_qa_preview=authorized";
+        const runtimeFiles = new Set(["sync-config.js","spotify-config.js","manifest.webmanifest","icons/app-icon.svg","events.json"]
+            .map(file => "/Anime/" + file));
+        const authenticated = new Set();
+        const preview = buildPreview();
+        const server = createServer((request,response) => {
+            const url = new URL(request.url,"http://127.0.0.1");
+            if (runtimeFiles.has(url.pathname)) {
+                const cookies = (request.headers.cookie || "").split(/;\s*/u);
+                if (!cookies.includes(cookie)) {
+                    response.writeHead(401).end();
+                    return;
+                }
+                authenticated.add(url.pathname);
+            }
+            const { status,headers,body } = respond(preview,request.method,url);
+            if (url.pathname === "/") headers["Set-Cookie"] = `${cookie}; Path=/; HttpOnly; SameSite=Lax`;
+            response.writeHead(status,headers).end(body);
+        });
+        server.listen(0,"127.0.0.1");
+        try {
+            await once(server,"listening");
+            await page.goto(`http://127.0.0.1:${server.address().port}/`,{ waitUntil:"domcontentloaded" });
+            await page.locator("#prepare").click();
+            const status = page.locator("#status");
+            await expect(status).toContainText(/離線資源已就緒|離線資源不完整/u,{ timeout:55_000 });
+            await expect(status).toContainText("離線資源已就緒",{ timeout:1000 });
+            await expect(page.locator("#open-app")).toBeVisible();
+            expect(authenticated).toEqual(runtimeFiles);
+            await page.locator("#open-app").click();
+            await appReady(page,preview.release);
+            await context.setOffline(true);
+            await page.reload({ waitUntil:"domcontentloaded" });
+            await appReady(page,preview.release);
+        } finally {
+            await new Promise(resolve => server.close(resolve));
+        }
+    });
+
+test("series, every category, sorting, search, local import and offline reopen agree with the collection audit",
+    async ({ request, context, browser, baseURL }, info) => {
+        const release = await releaseFromPreview(request, browser, info.project.name, info);
+        const evidence = await auditCollection(context, baseURL, {
+            expectedRelease: release,
+            browserVersion: browser.version(),
+            capture: (page, name) => screenshot(info, page, name)
+        });
+        await report(info, "collection-audit", evidence);
+    });
+
+test("a fresh direct app visit shows the read-only gate without an unhandled rejection",
+    async ({ page, request, browser }, info) => {
+        const release = await releaseFromPreview(request, browser, info.project.name, info);
+        const errors = [];
+        page.on("pageerror", error => errors.push({ name: error.name, message: error.message, stack: error.stack }));
+        expect((await page.goto("/Anime/", { waitUntil: "domcontentloaded" })).ok()).toBe(true);
+        await expect(page.locator('meta[name="anime-shell-release"]')).toHaveAttribute("content", release);
+        await expect(page.locator(nav("anime"))).toBeVisible();
+        await expect(page.locator("#anime-startup-storage-warning")).toBeVisible();
+        await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === "activated");
+        const state = await page.evaluate(() => ({
+            controlled: Boolean(navigator.serviceWorker.controller),
+            readOnly: window.__ANIME_STARTUP_STORAGE__?.recoveryPending,
+            notice: document.getElementById("anime-startup-storage-warning").textContent
+        }));
+        await report(info, "cold-direct-launch", { ...state, errors });
+        await screenshot(info, page, "cold-direct-launch");
+        expect(state).toMatchObject({ controlled: false, readOnly: true });
+        expect(errors).toEqual([]);
+    });
+
+test("legacy 400-title, 4,000-history, three-point migration preserves export, restore and restart",
+    async ({ page, request, browser }, info) => {
+        const release = await releaseFromPreview(request, browser, info.project.name, info);
+        const { data, points } = syntheticCollection;
+        await page.addInitScript(({ values }) => {
+            if (location.pathname !== "/Anime/" || sessionStorage.getItem("anime-qa-seeded")) return;
+            for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value);
+            sessionStorage.setItem("anime-qa-seeded", "1");
+        }, { values: {
+            [rowsKey]: JSON.stringify(data[rowsKey]),
+            [historyKey]: JSON.stringify(data.watchHistory),
+            [restoreKey]: JSON.stringify(points)
+        } });
+
+        const startupAt = Date.now();
+        await openApp(page, release);
+        const firstReadyMs = Date.now() - startupAt;
+        await page.locator(nav("data")).click();
+        await expect(page.locator("#v11-restores [data-restore-id]")).toHaveCount(3);
+        const archive = await page.evaluate(async key => ({
+            local: localStorage.getItem(key),
+            raw: (await window.animeStorageVault.get("legacy:" + key))?.raw
+        }), restoreKey);
+        expect(archive.local).toBeNull();
+        expect(JSON.parse(archive.raw)).toEqual(points);
+        const first = await exportBackup(page);
+        compareCollection(first, data);
+
+        await importBackup(page, "{synthetic invalid JSON");
+        await expect(page.locator("#toast-msg")).toContainText("匯入失敗");
+        compareCollection(await exportBackup(page), first);
+
+        await expect(page.locator('[data-restore-id="legacy-point-0"]')).toBeVisible();
+        page.once("dialog", dialog => dialog.accept());
+        await page.locator('[data-restore-id="legacy-point-0"]').click();
+        await expect(page.locator("#toast-msg")).toContainText("還原完成");
+        compareCollection(await exportBackup(page), first);
+
+        await importBackup(page, first);
+        await page.locator('[data-import-mode="merge"]').click();
+        await expect(page.locator("#toast-msg")).toContainText("匯入完成");
+        compareCollection(await exportBackup(page), first);
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await appReady(page, release);
+        compareCollection(await exportBackup(page), first);
+        await expect(page.locator("#v11-restores [data-restore-id^='legacy-point-']")).toHaveCount(3);
+        await screenshot(info, page, "legacy-restores");
+        await report(info, "legacy-load", {
+            anime: first[rowsKey].length, history: first.watchHistory.length, archivedRestorePoints: points.length,
+            firstReadyMs, backupBytes: Buffer.byteLength(JSON.stringify(first)),
+            invalidImportPreserved: true, repeatedImportPreserved: true, restartPreserved: true
+        });
+    });

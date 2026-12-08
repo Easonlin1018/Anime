@@ -24,13 +24,13 @@ const relation = (relationType, [id, , english, format, year, month, day], type 
 });
 
 function providerMedia(family, index) {
-    const [id, , english, format, year, month, day] = family[index];
+    const [id, localized, english, format, year, month, day] = family[index];
     const edges = [relation("ADAPTATION", [91170, "", "Source novel", "NOVEL", 2014, 4, 10], "MANGA")];
     if (index > 0) edges.push(relation("PREQUEL", family[index - 1]));
     if (index < family.length - 1) edges.push(relation("SEQUEL", family[index + 1]));
     return {
         id, type:"ANIME", format, startDate:{ year, month, day },
-        title:{ english }, synonyms:[],
+        title:{ english }, synonyms:[localized, ...(family === darling ? ["更衣人偶墜入愛河"] : [])],
         relations:{ edges }
     };
 }
@@ -65,7 +65,7 @@ const trackingFields = [
 const tracking = record => Object.fromEntries(trackingFields.map(field => [field, record[field]]));
 
 test("verified AniList IDs use the exact localized title, format and premiere of each work", () => {
-    for (const [family, groupTitle] of [[rascal, "青春豬頭少年"], [darling, "戀上換裝娃娃"]]) {
+    for (const family of [rascal,darling]) {
         for (const [index, [id, title, , format, year, month, day]] of family.entries()) {
             const media = providerMedia(family, index);
             const metadata = V.buildVerifiedAnimeSeriesMetadata(media, String(id));
@@ -73,13 +73,25 @@ test("verified AniList IDs use the exact localized title, format and premiere of
             assert.equal(metadata.source, "anilist");
             assert.equal(metadata.id, String(id));
             assert.equal(metadata.title, title);
-            assert.equal(metadata.groupTitle, groupTitle);
+            assert.equal(metadata.groupTitle, "");
             assert.equal(metadata.format, format);
             assert.deepEqual(metadata.startDate, { year, month, day });
             assert.ok(!metadata.relations.some(edge => edge.node?.type === "MANGA"));
+            const firstRelation = metadata.relations[0];
+            assert.deepEqual(firstRelation?.node.startDate, media.relations.edges
+                .find(edge => String(edge.node.id) === firstRelation.node.id).node.startDate);
             assert.ok(!V.buildVerifiedAnimeSeriesMetadata(media, String(id + 1)));
         }
     }
+});
+
+test("the same provider fields produce the same labels for known and novel AniList IDs", () => {
+    const labels = [101291, 912031].map(id => V.buildVerifiedAnimeSeriesMetadata({
+        id, type:"ANIME", title:{ romaji:"Synthetic Lighthouse Notes" }, synonyms:["灯塔手记"],
+        startDate:{ year:2021 }, format:"TV"
+    },id)).map(({ title,groupTitle,aliases }) => ({ title,groupTitle,aliases }));
+    assert.deepEqual(labels[0],labels[1]);
+    assert.equal(labels[0].title,"燈塔手記");
 });
 
 test("verified relations group cross-category seasons and movies without merging tracking records", () => {

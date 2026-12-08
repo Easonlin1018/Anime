@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="anime-audit-expected" content="series-storage-integration-12">
+<title>Anime Tracker 全收藏系列與分類稽核</title>
+<style>
+:root { color-scheme: dark; font: 16px/1.65 system-ui, sans-serif; color: #f1f5f9; background: #111827; }
+body { max-width: 60rem; margin: auto; padding: clamp(1rem, 5vw, 2.5rem); }
+a { color: #a5e1ff; }
+h1, h2, h3 { line-height: 1.25; }
+section, fieldset { margin: 1rem 0; padding: 1rem; border: 1px solid #3b526a; border-radius: .6rem; }
+fieldset { margin-inline: 0; min-inline-size: 0; }
+label, input[type=file] { display: block; max-width: 100%; }
+button { min-height: 44px; margin: .45rem .3rem .45rem 0; padding: .45rem .75rem; font: inherit; color: #091624; background: #a5e1ff; border: 0; border-radius: .4rem; }
+button:disabled { opacity: .55; }
+summary { cursor: pointer; font-weight: 600; }
+details + details { margin-top: .7rem; }
+li, dd, td { overflow-wrap: anywhere; }
+code { user-select: text; }
+li + li { margin-top: .35rem; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+caption { text-align: left; margin-bottom: .45rem; }
+th, td { text-align: left; padding: .4rem .55rem; border-bottom: 1px solid #344c69; vertical-align: top; }
+.reader-frame { position: fixed; left: -100vw; top: 0; width: min(100vw, 390px); height: 844px; border: 0; pointer-events: none; }
+</style>
+<script defer src="/category-audit/opencc.js"></script>
+<script defer src="/category-audit/v11-core.js"></script>
+<script defer src="/category-audit/model.js"></script>
+<script defer src="/category-audit/relation-model.js"></script>
+<script defer src="/category-audit/raw-continuation-audit.js"></script>
+<script defer src="/category-audit/audit.js"></script>
+</head>
+<body>
+<main>
+<nav aria-label="驗收導覽"><a href="/">返回驗收入口</a> · <a href="/Anime/">開啟整合版 App</a></nav>
+<h1>全收藏系列與分類稽核</h1>
+<p>稽核會逐筆檢查所有有效作品在 App 的分類和卡片，暫時展開系列後確認完整性與可操作性，再還原原有收合狀態。前後作關聯與錯誤合併也會分開列出。</p>
+<p>報告以整合版第 5 版為 Work 漏分基準，供核對同一份備份在新版的實際系列和卡片。</p>
+<p>請在 App 的「我的動漫」清除搜尋和進階篩選。從本頁掃描時，Safari 可能會開啟 App 分頁，請回到稽核分頁看結果。若選取本機備份，請先把同一份備份匯入隔離 App，讓報告能核對正在顯示的收藏。</p>
+<fieldset>
+<legend>選擇要檢查的資料</legend>
+<button id="audit-stored" type="button" disabled>掃描驗收站已儲存的副本</button>
+<label for="audit-file">本機 JSON 備份</label>
+<input id="audit-file" type="file" accept="application/json,.json" disabled>
+<button id="audit-backup" type="button" disabled>掃描選取的備份</button>
+<label for="audit-trace-ids">逐筆追蹤的 AniList ID（可自行修改）</label>
+<input id="audit-trace-ids" type="text" inputmode="text" value="178789, 217434, 6586, 9441, 101921, 112641, 125367, 151384, 194884, 205081, 209827, 185515, 181641, 209762, 209939">
+<p>備份只由目前裝置讀取。掃描不會匯入檔案、傳送資料或修改已儲存的副本。</p>
+<p><a href="/category-audit/fixture-relations.json" download>下載前後作分組重現資料</a> · <a href="/category-audit/fixture.json" download>下載六種分類情境的合成備份</a> · <a href="/category-audit/fixture-six.json" download>下載六筆等待開播重現資料</a></p>
+</fieldset>
+<p id="audit-status" role="status" aria-live="polite">正在載入分類稽核工具…</p>
+<div id="audit-report"></div>
+</main>
+</body>
+</html>

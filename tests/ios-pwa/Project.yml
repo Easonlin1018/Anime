@@ -1,0 +1,35 @@
+name: AnimeHomeScreenQA
+options:
+  deploymentTarget:
+    iOS: '18.0'
+settings:
+  base:
+    CODE_SIGNING_ALLOWED: 'NO'
+    GENERATE_INFOPLIST_FILE: 'YES'
+    SWIFT_VERSION: '5.0'
+targets:
+  HomeScreenTestHost:
+    type: application
+    platform: iOS
+    sources: [TestHost.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.animetracker.tests.host
+  AnimeHomeScreenQA:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [HomeScreenTests.swift, Generated/ExpectedProduct.swift]
+    dependencies:
+      - target: HomeScreenTestHost
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.animetracker.tests.homescreen
+schemes:
+  AnimeHomeScreenQA:
+    build:
+      targets:
+        HomeScreenTestHost: [test]
+        AnimeHomeScreenQA: [test]
+    test:
+      preferredScreenCaptureFormat: screenshots
+      targets: [AnimeHomeScreenQA]

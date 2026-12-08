@@ -14,7 +14,7 @@ const sourceOf = (start, end) => {
     assert.ok(from >= 0 && to > from, start);
     return html.slice(from, to);
 };
-const listRenderer = sourceOf("function renderList()", "function exportData()")
+const listRenderer = sourceOf("const MAIN_ANIME_CATEGORIES", "function exportData()")
     + sourceOf("function normalizeAnimeSearchText", "function animeProgress");
 
 const related = (relationType, id) => ({ relationType, node:{ id, type:"ANIME", format:"MOVIE" } });
@@ -42,7 +42,7 @@ const fixture = () => V.assignAnimeSeriesIdentity([
     })
 ]).list;
 
-function render(list, { query = "", expanded = [] } = {}) {
+function render(list, { query = "", expanded = [], collapsed = [], hidden = [] } = {}) {
     const nodes = Object.fromEntries([
         "list-watching", "list-backlog", "list-review", "list-waiting", "list-completed",
         "anime-list-summary", "anime-list-no-results", "anime-title-options"
@@ -51,8 +51,12 @@ function render(list, { query = "", expanded = [] } = {}) {
         AnimeTrackerV11:V,
         animeList:list,
         animeListQuery:query,
+        hiddenIds:new Set(hidden),
         document:{
-            querySelectorAll:() => expanded.map(groupkey => ({ dataset:{ groupkey } })),
+            querySelectorAll:() => [
+                ...expanded.map(id => ({ id, open:true })),
+                ...collapsed.map(id => ({ id, open:false }))
+            ],
             getElementById:id => nodes[id]
         },
         getSeriesGroupTitle:item => item.groupTitle,
@@ -64,27 +68,26 @@ function render(list, { query = "", expanded = [] } = {}) {
         buildAnimeItem:anime => `<article data-test-id="${anime.id}"><div class="anime-meta">${anime.title}</div></article>`,
         renderAiringCalendar() {}
     };
-    vm.runInNewContext(listRenderer + "\nrenderList();", context);
+    vm.runInNewContext(listRenderer + "\nconst view = AnimeTrackerV11.projectAnimeSeries(animeList);\n"
+        + "renderList(view, getMainAnimeListEntries(view, animeListQuery, item => !hiddenIds.has(item.id)));", context);
     return nodes;
 }
 
 const cardIds = element => [...element.innerHTML.matchAll(/data-test-id="([^"]+)"/g)].map(match => match[1]);
 
-test("a mixed-category series has one chronological group and leaves each source record intact", () => {
+test("a mixed-category series has chronological cards within each category and changes no stored fields", () => {
     const rows = fixture();
     const original = structuredClone(rows);
-    const seriesKey = V.getAnimeSeriesKey(rows.find(row => row.id === "first-tv"));
-    const nodes = render(rows, { expanded:[seriesKey] });
-    assert.deepEqual(cardIds(nodes["list-completed"]), ["first-tv","first-film","june-film","december-film"]);
-    assert.match(nodes["list-completed"].innerHTML, /data-groupkey="[^"]+" open/u);
-    assert.match(nodes["list-completed"].innerHTML, /📦 青春豬頭少年\s/u);
-    assert.match(nodes["list-completed"].innerHTML, /class="v11-badge">已追完/u);
-    assert.match(nodes["list-completed"].innerHTML, /class="v11-badge">補番中/u);
-    assert.match(nodes["list-completed"].innerHTML, /class="v11-badge">複習中/u);
-    assert.deepEqual(cardIds(nodes["list-backlog"]), []);
-    assert.deepEqual(cardIds(nodes["list-review"]), []);
-    assert.match(nodes["list-backlog"].innerHTML, /在「青春豬頭少年」系列查看 2 部/u);
-    assert.match(nodes["list-review"].innerHTML, /在「青春豬頭少年」系列查看 1 部/u);
+    const seriesKey = V.getAnimeSeriesKey(V.projectAnimeSeries(rows).find(row => row.id === "first-tv"));
+    const nodes = render(rows, { expanded:[`anime-series-backlog-${seriesKey}`] });
+    assert.deepEqual(cardIds(nodes["list-completed"]), ["first-tv"]);
+    assert.deepEqual(cardIds(nodes["list-backlog"]), ["first-film","june-film"]);
+    assert.deepEqual(cardIds(nodes["list-review"]), ["december-film"]);
+    assert.match(nodes["list-backlog"].innerHTML, /data-series-category="backlog" open/u);
+    assert.match(nodes["list-backlog"].innerHTML, /📦 青春豬頭少年\s/u);
+    assert.match(nodes["list-completed"].innerHTML, /在「補番中」查看 2 部/u);
+    assert.match(nodes["list-review"].innerHTML, /在「已追完」查看 1 部/u);
+    assert.match(nodes["list-review"].innerHTML, /在「正在看」查看 1 部/u);
     assert.deepEqual(cardIds(nodes["list-watching"]), []);
     assert.equal(nodes["anime-list-summary"].textContent,"顯示 4／5 部");
     assert.deepEqual(rows, original);
@@ -98,11 +101,11 @@ test("an alias or category filter leaves hidden series members outside the cards
     assert.doesNotMatch(nodes["list-backlog"].innerHTML, /series-group/u);
     assert.equal(nodes["anime-list-summary"].textContent,"顯示 1／5 部");
 
-    const filtered = rows.map(row => row.category === "completed" ? { ...row, category:"_v11_filtered" } : row);
-    const moved = render(filtered, { expanded:[V.getAnimeSeriesKey(rows[0])] });
-    assert.deepEqual(cardIds(moved["list-backlog"]), ["first-film","june-film","december-film"]);
-    assert.match(moved["list-backlog"].innerHTML, /data-groupkey="[^"]+" open/u);
+    const moved = render(rows, { hidden:["first-tv"] });
+    assert.deepEqual(cardIds(moved["list-backlog"]), ["first-film","june-film"]);
+    assert.deepEqual(cardIds(moved["list-review"]), ["december-film"]);
     assert.deepEqual(cardIds(moved["list-completed"]), []);
+    assert.doesNotMatch(moved["list-backlog"].innerHTML, /在「已追完」查看/u);
     assert.equal(moved["anime-list-summary"].textContent,"顯示 3／5 部");
 });
 
@@ -117,7 +120,7 @@ test("the main renderer finds both seasons through a verified search alias", () 
         ...row,
         seriesMetadata:V.buildVerifiedAnimeSeriesMetadata({
             id:row.anilistId, type:"ANIME", format:"TV",
-            title:{ native:row.title }, startDate:row.startDate,
+            title:{ native:row.title }, synonyms:["更衣人偶墜入愛河"], startDate:row.startDate,
             relations:[{ relationType, node:{ id:relatedId, type:"ANIME", format:"TV" } }]
         }, row.anilistId)
     });
@@ -126,9 +129,10 @@ test("the main renderer finds both seasons through a verified search alias", () 
         addVerifiedMetadata(first,"SEQUEL",154768)
     ];
     const nodes = render(rows, { query:"更衣人偶墜入愛河" });
-    assert.deepEqual(cardIds(nodes["list-completed"]), ["dress-up-first","dress-up-second"]);
-    assert.match(nodes["list-completed"].innerHTML, /📦 戀上換裝娃娃\s/u);
-    assert.match(nodes["list-backlog"].innerHTML, /在「戀上換裝娃娃」系列查看 1 部/u);
+    assert.deepEqual(cardIds(nodes["list-completed"]), ["dress-up-first"]);
+    assert.deepEqual(cardIds(nodes["list-backlog"]), ["dress-up-second"]);
+    assert.match(nodes["list-completed"].innerHTML, /系列：戀上換裝娃娃/u);
+    assert.match(nodes["list-backlog"].innerHTML, /在「已追完」查看 1 部/u);
     assert.equal(nodes["anime-list-summary"].textContent,"顯示 2／2 部");
     assert.ok(rows.every(row => !Object.hasOwn(row,"seriesKey")));
 });
@@ -137,16 +141,49 @@ test("hidden active relations can connect visible cards while deleted-only bridg
     const first = record("first",9001,"第一部","completed",{ year:2020 }, {
         relations:[related("SEQUEL",9002)], watched:12
     });
-    const bridge = record("bridge",9002,"第二部","_v11_filtered",{ year:2021 }, {
+    const bridge = record("bridge",9002,"第二部","waiting",{ year:2021 }, {
         relations:[related("SEQUEL",9003)]
     });
     const third = record("third",9003,"第三部","backlog",{ year:2022 });
-    const fromHidden = render([first,bridge,third]);
-    assert.deepEqual(cardIds(fromHidden["list-completed"]), ["first","third"]);
-    assert.deepEqual(cardIds(fromHidden["list-backlog"]), []);
+    const fromHidden = render([first,bridge,third], { hidden:["bridge"] });
+    assert.deepEqual(cardIds(fromHidden["list-completed"]), ["first"]);
+    assert.deepEqual(cardIds(fromHidden["list-backlog"]), ["third"]);
+    assert.match(fromHidden["list-backlog"].innerHTML, /在「已追完」查看 1 部/u);
 
     const fromDeleted = render([first,{ ...bridge, category:"_deleted" },third]);
     assert.deepEqual(cardIds(fromDeleted["list-completed"]), ["first"]);
     assert.deepEqual(cardIds(fromDeleted["list-backlog"]), ["third"]);
     assert.doesNotMatch(fromDeleted["list-completed"].innerHTML,/series-group/u);
+    assert.doesNotMatch(fromDeleted["list-backlog"].innerHTML,/data-v11-series-link/u);
+});
+
+test("AniList 211709 shows its full waiting card with verified relations or legacy identity fields", () => {
+    const past = record("quints-previous",177191,"五等分的新娘＊","completed",{ year:2024 }, {
+        groupTitle:"五等分的新娘", relations:[related("SEQUEL",211709)], watched:12
+    });
+    const future = record("quints-next",211709,"五等分的新娘【春夏秋冬】","waiting",null, {
+        groupTitle:"五等分的新娘", categorySource:"manual", status:"NOT_YET_RELEASED"
+    });
+    const verified = render([past,future]);
+    assert.deepEqual(cardIds(verified["list-waiting"]), ["quints-next"]);
+    assert.deepEqual(cardIds(verified["list-completed"]), ["quints-previous"]);
+    assert.match(verified["list-waiting"].innerHTML, /在「已追完」查看 1 部/u);
+    assert.doesNotMatch(verified["list-waiting"].innerHTML, /<details/u);
+
+    const legacy = { ...future, source:undefined, sourceId:undefined, groupTitle:undefined };
+    assert.deepEqual(cardIds(render([past,legacy], { query:"春夏秋冬" })["list-waiting"]), ["quints-next"]);
+});
+
+test("every card for several announced entries stays directly available, even with stale open state and progress", () => {
+    const rows = [
+        record("announced-one",9101,"第一部","waiting",null,{relations:[related("SEQUEL",9102)],watched:6}),
+        record("announced-two",9102,"第二部","waiting",null)
+    ];
+    const key = V.getAnimeSeriesKey(V.projectAnimeSeries(rows)[0]);
+    const ready = render(rows)["list-waiting"];
+    assert.doesNotMatch(ready.innerHTML, /<details/u);
+    assert.deepEqual(cardIds(ready), ["announced-one","announced-two"]);
+    const collapsed = render(rows, {collapsed:[`anime-series-waiting-${key}`]})["list-waiting"];
+    assert.doesNotMatch(collapsed.innerHTML, /<details/u);
+    assert.deepEqual(cardIds(collapsed), ["announced-one","announced-two"]);
 });
