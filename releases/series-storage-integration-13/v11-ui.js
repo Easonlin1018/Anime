@@ -869,6 +869,11 @@ window.animeUiReady = (async function () {
                 const title = [media.title?.native, media.title?.english, media.title?.romaji]
                     .find(value => typeof value === "string" && value.trim());
                 if (!title) throw new Error("AniList 回傳的作品缺少名稱。");
+                if (revision === 0 && !V.getConfirmedAnimeAniListId(item) && !V.getAnimeCoverRecoveryTitle(item, media)) {
+                    input.value = "";
+                    status.textContent = "舊紀錄與 AniList 資料不一致，請輸入正確的 ID。";
+                    return;
+                }
                 const cover = getAniListCover(media);
                 const series = V.buildVerifiedAnimeSeriesMetadata(media, id);
                 let applied = false;
@@ -892,7 +897,13 @@ window.animeUiReady = (async function () {
                     }
                     const next = sameLink ? { ...original } : result.anime;
                     if (cover && sameCover && (sameLink || !V.getStoredAniListPosterUrls(next).length)) next.anilistCover = cover;
-                    if (!sameLink && series) next.seriesMetadata = V.preserveAnimeSeriesDisplayMetadata(series, original.seriesMetadata);
+                    if (!sameLink && series) {
+                        next.seriesMetadata = V.preserveAnimeSeriesDisplayMetadata(series, original.seriesMetadata);
+                        next.relations = series.relations;
+                        next.anilistTitles = Object.fromEntries(["native", "romaji", "english"]
+                            .filter(key => typeof media.title?.[key] === "string" && media.title[key].trim())
+                            .map(key => [key, media.title[key]]));
+                    }
                     const nextList = latest.map(row => row === original ? next : row);
                     const session = detailEditSessions.get(form);
                     const rebaseForm = session?.storedRecord && sameAnimeDetailData(original, session.storedRecord);

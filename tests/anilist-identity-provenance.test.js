@@ -271,6 +271,35 @@ test("a confirmed same-ID apply replaces only the provider fallback cover", asyn
         anilistCover:{id:"432",large:"https://example.invalid/432.jpg",medium:""} }]);
 });
 
+test("a suggested legacy ID must match original provider details before an untouched apply", async () => {
+    const first = record("legacy",{anilistId:432,identitySource:"legacy-work-sourceId",anilistTitles:{native:"Original work"}});
+    const run = wireDirectApply([first],directMedia);
+    assert.equal(run.input.value,"432");
+    await run.applyClick();
+    assert.equal(run.input.value,"");
+    assert.deepEqual(run.getRows(),[first]);
+    assert.equal(run.writes.length,0);
+    run.enter("433");
+    await run.applyClick();
+    assert.equal(V.getConfirmedAnimeAniListId(run.getRows()[0]),"433");
+});
+
+test("explicit relink replaces the earlier provider's raw evidence while retaining manual series membership", async () => {
+    const first = record("confirmed",{source:"anilist",sourceId:432,anilistId:432,
+        anilistTitles:{native:"Earlier work"}, relations:[{relationType:"SEQUEL",node:{id:434,type:"ANIME"}}],
+        seriesMembership:{mode:"separate"}});
+    const run = wireDirectApply([first],directMedia);
+    run.enter("433");
+    await run.applyClick();
+    const changed = run.getRows()[0];
+    assert.equal(V.getConfirmedAnimeAniListId(changed),"433");
+    assert.deepEqual(changed.anilistTitles,{native:"Synthetic remote 433"});
+    assert.deepEqual(changed.relations,[]);
+    assert.equal(changed.seriesMetadata.id,"433");
+    assert.deepEqual(changed.seriesMembership,first.seriesMembership);
+    assert.equal(changed.title,first.title);
+});
+
 test("manual apply cannot overwrite a later cover or replace the old link with a coverless response", async () => {
     const first = record("confirmed",{source:"anilist",sourceId:432,anilistId:432,
         anilistCover:{id:"432",large:"https://example.invalid/preserved.jpg"}});
