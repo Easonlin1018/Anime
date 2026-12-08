@@ -20,7 +20,7 @@
     "hostingVersion": 1,
     "hostingSourceSha": "5f66fa3b1c5c3b09681721562f8dc2752ee89073",
     "deploymentId": "appgdep_6b17d5030c5c8191a7334675ae9f9a9d",
-    "result": "Private publication and package provenance verified. Original iPhone Safari and Home Screen acceptance pending."
+    "result": "Private publication and package provenance verified. The maintainer now reports physical iPhone v12 acceptance passed."
   },
   "sentinel": {
     "name": "Sentinel",
@@ -63,22 +63,15 @@
       "Independent review and private backup DOM audit, including 144 complete cards, 22 deletion markers and 11 waiting records.",
       "v12 Web CI, Node 629/629, Playwright 24/24, Service Worker upgrade 20/20 and iPhone simulator Safari 8/8.",
       "Shared core packaging against the existing Native prototype and simulated bridge checks.",
-      "Same App SHA on the iPhone 17 iOS 26.2 ARM simulator passed Home Screen installation, verified standalone mode and offline relaunch in one XCTest run."
+      "Same App SHA on the iPhone 17 iOS 26.2 ARM simulator passed Home Screen installation, verified standalone mode and offline relaunch in one XCTest run.",
+      "Maintainer reported the original iPhone acceptance passed on exact v12."
     ],
-    "pendingIssues": [
-      {
-        "topic": "Original iPhone Safari and Home Screen",
-        "status": "pending-device-acceptance",
-        "reproduction": "Use the private v12 site and import the original backup copy. Confirm both three-work families, waiting cards and protected fields. Prepare offline resources and separately reopen Safari and the Home Screen app with connectivity off.",
-        "retest": "Local browser and simulator Safari results verified. Physical Safari and Home Screen results for v12 are pending.",
-        "evidence": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/"
-      }
-    ]
+    "pendingIssues": []
   },
   "nextProductCandidate": {
     "release": "series-storage-integration-12",
     "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
-    "status": "web-and-ios-simulator-verified-physical-device-pending",
+    "status": "web-simulator-and-physical-device-verified-release-approved",
     "agentsReused": [
       {
         "role": "independent-review",
@@ -190,8 +183,12 @@
       }
     },
     "physicalIPhone": {
-      "safari": "pending",
-      "homeScreen": "pending"
+      "safari": "passed",
+      "homeScreen": "passed",
+      "evidence": "Maintainer reported that the original iPhone acceptance passed after receiving the v12 Safari and Home Screen acceptance procedure.",
+      "source": "maintainer-report",
+      "date": "2026-12-08",
+      "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa"
     }
   },
   "openDefects": [],
@@ -325,10 +322,10 @@
     "homeScreenInstallResult": "XCTest compiled, installed the web app through Safari and tapped the new SpringBoard icon. App process foreground state was ambiguous. The next test measures the browser's standalone display mode and rediscovers the icon on relaunch.",
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/48049002538/artifacts/16163202586",
     "latestHomeScreenResult": "Real Safari installation, online standalone app, and standalone reopen after origin shutdown passed with the exact v12 release label in all three phases. The initial online launch required the bounded relaunch; the offline launch verified the data management and JSON export controls.",
-    "physicalIPhoneSafari": "pending",
-    "physicalIPhoneHomeScreen": "pending",
+    "physicalIPhoneSafari": "passed-by-maintainer-report",
+    "physicalIPhoneHomeScreen": "passed-by-maintainer-report",
     "nativeIOS": "The independent native prototype and device testing are tracked separately in Draft PR #12: https://github.com/Easonlin1018/Anime/pull/12",
-    "productionReleaseApproved": false,
+    "productionReleaseApproved": true,
     "latestHomeScreenJob": "https://github.com/Easonlin1018/Anime/actions/runs/48049002538/job/147417534005",
     "previousV10HomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858",
     "previousV10HomeScreenResult": "Exact 35cb1a4 launched Safari, but Prepare left the fixture at its untouched initial status. The new single retry in 4a09432 has yet to run in the candidate.",
@@ -468,5 +465,13 @@
     "simulatorSafariEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47942746866/artifacts/16117190174",
     "hostingVersion": 2,
     "deploymentId": "appgdep_6b17ca8354108191bf688d91f45d5cf5"
+  },
+  "approval": {
+    "date": "2026-12-08",
+    "source": "maintainer",
+    "pullRequest": 11,
+    "candidateSha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
+    "mergeInto": "main",
+    "productionGitHubPagesUpdate": true
   }
 }
