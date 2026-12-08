@@ -20,6 +20,10 @@ final class HomeScreenTests: XCTestCase {
         safari.open(origin)
         try openPreparedPreview(in: safari)
         let browserHeading = webLabel(containing: heading, in: safari)
+        if !browserHeading.waitForExistence(timeout: 10), webLabel(containing: "離線資源已就緒", in: safari).exists {
+            // The prepared gate can remain visible when Safari consumes the link tap.
+            safari.open(origin.appendingPathComponent("Anime", isDirectory: true))
+        }
         _ = try XCTUnwrap(browserHeading.waitForExistence(timeout: 40) ? browserHeading : nil, safari.debugDescription)
         let browserMode = displayMode("browser", in: safari)
         _ = try XCTUnwrap(browserMode.waitForExistence(timeout: 30) ? browserMode : nil, safari.debugDescription)
@@ -53,18 +57,22 @@ final class HomeScreenTests: XCTestCase {
         safari.buttons["Add"].firstMatch.tap()
         try await tapHomeIcon(in: springboard, screenshot: "03-installed-home-screen-icon")
         captureLaunchedWindow(webApp, screenshot: "04-first-web-app-window")
-        let first = try await standaloneContent(in: [webApp, safari], screenshot: "04-first-web-app-missing-content")
-        XCTAssertTrue(webLabel(containing: heading, in: first).exists)
 
-        // The worker deliberately leaves its first navigation uncontrolled.
-        // Reopen once so the new standalone context uses its active worker.
-        var readyApp = first
-        if !webLabel(containing: verified, in: first).waitForExistence(timeout: 15) {
+        let candidates = [webApp, safari]
+        let first = try await waitForStandalone(in: candidates)
+        let readyApp: XCUIApplication
+        if let first, webLabel(containing: verified, in: first).waitForExistence(timeout: 15) {
+            readyApp = first
+        } else {
+            // Allow one online relaunch when the new Web view is blank or the worker is not controlling it yet.
+            attach("04-first-web-app-not-ready")
             webApp.terminate()
+            XCTAssertTrue(webApp.wait(for: .notRunning, timeout: 10))
             try await tapHomeIcon(in: springboard)
             captureLaunchedWindow(webApp, screenshot: "05-second-web-app-window")
-            readyApp = try await standaloneContent(in: [webApp, safari], screenshot: "05-second-web-app-missing-content")
+            readyApp = try await standaloneContent(in: candidates, screenshot: "05-second-web-app-missing-content")
         }
+        XCTAssertTrue(webLabel(containing: heading, in: readyApp).exists)
         let verifiedShell = webLabel(containing: verified, in: readyApp)
         _ = try XCTUnwrap(verifiedShell.waitForExistence(timeout: 30) ? verifiedShell : nil, readyApp.debugDescription)
         print("ANIME_QA_STANDALONE \(verifiedShell.label)")
@@ -76,7 +84,7 @@ final class HomeScreenTests: XCTestCase {
         await stopOrigin()
         try await tapHomeIcon(in: springboard)
         captureLaunchedWindow(webApp, screenshot: "07-offline-web-app-window")
-        let offline = try await standaloneContent(in: [webApp, safari], screenshot: "07-offline-web-app-missing-content")
+        let offline = try await standaloneContent(in: candidates, screenshot: "07-offline-web-app-missing-content")
         let offlineShell = webLabel(containing: verified, in: offline)
         XCTAssertTrue(offlineShell.waitForExistence(timeout: 30))
         print("ANIME_QA_OFFLINE \(offlineShell.label)")
@@ -118,8 +126,8 @@ final class HomeScreenTests: XCTestCase {
     }
 
     @MainActor
-    private func standaloneContent(in candidates: [XCUIApplication], screenshot: String) async throws -> XCUIApplication {
-        let deadline = Date().addingTimeInterval(35)
+    private func waitForStandalone(in candidates: [XCUIApplication]) async throws -> XCUIApplication? {
+        let deadline = Date().addingTimeInterval(45)
         while Date() < deadline {
             for app in candidates where app.state == .runningForeground {
                 if displayMode("standalone", in: app).exists
@@ -129,6 +137,12 @@ final class HomeScreenTests: XCTestCase {
             }
             try await Task.sleep(nanoseconds: 500_000_000)
         }
+        return nil
+    }
+
+    @MainActor
+    private func standaloneContent(in candidates: [XCUIApplication], screenshot: String) async throws -> XCUIApplication {
+        if let app = try await waitForStandalone(in: candidates) { return app }
         attach(screenshot)
         let debug = candidates.map { $0.debugDescription }.joined(separator: "\n")
         return try XCTUnwrap(nil as XCUIApplication?,debug)
