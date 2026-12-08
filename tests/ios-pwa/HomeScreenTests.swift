@@ -50,7 +50,7 @@ final class HomeScreenTests: XCTestCase {
         XCTAssertEqual(title.value as? String, appDisplayName)
         attach("02-install-as-web-app")
         safari.buttons["Add"].firstMatch.tap()
-        try tapHomeIcon(in: springboard, screenshot: "03-installed-home-screen-icon")
+        try await tapHomeIcon(in: springboard, screenshot: "03-installed-home-screen-icon")
         captureLaunchedWindow(webApp, screenshot: "04-first-web-app-window")
         let first = try await standaloneContent(in: [webApp, safari], screenshot: "04-first-web-app-missing-content")
         XCTAssertTrue(webLabel(containing: heading, in: first).exists)
@@ -60,7 +60,7 @@ final class HomeScreenTests: XCTestCase {
         var readyApp = first
         if !webLabel(containing: verified, in: first).waitForExistence(timeout: 15) {
             webApp.terminate()
-            try tapHomeIcon(in: springboard)
+            try await tapHomeIcon(in: springboard)
             captureLaunchedWindow(webApp, screenshot: "05-second-web-app-window")
             readyApp = try await standaloneContent(in: [webApp, safari], screenshot: "05-second-web-app-missing-content")
         }
@@ -72,7 +72,7 @@ final class HomeScreenTests: XCTestCase {
         webApp.terminate()
         XCTAssertTrue(webApp.wait(for: .notRunning, timeout: 10))
         await stopOrigin()
-        try tapHomeIcon(in: springboard)
+        try await tapHomeIcon(in: springboard)
         captureLaunchedWindow(webApp, screenshot: "07-offline-web-app-window")
         let offline = try await standaloneContent(in: [webApp, safari], screenshot: "07-offline-web-app-missing-content")
         XCTAssertTrue(webLabel(containing: verified, in: offline).waitForExistence(timeout: 30))
@@ -82,15 +82,29 @@ final class HomeScreenTests: XCTestCase {
     }
 
     @MainActor
-    private func tapHomeIcon(in springboard: XCUIApplication, screenshot: String? = nil) throws {
+    private func tapHomeIcon(in springboard: XCUIApplication, screenshot: String? = nil) async throws {
         XCUIDevice.shared.press(.home)
+        XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 10))
         let icon = springboard.icons[appDisplayName].firstMatch
-        for _ in 0..<5 where !icon.isHittable {
-            springboard.swipeLeft()
+        for page in 0..<6 {
+            let deadline = Date().addingTimeInterval(3)
+            repeat {
+                if icon.exists {
+                    let frame = icon.frame
+                    let window = springboard.frame
+                    // SpringBoard can expose the installed icon before it supplies an AX activation point.
+                    if !frame.isEmpty && window.contains(frame) {
+                        if let screenshot { attach(screenshot) }
+                        springboard.coordinate(withNormalizedOffset: .zero)
+                            .withOffset(CGVector(dx: frame.midX - window.minX, dy: frame.midY - window.minY)).tap()
+                        return
+                    }
+                }
+                try await Task.sleep(nanoseconds: 300_000_000)
+            } while Date() < deadline
+            if page < 5 { springboard.swipeLeft() }
         }
-        let visibleIcon = try XCTUnwrap(icon.isHittable ? icon : nil, springboard.debugDescription)
-        if let screenshot { attach(screenshot) }
-        visibleIcon.tap()
+        _ = try XCTUnwrap(nil as XCUIElement?, springboard.debugDescription)
     }
 
     @MainActor
@@ -120,6 +134,15 @@ final class HomeScreenTests: XCTestCase {
     private func openPreparedPreview(in safari: XCUIApplication) throws {
         let web = safari.webViews.firstMatch
         let prepare = web.buttons["準備離線驗收"].firstMatch
+        if !prepare.waitForExistence(timeout: 8) {
+            let card = safari.cells["onboardingItemIdentifierContent-CustomizeStartPage"].firstMatch
+            let close = card.buttons["close"].firstMatch
+            if close.isHittable {
+                attach("00-Safari-start-page-onboarding")
+                close.tap()
+                safari.open(origin)
+            }
+        }
         _ = try XCTUnwrap(prepare.waitForExistence(timeout: 40) ? prepare : nil, safari.debugDescription)
         try dismissSafariTip(in: safari)
         prepare.tap()
