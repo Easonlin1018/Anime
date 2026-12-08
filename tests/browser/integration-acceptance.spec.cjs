@@ -239,6 +239,55 @@ test("a fresh direct app visit shows the read-only gate without an unhandled rej
         expect(errors).toEqual([]);
     });
 
+test("theme lookup falls back by exact season ID and saves the OP and ED for offline reopen",
+    async ({ page, request, browser, context }, info) => {
+        const release = await releaseFromPreview(request, browser, info.project.name, info);
+        const anime = {
+            id:"browser-theme-fixture", anilistId:94002, sourceId:94002, source:"anilist", format:"TV",
+            title:"測試動畫第二季", category:"watching", currentEpisode:3, notes:"測試筆記",
+            createdAt:"2025-01-01T12:00:00.000Z", updatedAt:"2025-01-01T12:00:00.000Z"
+        };
+        await page.addInitScript(({ anime, rowsKey }) => {
+            if (location.pathname !== "/Anime/") return;
+            if (!sessionStorage.getItem("theme-test-seeded")) {
+                localStorage.setItem(rowsKey, JSON.stringify([anime]));
+                sessionStorage.setItem("theme-test-seeded", "true");
+            }
+            const browserFetch = window.fetch.bind(window);
+            window.fetch = async (input, options) => {
+                const url = new URL(input?.url || input, location.href);
+                if (url.hostname === "api.animethemes.moe") return new Response("", { status:403 });
+                if (url.hostname === "itunes.apple.com") return Response.json({ resultCount:0, results:[] });
+                if (url.hostname === "api.jikan.moe") throw new Error("Jikan is unavailable in this fixture");
+                if (url.hostname !== "anisongdb.com") return browserFetch(input, options);
+                sessionStorage.setItem("theme-test-request", options.body);
+                if (options.method !== "POST" || url.pathname !== "/api/anilist_ids_request") return new Response("", { status:404 });
+                const makeSong = (id, songName, songType) => ({ linked_ids:{ anilist:id }, songType, songName, songArtist:"Synthetic Singer" });
+                return Response.json([makeSong(94001, "Previous Season", "Opening 1"),
+                    makeSong(94002, "Correct Opening", "Opening 1"), makeSong(94002, "Correct Ending", "Ending 1")]);
+            };
+        }, { anime, rowsKey });
+        await openApp(page, release);
+        const button = page.locator('[data-open-themes="browser-theme-fixture"]');
+        await button.click();
+        const titles = page.locator("#v11-theme-section .theme-song-title");
+        await expect(titles).toHaveText(["Correct Opening", "Correct Ending"]);
+        await expect(page.locator("#v11-theme-section .theme-status")).toHaveText("已載入 2 首主題曲");
+        const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key))[0], rowsKey);
+        const body = await page.evaluate(() => JSON.parse(sessionStorage.getItem("theme-test-request")));
+        expect(body).toEqual({ anilist_ids:[94002] });
+        expect(saved).toMatchObject({ id:anime.id, anilistId:anime.anilistId, currentEpisode:3, notes:"測試筆記" });
+        expect(saved.themeSongs.openings[0].title).toBe("Correct Opening");
+        expect(saved.themeSongs.endings[0].title).toBe("Correct Ending");
+        await context.setOffline(true);
+        await page.reload({ waitUntil:"domcontentloaded" });
+        await appReady(page, release);
+        await button.click();
+        await expect(titles).toHaveText(["Correct Opening", "Correct Ending"]);
+        await expect(page.locator("#v11-theme-section .theme-status")).toContainText("目前離線");
+        await report(info, "theme-provider-fallback", { request:body, selectedVersion:anime.anilistId, savedSongs:await titles.allTextContents(), offline:true });
+    });
+
 test("legacy 400-title, 4,000-history, three-point migration preserves export, restore and restart",
     async ({ page, request, browser }, info) => {
         const release = await releaseFromPreview(request, browser, info.project.name, info);

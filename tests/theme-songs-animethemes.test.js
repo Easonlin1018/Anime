@@ -40,20 +40,21 @@ function theme(type, sequence, title, artists, extra = {}) {
     return { id:sequence, type, sequence, slug:`${type}${sequence}`, song:{ title, artists:artists.map(name => ({ name })) }, ...extra };
 }
 
-function animeThemesPayload(themes = [theme("OP", 1, "Opening", ["Singer"])]) {
-    return { anime:[{ id:77, name:"Generic Anime", animethemes:themes }] };
+function animeThemesPayload(themes = [theme("OP", 1, "Opening", ["Singer"])], anilistId = 123) {
+    return { anime:[{ id:77, name:"Generic Anime", resources:[{ site:"AniList", external_id:anilistId }], animethemes:themes }] };
 }
 
 function jikanPayload(openings = ['"Fallback OP" by Singer'], endings = []) {
     return { data:{ theme:{ openings, endings } } };
 }
 
-function loadThemeSongs(fetchImpl, seed = {}) {
+function loadThemeSongs(fetchImpl, seed = {}, { testAnisongDb = false, timers = setTimeout, failCacheWrites = false } = {}) {
     const localStorage = memoryStorage(seed);
+    if (failCacheWrites) localStorage.setItem = () => { throw new Error("QuotaExceededError"); };
     const window = { AnimeTrackerV11:V };
     const routedFetch = (url, options) => String(url).startsWith("https://itunes.apple.com/")
         ? Promise.resolve(response(200, { resultCount:0, results:[] }))
-        : fetchImpl(url, options);
+        : String(url).startsWith("https://anisongdb.com/") && !testAnisongDb ? Promise.resolve(response(200, [])) : fetchImpl(url, options);
     const context = {
         window,
         localStorage,
@@ -62,8 +63,8 @@ function loadThemeSongs(fetchImpl, seed = {}) {
         AbortController,
         URL,
         URLSearchParams,
-        setTimeout:(callback => { queueMicrotask(callback); return 1; }),
-        clearTimeout:() => {},
+        setTimeout:timers,
+        clearTimeout,
         console
     };
     vm.runInNewContext(source, context, { filename:"spotify-themes.js" });
@@ -117,7 +118,7 @@ function loadThemeSongs(fetchImpl, seed = {}) {
 
     await test("7. AnimeThemes 成功時 Jikan request 為 0", async () => {
         let jikan = 0;
-        const { api } = loadThemeSongs(async url => { if (String(url).includes("jikan.moe")) jikan++; return response(200, animeThemesPayload()); });
+        const { api } = loadThemeSongs(async url => { if (String(url).includes("jikan.moe")) jikan++; return response(200, animeThemesPayload(undefined, 7)); });
         await api.fetchAnimeThemeSongs({ id:"local-g", anilistId:7, malId:70, title:"G" });
         assert.equal(jikan, 0);
     });
@@ -141,28 +142,118 @@ function loadThemeSongs(fetchImpl, seed = {}) {
     await test("10. AnimeThemes 5xx 會 fallback Jikan", async () => {
         const urls = [];
         const { api } = loadThemeSongs(async url => { urls.push(String(url)); return String(url).includes("animethemes.moe") ? response(503) : response(200, jikanPayload()); });
-        const result = await api.fetchAnimeThemeSongs({ id:"local-j", anilistId:10, malId:100, title:"J" });
+        const failures = [];
+        const result = await api.fetchAnimeThemeSongs({ id:"local-j", anilistId:10, malId:100, title:"J" }, null, { onProviderFallback:failure => failures.push(failure) });
         assert.equal(result.provider, "Jikan");
-        assert.equal(result.primaryFailure.status, 503);
+        assert.equal(failures[0].error.status, 503);
     });
 
     await test("11. AnimeThemes malformed 是 provider failure 並 fallback", async () => {
-        let fallbackNotice = 0;
+        const failures = [];
         const { api } = loadThemeSongs(async url => String(url).includes("animethemes.moe") ? response(200, { wrong:true }) : response(200, jikanPayload()));
-        const result = await api.fetchAnimeThemeSongs({ id:"local-k", anilistId:11, malId:110, title:"K" }, null, { onProviderFallback:() => fallbackNotice++ });
+        const result = await api.fetchAnimeThemeSongs({ id:"local-k", anilistId:11, malId:110, title:"K" }, null, { onProviderFallback:failure => failures.push(failure) });
         assert.equal(result.provider, "Jikan");
-        assert.equal(result.primaryFailure.malformed, true);
-        assert.equal(fallbackNotice, 1);
+        assert.equal(failures[0].error.malformed, true);
+        assert.equal(failures.length, 1);
     });
 
-    await test("12. AnimeThemes 與 Jikan 都失敗時回報統一最終狀態", async () => {
-        const { api } = loadThemeSongs(async url => response(String(url).includes("animethemes.moe") ? 500 : 504));
+    await test("12. 所有來源都失敗時回報暫時無法使用", async () => {
+        const { api } = loadThemeSongs(async url => response(String(url).includes("animethemes.moe") ? 500 : 504), {}, { testAnisongDb:true });
         await assert.rejects(api.fetchAnimeThemeSongs({ id:"local-l", anilistId:12, malId:120, title:"L" }, null, { sleep:async () => {} }), /主題曲資料來源目前無法使用/u);
+    });
+
+    function anisongRow(anilist, title, songType = "Opening 1", options = {}) {
+        return {
+            linked_ids:{ anilist, myanimelist:678 }, animeJPName:"Gensaku ni", animeENName:"Original Work 2",
+            animeType:"TV", animeVintage:"Fall 2021", songType, songName:title, songArtist:"Singer",
+            isDub:false, isRebroadcast:false, ...options
+        };
+    }
+
+    await test("AnimeThemes 憑回傳的資源 ID 選擇正確作品", async () => {
+        const first = animeThemesPayload([theme("OP", 1, "Earlier Season", ["Singer"])], 811).anime[0];
+        const second = animeThemesPayload([theme("OP", 1, "Requested Season", ["Singer"])], 812).anime[0];
+        const { api } = loadThemeSongs(async () => response(200, { anime:[first, second] }));
+        const found = await api.fetchAnimeThemeSongs({ id:"work", anilistId:812 });
+        assert.equal(found.songs.openings[0].title, "Requested Season");
+    });
+
+    await test("AnimeThemes 403 時 AnisongDB 以精確 AniList ID 回傳 OP／ED", async () => {
+        const calls = [];
+        const { api } = loadThemeSongs(async (url, options) => {
+            calls.push(String(url));
+            if (String(url).includes("animethemes.moe")) return response(403);
+            assert.equal(options.method, "POST");
+            assert.deepEqual(JSON.parse(options.body), { anilist_ids:[722] });
+            return response(200, [anisongRow(721, "Wrong season"), anisongRow(722, "OP"),
+                anisongRow(722, "ED", "Ending 2"), anisongRow(722, "Insert", "Insert Song"),
+                anisongRow(722, "Rebroadcast", "Opening 2", { isRebroadcast:true })]);
+        }, { [CACHE_KEY]:JSON.stringify({ "animethemes:722":{ value:{ kind:"no-themes" }, queriedAt:Date.now(), ttl:10000 } }) },
+        { testAnisongDb:true, failCacheWrites:true });
+        const result = await api.fetchAnimeThemeSongs({ id:99, anilistId:722 });
+        assert.equal(result.provider, "AnisongDB");
+        assert.deepEqual(Array.from(result.songs.openings, row => row.title), ["OP"]);
+        assert.deepEqual(Array.from(result.songs.endings, row => [row.title,row.sequence]), [["ED",2]]);
+        assert.equal(calls.length, 2);
+    });
+
+    await test("舊 AniList ID 必須有來源原名及相容年份，作品 ID 不被改寫", async () => {
+        const { api } = loadThemeSongs(async url => String(url).includes("anisongdb.com")
+            ? response(200, [anisongRow(322, "Second OP")]) : response(200, { data:[] }), {}, { testAnisongDb:true });
+        const legacy = { id:9, identitySource:"legacy-work-sourceId", anilistId:322,
+            source:"anilist", sourceId:322, anilistTitles:{ romaji:"Gensaku ni" }, title:"譯名", year:2021, format:"TV" };
+        const found = await api.fetchAnimeThemeSongs(legacy);
+        assert.equal(found.provider, "AnisongDB");
+        const lookup = api.beginThemeLookup(legacy);
+        assert.equal(api.applyThemeLookupResult(legacy, { ...found, malId:678 }, lookup), true);
+        assert.equal(legacy.malId, undefined);
+        assert.equal(legacy.identitySource, "legacy-work-sourceId");
+        assert.equal(legacy.themeSongs.openings[0].title, "Second OP");
+        for (const variant of [{ year:2008 }, { anilistTitles:undefined }, { source:"other" }]) {
+            const result = await api.fetchAnimeThemeSongs({ ...legacy, ...variant });
+            assert.equal(result.selected, false);
+        }
+    });
+
+    await test("Jikan 故障時仍可透過既有的 MyAnimeList ID 取得歌曲", async () => {
+        const calls = [];
+        const { api } = loadThemeSongs(async (url, options) => {
+            calls.push(String(url));
+            if (String(url).includes("jikan.moe")) return response(403);
+            assert.deepEqual(JSON.parse(options.body), { mal_ids:[678] });
+            return response(200, [anisongRow(322, "MAL OP")]);
+        }, {}, { testAnisongDb:true });
+        const found = await api.fetchAnimeThemeSongs({ id:"different", idMal:678, title:"譯名" });
+        assert.deepEqual(calls, ["https://api.jikan.moe/v4/anime/678/full", "https://anisongdb.com/api/mal_ids_request"]);
+        assert.equal(found.songs.openings[0].title, "MAL OP");
+    });
+
+    await test("Jikan 不因共同別名自動套用年份衝突的季別", async () => {
+        const calls = [];
+        const { api } = loadThemeSongs(async url => {
+            calls.push(String(url));
+            return response(200, { data:[{ mal_id:622, title:"Work", year:2009, type:"TV", episodes:24 }] });
+        });
+        const found = await api.fetchAnimeThemeSongs({ id:"local-season", title:"譯名", aliases:["Work"],
+            anilistTitles:{ romaji:"Original Work 2" }, year:2021, format:"TV", totalEpisodes:12 });
+        assert.equal(found.selected, null);
+        assert.equal(found.candidates[0].matchScore, 0);
+        assert.equal(new URL(calls[0]).searchParams.get("q"), "Original Work 2");
+        assert.ok(calls.every(url => !url.includes("/full")));
+    });
+
+    await test("歌曲原名來源無回應時仍然回傳已查到的歌曲", async () => {
+        const { api } = loadThemeSongs(async () => response(200, animeThemesPayload()), {},
+            { timers:(callback, ms) => setTimeout(callback, ms === 2000 ? 5 : ms) });
+        const result = await api.fetchAnimeThemeSongs({ id:"local-native", anilistId:123 }, null,
+            { nativeTitleFetchImpl:() => new Promise(() => {}) });
+        assert.equal(result.songs.openings[0].title, "Opening");
+        assert.equal(result.songs.openings[0].nativeTitle, "");
     });
 
     await test("13. AnimeThemes success cache 讓 reload/reopen 不重打", async () => {
         let calls = 0;
-        const first = loadThemeSongs(async () => { calls++; return response(200, animeThemesPayload()); });
+        const first = loadThemeSongs(async () => { calls++; return response(200, animeThemesPayload(undefined, 13)); });
         await first.api.fetchAnimeThemeSongs({ id:"local-m", anilistId:13, title:"M" });
         const saved = { [CACHE_KEY]:first.localStorage.getItem(CACHE_KEY) };
         const second = loadThemeSongs(async () => { calls++; throw new Error("cache miss"); }, saved);
@@ -177,7 +268,7 @@ function loadThemeSongs(fetchImpl, seed = {}) {
         await assert.rejects(api.fetchAnimeThemesThemeSongs({ id:"local-n", anilistId:14 }, { fetchImpl:async () => { calls++; return response(503); } }));
         await assert.rejects(api.fetchAnimeThemesThemeSongs({ id:"local-n", anilistId:14 }, { fetchImpl:async () => { calls++; return response(503); } }));
         assert.equal(calls, 2);
-        assert.equal((JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"))["animethemes:14"], undefined);
+        assert.equal((JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"))["animethemes:v2:14"], undefined);
     });
 
     await test("15. 人工修正優先於 AnimeThemes", () => {
@@ -212,7 +303,7 @@ function loadThemeSongs(fetchImpl, seed = {}) {
         await assert.rejects(pendingA, error => error.name === "AbortError");
         assert.equal(api.applyThemeLookupResult(animeA, { songs:{ openings:[{ title:"Late A" }], endings:[] } }, lookupA), false);
         assert.equal(animeB.themeSongs.openings.length, 0);
-        assert.equal((JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"))["animethemes:1701"], undefined);
+        assert.equal((JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"))["animethemes:v2:1701"], undefined);
         assert.equal(api.applyThemeLookupResult(animeB, { songs:{ openings:[{ title:"Current B" }], endings:[] } }, lookupB), true);
         assert.equal(animeB.themeSongs.openings[0].title, "Current B");
     });

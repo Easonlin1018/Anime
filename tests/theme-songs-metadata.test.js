@@ -129,7 +129,11 @@ function okJson(value) {
 
     await test("7. Jikan cache／TTL 避免 reload 或重複展開時再次 request", async () => {
         let calls = 0;
-        const { api } = loadThemeSongs(async () => { calls++; return okJson({ data:{ theme:{ openings:[], endings:[] } } }); });
+        const { api } = loadThemeSongs(async url => {
+            if (String(url).includes("anisongdb.com")) return okJson([]);
+            calls++;
+            return okJson({ data:{ theme:{ openings:[], endings:[] } } });
+        });
         const anime = { id:"local-g", malId:701, title:"G", status:"FINISHED" };
         await api.fetchAnimeThemeSongs(anime);
         await api.fetchAnimeThemeSongs(anime);
