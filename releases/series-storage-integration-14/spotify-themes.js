@@ -436,9 +436,10 @@
     function candidateScore(anime, candidate, sourceTitles, displayTitles) {
         const names = [candidate.title, candidate.title_english, candidate.title_japanese, ...(candidate.title_synonyms || [])].map(V.normalizeText);
         const candidateYear = animeYear(candidate.year || candidate.aired?.prop?.from?.year || candidate.aired?.from);
-        const year = animeYear(anime.startDate?.year || anime.year);
+        const years = [...new Set([anime.startDate?.year, anime.year].map(animeYear).filter(Boolean))];
+        const year = years[0];
         const format = mediaType(anime), candidateFormat = comparableMediaType(candidate.type);
-        if ((year && candidateYear && year !== candidateYear) || (format && candidateFormat && format !== candidateFormat)
+        if (years.length > 1 || (year && candidateYear && year !== candidateYear) || (format && candidateFormat && format !== candidateFormat)
             || (anime.totalEpisodes > 0 && candidate.episodes > 0 && Number(anime.totalEpisodes) !== Number(candidate.episodes))) return 0;
         const exact = (sourceTitles.length ? sourceTitles : displayTitles).some(title => names.includes(title));
         if (!exact) return 0;

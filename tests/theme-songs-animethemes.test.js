@@ -287,6 +287,17 @@ function loadThemeSongs(fetchImpl, seed = {}, { testAnisongDb = false, timers = 
         assert.ok(calls.every(url => !url.includes("/full")));
     });
 
+    await test("Jikan 遇到紀錄內兩個年份互相矛盾，保留候選給使用者", async () => {
+        const { api } = loadThemeSongs(async url => {
+            assert.ok(!String(url).includes("/full"));
+            return response(200, { data:[{ mal_id:622, title:"Original Work", year:2021, type:"TV" }] });
+        });
+        const found = await api.fetchAnimeThemeSongs({ id:"year-conflict", title:"Original Work",
+            startDate:{ year:2021 }, year:2009, format:"TV" });
+        assert.equal(found.selected, null);
+        assert.equal(found.candidates[0].matchScore, 0);
+    });
+
     await test("歌曲原名來源無回應時仍然回傳已查到的歌曲", async () => {
         const { api } = loadThemeSongs(async () => response(200, animeThemesPayload()), {},
             { timers:(callback, ms) => setTimeout(callback, ms === 2000 ? 5 : ms) });
