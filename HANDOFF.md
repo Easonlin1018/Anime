@@ -6,6 +6,7 @@
 
 - 詳情頁將 AniList 查詢與套用合成一次操作，已套用的 ID 仍可在同一頁更正。自動補圖會核對舊紀錄保存的 AniList 片名和可比對的格式、日期，並只寫入封面。手動更正採用新 ID 的來源片名與關聯，並保留原先的追蹤資料、手動封面與系列歸屬。
 - 同提交 Node 635／635、Playwright 24／24、Service Worker 升級 21／21，以及 Chromium 和 WebKit 的封面流程均通過。共用核心的 Native 打包與模擬橋接也通過。Sentinel 在同一工作階段複核了預填衝突、查詢期間更新與更正後的關聯。候選狀態見 [驗收紀錄](qa/handoff-state.json)。
+- 產品內容相同的驗收提交 `ac2e461` 已通過 Web、iOS Simulator Safari 和主畫面三項 CI，包含 v7 參考。主畫面在同一輪確認 v13 安裝、獨立模式和離線重開，伺服器結束時為 `online:false`。維護者批准 CI 通過後合併 PR #13 並更新正式站。[Web](https://github.com/Easonlin1018/Anime/actions/runs/48070524506) · [Safari](https://github.com/Easonlin1018/Anime/actions/runs/48070524505) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48070524442)
 
 ## Sentinel 獨立稽核
 
