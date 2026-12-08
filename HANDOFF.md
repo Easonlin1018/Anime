@@ -1,6 +1,17 @@
 # Anime Tracker 開發交接
 
-## 2026-12-08 現行候選 v11
+## 2026-12-08 現行候選 v12
+
+v12 產品提交為 `56e6e0511cb153dd7be10f867192737c64ea77aa`，由 [Draft PR #11](https://github.com/Easonlin1018/Anime/pull/11) 的整合分支接續。私有隔離站版本 1 已部署，套件內的應用程式版本和資源雜湊已核對。v11 先前的私有驗收入口仍可用。[v12 私有隔離站](https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/) · [產品差異](https://github.com/Easonlin1018/Anime/compare/32a0b53b63ed4b699f25e35400cc2b4de038c3e0...56e6e0511cb153dd7be10f867192737c64ea77aa)
+
+- v11 有雙向篇章或替代版本關聯的舊作品，在缺少來源欄位時可能未列入分組。v12 核對雙端唯一的 AniList ID、動畫關聯方向、節點原始片名與格式、日期。這些證據只授予顯示分組資格。同步身分與前後作續接繼續採用原有規則。篇章與替代版本維持為系列末端成員，手動拆組和來源衝突防護保留。
+- 原備份兩個回報系列各有三張可操作卡片，原始離線資料與補充公開證據兩種模式都能各自同組。外部證據前後的配對差異為零。144 張完整卡片、22 筆刪除標記、11 張直接可見的等待開播卡片及原有 10 組共 30 部皆通過。重新整理、離線重開與受保護資料雜湊一致。私人明細保留在本機。
+- 同提交本機驗收通過 Node 629／629、Playwright 24／24、Service Worker 升級 20／20，含 v11 至 v12 的中斷安裝。獨立審查與備份驗收沿用原工作階段。雲端及原 iPhone 狀態見下方連結與驗收紀錄。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48034712365) · [iOS Simulator Safari](https://github.com/Easonlin1018/Anime/actions/runs/48034712449) · [iOS Simulator 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48034712636) · [機器可讀驗收狀態](qa/handoff-state.json)
+- 雲端 Web CI 兩項工作均通過。以 v12 核心對 Native 基準 `08fc8c97c083f03bb57ea4dac4e2b4fef26f6b57` 實際打包，Node 4／4 及 Chromium、WebKit 的模擬橋接通過。Native 的實體裝置里程碑另行記錄。
+- 同提交的 iPhone 17 模擬器 MobileSafari 26.5 通過 8／8，涵蓋舊備份、受保護欄位、等待開播和離線重開。這輪模擬器主畫面測試仍在執行。[Safari 驗收報告](https://github.com/Easonlin1018/Anime/actions/runs/48034712449/artifacts/16155538086)
+- 原 iPhone 的 v12 Safari 和主畫面驗收待回報。使用原備份副本檢查兩個系列，確認展開後各部作品可操作。完成離線準備後，以 Safari 和主畫面入口分別斷網重開。
+
+## 2026-12-08 v11 歷史驗收
 
 工作從 [Draft PR #11](https://github.com/Easonlin1018/Anime/pull/11) 的 `integration/series-and-storage-quota` 接續。v11 產品提交是 `e992044152258c6283d272f1ba09d10e9b65712d`。使用原 v10 核心跑附件重現，原映射、停用映射與一致換 ID 在直接投影、遷移、合併匯入及取代匯入都是 1／2／2 組。v11 重跑同一程式，四條路徑均為 2／2／2 組；完整 16 組缺欄組合也通過換 ID 對照。[產品差異](https://github.com/Easonlin1018/Anime/compare/4a094324be9332377a46f77ee14a7a936133dbe8...e992044152258c6283d272f1ba09d10e9b65712d)
 
