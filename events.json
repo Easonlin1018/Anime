@@ -3,28 +3,28 @@
     "schemaVersion": 7,
     "sourceName": "巴哈姆特 GNN＋Google News 多來源",
     "sourceUrl": "https://gnn.gamer.com.tw/rss.xml",
-    "updatedAt": "2026-12-07T08:03:39.960Z",
-    "lastSuccessfulUpdateAt": "2026-12-07T08:03:39.960Z",
+    "updatedAt": "2026-12-08T10:54:47.018Z",
+    "lastSuccessfulUpdateAt": "2026-12-08T10:54:47.018Z",
     "fetchStatus": "success",
     "fetchedRssCount": 30,
     "fetchedTagItemCount": 210,
     "fetchedExternalItemCount": 424,
-    "uniqueNewsCount": 635,
-    "articleCandidateCount": 234,
-    "articleFetchSuccessCount": 33,
+    "uniqueNewsCount": 634,
+    "articleCandidateCount": 233,
+    "articleFetchSuccessCount": 37,
     "articleFetchFailureCount": 0,
-    "matchedEventCount": 23,
-    "newEventCount": 7,
-    "cachedEventCount": 51,
+    "matchedEventCount": 15,
+    "newEventCount": 2,
+    "cachedEventCount": 53,
     "rateLimitedCount": 0,
-    "archiveCount": 2,
+    "archiveCount": 0,
     "storedEventCount": 61,
-    "expiredRemovedCount": 16,
+    "expiredRemovedCount": 19,
     "recapRemovedCount": 0,
-    "undatedOldRemovedCount": 52,
+    "undatedOldRemovedCount": 50,
     "missingDateRemovedCount": 0,
     "foreignRemovedCount": 1,
-    "nonActivityRemovedCount": 134,
+    "nonActivityRemovedCount": 143,
     "sourceErrors": [],
     "note": "只保留正在進行、即將開始，或近期發布但日期待確認的台灣實體動漫活動。舊活動、已落幕文章與被相鄰文章污染的摘要會被排除。"
   },
@@ -94,6 +94,38 @@
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-12-07T08:03:39.960Z",
       "lastSeenAt": "2026-12-07T08:03:39.960Z"
+    },
+    {
+      "id": "gnn-315692",
+      "title": "《東京復仇者》亞洲巡迴快閃活動今日起正式於台北 OU-EN 松菸二號店登場",
+      "summary": "電視動畫《東京復仇者》亞洲巡迴快閃活動「Tokyo Revengers BAKUSO POP UP ASIA TOUR -Taipei-」，今（27）日正式在 OU-EN 信義松菸二號店登場，活動將會持續至 12 月 6 日（日），活動期間每日 11:00 至 21:00 開放，採免費入場。 為紀念《東京復仇者》的系列最終章，電視動畫《東京復仇者 三天戰爭篇》自 2026 年 10 月 3 日（六）起推出，官方將於首爾、",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315692",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-27T04:57:57.000Z",
+      "eventStartDate": "2026-12-06",
+      "eventEndDate": null,
+      "eventStatus": "ongoing-unconfirmed",
+      "venue": "松菸",
+      "admissionType": "免費入場",
+      "feeText": "",
+      "workTitles": [
+        "東京復仇者",
+        "東京復仇者 三天戰爭篇",
+        "Tokyo Revengers BAKUSO POP UP ASIA TOUR -Taipei"
+      ],
+      "searchCorpus": "《東京復仇者》亞洲巡迴快閃活動今日起正式於台北 OU-EN 松菸二號店登場 電視動畫《東京復仇者》亞洲巡迴快閃活動「Tokyo Revengers BAKUSO POP UP ASIA TOUR -Taipei-」，今（27）日正式在 OU-EN 信義松菸二號店登場，活動將會持續至 12 月 6 日（日），活動期間每日 11:00 至 21:00 開放，採免費入場。 為紀念《東京復仇者》的系列最終章，電視動畫《東京復仇者 三天戰爭篇》自 2026 年 10 月 3 日（六）起推出，官方將於首爾、",
+      "dateConfidence": "medium",
+      "dateSource": "12 月 6 日",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-08T10:54:47.018Z",
+      "lastSeenAt": "2026-12-08T10:54:47.018Z"
     },
     {
       "id": "gnn-313424",
@@ -953,38 +985,6 @@
       "lastSeenAt": "2026-11-23T07:34:03.977Z"
     },
     {
-      "id": "gnn-315692",
-      "title": "《東京復仇者》亞洲巡迴快閃活動今日起正式於台北 OU-EN 松菸二號店登場",
-      "summary": "電視動畫《東京復仇者》亞洲巡迴快閃活動「Tokyo Revengers BAKUSO POP UP ASIA TOUR -Taipei-」，今（27）日正式在 OU-EN 信義松菸二號店登場，活動將會持續至 12 月 6 日（日），活動期間每日 11:00 至 21:00 開放，採免費入場。 為紀念《東京復仇者》的系列最終章，電視動畫《東京復仇者 三天戰爭篇》自 2026 年 10 月 3 日（六）起推出，官方將於首爾、",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=315692",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：快閃店",
-      "sourceTag": "快閃店",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-11-27T04:57:57.000Z",
-      "eventStartDate": "2026-12-06",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "松菸",
-      "admissionType": "免費入場",
-      "feeText": "",
-      "workTitles": [
-        "東京復仇者",
-        "東京復仇者 三天戰爭篇",
-        "Tokyo Revengers BAKUSO POP UP ASIA TOUR -Taipei"
-      ],
-      "searchCorpus": "《東京復仇者》亞洲巡迴快閃活動今日起正式於台北 OU-EN 松菸二號店登場 電視動畫《東京復仇者》亞洲巡迴快閃活動「Tokyo Revengers BAKUSO POP UP ASIA TOUR -Taipei-」，今（27）日正式在 OU-EN 信義松菸二號店登場，活動將會持續至 12 月 6 日（日），活動期間每日 11:00 至 21:00 開放，採免費入場。 為紀念《東京復仇者》的系列最終章，電視動畫《東京復仇者 三天戰爭篇》自 2026 年 10 月 3 日（六）起推出，官方將於首爾、",
-      "dateConfidence": "medium",
-      "dateSource": "12 月 6 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-05T07:42:28.307Z",
-      "lastSeenAt": "2026-12-05T07:42:28.307Z"
-    },
-    {
       "id": "gnn-313300",
       "title": "angela 睽違三年再度來台演出「All About StarChild?」12/6 於 Zepp New Taipei 舉行",
       "summary": "日本音樂組合 angela 宣布，將於 2026 年 12 月 6 日（日）在 Zepp New Taipei 盛大舉辦專場演唱會「angela Live 2026 All About StarChild?! in Taipei」。這是繼 2023 年「Welcome!」巡迴台北場後，兩人時隔整整三年再度來台開唱。本次巡演特別以品牌「StarChild（スターチャイルド）」為核心企劃，帶領全場樂迷橫跨時空，重溫不同世代的動畫歌曲。 angela 是由主",
@@ -1132,8 +1132,8 @@
       "dateConfidence": "high",
       "dateSource": "12/11~12/14",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-12-07T08:03:39.960Z",
-      "lastSeenAt": "2026-12-07T08:03:39.960Z"
+      "discoveredAt": "2026-12-08T10:54:47.018Z",
+      "lastSeenAt": "2026-12-08T10:54:47.018Z"
     },
     {
       "id": "ext-4bdc12db351c0ed8",
@@ -1194,8 +1194,8 @@
       "dateConfidence": "high",
       "dateSource": "12/14~1/4",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-12-06T07:28:15.579Z",
-      "lastSeenAt": "2026-12-06T07:28:15.579Z"
+      "discoveredAt": "2026-12-08T10:54:47.018Z",
+      "lastSeenAt": "2026-12-08T10:54:47.018Z"
     },
     {
       "id": "ext-5d61d76774a721c9",
@@ -1224,8 +1224,8 @@
       "dateConfidence": "medium",
       "dateSource": "12 月 18 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-07T08:03:39.960Z",
-      "lastSeenAt": "2026-12-07T08:03:39.960Z"
+      "discoveredAt": "2026-12-08T10:54:47.018Z",
+      "lastSeenAt": "2026-12-08T10:54:47.018Z"
     },
     {
       "id": "ext-7589f44a2b0fbf10",
@@ -1536,8 +1536,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-07T08:03:39.960Z",
-      "lastSeenAt": "2026-12-07T08:03:39.960Z"
+      "discoveredAt": "2026-12-08T10:54:47.018Z",
+      "lastSeenAt": "2026-12-08T10:54:47.018Z"
     },
     {
       "id": "ext-7528ceaeeb551aa7",
@@ -1624,8 +1624,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-07T08:03:39.960Z",
-      "lastSeenAt": "2026-12-07T08:03:39.960Z"
+      "discoveredAt": "2026-12-08T10:54:47.018Z",
+      "lastSeenAt": "2026-12-08T10:54:47.018Z"
     },
     {
       "id": "ext-f4144be79680257a",
@@ -1812,8 +1812,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-07T08:03:39.960Z",
-      "lastSeenAt": "2026-12-07T08:03:39.960Z"
+      "discoveredAt": "2026-12-08T10:54:47.018Z",
+      "lastSeenAt": "2026-12-08T10:54:47.018Z"
     },
     {
       "id": "gnn-315690",
@@ -1845,8 +1845,8 @@
       "dateConfidence": "unknown",
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-05T07:42:28.307Z",
-      "lastSeenAt": "2026-12-05T07:42:28.307Z"
+      "discoveredAt": "2026-12-08T10:54:47.018Z",
+      "lastSeenAt": "2026-12-08T10:54:47.018Z"
     },
     {
       "id": "ext-5a67451f3a75d039",
@@ -1937,73 +1937,5 @@
       "lastSeenAt": "2026-12-07T08:03:39.960Z"
     }
   ],
-  "archive": [
-    {
-      "id": "gnn-312758",
-      "title": "「K-Pop 獵魔女團」一週年快閃店夢時代登場 大型 Derpy 首次登場迎接粉絲到來",
-      "summary": "由重星戰略與鑫夢想共同舉辦的《K-Pop 獵魔女團》（K-Pop Demon Hunters）一週年官方巡迴快閃店，繼台北、台中場後，終於迎來台灣巡迴最終站，今日起（10 月 2 日）至 10 月 26 日進駐高雄夢時代，為全台巡迴之旅寫下最終篇章。 現場集結上百款官方周邊，從 HUNTR/X 造型玩偶、Saja Boys 實用周邊到神獸 Derpy 和",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=312758",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：快閃店",
-      "sourceTag": "快閃店",
-      "type": "快閃店",
-      "locations": [
-        "台北",
-        "台中",
-        "高雄",
-        "全台"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-10-02T07:04:12.000Z",
-      "eventStartDate": "2026-10-02",
-      "eventEndDate": null,
-      "eventStatus": "expired",
-      "venue": "高雄夢時代",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "K-Pop 獵魔女團"
-      ],
-      "searchCorpus": "「K-Pop 獵魔女團」一週年快閃店夢時代登場 大型 Derpy 首次登場迎接粉絲到來 由重星戰略與鑫夢想共同舉辦的《K-Pop 獵魔女團》（K-Pop Demon Hunters）一週年官方巡迴快閃店，繼台北、台中場後，終於迎來台灣巡迴最終站，今日起（10 月 2 日）至 10 月 26 日進駐高雄夢時代，為全台巡迴之旅寫下最終篇章。 現場集結上百款官方周邊，從 HUNTR/X 造型玩偶、Saja Boys 實用周邊到神獸 Derpy 和",
-      "dateConfidence": "medium",
-      "dateSource": "10 月 2 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-10-13T06:46:02.845Z",
-      "lastSeenAt": "2026-10-13T06:46:02.845Z",
-      "archivedAt": "2026-12-07T08:03:39.960Z"
-    },
-    {
-      "id": "gnn-312412",
-      "title": "日本插畫角色「麻吉鴨鴨」POP UP STORE 將 10/2 起於台北西門 A-BASE 登場",
-      "summary": "位於台北西門的「A-BASE」，將於 2026 年 10 月 2 日（五）起舉辦日本插畫家 moca 原創角色「もちもちアヒル（麻吉鴨鴨）」POP UP STORE。活動時間自至 10 月 12 日（一）為止。 日本插畫家 moca 以「麻吉鴨鴨」中的鴨鴨、柯基等角色為主進行創作，作品呈現柔和、溫暖又帶有幽默感的角色世界。moca 的 Instagram 目前約有 95000 名追蹤者。除了在日本",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=312412",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：快閃店",
-      "sourceTag": "快閃店",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-09-29T04:44:04.000Z",
-      "eventStartDate": "2026-10-02",
-      "eventEndDate": null,
-      "eventStatus": "expired",
-      "venue": "",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "麻吉鴨鴨",
-        "A-BASE",
-        "もちもちアヒル（麻吉鴨鴨）"
-      ],
-      "searchCorpus": "日本插畫角色「麻吉鴨鴨」POP UP STORE 將 10/2 起於台北西門 A-BASE 登場 位於台北西門的「A-BASE」，將於 2026 年 10 月 2 日（五）起舉辦日本插畫家 moca 原創角色「もちもちアヒル（麻吉鴨鴨）」POP UP STORE。活動時間自至 10 月 12 日（一）為止。 日本插畫家 moca 以「麻吉鴨鴨」中的鴨鴨、柯基等角色為主進行創作，作品呈現柔和、溫暖又帶有幽默感的角色世界。moca 的 Instagram 目前約有 95000 名追蹤者。除了在日本",
-      "dateConfidence": "medium",
-      "dateSource": "2026 年 10 月 2 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-10-13T06:46:02.845Z",
-      "lastSeenAt": "2026-10-13T06:46:02.845Z",
-      "archivedAt": "2026-12-07T08:03:39.960Z"
-    }
-  ]
+  "archive": []
 }
