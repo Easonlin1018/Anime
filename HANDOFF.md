@@ -1,8 +1,15 @@
 # Anime Tracker 開發交接
 
+## 2026-12-08 v13 AniList 封面候選
+
+本輪從已上線的 v12 合併提交 `8a75ce963bf5ab87ff358039c99f982c65ef75aa` 接續。[Draft PR #13](https://github.com/Easonlin1018/Anime/pull/13) 的 v13 產品提交是 `ae90f7967a2fff8d6c85503401f8676ac4b59da5`。
+
+- 詳情頁將 AniList 查詢與套用合成一次操作，已套用的 ID 仍可在同一頁更正。自動補圖會核對舊紀錄保存的 AniList 片名和可比對的格式、日期，並只寫入封面。手動更正採用新 ID 的來源片名與關聯，並保留原先的追蹤資料、手動封面與系列歸屬。
+- 同提交 Node 635／635、Playwright 24／24、Service Worker 升級 21／21，以及 Chromium 和 WebKit 的封面流程均通過。共用核心的 Native 打包與模擬橋接也通過。Sentinel 在同一工作階段複核了預填衝突、查詢期間更新與更正後的關聯。候選狀態見 [驗收紀錄](qa/handoff-state.json)。
+
 ## Sentinel 獨立稽核
 
-Sentinel 是固定的分組規則與資料完整性 Reviewer。最近一次用原工作階段 UUID `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 成功續接，核對既有 v12 審查證據和產品位元組。最新已審查產品為 `56e6e0511cb153dd7be10f867192737c64ea77aa`。待辦、重現和適用驗收記在 `sentinel` 段落。請依工作階段續接規則分派下一次審查。[續接方式](.codex/agent-lifecycle.md) · [交接狀態](qa/handoff-state.json)
+Sentinel 是固定的分組規則與資料完整性 Reviewer。v13 仍使用原工作階段 UUID `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`，最新已審查產品為 `ae90f7967a2fff8d6c85503401f8676ac4b59da5`。重現方式和驗收結果記在 `sentinel` 段落。[續接方式](.codex/agent-lifecycle.md) · [交接狀態](qa/handoff-state.json)
 
 ## 2026-12-08 現行候選 v12
 
