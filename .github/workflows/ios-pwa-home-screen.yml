@@ -52,17 +52,16 @@ jobs:
         run: |
           mkdir -p "$ANIME_PWA_RESULTS"
           { uname -m; sw_vers; xcodebuild -version; } | tee "$ANIME_PWA_RESULTS/runner.txt"
-          brew install xcodegen
-          xcodegen generate --spec tests/ios-pwa/Project.yml
           node scripts/update-shell-hashes.cjs --check
           preview_sha="$ANIME_PWA_PREVIEW_SHA"
+          preview_worktree="$GITHUB_WORKSPACE"
           if [[ "$ANIME_PWA_TARGET" == candidate ]]; then
             recorded_sha="$(node -p 'require("./qa/handoff-state.json").nextProductCandidate?.sha || ""')"
             # Reuse the recorded product revision only for test and handoff changes.
             if [[ "$recorded_sha" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$recorded_sha" "$ANIME_EXPECTED_SHA" &&
               git diff --quiet "$recorded_sha" "$ANIME_EXPECTED_SHA" -- . \
                 ':(exclude).github/workflows' ':(exclude).codex' ':(exclude)tests/ios-pwa' \
-                ':(exclude)tests/ios-simulator.cjs' ':(exclude)HANDOFF.md' ':(exclude)AGENTS.md' \
+                ':(exclude)tests/ios-simulator.cjs' ':(exclude).gitignore' ':(exclude)HANDOFF.md' ':(exclude)AGENTS.md' \
                 ':(exclude)qa/handoff-state.json'; then
               preview_sha="$recorded_sha"
             fi
@@ -74,6 +73,13 @@ jobs:
             printf 'ANIME_PWA_PREVIEW_WORKTREE=%s\n' "$preview_worktree" >> "$GITHUB_ENV"
           fi
           printf 'ANIME_PWA_PREVIEW_SHA=%s\n' "$preview_sha" >> "$GITHUB_ENV"
+          preview_release="$(node -e 'const worker = require("node:fs").readFileSync(process.argv[1], "utf8"); const match = worker.match(/^const SHELL_RELEASE = "([a-z0-9-]+)";/m); if (!match) process.exit(1); process.stdout.write(match[1]);' "$preview_worktree/sw.js")"
+          [[ -z "$ANIME_PWA_PREVIEW_RELEASE" || "$preview_release" == "$ANIME_PWA_PREVIEW_RELEASE" ]]
+          printf 'ANIME_PWA_PREVIEW_RELEASE=%s\n' "$preview_release" >> "$GITHUB_ENV"
+          mkdir -p tests/ios-pwa/Generated
+          printf 'let homeScreenExpectedRelease = "%s"\n' "$preview_release" > tests/ios-pwa/Generated/ExpectedProduct.swift
+          brew install xcodegen
+          xcodegen generate --spec tests/ios-pwa/Project.yml
       - name: Select an available iPhone Simulator
         timeout-minutes: 5
         shell: bash
@@ -103,6 +109,7 @@ jobs:
           if ! run_home_screen "$ANIME_PWA_RESULTS"; then
             # Keep UI assertion failures intact. Retry only XCTest failing to start.
             grep -q 'Timed out waiting for AX loaded notification' "$ANIME_PWA_RESULTS/xcodebuild.log"
+            if grep -Eq 'Test Case .* started\.' "$ANIME_PWA_RESULTS/xcodebuild.log"; then exit 1; fi
             mkdir "$ANIME_PWA_RESULTS/initialization-failure"
             mv "$ANIME_PWA_RESULTS/xcodebuild.log" "$ANIME_PWA_RESULTS/initialization-failure/"
             if [[ -d "$ANIME_PWA_RESULTS/HomeScreen.xcresult" ]]; then
@@ -113,7 +120,7 @@ jobs:
             run_home_screen "$ANIME_PWA_RESULTS"
           fi
           curl -fsS http://127.0.0.1:43278/status | tee "$ANIME_PWA_RESULTS/final-preview.json"
-          node -e 'const p = JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); const env = process.env; require("node:assert/strict").deepEqual([p.online,p.checkoutSha,p.revision,p.target],[false,env.ANIME_EXPECTED_SHA,env.ANIME_PWA_PREVIEW_SHA,env.ANIME_PWA_TARGET]);' "$ANIME_PWA_RESULTS/final-preview.json"
+          node -e 'const p = JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); const env = process.env; require("node:assert/strict").deepEqual([p.online,p.checkoutSha,p.revision,p.target,p.release],[false,env.ANIME_EXPECTED_SHA,env.ANIME_PWA_PREVIEW_SHA,env.ANIME_PWA_TARGET,env.ANIME_PWA_PREVIEW_RELEASE]);' "$ANIME_PWA_RESULTS/final-preview.json"
       - name: Export native screenshots
         if: always()
         run: |

@@ -13,7 +13,7 @@ final class HomeScreenTests: XCTestCase {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let webApp = XCUIApplication(bundleIdentifier: "com.apple.webapp")
         let heading = "全自動動漫追番基地"
-        let verified = "快取及 JS 已驗證"
+        let verified = "正在運行 \(homeScreenExpectedRelease) · 快取及 JS 已驗證"
 
         safari.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         safari.launch()
@@ -25,6 +25,7 @@ final class HomeScreenTests: XCTestCase {
         _ = try XCTUnwrap(browserMode.waitForExistence(timeout: 30) ? browserMode : nil, safari.debugDescription)
         let browserShell = webLabel(containing: verified, in: safari)
         _ = try XCTUnwrap(browserShell.waitForExistence(timeout: 30) ? browserShell : nil, safari.debugDescription)
+        print("ANIME_QA_BROWSER \(browserShell.label)")
         attach("01-Safari-isolated-preview")
 
         try openShareSheet(in: safari)
@@ -66,6 +67,7 @@ final class HomeScreenTests: XCTestCase {
         }
         let verifiedShell = webLabel(containing: verified, in: readyApp)
         _ = try XCTUnwrap(verifiedShell.waitForExistence(timeout: 30) ? verifiedShell : nil, readyApp.debugDescription)
+        print("ANIME_QA_STANDALONE \(verifiedShell.label)")
         XCTAssertTrue(readyApp.buttons["資料管理"].firstMatch.waitForExistence(timeout: 10))
         attach("06-online-standalone-shell")
 
@@ -75,7 +77,9 @@ final class HomeScreenTests: XCTestCase {
         try await tapHomeIcon(in: springboard)
         captureLaunchedWindow(webApp, screenshot: "07-offline-web-app-window")
         let offline = try await standaloneContent(in: [webApp, safari], screenshot: "07-offline-web-app-missing-content")
-        XCTAssertTrue(webLabel(containing: verified, in: offline).waitForExistence(timeout: 30))
+        let offlineShell = webLabel(containing: verified, in: offline)
+        XCTAssertTrue(offlineShell.waitForExistence(timeout: 30))
+        print("ANIME_QA_OFFLINE \(offlineShell.label)")
         offline.buttons["資料管理"].firstMatch.tap()
         XCTAssertTrue(offline.buttons["匯出完整 JSON 備份"].firstMatch.waitForExistence(timeout: 10))
         attach("08-offline-standalone-relaunch")

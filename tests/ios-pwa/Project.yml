@@ -18,7 +18,7 @@ targets:
   AnimeHomeScreenQA:
     type: bundle.ui-testing
     platform: iOS
-    sources: [HomeScreenTests.swift]
+    sources: [HomeScreenTests.swift, Generated/ExpectedProduct.swift]
     dependencies:
       - target: HomeScreenTestHost
     settings:
