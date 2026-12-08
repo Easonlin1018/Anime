@@ -429,7 +429,8 @@
         const format = mediaType(anime), providerFormat = comparableMediaType(row.animeType);
         if ((year && year !== providerYear) || (format && format !== providerFormat) || (!year && !format)) return false;
         return Boolean(V.getAnimeCoverRecoveryTitle(anime, {
-            title:{ romaji:row.animeJPName, english:row.animeENName }
+            title:{ romaji:row.animeJPName, english:row.animeENName },
+            startDate:{ year:providerYear }
         }));
     }
     function candidateScore(anime, candidate, sourceTitles, displayTitles) {

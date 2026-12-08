@@ -209,7 +209,8 @@ function loadThemeSongs(fetchImpl, seed = {}, { testAnisongDb = false, timers = 
         assert.equal(legacy.malId, undefined);
         assert.equal(legacy.identitySource, "legacy-work-sourceId");
         assert.equal(legacy.themeSongs.openings[0].title, "Second OP");
-        for (const variant of [{ year:2008 }, { anilistTitles:undefined }, { source:"other" }]) {
+        for (const variant of [{ year:2008 }, { year:2008, startDate:{ year:2021 }, malId:678 },
+            { anilistTitles:undefined }, { source:"other" }]) {
             const result = await api.fetchAnimeThemeSongs({ ...legacy, ...variant });
             assert.equal(result.selected, false);
         }
