@@ -165,6 +165,31 @@ test("local IDs, fuzzy or wrong-source matches, duplicate claims, and deleted ro
     assert.deepEqual(run.persisted().slice(1), JSON.parse(JSON.stringify(rows.slice(1))));
 });
 
+test("automatic cover recovery checks the saved provider title and repairs only the cover on a legacy claim", async () => {
+    const legacy = (id, extra = {}) => anime(id, {
+        id, source:undefined, sourceId:undefined, identitySource:"legacy-work-sourceId",
+        anilistTitles:{ romaji:"Provider name " + id }, year:2026, format:"TV", ...extra
+    });
+    const rows = [legacy(120), legacy(121), legacy(122), legacy(123, {anilistTitles:undefined}),
+        legacy(124), legacy(125, {aniListId:"invalid"}), legacy(126, {source:"mal"})];
+    const run = runtime(rows, { response:(ids, store) => {
+        const updated = rows.map(row => row.id === 124 ? {...row,anilistTitles:{romaji:"Other provider title"}} : row);
+        store.set(STORAGE_KEY,JSON.stringify(updated));
+        return ids.map(id => media(id, { title:{romaji:id === 121 ? "Unrelated" : "Provider name " + id},
+            format:id === 122 ? "MOVIE" : "TV",startDate:{year:2026} }));
+    } });
+    assert.equal(await run.recover(),1);
+    assert.deepEqual(run.requests.map(request => request.variables.ids),[[120,121,122,124]]);
+    const [first,...rest] = run.persisted();
+    assert.deepEqual(first,{...JSON.parse(JSON.stringify(rows[0])),
+        anilistCover:{id:"120",large:coverUrl,medium:"",providerTitle:"Provider name 120"}});
+    assert.deepEqual(V.getAnimePosterCandidates(first),[coverUrl]);
+    assert.equal(V.getConfirmedAnimeAniListId(first),"");
+    assert.deepEqual(rest,JSON.parse(JSON.stringify(rows.slice(1).map(row =>
+        row.id === 124 ? {...row,anilistTitles:{romaji:"Other provider title"}} : row))));
+    assert.deepEqual(V.getStoredAniListPosterUrls({...first,anilistTitles:{native:"Changed title"}}),[]);
+});
+
 test("manual repair supplements a saved poster and legacy coverImage without replacing either", async () => {
     const rows = [
         anime(101, { poster:oldCover, coverImage:{ medium:"./covers/fallback.webp" } }),

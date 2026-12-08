@@ -7,7 +7,7 @@ const { backup, deleted, pairs, rowsKey, standaloneWaiting } = require("./fixtur
 const { origin } = new URL(process.argv[2] || "http://127.0.0.1:43245/");
 assert.match(origin, /^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/anime-series-storage-qa\.belovedquail1\.chatgpt\.site)$/u,
     "Use only an isolated integration preview for this synthetic-data test.");
-const expectedRelease = "series-storage-integration-12";
+const expectedRelease = "series-storage-integration-13";
 const trackedFields = ["category","watched","categorySource","categoryManuallyEdited","note","favorite","rating","anilistId","deletedAt"];
 const historyKey = "anime_tracker_watch_history_v1";
 

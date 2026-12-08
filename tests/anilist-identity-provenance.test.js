@@ -159,35 +159,28 @@ test("automatic reconciliation and import preserve duplicated and title-matched 
     }
 });
 
-function wireConfirmation(initial, response, failLock = false) {
-    const inputs = new Map();
-    for (const selector of ["input", "[data-v11-anilist-lookup]", "[data-v11-anilist-confirm]", "[role='status']", "[data-v11-anilist-preview]"]) {
-        const actions = new Map();
-        const attributes = new Map();
-        inputs.set(selector, {
-            actions, attributes, value:"", textContent:"", hidden:true, disabled:false,
-            addEventListener(type, fn) { actions.set(type, fn); },
-            setAttribute(name, value) { attributes.set(name, value); },
-            removeAttribute(name) { attributes.delete(name); }
-        });
-    }
-    const input = inputs.get("input");
-    const lookup = inputs.get("[data-v11-anilist-lookup]");
-    const confirm = inputs.get("[data-v11-anilist-confirm]");
-    const status = inputs.get("[role='status']");
-    const image = inputs.get("[data-v11-anilist-preview]");
-    const form = {};
-    const session = { storedRecord:JSON.stringify(initial[0]), identity:V.getAnimeAniListIdentity(initial[0]), values:new Map([["notes","Synthetic note"]]) };
-    let rows = initial;
-    let lockHeld = false;
+function wireDirectApply(initial, response, failLock = false) {
+    const control = () => ({
+        actions:new Map(), value:"", textContent:"", disabled:false,
+        addEventListener(type, fn) { this.actions.set(type, fn); }
+    });
+    const input = control(), apply = control(), status = control();
+    const modal = { hidden:false };
+    const panel = { isConnected:true, querySelector:selector => ({
+        input, "[data-v11-anilist-apply]":apply, "[role='status']":status
+    })[selector] };
+    const form = { closest:() => modal };
+    const session = { storedRecord:JSON.stringify(initial[0]), identity:V.getAnimeAniListIdentity(initial[0]),
+        values:new Map([["notes","Synthetic note"]]) };
+    let rows = initial, lockHeld = false;
     const queries = [], writes = [];
-    const runtime = vm.createContext({
+    const context = vm.createContext({
         V, AnimeTrackerV11:V, STORAGE_KEY:V.STORAGE_KEY, animeList:initial, ID_QUERY:"exact-query",
         detailEditSessions:new WeakMap([[form, session]]),
         localStorage:{ getItem:() => JSON.stringify(rows) },
         requestAniList:async (query, variables) => {
             queries.push([query, variables.id]);
-            return typeof response === "function" ? response() : response;
+            return typeof response === "function" ? response(variables.id) : response;
         },
         window:{ withAnimeStorageWrite:async operation => {
             if (failLock) throw new Error("Synthetic unavailable lock");
@@ -205,127 +198,145 @@ function wireConfirmation(initial, response, failLock = false) {
         renderList() {}, refreshV11() {}, requestAnimeAutoSync() {}
     });
     vm.runInContext(section(html, "function getAniListCover", "function buildMediaMetadataPatch")
-        + section(ui, "    function wireAnimeAniListIdentity", "    function openAnimeDetail"), runtime);
-    runtime.wireAnimeAniListIdentity({ querySelector:selector => inputs.get(selector) }, initial[0].id, initial[0], form);
+        + section(ui, "    function wireAnimeAniListIdentity", "    function openAnimeDetail"), context);
+    context.wireAnimeAniListIdentity(panel, initial[0].id, initial[0], form);
     return {
-        input, lookup, confirm, status, image, session, queries, writes,
-        lookupClick:() => lookup.actions.get("click")(), confirmClick:() => confirm.actions.get("click")(),
+        input, apply, status, session, queries, writes, modal, panel,
+        enter(value) { input.value = value; input.actions.get("input")(); },
+        applyClick:() => apply.actions.get("click")(),
         getRows:() => rows, setRows:value => { rows = value; }
     };
 }
 
-test("manual exact-ID preview is read-only, then confirmation preserves the latest poster and tracking fields", async () => {
-    const first = record("local-legacy", { source:"old-provider", sourceId:"301", anilistId:999 });
-    const other = record("local-other");
-    const run = wireConfirmation([first, other], { id:432, type:"ANIME", title:{ native:"Synthetic remote" } });
-    run.input.value = "432";
-    await run.lookupClick();
-    assert.deepEqual(run.queries, [["exact-query", 432]]);
-    assert.equal(run.writes.length, 0);
-    assert.equal(run.confirm.hidden, false);
-    assert.match(run.status.textContent, /Synthetic remote.*432/u);
-    const recent = { ...first, watched:5, currentEpisode:5, notes:"Changed in other tab", poster:"./fixtures/current.png" };
-    run.setRows([recent, other]);
-    await run.confirmClick();
-    assert.equal(run.writes.length, 1);
-    const [updated, unaffected] = run.getRows();
-    assert.equal(V.getConfirmedAnimeAniListId(updated), "432");
-    assert.equal(updated.identitySource, "user-confirmed-anilist");
-    assert.deepEqual(updated.previousUnconfirmedIdentity, { source:"old-provider", sourceId:"301", anilistId:999 });
-    for (const key of ["id", "title", "notes", "poster", "category", "currentEpisode", "watched", "totalEpisodes", "year", "createdAt"]) {
-        assert.deepEqual(updated[key], recent[key], key);
-    }
-    assert.equal(updated.anilistCover, undefined);
-    assert.deepEqual(unaffected, other);
+const directMedia = id => ({
+    id, type:"ANIME", title:{native:"Synthetic remote " + id}, format:"TV", startDate:{year:2025},
+    coverImage:{large:"https://example.invalid/" + id + ".jpg"}
 });
 
-test("legacy numeric IDs prefill a suggestion, then explicit confirmation restores only the confirmed cover", async () => {
-    const first = record(432, { poster:"", coverImage:"", favorite:true });
+test("one direct apply links the exact entered ID and retains concurrent tracking edits", async () => {
+    const first = record("local-legacy", {source:"old-provider",sourceId:"301",anilistId:999});
     const other = record("local-other");
-    const coverImage = { large:"https://example.invalid/poster.jpg", medium:"https://example.invalid/medium.jpg" };
-    const run = wireConfirmation([first, other], {
-        id:432, type:"ANIME", title:{ native:"Synthetic remote" }, format:"TV", startDate:{ year:2024 }, coverImage
+    const recent = {...first, watched:5, currentEpisode:5, notes:"Changed meanwhile",poster:"./fixtures/current.png"};
+    let run;
+    run = wireDirectApply([first,other], id => {
+        run.setRows([recent,other]);
+        return directMedia(id);
     });
-    assert.equal(run.input.value, "432");
-    assert.match(run.status.textContent, /建議查詢 ID 432/u);
-    assert.deepEqual(run.queries, []);
-    assert.deepEqual(run.writes, []);
-    await run.lookupClick();
-    assert.equal(run.image.hidden, false);
-    assert.equal(run.image.src, coverImage.large);
-    assert.equal(run.image.attributes.get("data-v11-poster"), JSON.stringify([coverImage.medium]));
-    assert.match(run.status.textContent, /Synthetic remote.*2024／TV/u);
-    assert.deepEqual(run.writes, []);
-    await run.confirmClick();
-    assert.equal(run.writes.length, 1);
-    const [updated, unaffected] = run.getRows();
-    assert.equal(V.getConfirmedAnimeAniListId(updated), "432");
-    assert.deepEqual(updated.anilistCover, { id:"432", ...coverImage });
-    for (const key of ["id", "title", "notes", "poster", "coverImage", "category", "currentEpisode", "watched", "favorite"]) {
-        assert.deepEqual(updated[key], first[key], key);
+    run.enter("432");
+    await run.applyClick();
+    assert.deepEqual(run.queries,[["exact-query",432]]);
+    assert.equal(run.writes.length,1);
+    const [updated,unaffected] = run.getRows();
+    assert.equal(V.getConfirmedAnimeAniListId(updated),"432");
+    assert.deepEqual(updated.previousUnconfirmedIdentity,{source:"old-provider",sourceId:"301",anilistId:999});
+    for (const key of ["id","title","notes","poster","category","currentEpisode","watched","totalEpisodes","year","createdAt"]) {
+        assert.deepEqual(updated[key],recent[key],key);
     }
-    assert.deepEqual(unaffected, other);
-    assert.deepEqual(JSON.parse(run.session.storedRecord), updated);
-    assert.equal(run.session.identity,"432");
+    assert.deepEqual(unaffected,other);
+    assert.match(run.status.textContent,/已套用.*432/u);
+});
+
+test("numeric local IDs stay blank, and an applied link can be corrected on the same form", async () => {
+    const first = record(432,{poster:"",coverImage:"",favorite:true,seriesMembership:{mode:"separate"}});
+    const other = record("local-other");
+    const run = wireDirectApply([first,other],directMedia);
+    assert.equal(run.input.value,"");
+    await run.applyClick();
+    assert.deepEqual(run.queries,[]);
+    run.enter("432");
+    await run.applyClick();
+    assert.deepEqual(V.getStoredAniListPosterUrls(run.getRows()[0]),["https://example.invalid/432.jpg"]);
+    run.enter("433");
+    await run.applyClick();
+    assert.deepEqual(run.queries,[["exact-query",432],["exact-query",433]]);
+    const [updated,unaffected] = run.getRows();
+    assert.equal(V.getConfirmedAnimeAniListId(updated),"433");
+    assert.deepEqual(V.getStoredAniListPosterUrls(updated),["https://example.invalid/433.jpg"]);
+    for (const key of ["id","title","notes","poster","coverImage","category","watched","favorite","seriesMembership"]) {
+        assert.deepEqual(updated[key],first[key],key);
+    }
+    assert.deepEqual(unaffected,other);
+    assert.deepEqual(JSON.parse(run.session.storedRecord),updated);
+    assert.equal(run.session.identity,"433");
     assert.equal(run.session.values.get("notes"),first.notes);
-    assert.equal(run.image.hidden,true);
 });
 
-test("manual lookup preserves a newer or already paired stored cover, as well as the original poster", async () => {
-    const coverImage = { large:"https://example.invalid/fetched.jpg" };
-    const existing = { id:432, large:"https://example.invalid/existing.jpg" };
-    const response = { id:432, type:"ANIME", title:{ native:"Synthetic remote" }, coverImage };
-    for (const existingAtLookup of [true,false]) {
-        const original = record("legacy", { anilistId:432, ...(existingAtLookup ? { anilistCover:existing } : {}) });
-        const run = wireConfirmation([original], response);
-        assert.equal(run.input.value, "432");
-        await run.lookupClick();
-        if (!existingAtLookup) run.setRows([{ ...original, anilistCover:existing }]);
-        await run.confirmClick();
-        assert.equal(run.writes.length, 1);
-        assert.deepEqual(run.getRows()[0].anilistCover, existing);
-        assert.deepEqual(run.getRows()[0].poster, original.poster);
-    }
+test("a confirmed same-ID apply replaces only the provider fallback cover", async () => {
+    const first = record("confirmed",{source:"anilist",sourceId:432,anilistId:432,
+        anilistCover:{id:"432",large:"https://example.invalid/broken.jpg"}, seriesMembership:{mode:"separate"}});
+    const run = wireDirectApply([first],directMedia);
+    assert.equal(run.input.value,"432");
+    await run.applyClick();
+    assert.deepEqual(run.getRows(),[{ ...first,
+        anilistCover:{id:"432",large:"https://example.invalid/432.jpg",medium:""} }]);
 });
 
-test("a conflicting legacy ID is not preselected and no automatic request is made", () => {
-    const run = wireConfirmation([record(432, { anilistId:433, aniListId:434 })], {});
-    assert.equal(run.input.value, "");
-    assert.deepEqual(run.queries, []);
-    assert.deepEqual(run.writes, []);
+test("manual apply cannot overwrite a later cover or replace the old link with a coverless response", async () => {
+    const first = record("confirmed",{source:"anilist",sourceId:432,anilistId:432,
+        anilistCover:{id:"432",large:"https://example.invalid/preserved.jpg"}});
+    const newer = {...first,anilistCover:{id:"432",large:"https://example.invalid/newer.jpg"}};
+    let run;
+    run = wireDirectApply([first], id => { run.setRows([newer]); return directMedia(id); });
+    await run.applyClick();
+    assert.deepEqual(run.getRows(),[newer]);
+    assert.equal(run.writes.length,0);
+    const missing = wireDirectApply([first], id => ({...directMedia(id),coverImage:null}));
+    missing.enter("433");
+    await missing.applyClick();
+    assert.deepEqual(missing.getRows(),[first]);
+    assert.equal(missing.writes.length,0);
 });
 
-test("a mismatched or malformed AniList result never enables confirmation", async () => {
+test("conflicting legacy claims and plain local IDs are not preselected", () => {
+    const run = wireDirectApply([record(432,{anilistId:433,aniListId:434,anilistTitles:{native:"Synthetic"}})],directMedia);
+    assert.equal(run.input.value,"");
+    assert.deepEqual(run.queries,[]);
+});
+
+test("mismatched or malformed AniList results never apply", async () => {
     for (const response of [
-        { id:433, type:"ANIME", title:{ native:"Wrong record" } },
-        { id:432, type:"MANGA", title:{ native:"Wrong media type" } },
-        { id:432, type:"ANIME", title:{} }
+        {...directMedia(433)},
+        {...directMedia(432),type:"MANGA"},
+        {...directMedia(432),title:{}}
     ]) {
-        const run = wireConfirmation([record("legacy")], response);
-        run.input.value = "432";
-        await run.lookupClick();
-        assert.equal(run.confirm.hidden, true);
-        await run.confirmClick();
-        assert.equal(run.writes.length, 0);
+        const run = wireDirectApply([record("legacy")],response);
+        run.enter("432");
+        await run.applyClick();
+        assert.equal(run.writes.length,0);
+        assert.match(run.status.textContent,/尚未套用/u);
     }
 });
 
-test("confirmation cannot overwrite a duplicate claim, deletion or unavailable transaction", async () => {
+test("direct apply rejects late duplicate claims, deleted or replaced rows and failed storage", async () => {
     const first = record("legacy");
-    const response = { id:432, type:"ANIME", title:{ native:"Synthetic remote" } };
     for (const [changed, failLock] of [
-        [[first, record("ambiguous", { source:"anilist", anilistId:432, sourceId:433 })], false],
-        [[{ ...first, deletedAt:at }], false],
-        [[{ ...first, source:"anilist", sourceId:444 }], false],
-        [[first], true]
+        [[first,record("ambiguous",{anilistId:432})],false],
+        [[{...first,deletedAt:at}],false],
+        [[{...first,source:"anilist",sourceId:444}],false],
+        [[first],true]
     ]) {
-        const run = wireConfirmation([first], response, failLock);
-        run.input.value = "432";
-        await run.lookupClick();
-        run.setRows(changed);
-        await run.confirmClick();
-        assert.equal(run.writes.length, 0);
-        assert.deepEqual(run.getRows(), changed);
-        assert.match(run.status.textContent, /尚未連結/u);
+        let run;
+        run = wireDirectApply([first], id => { run.setRows(changed); return directMedia(id); },failLock);
+        run.enter("432");
+        await run.applyClick();
+        assert.equal(run.writes.length,0);
+        assert.deepEqual(run.getRows(),changed);
+        assert.match(run.status.textContent,/尚未套用/u);
+    }
+});
+
+test("closing or changing the detail entry cancels a pending apply", async () => {
+    const first = record("legacy");
+    for (const invalidate of [
+        run => { run.modal.hidden = true; },
+        run => { run.panel.isConnected = false; },
+        run => { run.enter("433"); run.enter("432"); }
+    ]) {
+        let run;
+        run = wireDirectApply([first], id => { invalidate(run); return directMedia(id); });
+        run.enter("432");
+        await run.applyClick();
+        assert.equal(run.writes.length,0);
+        assert.deepEqual(run.getRows(),[first]);
     }
 });
