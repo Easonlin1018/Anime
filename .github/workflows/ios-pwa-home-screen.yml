@@ -21,18 +21,14 @@ concurrency:
 jobs:
   home-screen:
     name: Home Screen (${{ matrix.target }})
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15
     timeout-minutes: 26
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: candidate
-            runner: macos-15
-            xcode: /Applications/Xcode_26.3.app/Contents/Developer
-            ios: '26.2'
           - target: v7-loopback
-            runner: macos-26
             # Exact app SHA served by the historical HTTPS site. The later handoff adds documentation only.
             historical_sha: 6a102a42fb0a4194acba6a6fec389c6490dd86fc
             historical_release: series-storage-integration-7
@@ -42,7 +38,7 @@ jobs:
       ANIME_PWA_PREVIEW_RELEASE: ${{ matrix.historical_release }}
       ANIME_PWA_TARGET: ${{ matrix.target }}
       ANIME_PWA_RESULTS: test-results/ios-pwa/${{ matrix.target }}
-      ANIME_SIMULATOR_IOS: ${{ matrix.ios }}
+      ANIME_SIMULATOR_IOS: '26.2'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -53,9 +49,8 @@ jobs:
         with:
           node-version: '24'
       - name: Select the iOS 26.2 toolchain
-        if: matrix.xcode != ''
         env:
-          XCODE_DIR: ${{ matrix.xcode }}
+          XCODE_DIR: /Applications/Xcode_26.3.app/Contents/Developer
         run: |
           test "$(uname -m)" = arm64
           DEVELOPER_DIR="$XCODE_DIR" xcodebuild -version
