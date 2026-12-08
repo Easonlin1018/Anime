@@ -38,6 +38,7 @@ async function iphoneSimulator(evidence) {
     mkdirSync(evidence,{recursive:true});
     const inventoryPath = path.join(evidence,"simulators.json");
     const preferredName = process.env.ANIME_SIMULATOR_NAME || "iPhone 17";
+    const requiredVersion = process.env.ANIME_SIMULATOR_IOS;
     console.error("Waiting for CoreSimulator to list installed iOS runtimes");
     let raw;
     try { raw = simctl(["list","--json"],120_000,evidence); }
@@ -51,11 +52,12 @@ async function iphoneSimulator(evidence) {
     const inventory = JSON.parse(raw);
     // The Home Screen XCTest relies on the iOS 26 Open as Web App control.
     const runtimes = (inventory.runtimes ?? []).filter(runtime => runtime.isAvailable
-        && runtime.identifier.startsWith(iosRuntime) && versionNumber(runtime.version) >= versionNumber("26"))
+        && runtime.identifier.startsWith(iosRuntime) && versionNumber(runtime.version) >= versionNumber("26")
+        && (!requiredVersion || runtime.version === requiredVersion))
         .sort((left,right) => versionNumber(right.version) - versionNumber(left.version)
             || left.identifier.localeCompare(right.identifier));
     if (!runtimes.length) {
-        throw Error(`No available installed iOS 26 or newer Simulator runtime. See ${inventoryPath}.`);
+        throw Error(`No available installed iOS ${requiredVersion || "26 or newer"} Simulator runtime. See ${inventoryPath}.`);
     }
 
     const available = runtimes.flatMap(runtime => (inventory.devices?.[runtime.identifier] ?? [])

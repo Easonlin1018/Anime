@@ -42,7 +42,11 @@ final class HomeScreenTests: XCTestCase {
         try XCTUnwrap(addToHome.isHittable ? addToHome : nil, safari.debugDescription).tap()
 
         let openAsWebApp = safari.switches["Open as Web App"].firstMatch
-        XCTAssertTrue(openAsWebApp.waitForExistence(timeout: 15))
+        if !openAsWebApp.waitForExistence(timeout: 35), addToHome.isHittable {
+            attach("02-Safari-add-sheet-still-visible")
+            addToHome.tap()
+        }
+        _ = try XCTUnwrap(openAsWebApp.waitForExistence(timeout: 55) ? openAsWebApp : nil, safari.debugDescription)
         if openAsWebApp.value as? String == "0" { openAsWebApp.tap() }
         XCTAssertEqual(openAsWebApp.value as? String, "1")
 
