@@ -22,6 +22,65 @@
     "deploymentId": "appgdep_6b17d5030c5c8191a7334675ae9f9a9d",
     "result": "Private publication and package provenance verified. Original iPhone Safari and Home Screen acceptance pending."
   },
+  "sentinel": {
+    "name": "Sentinel",
+    "role": "independent_review",
+    "profile": ".codex/agents/sentinel.toml",
+    "reviewer": {
+      "sessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+      "agentPath": "/root/review",
+      "lastVerifiedDate": "2026-12-08",
+      "lastAction": "Recovered the original reviewer by UUID even though the initial live listing omitted it. The reviewer confirmed the same session ID in Codex metadata.",
+      "statusAtCheckpoint": "available-for-follow-up"
+    },
+    "candidateAndDeployment": {
+      "productCandidate": "nextProductCandidate.sha",
+      "deployedProduct": "deployedIsolatedRelease.sha",
+      "deployedHostingSource": "deployedIsolatedRelease.hostingSourceSha"
+    },
+    "latestReview": {
+      "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "status": "passed",
+      "scope": "Display grouping of alternative editions and side stories using reciprocal stored provider facts. Existing continuation audit, tracking identity and protected works were compared independently.",
+      "reviewedCoreBlob": "51a82adc4310deb8643aaffb569c4950744af9d4",
+      "reviewedCoreSha256": "bd576f065060d1689c338b5443330a4c496e3cc5832bbe828afbf3ea4c85753a",
+      "reproduction": "Use the synthetic offline editions fixture with six works and two consistently rewritten ID sets, with no external evidence. Run: node --test tests/legacy-series-compatibility.test.js tests/official-legacy-continuation.test.js tests/anime-continuation-audit.test.js tests/anime-series-provider-evidence.test.js",
+      "observedBefore": "The two fixture families had three and two distinct groups in v11.",
+      "observedAfter": "Each three-work family has one distinct group in v12. The continuation audit is unchanged. Independent controls cover missing inverse links or provider titles, mismatched source metadata, manual separation, duplicate claims, deletion, ambiguous families and terminal members.",
+      "blockingFindings": [],
+      "evidence": [
+        "tests/legacy-series-compatibility.test.js",
+        "tests/official-legacy-continuation.test.js",
+        "tests/anime-continuation-audit.test.js",
+        "https://github.com/Easonlin1018/Anime/pull/11",
+        "https://github.com/Easonlin1018/Anime/commit/56e6e0511cb153dd7be10f867192737c64ea77aa"
+      ],
+      "reuseBasis": "Confirmed the canonical Git blob and SHA-256 against the reviewed core. The application candidate is unchanged; subsequent branch commits before the role setup changed only handoff files. The existing regression evidence was reused."
+    },
+    "completedAcceptance": [
+      "Independent review and private backup DOM audit, including 144 complete cards, 22 deletion markers and 11 waiting records.",
+      "v12 Web CI, Node 629/629, Playwright 24/24, Service Worker upgrade 20/20 and iPhone simulator Safari 8/8.",
+      "Shared core packaging against the existing Native prototype and simulated bridge checks."
+    ],
+    "pendingIssues": [
+      {
+        "topic": "iOS Simulator Home Screen",
+        "status": "blocked-by-runner-initialization",
+        "reproduction": "Run the exact v12 candidate job in .github/workflows/ios-pwa-home-screen.yml. XCTest on the Intel simulator times out waiting for the AX loaded notification before installing the app.",
+        "retest": "Installation, standalone mode and offline reopening need a successful candidate run after UI test initialization works.",
+        "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/48034712636/artifacts/16156711816"
+      },
+      {
+        "topic": "Original iPhone Safari and Home Screen",
+        "status": "pending-device-acceptance",
+        "reproduction": "Use the private v12 site and import the original backup copy. Confirm both three-work families, waiting cards and protected fields. Prepare offline resources and separately reopen Safari and the Home Screen app with connectivity off.",
+        "retest": "Local browser and simulator Safari results verified. Physical Safari and Home Screen results for v12 are pending.",
+        "evidence": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/"
+      }
+    ]
+  },
   "nextProductCandidate": {
     "release": "series-storage-integration-12",
     "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",

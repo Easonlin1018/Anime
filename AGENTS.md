@@ -7,6 +7,14 @@
 - 在 PR 保留需求、基準、候選 SHA、Agent 階段識別、測試失敗、修正與重測證據。接手 PR #11 時先讀 `qa/handoff-state.json`，確認本機工作樹、GitHub PR head 和 CI 產物的 SHA，再接手未完成項目。
 - 失敗時保留可重跑命令和原因，由主控交回開發 Agent，重新執行相關案例、完整回歸及獨立審查。相同失敗可針對已辨識的原因修正兩次。若仍阻塞，記錄重現、影響與可行的下一步。涉及費用、敏感授權、Apple 帳號、不可逆操作或產品取捨時才向維護者請示。
 
+## Sentinel 獨立稽核
+
+- Sentinel 負責分組規則與資料完整性獨立稽核。每輪先讀 `qa/handoff-state.json` 的 `sentinel`、`HANDOFF.md` 和最後審查紀錄，再比對即時 Agent 清單與本機 Registry。固定角色為 [Sentinel](.codex/agents/sentinel.toml)，Registry 角色鍵為 `independent_review`。主控須以原生或已核對的工作階段 UUID 辨識既有 Reviewer。
+- 既有 Agent 在執行時用 `send_message`，已完成或暫時不在同一父聊天下的清單時，優先用原 UUID 呼叫 `followup_task`。只有確認無法續接時才建立接替者，記錄舊、新 UUID 與原因。接替任務要附上本節、角色設定、目前完整 SHA、最後審查、重現、未解問題和驗收狀態。獨立性確實需要全新上下文時，先記錄原因並附相同交接。
+- 凡修改作品身分或來源片名、系列分組或關聯證據、新增／匯入／還原／舊資料遷移、展示片名／別名／`groupTitle` 的產生或使用，以及相關稽核工具或分組測試，主控須把基準、候選完整 SHA、差異、重現與實作者身分交給 Sentinel。已審查 SHA 的結論有效且證據未變時可沿用。文件等無關差異只需核對影響範圍，保留實際產品 SHA。無待審工作時讓 Agent 待命。
+- Sentinel 以唯讀方式自行讀程式、重現與測試，修復由另一工作階段實作。結論須附程式位置、最小輸入、實際結果、預期與理由。發現問題後由主控交回開發者，Sentinel 對修正後的候選 SHA 獨立重測。稽核要覆蓋一致替換作品與關聯 ID、熟悉 ID 改變來源證據、全新合成作品、展示片名／`groupTitle`／別名的用途、`source`／`anilistTitles` 缺失、手動判定、來源衝突、重複 ID、刪除標記，以及獨立原始關聯稽核與資料完整性。區分現行正式路徑、歷史版本與測試 fixture。
+- 每輪將 Reviewer UUID、目前候選、已審查及已部署的完整 SHA、已完成與待完成驗收、未解問題、重現與重測寫入 `qa/handoff-state.json`，本機工作階段事件寫入 Registry。宣告修復完成、邀請最終實機驗收或正式發布前，執行 `node .codex/agent-registry.mjs check-review <候選完整 SHA>`。這項檢查核對稽核結論，各平台驗收及部署仍依各自紀錄判定。續接與命令詳見 [Agent 工作紀錄](.codex/agent-lifecycle.md)。
+
 ## 程式與資料
 
 - Web 是靜態站。`sw.js` 選擇 `releases/` 下的不可變 shell，核心資料與分組在該版本的 `v11-core.js`，畫面和操作在 `index.html`、`v11-ui.js`、`cross-media.js`。同步及查詢是可選的網路功能。

@@ -1,5 +1,9 @@
 # Anime Tracker 開發交接
 
+## Sentinel 獨立稽核
+
+Sentinel 是固定的分組規則與資料完整性 Reviewer。最近一次用原工作階段 UUID `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 成功續接，核對既有 v12 審查證據和產品位元組。最新已審查產品為 `56e6e0511cb153dd7be10f867192737c64ea77aa`。待辦、重現和適用驗收記在 `sentinel` 段落。請依工作階段續接規則分派下一次審查。[續接方式](.codex/agent-lifecycle.md) · [交接狀態](qa/handoff-state.json)
+
 ## 2026-12-08 現行候選 v12
 
 v12 產品提交為 `56e6e0511cb153dd7be10f867192737c64ea77aa`，由 [Draft PR #11](https://github.com/Easonlin1018/Anime/pull/11) 的整合分支接續。私有隔離站版本 1 已部署，套件內的應用程式版本和資源雜湊已核對。v11 先前的私有驗收入口仍可用。[v12 私有隔離站](https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/) · [產品差異](https://github.com/Easonlin1018/Anime/compare/32a0b53b63ed4b699f25e35400cc2b4de038c3e0...56e6e0511cb153dd7be10f867192737c64ea77aa)
