@@ -1,5 +1,14 @@
 # Anime Tracker 開發交接
 
+## 2026-12-09 v14 主題曲查詢
+
+[Draft PR #14](https://github.com/Easonlin1018/Anime/pull/14) 的產品提交是 `bdcae50718ab0ef4558070e39c39390af6a479c8`。正式站仍使用 v13，GitHub Pages 合併提交是 `1d566a0f409bc8ae8b8e4f57fbd2c7d9dd782bf8`。
+
+- 正式 v13 在 Edge 查公開作品《死亡筆記本》時，AnimeThemes 回傳 403 且缺少 CORS 標頭，Jikan 接著逾時。v14 增加 AnisongDB 精確 AniList／MyAnimeList ID 備援，核對回傳作品與原始來源證據，避免舊版猜測的 ID 或衝突年份自動套用錯季。搜尋、原名補充各有時限，快取容量不足時仍可處理已取得的歌曲。
+- 同一提交通過 Node 635／635、Playwright 28／28、Service Worker 升級 22／22 與雜湊檢查。Edge 在模擬 AnimeThemes 403 時連到實際 AnisongDB，《死亡筆記本》4 首、《堀與宮村》2 首、《堀與宮村 -piece-》3 首、《葬送的芙莉蓮》3 首。重新整理和離線重開後曲目、進度、筆記與觀看歷史一致。
+- 沿用 Sentinel `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`。同一 SHA 的獨立審查通過，包含一致替換 ID、來源衝突、查詢途中資料變更及同畫面改綁後的晚到回應。Web 驗收沿用 `01a24a60-d284-7710-ac8b-762e427aea4c`。[驗收狀態](qa/handoff-state.json)
+- GitHub Actions 的 Web、iOS Safari 和主畫面工作已觸發。實體 iPhone 驗收與正式發布待安排。[Web](https://github.com/Easonlin1018/Anime/actions/runs/48188725929) · [Safari](https://github.com/Easonlin1018/Anime/actions/runs/48188725848) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48188725773)
+
 ## 2026-12-08 v13 AniList 封面候選
 
 本輪從已上線的 v12 合併提交 `8a75ce963bf5ab87ff358039c99f982c65ef75aa` 接續。[Draft PR #13](https://github.com/Easonlin1018/Anime/pull/13) 的 v13 產品提交是 `ae90f7967a2fff8d6c85503401f8676ac4b59da5`。

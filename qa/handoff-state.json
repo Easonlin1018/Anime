@@ -1,9 +1,9 @@
 {
   "repository": "Easonlin1018/Anime",
-  "branch": "fix/anilist-direct-cover",
-  "pullRequest": 13,
+  "branch": "fix/theme-song-lookup",
+  "pullRequest": 14,
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
-  "checkpointDate": "2026-12-08",
+  "checkpointDate": "2026-12-09",
   "verifiedCandidate": {
     "release": "series-storage-integration-13",
     "sha": "ae90f7967a2fff8d6c85503401f8676ac4b59da5",
@@ -30,8 +30,8 @@
       "sessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
       "agentPath": "/root/review",
-      "lastVerifiedDate": "2026-12-08",
-      "lastAction": "Recovered the original reviewer by UUID even though the initial live listing omitted it. The reviewer confirmed the same session ID in Codex metadata.",
+      "lastVerifiedDate": "2026-12-09",
+      "lastAction": "Resumed the original reviewer by verified UUID and independently reviewed the exact v14 product commit.",
       "statusAtCheckpoint": "available-for-follow-up"
     },
     "candidateAndDeployment": {
@@ -40,27 +40,25 @@
       "deployedHostingSource": "deployedIsolatedRelease.hostingSourceSha"
     },
     "latestReview": {
-      "sha": "ae90f7967a2fff8d6c85503401f8676ac4b59da5",
+      "sha": "bdcae50718ab0ef4558070e39c39390af6a479c8",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "status": "passed",
-      "scope": "One-click AniList apply and correction, legacy automatic fallback cover, and replacement of provider evidence without changing manually chosen series membership.",
+      "scope": "Theme provider identity, legacy release and format evidence, stale guesses, source conflicts and refresh or concurrent record edits.",
       "reviewedCoreBlob": "8efc198d5df693a1d86d0ebe917033b293070238",
-      "reproduction": "Run node --test tests/anilist-identity-provenance.test.js tests/legacy-poster-recovery.test.js and the routed tests/browser/poster-storage.cjs.",
-      "observedBefore": "Existing legacy IDs were excluded from automatic fallback cover recovery and details required a separate confirmation.",
-      "observedAfter": "Exact provider facts fill only missing legacy cover data; user-entered corrections apply once, retain tracking, and replace stale provider relations with exact new raw edges. Stale inferred provenance and late writers are rejected.",
+      "reproduction": "Run node --test tests/theme-songs-animethemes.test.js tests/theme-songs-metadata.test.js tests/theme-songs-jikan-retry.test.js tests/theme-songs-native-title.test.js tests/spotify-themes.test.js. Independently repeat with consistent ID replacements and hold an asynchronous response while the stored source identity or date changes.",
+      "observedBefore": "An exact 403 from AnimeThemes and a Jikan connection timeout gave v13 zero songs. v13 also pinned weak MyAnimeList matches.",
+      "observedAfter": "Both consistently substituted ID sets preserve the same result. Healthy linked providers return the correct season, contradictory local dates return only a manual candidate, and an old reply cannot overwrite changed record evidence.",
       "blockingFindings": [],
       "evidence": [
-        "tests/anilist-identity-provenance.test.js",
-        "tests/legacy-poster-recovery.test.js",
-        "tests/browser/poster-storage.cjs",
-        "https://github.com/Easonlin1018/Anime/pull/13"
+        "https://github.com/Easonlin1018/Anime/pull/14",
+        "https://github.com/Easonlin1018/Anime/commit/bdcae50718ab0ef4558070e39c39390af6a479c8",
+        "tests/theme-songs-animethemes.test.js",
+        "tests/browser/integration-acceptance.spec.cjs"
       ]
     },
     "completedAcceptance": [
-      "Exact candidate local Node, web browser and service worker upgrade passed.",
-      "Exact candidate Chromium and WebKit validated automatic legacy artwork and a manual exact-ID correction that persisted after reload. WebKit image loading used an isolated TLS fixture.",
-      "Shared core matched the Git blob in the Native compatibility build.",
-      "Web CI and both iOS Simulator workflows passed on the exact v13 application with the reviewed ac2e461 harness, including the historical v7 references."
+      "Independent exact-SHA review of source IDs, legacy date and title evidence, and concurrent record edits.",
+      "Browser acceptance uses synthetic inputs. Edge smoke uses public title IDs and real AnisongDB."
     ],
     "pendingIssues": [],
     "previousV12Review": {
@@ -89,9 +87,32 @@
       "Shared core packaging against the existing Native prototype and simulated bridge checks.",
       "Same App SHA on the iPhone 17 iOS 26.2 ARM simulator passed Home Screen installation, verified standalone mode and offline relaunch in one XCTest run.",
       "Maintainer reported the original iPhone acceptance passed on exact v12."
+    ],
+    "previousV13Review": {
+      "sha": "ae90f7967a2fff8d6c85503401f8676ac4b59da5",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "status": "passed",
+      "scope": "One-click AniList apply and correction, legacy automatic fallback cover, and replacement of provider evidence without changing manually chosen series membership.",
+      "reviewedCoreBlob": "8efc198d5df693a1d86d0ebe917033b293070238",
+      "reproduction": "Run node --test tests/anilist-identity-provenance.test.js tests/legacy-poster-recovery.test.js and the routed tests/browser/poster-storage.cjs.",
+      "observedBefore": "Existing legacy IDs were excluded from automatic fallback cover recovery and details required a separate confirmation.",
+      "observedAfter": "Exact provider facts fill only missing legacy cover data; user-entered corrections apply once, retain tracking, and replace stale provider relations with exact new raw edges. Stale inferred provenance and late writers are rejected.",
+      "blockingFindings": [],
+      "evidence": [
+        "tests/anilist-identity-provenance.test.js",
+        "tests/legacy-poster-recovery.test.js",
+        "tests/browser/poster-storage.cjs",
+        "https://github.com/Easonlin1018/Anime/pull/13"
+      ]
+    },
+    "previousV13Acceptance": [
+      "Exact candidate local Node, web browser and service worker upgrade passed.",
+      "Exact candidate Chromium and WebKit validated automatic legacy artwork and a manual exact-ID correction that persisted after reload. WebKit image loading used an isolated TLS fixture.",
+      "Shared core matched the Git blob in the Native compatibility build.",
+      "Web CI and both iOS Simulator workflows passed on the exact v13 application with the reviewed ac2e461 harness, including the historical v7 references."
     ]
   },
-  "nextProductCandidate": {
+  "previousV13Candidate": {
     "release": "series-storage-integration-13",
     "sha": "ae90f7967a2fff8d6c85503401f8676ac4b59da5",
     "status": "web-and-ios-simulator-verified-release-approved",
@@ -164,6 +185,54 @@
       "safari": "pending",
       "homeScreen": "pending"
     }
+  },
+  "nextProductCandidate": {
+    "release": "series-storage-integration-14",
+    "sha": "bdcae50718ab0ef4558070e39c39390af6a479c8",
+    "status": "draft-local-and-independent-review-verified",
+    "baseSha": "1d566a0f409bc8ae8b8e4f57fbd2c7d9dd782bf8",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/14",
+    "primaryReproduction": "Live v13 with AniList Death Note 1535: AnimeThemes HTTP 403 without ACAO, then Jikan connection timeout.",
+    "verification": {
+      "node": {
+        "passed": 635,
+        "total": 635
+      },
+      "shellHashes": "passed",
+      "playwright": {
+        "passed": 28,
+        "total": 28
+      },
+      "serviceWorkerUpgrade": {
+        "passed": 22,
+        "total": 22
+      },
+      "independentReview": "passed",
+      "webQaSessionId": "01a24a60-d284-7710-ac8b-762e427aea4c",
+      "liveProviderEdge": {
+        "provider": "AnisongDB",
+        "primaryResponse": "Simulated AnimeThemes 403",
+        "publicWorks": {
+          "Death Note": 4,
+          "Horimiya": 2,
+          "Horimiya: The Missing Pieces": 3,
+          "Frieren: Beyond Journey's End": 3
+        },
+        "onlineReload": true,
+        "offlineReload": true,
+        "protectedTrackingData": "unchanged"
+      }
+    },
+    "ci": {
+      "web": "https://github.com/Easonlin1018/Anime/actions/runs/48188725929",
+      "simulatorSafari": "https://github.com/Easonlin1018/Anime/actions/runs/48188725848",
+      "simulatorHomeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/48188725773"
+    },
+    "pendingAcceptance": [
+      "GitHub Actions for Web, iOS Simulator Safari and Home Screen",
+      "Physical iPhone acceptance",
+      "Release approval and production deployment"
+    ]
   },
   "openDefects": [],
   "hostedBaseline": {
@@ -571,13 +640,26 @@
     "mergeInto": "main",
     "productionGitHubPagesUpdate": true
   },
-  "productionRelease": {
+  "previousV12ProductionRelease": {
     "release": "series-storage-integration-12",
     "productSha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
     "mergeSha": "8a75ce963bf5ab87ff358039c99f982c65ef75aa",
     "url": "https://easonlin1018.github.io/Anime/"
   },
+  "productionRelease": {
+    "release": "series-storage-integration-13",
+    "productSha": "ae90f7967a2fff8d6c85503401f8676ac4b59da5",
+    "mergeSha": "1d566a0f409bc8ae8b8e4f57fbd2c7d9dd782bf8",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48077160491"
+  },
   "approval": {
+    "pullRequest": 14,
+    "candidateSha": "bdcae50718ab0ef4558070e39c39390af6a479c8",
+    "status": "pending",
+    "productionGitHubPagesUpdate": false
+  },
+  "previousV13Approval": {
     "date": "2026-12-08",
     "source": "maintainer",
     "pullRequest": 13,
