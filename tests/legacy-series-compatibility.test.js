@@ -39,6 +39,73 @@ function providerChain(rows) {
     ]));
 }
 
+test("offline editions and side stories use reciprocal provider facts without promoting tracking identity", () => {
+    const media = [
+        [93101,"潮間漫步","OVA",2018],
+        [93102,"海灣日誌","TV",2021],
+        [93103,"防波堤短篇","TV",2023],
+        [93104,"觀星手記","TV",2022],
+        [93105,"觀測記錄","TV",2025],
+        [93106,"流星習作","ONA",2022],
+        [93107,"外島電台","TV",2020]
+    ];
+    const links = [
+        [["ALTERNATIVE",1]], [["ALTERNATIVE",0],["SIDE_STORY",2]], [["PARENT",1]],
+        [["SEQUEL",4],["SIDE_STORY",5]], [["PREQUEL",3]], [["PARENT",3]], []
+    ];
+    for (const offset of [0,390000]) {
+        const versionedId = index => media[index][0] + offset;
+        const recordEdge = ([relationType,target]) => {
+            const [,native,format,year] = media[target];
+            return { relationType, node:{ id:versionedId(target), type:"ANIME", format, startDate:{year}, title:{native} } };
+        };
+        const rows = media.map(([,native,format,year],index) => old(`row-${index}`,`譯名 ${index}`,{
+            anilistId:versionedId(index), anilistTitles:{native}, format, year,
+            relations:links[index].map(recordEdge), watched:index,
+            ...(index === 0 ? {identitySource:"legacy-work-sourceId"} : {}),
+            ...(index === 6 ? {source:"anilist",sourceId:versionedId(index)} : {})
+        }));
+        const before = structuredClone(rows);
+        const report = V.describeAnimeSeriesProjection(rows);
+        const keys = report.projected.map(V.getAnimeSeriesKey);
+        assert.deepEqual(keys,[keys[1],keys[1],keys[1],keys[3],keys[3],keys[3],keys[6]]);
+        assert.equal(new Set(keys).size,3);
+        assert.deepEqual(report.relationComponents.map(group => group.members),[[3,4]]);
+        assert.deepEqual(report.membershipEvidence.slice(0,6).map(item => item.kind),
+            ["alternative-edition","edition-anchor","satellite","continuation","continuation","satellite"]);
+        assert.deepEqual(report.projected.slice(0,6).map(V.getConfirmedAnimeAniListId),Array(6).fill(""));
+        assert.deepEqual(report.projected.map(row => [row.id,row.watched,row.category,row.note]),
+            before.map(row => [row.id,row.watched,row.category,row.note]));
+        assert.deepEqual(rows,before);
+
+        for (const invalid of [
+            {relations:[]}, {anilistTitles:undefined}, {anilistTitles:{native:"另一部動畫"}},
+            {format:"SPECIAL"}, {year:2001}, {source:"mal"}, {category:"_deleted",deletedAt:at},
+            {seriesMembership:{mode:"separate"}}
+        ]) {
+            const changed = rows.map((row,index) => index === 2 ? {...row,...invalid} : row);
+            const result = membership(changed);
+            assert.equal(result[0],result[1]);
+            assert.notEqual(result[1],result[2],JSON.stringify(invalid));
+        }
+        const duplicate = membership([...rows,{...rows[2],id:"duplicate"}]);
+        assert.notEqual(duplicate[1],duplicate[2]);
+
+        const extra = structuredClone(rows);
+        extra[2].relations.push(recordEdge(["PARENT",6]));
+        extra[6].relations.push(recordEdge(["SIDE_STORY",2]));
+        const ambiguous = membership(extra);
+        assert.equal(ambiguous[0],ambiguous[1]);
+        assert.equal(new Set([ambiguous[1],ambiguous[2],ambiguous[6]]).size,3);
+
+        extra[2].relations = [...rows[2].relations,recordEdge(["SEQUEL",6])];
+        extra[6].relations = [];
+        const terminal = membership(extra);
+        assert.equal(terminal[1],terminal[2]);
+        assert.notEqual(terminal[2],terminal[6]);
+    }
+});
+
 test("v10 numeric local IDs with exact reciprocal relations recover display grouping only", () => {
     const rows = [
         old(43001, "海岸記事", { category:"completed", watched:12, relations:[edge("SEQUEL",43002,"海岸記事 2")] }),
