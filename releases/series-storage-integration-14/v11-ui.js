@@ -901,6 +901,13 @@ window.animeUiReady = (async function () {
                     const next = sameLink ? { ...original } : result.anime;
                     if (cover && sameCover && (sameLink || !V.getStoredAniListPosterUrls(next).length)) next.anilistCover = cover;
                     if (!sameLink && series) {
+                        const malId = V.normalizeAniListMediaId(media.idMal);
+                        if (malId) next.idMal = Number(malId);
+                        else delete next.idMal;
+                        if (next.externalIds && Object.hasOwn(next.externalIds, "malId")) {
+                            const { malId:_previousMalId, ...otherExternalIds } = next.externalIds;
+                            next.externalIds = otherExternalIds;
+                        }
                         next.seriesMetadata = V.preserveAnimeSeriesDisplayMetadata(series, original.seriesMetadata);
                         next.relations = Array.isArray(media.relations?.edges) ? media.relations.edges : [];
                         next.anilistTitles = Object.fromEntries(["native", "romaji", "english"]

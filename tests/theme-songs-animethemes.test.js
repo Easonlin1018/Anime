@@ -75,7 +75,7 @@ function loadThemeSongs(fetchImpl, seed = {}, { testAnisongDb = false, timers = 
     await test("1. 有 AniList identity 時 AnimeThemes 是第一來源", async () => {
         const urls = [];
         const { api } = loadThemeSongs(async url => { urls.push(String(url)); return response(200, animeThemesPayload()); });
-        const result = await api.fetchAnimeThemeSongs({ id:"local-a", anilistId:123, malId:456, title:"A" });
+        const result = await api.fetchAnimeThemeSongs({ id:"local-a", anilistId:123, idMal:456, title:"A" });
         assert.equal(result.provider, "AnimeThemes");
         assert.match(urls[0], /^https:\/\/api\.animethemes\.moe\/anime\?/u);
         assert.equal(new URL(urls[0]).searchParams.get("filter[external_id]"), "123");
@@ -84,7 +84,7 @@ function loadThemeSongs(fetchImpl, seed = {}, { testAnisongDb = false, timers = 
     await test("2. 數字 local anime.id 絕不當成 AniList identity", async () => {
         const urls = [];
         const { api } = loadThemeSongs(async url => { urls.push(String(url)); return response(200, jikanPayload()); });
-        await api.fetchAnimeThemeSongs({ id:987654, malId:456, title:"Legacy" });
+        await api.fetchAnimeThemeSongs({ id:987654, idMal:456, title:"Legacy" });
         assert.equal(urls.some(url => url.includes("animethemes.moe")), false);
         assert.equal(urls.filter(url => url.includes("jikan.moe")).length, 1);
     });
@@ -119,14 +119,14 @@ function loadThemeSongs(fetchImpl, seed = {}, { testAnisongDb = false, timers = 
     await test("7. AnimeThemes 成功時 Jikan request 為 0", async () => {
         let jikan = 0;
         const { api } = loadThemeSongs(async url => { if (String(url).includes("jikan.moe")) jikan++; return response(200, animeThemesPayload(undefined, 7)); });
-        await api.fetchAnimeThemeSongs({ id:"local-g", anilistId:7, malId:70, title:"G" });
+        await api.fetchAnimeThemeSongs({ id:"local-g", anilistId:7, idMal:70, title:"G" });
         assert.equal(jikan, 0);
     });
 
     await test("8. AnimeThemes no result 時 fallback Jikan", async () => {
         const urls = [];
         const { api } = loadThemeSongs(async url => { urls.push(String(url)); return String(url).includes("animethemes.moe") ? response(200, { anime:[] }) : response(200, jikanPayload()); });
-        const result = await api.fetchAnimeThemeSongs({ id:"local-h", anilistId:8, malId:80, title:"H" });
+        const result = await api.fetchAnimeThemeSongs({ id:"local-h", anilistId:8, idMal:80, title:"H" });
         assert.equal(result.provider, "Jikan");
         assert.equal(result.songs.openings[0].title, "Fallback OP");
         assert.equal(urls.length, 2);
@@ -135,7 +135,7 @@ function loadThemeSongs(fetchImpl, seed = {}, { testAnisongDb = false, timers = 
     await test("9. 沒有 AniList ID 時略過 AnimeThemes", async () => {
         const urls = [];
         const { api } = loadThemeSongs(async url => { urls.push(String(url)); return response(200, jikanPayload()); });
-        await api.fetchAnimeThemeSongs({ id:"uuid-only", malId:90, title:"I" });
+        await api.fetchAnimeThemeSongs({ id:"uuid-only", idMal:90, title:"I" });
         assert.equal(urls.every(url => !url.includes("animethemes.moe")), true);
     });
 
@@ -143,7 +143,7 @@ function loadThemeSongs(fetchImpl, seed = {}, { testAnisongDb = false, timers = 
         const urls = [];
         const { api } = loadThemeSongs(async url => { urls.push(String(url)); return String(url).includes("animethemes.moe") ? response(503) : response(200, jikanPayload()); });
         const failures = [];
-        const result = await api.fetchAnimeThemeSongs({ id:"local-j", anilistId:10, malId:100, title:"J" }, null, { onProviderFallback:failure => failures.push(failure) });
+        const result = await api.fetchAnimeThemeSongs({ id:"local-j", anilistId:10, idMal:100, title:"J" }, null, { onProviderFallback:failure => failures.push(failure) });
         assert.equal(result.provider, "Jikan");
         assert.equal(failures[0].error.status, 503);
     });
@@ -151,7 +151,7 @@ function loadThemeSongs(fetchImpl, seed = {}, { testAnisongDb = false, timers = 
     await test("11. AnimeThemes malformed 是 provider failure 並 fallback", async () => {
         const failures = [];
         const { api } = loadThemeSongs(async url => String(url).includes("animethemes.moe") ? response(200, { wrong:true }) : response(200, jikanPayload()));
-        const result = await api.fetchAnimeThemeSongs({ id:"local-k", anilistId:11, malId:110, title:"K" }, null, { onProviderFallback:failure => failures.push(failure) });
+        const result = await api.fetchAnimeThemeSongs({ id:"local-k", anilistId:11, idMal:110, title:"K" }, null, { onProviderFallback:failure => failures.push(failure) });
         assert.equal(result.provider, "Jikan");
         assert.equal(failures[0].error.malformed, true);
         assert.equal(failures.length, 1);
@@ -159,7 +159,7 @@ function loadThemeSongs(fetchImpl, seed = {}, { testAnisongDb = false, timers = 
 
     await test("12. 所有來源都失敗時回報暫時無法使用", async () => {
         const { api } = loadThemeSongs(async url => response(String(url).includes("animethemes.moe") ? 500 : 504), {}, { testAnisongDb:true });
-        await assert.rejects(api.fetchAnimeThemeSongs({ id:"local-l", anilistId:12, malId:120, title:"L" }, null, { sleep:async () => {} }), /主題曲資料來源目前無法使用/u);
+        await assert.rejects(api.fetchAnimeThemeSongs({ id:"local-l", anilistId:12, idMal:120, title:"L" }, null, { sleep:async () => {} }), /主題曲資料來源目前無法使用/u);
     });
 
     function anisongRow(anilist, title, songType = "Opening 1", options = {}) {
@@ -226,6 +226,50 @@ function loadThemeSongs(fetchImpl, seed = {}, { testAnisongDb = false, timers = 
         const found = await api.fetchAnimeThemeSongs({ id:"different", idMal:678, title:"譯名" });
         assert.deepEqual(calls, ["https://api.jikan.moe/v4/anime/678/full", "https://anisongdb.com/api/mal_ids_request"]);
         assert.equal(found.songs.openings[0].title, "MAL OP");
+    });
+
+    await test("已有 AniList ID 時仍能使用回傳同一作品的 AnisongDB MAL 備援", async () => {
+        const { api } = loadThemeSongs(async url => {
+            if (String(url).endsWith("/mal_ids_request")) return response(200, [anisongRow(322, "Linked OP")]);
+            return response(403);
+        }, {}, { testAnisongDb:true });
+        const result = await api.fetchAnimeThemeSongs({ id:"dual", anilistId:322, idMal:678 });
+        assert.equal(result.songs.openings[0].title, "Linked OP");
+    });
+
+    await test("來源 ID 衝突時不抓未驗證的 Jikan 歌曲", async () => {
+        const { api } = loadThemeSongs(async url => {
+            if (String(url).includes("jikan.moe")) assert.fail("must not follow a conflicting ID");
+            if (String(url).endsWith("/anilist_ids_request")) {
+                return response(200, [anisongRow(322, "Conflicting MAL", "Opening 1", { linked_ids:{ anilist:322, myanimelist:679 } })]);
+            }
+            if (String(url).endsWith("/mal_ids_request")) return response(200, [anisongRow(321, "Earlier season")]);
+            return response(403);
+        }, {}, { testAnisongDb:true });
+        await assert.rejects(api.fetchAnimeThemeSongs({ id:"dual", anilistId:322, idMal:678 }), /主題曲資料來源目前無法使用/);
+    });
+
+    await test("舊版自動儲存的 MAL ID 不會強制查舊季", async () => {
+        const calls = [];
+        const { api } = loadThemeSongs(async url => {
+            calls.push(String(url));
+            if (String(url).includes("jikan.moe")) return response(200, { data:[] });
+            if (String(url).endsWith("/mal_ids_request")) return response(200, [anisongRow(321, "Earlier season")]);
+            return response(403);
+        }, {}, { testAnisongDb:true });
+        await assert.rejects(api.fetchAnimeThemeSongs({ id:"legacy", anilistId:322, malId:678, title:"第二季" }), /主題曲資料來源目前無法使用/);
+        assert.ok(calls.every(url => !url.endsWith("/678/full")));
+    });
+
+    await test("只有本機 ID、等值 sourceId 和來源片名不足以直接查 AniList", async () => {
+        const calls = [];
+        const { api } = loadThemeSongs(async url => {
+            calls.push(String(url));
+            return response(200, { data:[] });
+        }, {}, { testAnisongDb:true });
+        const found = await api.fetchAnimeThemeSongs({ id:123, sourceId:123, anilistTitles:{ romaji:"Matching name" }, title:"本機紀錄" });
+        assert.equal(found.selected, false);
+        assert.ok(calls.every(url => url.startsWith("https://api.jikan.moe/")));
     });
 
     await test("Jikan 不因共同別名自動套用年份衝突的季別", async () => {

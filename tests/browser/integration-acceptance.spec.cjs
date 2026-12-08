@@ -244,7 +244,7 @@ test("theme lookup falls back by exact season ID and saves the OP and ED for off
         const release = await releaseFromPreview(request, browser, info.project.name, info);
         const anime = {
             id:"browser-theme-fixture", anilistId:94002, sourceId:94002, source:"anilist", format:"TV",
-            title:"測試動畫第二季", category:"watching", currentEpisode:3, notes:"測試筆記",
+            title:"測試動畫第二季", category:"completed", currentEpisode:3, notes:"測試筆記",
             createdAt:"2025-01-01T12:00:00.000Z", updatedAt:"2025-01-01T12:00:00.000Z"
         };
         await page.addInitScript(({ anime, rowsKey }) => {

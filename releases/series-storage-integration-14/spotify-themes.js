@@ -307,8 +307,15 @@
         ensureRequestCurrent(options);
         const anilistId = directAniListId(anime);
         if (!anilistId) return { provider:"AnimeThemes", skipped:true, reason:"missing-anilist-id", selected:false, songs:null };
+        const malId = knownMalId(anime);
+        const checkMalLinks = ids => {
+            if (malId && ids?.some(id => V.normalizeAniListMediaId(id) !== malId)) {
+                throw providerError("AnimeThemes 回傳的 MyAnimeList ID 不一致", { identityConflict:true });
+            }
+        };
         const key = `animethemes:v2:${anilistId}`, old = cachedEntry(key);
         if (old.hit) {
+            checkMalLinks(old.value?.linkedMalIds);
             if (old.value?.kind !== "songs") return { provider:"AnimeThemes", selected:false, notFound:true, cached:true, anilistId, songs:null };
             const songs = await enrichThemeSongsWithNativeTitles(old.value.songs, options);
             return { provider:"AnimeThemes", selected:true, cached:true, anilistId, ...old.value, songs };
@@ -319,13 +326,15 @@
             return { provider:"AnimeThemes", selected:false, notFound:true, anilistId, songs:null };
         }
         const normalized = normalizeAnimeThemesSongs(response.data, options.now?.() || new Date().toISOString(), anilistId);
+        const linkedMalIds = normalized.anime.resources.filter(resource => resource?.site === "MyAnimeList").map(resource => resource.external_id);
+        checkMalLinks(linkedMalIds);
         ensureRequestCurrent(options);
         if (!normalized.songs.openings.length && !normalized.songs.endings.length) {
-            putCache(key, { kind:"no-themes", animeTitle:normalized.anime?.name || "" }, ANIMETHEMES_NEGATIVE_TTL);
+            putCache(key, { kind:"no-themes", animeTitle:normalized.anime?.name || "", linkedMalIds }, ANIMETHEMES_NEGATIVE_TTL);
             return { provider:"AnimeThemes", selected:false, notFound:true, anilistId, animeTitle:normalized.anime?.name || "", themeCount:normalized.themeCount, songs:null };
         }
         const songs = await enrichThemeSongsWithNativeTitles(normalized.songs, options);
-        const value = { kind:"songs", songs, animeTitle:normalized.anime?.name || "", themeCount:normalized.themeCount };
+        const value = { kind:"songs", songs, animeTitle:normalized.anime?.name || "", themeCount:normalized.themeCount, linkedMalIds };
         putCache(key, value, ttlFor(anime));
         return { provider:"AnimeThemes", selected:true, anilistId, ...value };
     }
@@ -336,19 +345,20 @@
         if (anime.identitySource === "legacy-title-year-format"
             || [anime.source, anime.dataSource].some(source => source && String(source).trim().toLowerCase() !== "anilist")) return "";
         const identity = V.normalizeAniListMediaId(V.getAnimeAniListIdentity(anime));
+        if (![anime.anilistId, anime.aniListId].some(value => V.normalizeAniListMediaId(value))) return "";
         const explicit = [anime.anilistId, anime.aniListId, anime.sourceId].filter(value => value != null && value !== "");
         return identity && explicit.every(value => V.normalizeAniListMediaId(value) === identity) ? identity : "";
     }
     function knownMalId(anime) {
         const claimed = [...new Set([anime?.idMal, anime?.externalIds?.malId].map(V.normalizeAniListMediaId).filter(Boolean))];
-        return claimed.length > 1 ? "" : claimed[0] || V.normalizeAniListMediaId(anime?.malId);
+        return claimed.length === 1 ? claimed[0] : "";
     }
     function animeSourceTitles(anime) {
         return [anime.anilistTitles?.romaji, anime.anilistTitles?.native, anime.anilistTitles?.english, anime.titleJapanese, anime.titleEnglish]
             .filter(value => typeof value === "string" && value.trim());
     }
     async function fetchAnisongDbThemeSongs(anime, lookup, options) {
-        const { field, id, requiresTitleCheck = false } = lookup;
+        const { field, id, requiresTitleCheck = false, expectedOtherId = "" } = lookup;
         const provider = "AnisongDB";
         const key = `anisongdb:${field}:${id}`;
         const old = cachedEntry(key);
@@ -372,16 +382,21 @@
             ensureRequestCurrent(bounded);
             if (!Array.isArray(rows)) throw new Error("AnisongDB 回應結構不符合預期");
             const linkedField = field === "anilist" ? field : "myanimelist";
+            const otherField = field === "anilist" ? "myanimelist" : "anilist";
             const matching = rows.filter(row => V.normalizeAniListMediaId(row?.linked_ids?.[linkedField]) === id);
             if (rows.length && !matching.length) throw new Error("AnisongDB 回傳的作品與指定 ID 不符");
+            if (expectedOtherId && matching.some(row => {
+                const link = V.normalizeAniListMediaId(row.linked_ids[otherField]);
+                return field === "mal" ? link !== expectedOtherId : link && link !== expectedOtherId;
+            })) {
+                const error = new Error("主題曲資料來源的作品 ID 不一致");
+                error.identityConflict = true;
+                throw error;
+            }
             const groups = { openings:[], endings:[] };
             for (const row of matching) {
                 if (row.isDub || row.isRebroadcast) continue;
-                if (requiresTitleCheck && !V.getAnimeCoverRecoveryTitle(anime, {
-                    title:{ romaji:row.animeJPName, english:row.animeENName },
-                    format:comparableMediaType(row.animeType),
-                    startDate:{ year:animeYear(row.animeVintage) }
-                })) continue;
+                if (requiresTitleCheck && !legacySongSourceMatches(anime, row)) continue;
                 const kind = String(row.songType || "").match(/^(opening|ending)(?:\s+([1-9]\d*))?$/i);
                 if (!kind) continue;
                 const title = typeof row.songName === "string" ? row.songName.trim() : "";
@@ -409,6 +424,14 @@
         return format === "ANIME" ? "" : format;
     }
     function animeYear(value) { return Number(String(value || "").match(/\b(?:19|20)\d{2}\b/)?.[0]) || 0; }
+    function legacySongSourceMatches(anime, row) {
+        const year = animeYear(anime.startDate?.year || anime.year), providerYear = animeYear(row.animeVintage);
+        const format = mediaType(anime), providerFormat = comparableMediaType(row.animeType);
+        if ((year && year !== providerYear) || (format && format !== providerFormat) || (!year && !format)) return false;
+        return Boolean(V.getAnimeCoverRecoveryTitle(anime, {
+            title:{ romaji:row.animeJPName, english:row.animeENName }
+        }));
+    }
     function candidateScore(anime, candidate, sourceTitles, displayTitles) {
         const names = [candidate.title, candidate.title_english, candidate.title_japanese, ...(candidate.title_synonyms || [])].map(V.normalizeText);
         const candidateYear = animeYear(candidate.year || candidate.aired?.prop?.from?.year || candidate.aired?.from);
@@ -454,6 +477,9 @@
         if (old) return { ...source, songs:options.skipNativeTitles ? old : await enrichThemeSongsWithNativeTitles(old, options), malId };
         const data = await fetchJikanJson(`${JIKAN}/anime/${malId}/full`, options);
         ensureRequestCurrent(options);
+        if (data?.data?.mal_id != null && V.normalizeAniListMediaId(data.data.mal_id) !== String(malId)) {
+            throw new Error("Jikan 回傳的作品與指定 ID 不符");
+        }
         const theme = data?.data?.theme;
         if (!Array.isArray(theme?.openings) || !Array.isArray(theme?.endings)) throw new Error("Jikan 主題曲結構不符合預期");
         const songs = {
@@ -479,29 +505,38 @@
             }
         }
         const anilistId = directAniListId(anime), legacyAniListId = !anilistId && V.getAnimeCoverRecoveryId(anime);
+        const sourceAniListId = anilistId || legacyAniListId;
         const malId = V.normalizeAniListMediaId(chosenMalId) || knownMalId(anime);
-        let primary = null, exact = null, backup = null;
+        const legacyMalId = V.normalizeAniListMediaId(anime.malId);
+        let primary = null, exact = null, backup = null, jikan = null;
         if (!chosenMalId && anilistId) {
             primary = await attempt("AnimeThemes", () => fetchAnimeThemesThemeSongs(anime, options));
             if (primary?.selected) return primary;
         }
-        if (!chosenMalId && (anilistId || legacyAniListId)) {
+        if (!chosenMalId && sourceAniListId) {
             exact = await attempt("AnisongDB", () => fetchAnisongDbThemeSongs(anime, {
-                field:"anilist", id:anilistId || legacyAniListId, requiresTitleCheck:!anilistId
+                field:"anilist", id:sourceAniListId, requiresTitleCheck:!anilistId, expectedOtherId:malId
             }, options));
             if (exact?.selected) return exact;
         }
-        const jikan = await attempt("Jikan", () => withLookupTimeout(options, 8000,
-            bounded => fetchJikanThemeSongs(anime, chosenMalId, { ...bounded, skipNativeTitles:true })));
-        if (hasThemeSongData({ themeSongs:jikan?.songs })) {
-            return { ...jikan, provider:"Jikan", songs:await enrichThemeSongsWithNativeTitles(jikan.songs, options) };
+        if (!failures.some(error => error.identityConflict)) {
+            jikan = await attempt("Jikan", () => withLookupTimeout(options, 8000,
+                bounded => fetchJikanThemeSongs(anime, chosenMalId, { ...bounded, skipNativeTitles:true })));
+            if (hasThemeSongData({ themeSongs:jikan?.songs })) {
+                return { ...jikan, provider:"Jikan", songs:await enrichThemeSongsWithNativeTitles(jikan.songs, options) };
+            }
         }
-        if (malId && (chosenMalId || !anilistId && !legacyAniListId)) {
-            backup = await attempt("AnisongDB", () => fetchAnisongDbThemeSongs(anime, { field:"mal", id:malId }, options));
+        const backupMalId = malId || legacyMalId;
+        if (backupMalId) {
+            backup = await attempt("AnisongDB", () => fetchAnisongDbThemeSongs(anime, {
+                field:"mal", id:backupMalId, expectedOtherId:chosenMalId ? "" : sourceAniListId,
+                requiresTitleCheck:Boolean(legacyAniListId || (!sourceAniListId && !malId))
+            }, options));
             if (backup?.selected) return backup;
         }
         if (jikan?.candidates?.length && !jikan.selected) return { ...jikan, provider:"Jikan" };
-        if (primary || (exact && !legacyAniListId) || jikan?.selected || backup || !failures.length) {
+        if (!failures.some(error => error.identityConflict)
+            && (primary || (exact && !legacyAniListId) || jikan?.selected || backup || !failures.length)) {
             return { provider:jikan ? "Jikan" : "", selected:false, songs:null };
         }
         const combined = new Error("主題曲資料來源目前無法使用，請稍後再試");
@@ -510,7 +545,24 @@
     }
     const renderedThemeState = new WeakMap();
     const themeState = item => JSON.stringify(item.themeSongs ?? { openings:[], endings:[] });
-    function changeThemeSongs(anime, change, { remember = true, undo = false } = {}) {
+    const isActiveThemeRecord = (item, id) => item && String(item.id) === String(id) && !item.deletedAt && item.category !== "_deleted";
+    function themeLookupEvidence(item) {
+        return JSON.stringify([V.animeAniListIdentitySnapshot(item), knownMalId(item), item.malId, animeSourceTitles(item),
+            item.title, item.aliases, item.startDate, item.year, mediaType(item), item.totalEpisodes ?? item.episodes]);
+    }
+    function readThemeSnapshot(anime) {
+        let rows;
+        try { rows = JSON.parse(readStored(V.STORAGE_KEY) || "null"); } catch {}
+        if (!Array.isArray(rows)) return null;
+        const records = rows.filter(item => isActiveThemeRecord(item, anime.id));
+        if (records.length !== 1) return null;
+        const item = records[0];
+        if (directAniListId(item) !== directAniListId(anime) || V.getAnimeCoverRecoveryId(item) !== V.getAnimeCoverRecoveryId(anime)
+            || V.getAnimeAniListIdentity(item) !== V.getAnimeAniListIdentity(anime)
+            || knownMalId(item) !== knownMalId(anime) || themeState(item) !== themeState(anime)) return null;
+        return { identity:V.animeAniListIdentitySnapshot(item), evidence:themeLookupEvidence(item), songs:themeState(item), record:item };
+    }
+    function changeThemeSongs(anime, change, { remember = true, undo = false, verifiedLookup = false } = {}) {
         if (!anime) return false;
         const container = currentContainer;
         return window.runAnimeStorageWrite(() => {
@@ -518,12 +570,12 @@
             const stored = JSON.parse(localStorage.getItem(V.STORAGE_KEY) || "null");
             if (!Array.isArray(stored)) throw Error("無法安全讀取主題曲資料。");
             const matches = stored.map((item,index) => ({ item,index })).filter(({ item }) =>
-                String(item.id) === String(anime.id) && !item.deletedAt && item.category !== "_deleted");
+                isActiveThemeRecord(item, anime.id));
             if (matches.length !== 1) throw Error("作品已變更，請重新開啟詳細資料。");
             const { item, index } = matches[0];
-            if (V.animeAniListIdentitySnapshot(item) !== V.animeAniListIdentitySnapshot(anime)
-                || knownMalId(item) !== knownMalId(anime)
-                || themeState(item) !== renderedThemeState.get(anime)) {
+            const snapshot = renderedThemeState.get(anime);
+            if (!snapshot || V.animeAniListIdentitySnapshot(item) !== snapshot.identity || themeState(item) !== snapshot.songs
+                || (verifiedLookup && themeLookupEvidence(item) !== snapshot.evidence)) {
                 throw Error("主題曲已在另一分頁變更，請重新開啟詳細資料。");
             }
             const next = { ...item, themeSongs:V.normalizeThemeSongs(item.themeSongs) };
@@ -611,7 +663,7 @@
         if (!container) return;
         if (currentAnime && String(currentAnime.id) !== String(anime?.id)) abortPending();
         currentAnime = { ...anime, themeSongs:V.normalizeThemeSongs(anime.themeSongs) };
-        renderedThemeState.set(currentAnime, themeState(anime));
+        renderedThemeState.set(currentAnime, readThemeSnapshot(anime));
         currentContainer = container;
         container.replaceChildren();
         const details = element("details", "theme-details");
@@ -711,7 +763,9 @@
         const lookup = beginThemeLookup(anime);
         setStatus("正在尋找此作品的 OP／ED…");
         try {
-            const result = await fetchAnimeThemeSongs(anime, null, {
+            const source = renderedThemeState.get(anime)?.record;
+            if (!source) throw Error("作品已變更，請重新開啟詳細資料。");
+            const result = await fetchAnimeThemeSongs(source, null, {
                 signal:lookup.signal,
                 isCurrent:() => isThemeLookupCurrent(lookup, anime),
                 onProviderFallback:() => { if (isThemeLookupCurrent(lookup, anime)) setStatus("主要資料來源暫時無法使用，正在嘗試備用來源…"); },
@@ -724,7 +778,7 @@
                 return setStatus(noSongsMessage(anime));
             }
             const updated = await changeThemeSongs(anime, next => applyThemeLookupResult(next, result, lookup), {
-                remember:!options.automatic || hasThemeSongData(anime)
+                remember:!options.automatic || hasThemeSongData(anime), verifiedLookup:true
             });
             if (!updated) return false;
             setStatus(themeSongStatus(updated));
@@ -747,7 +801,9 @@
             row.append(button("選擇此作品", async () => {
                 const lookup = beginThemeLookup(anime);
                 try {
-                    const result = await fetchAnimeThemeSongs(anime, candidate.mal_id, {
+                    const source = renderedThemeState.get(anime)?.record;
+                    if (!source) throw Error("作品已變更，請重新開啟詳細資料。");
+                    const result = await fetchAnimeThemeSongs(source, candidate.mal_id, {
                         signal:lookup.signal, isCurrent:() => isThemeLookupCurrent(lookup,anime),
                         onRetry:({ retry,maxRetries }) => {
                             if (isThemeLookupCurrent(lookup,anime)) setStatus(`主題曲資料來源暫時無回應，正在重試（${retry}/${maxRetries}）…`);
@@ -756,7 +812,7 @@
                     if (!isThemeLookupCurrent(lookup, anime)) return;
                     if (!result.selected) return setStatus(noSongsMessage(anime));
                     const updated = await changeThemeSongs(anime, next => applyThemeLookupResult(next,result,lookup), {
-                        remember:hasThemeSongData(anime)
+                        remember:hasThemeSongData(anime), verifiedLookup:true
                     });
                     if (updated) setStatus(allSongs(updated).length ? `已載入 ${allSongs(updated).length} 首主題曲` : "尚未找到此作品的 OP／ED");
                 } catch (error) {

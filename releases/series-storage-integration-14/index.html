@@ -2302,7 +2302,7 @@ async function discoverAnimeSearchResults(searchContext = {}, options = {}) {
 }
 
 const MEDIA_FIELDS = `
-    id type format
+    id idMal type format
     title { native english romaji }
     coverImage { large medium }
     synonyms
@@ -2955,6 +2955,7 @@ function buildAnimeRecordFromMedia(media, context = {}) {
     return {
         id:Number(media.id),
         anilistId:Number(media.id),
+        ...(AnimeTrackerV11.normalizeAniListMediaId(media.idMal) ? { idMal:Number(media.idMal) } : {}),
         source:"anilist",
         sourceId:Number(media.id),
         title:finalTitle,
@@ -5781,9 +5782,9 @@ window.animeStorageReady = startAnimeStorage();
 </script>
 <script src="sync-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="releases/series-storage-integration-14/v11-ui.js" integrity="sha256-pkdb04WbP+KZo1umNOnMd60YBjT2OBrJHGiupXwNblk=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-14/v11-ui.js" integrity="sha256-UKwgIx7lHyFtksPZexJtbUCMM+0GZ5kzZEsLgQ88mBw=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="spotify-config.js"></script>
-<script src="releases/series-storage-integration-14/spotify-themes.js" integrity="sha256-z2O+K5JzoCSK3Ti3TTrNm1rHHa9JKTB3kVq1t3Z03Vw=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-14/spotify-themes.js" integrity="sha256-dTuJhGSoK77pSdJjXjB/zXemMpEsCUfmmB036ErxshA=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-14/cross-media.js" integrity="sha256-Q3F2UlCNRLFtaxksScgqzt01MLrXHyv2EVMt/PEn6gE=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 </body>
 </html>

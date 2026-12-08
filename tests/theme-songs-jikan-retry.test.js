@@ -84,7 +84,7 @@ function loadThemeSongs(fetchImpl, cache = {}) {
         let calls = 0;
         const replies = [response(504), response(200, { data:{ theme:{ openings:['"OP" by Singer'], endings:[] } } })];
         const { api, localStorage } = loadThemeSongs(async () => replies[calls++]);
-        const result = await api.fetchAnimeThemeSongs({ id:"local-2", malId:2, title:"Generic" });
+        const result = await api.fetchAnimeThemeSongs({ id:"local-2", idMal:2, title:"Generic" });
         assert.equal(calls, 2);
         assert.equal(result.songs.openings[0].title, "OP");
         const cache = JSON.parse(localStorage.getItem(CACHE_KEY));
@@ -186,7 +186,7 @@ function loadThemeSongs(fetchImpl, cache = {}) {
         const cachedSongs = { openings:[{ title:"Cached OP" }], endings:[] };
         const cache = { "themes:v2:8":{ value:cachedSongs, queriedAt:Date.now(), ttl:86400000 } };
         const { api } = loadThemeSongs(async () => { calls++; return response(500); }, cache);
-        const result = await api.fetchAnimeThemeSongs({ id:"local-8", malId:8, title:"Cached" });
+        const result = await api.fetchAnimeThemeSongs({ id:"local-8", idMal:8, title:"Cached" });
         assert.equal(calls, 0);
         assert.equal(result.songs.openings[0].title, "Cached OP");
     });
@@ -196,7 +196,7 @@ function loadThemeSongs(fetchImpl, cache = {}) {
         const cache = { "themes:v2:9":{ value:{ openings:[{ title:"Old" }], endings:[] }, queriedAt:Date.now(), ttl:86400000 } };
         const replies = [response(503), response(200, { data:{ theme:{ openings:['"Fresh" by Singer'], endings:[] } } })];
         const { api } = loadThemeSongs(async () => replies[calls++], cache);
-        const anime = { id:"local-9", malId:9, title:"Refresh" };
+        const anime = { id:"local-9", idMal:9, title:"Refresh" };
         assert.equal((await api.fetchAnimeThemeSongs(anime)).songs.openings[0].title, "Old");
         api.invalidateThemeLookupCache(anime);
         const refreshed = await api.fetchAnimeThemeSongs(anime);
