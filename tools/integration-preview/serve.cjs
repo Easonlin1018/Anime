@@ -109,6 +109,13 @@ function respond(preview, method, url) {
     if (method !== "GET" && method !== "HEAD") {
         return {status:405,headers:{...headers,Allow:"GET, HEAD"},body:null};
     }
+    const entryPaths = ["/","/Anime","/Anime/","/Anime/index.html"];
+    // The private sign-in flow preserves attribution added by shared links.
+    // Drop those parameters at the entrance before the App or its worker runs.
+    if (url.search && entryPaths.includes(url.pathname)
+        && [...url.searchParams.keys()].every(key => /^utm_(source|medium|campaign|term|content|id)$/u.test(key))) {
+        return {status:308,headers:{...headers,Location:url.pathname === "/" ? "/" : "/Anime/"},body:null};
+    }
     const workerRequest = url.pathname === "/Anime/sw.js";
     const workerRelease = url.search.match(/^\?v=(series-storage-integration-[1-9]\d*)$/u)?.[1];
     const supportedWorkerVersion = workerRelease && Object.hasOwn(preview.files, "/Anime/releases/" + workerRelease + "/index.html");

@@ -150,6 +150,22 @@ test("fresh isolated launch is responsive and controlled by the verified worker"
         await screenshot(info, page, "fresh-launch");
     });
 
+test("tracked preview entry links redirect to the same working app",
+    async ({ page, request }) => {
+        const tracked = "?utm_source=chatgpt.com&utm_medium=referral";
+        for (const [entry,canonical] of [["/","/"],["/Anime","/Anime/"],["/Anime/","/Anime/"],["/Anime/index.html","/Anime/"]]) {
+            const response = await request.get(entry + tracked,{ maxRedirects:0 });
+            expect(response.status()).toBe(308);
+            expect(response.headers().location).toBe(canonical);
+        }
+        expect((await request.get("/?next=https%3A%2F%2Fexample.com",{ maxRedirects:0 })).status()).toBe(404);
+        expect((await request.get("/Anime/" + tracked + "&eventMatchDebug=1",{ maxRedirects:0 })).status()).toBe(404);
+        expect((await request.get("/prepare.js" + tracked,{ maxRedirects:0 })).status()).toBe(404);
+        await page.goto("/" + tracked,{ waitUntil:"domcontentloaded" });
+        expect(new URL(page.url()).search).toBe("");
+        await expect(page.getByRole("button",{ name:"準備離線驗收" })).toBeVisible();
+    });
+
 test("offline preparation retains same-origin access to a private preview's runtime files",
     async ({ page, context }) => {
         const cookie = "anime_qa_preview=authorized";
