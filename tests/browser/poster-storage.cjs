@@ -7,7 +7,7 @@ const path = require("node:path");
 const { chromium, webkit } = require(process.env.POSTER_PLAYWRIGHT || "playwright");
 
 const repo = path.resolve(process.env.POSTER_TEST_REPO || path.join(__dirname, "../.."));
-const release = "series-storage-integration-12";
+const release = "series-storage-integration-13";
 const releasePath = "releases/" + release;
 const V = require(path.join(repo, releasePath, "v11-core.js"));
 const scope = "/Anime/";
@@ -47,7 +47,8 @@ const server = http.createServer(async (req, res) => {
         if (!request) return reply(res, 409, "text/plain", "Unexpected synthetic API request");
         request.started(body);
         await request.release;
-        return reply(res, 200, "application/json", JSON.stringify({ data:{ Page:{ media:request.media } } }));
+        const data = body.variables?.id ? { Media:request.media[0] } : { Page:{ media:request.media } };
+        return reply(res, 200, "application/json", JSON.stringify({ data }));
     }
     if (name === "events.json") return reply(res, 200, "application/json", '{"events":[],"archive":[]}');
     if (["sync-config.js","spotify-config.js"].includes(name)) return reply(res, 200, "text/javascript", "/* synthetic config */");
@@ -304,6 +305,63 @@ async function recoverFailedSavedCovers(browser) {
     }
 }
 
+async function directApplyAndAutomaticLegacyCover(browser) {
+    const legacyRow = { ...fixture(60201), poster:"", source:undefined, sourceId:undefined,
+        identitySource:"legacy-work-sourceId", anilistTitles:{native:"Original catalog title"} };
+    const localOnly = { ...fixture(60202), id:60202, poster:"", source:undefined, sourceId:undefined, anilistId:undefined };
+    const image = id => "https://images.example.invalid/" + id + ".svg";
+    const media = (id, title) => ({ id,type:"ANIME",format:"TV",startDate:{year:2026},title:{native:title},coverImage:{large:image(id)} });
+    const rows = [legacyRow,localOnly];
+    const coverRoutes = new Map([60201,60220,60221].map(id => ["/" + id + ".svg","valid"]));
+    const { context, legacy } = await setup(browser,{rows,coverRoutes});
+    try {
+        await legacy.close();
+        const automatic = prepareReply();
+        pending.media = [media(60201,"Original catalog title")];
+        const page = await openRelease(context);
+        try {
+            const request = await waitForRequest(automatic);
+            assert.match(request.query,/AnimeCoverRecovery/);
+            assert.deepEqual(request.variables.ids,[60201]);
+        } finally { automatic.respond(); }
+        await until(async () => get(await storage(page),60201)?.anilistCover?.large === image(60201),"automatic legacy cover");
+        const saved = await storage(page);
+        assert.equal(V.getConfirmedAnimeAniListId(get(saved,60201)),"");
+        assert.equal(saved.rows.find(row => row.id === 60202).anilistCover,undefined);
+        await page.evaluate(() => openAnimeDetail("fixture-60201"));
+        const detail = page.locator("#v11-detail-modal");
+        const poster = detail.locator(".v11-poster");
+        const sees = id => poster.evaluate((img,expected) => img.complete && img.naturalWidth > 0 && img.currentSrc === expected,image(id));
+        await until(() => sees(60201),"displayed automatic legacy cover");
+        await page.evaluate(() => openAnimeDetail("60202"));
+        const panel = detail.locator('[data-v11-anilist-identity]');
+        assert.equal(await panel.locator("input").inputValue(),"");
+        for (const id of [60220,60221]) {
+            const lookup = prepareReply();
+            pending.media = [media(id,"Requested catalog title " + id)];
+            await panel.locator("input").fill(String(id));
+            await panel.getByRole("button",{name:"套用 AniList 資料"}).click();
+            try {
+                const request = await waitForRequest(lookup);
+                assert.equal(request.variables.id,id);
+            } finally { lookup.respond(); }
+            await until(() => sees(id),"displayed direct cover " + id);
+            assert.match(await panel.getByRole("status").innerText(),new RegExp("已套用.*" + id,"u"));
+            const after = await storage(page);
+            const corrected = after.rows.find(row => row.id === 60202);
+            assert.equal(V.getConfirmedAnimeAniListId(corrected),String(id));
+            for (const key of ["id","title","watched","currentEpisode","category","poster"]) {
+                assert.equal(corrected[key],saved.rows.find(row => row.id === 60202)[key],key);
+            }
+            assert.deepEqual(after.history,saved.history);
+        }
+        await page.reload();
+        await page.locator(nav).waitFor({state:"visible"});
+        await page.evaluate(() => openAnimeDetail("60202"));
+        await until(() => sees(60221),"corrected cover survives reload");
+    } finally { await context.close(); }
+}
+
 (async () => {
     await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
     origin = "http://127.0.0.1:" + server.address().port;
@@ -340,6 +398,8 @@ async function recoverFailedSavedCovers(browser) {
         } finally { await unsupported.context.close(); }
         await recoverFailedSavedCovers(browser);
         console.log("PASS manual recovery validates saved and fresh covers, retains valid images and protects records and history");
+        await directApplyAndAutomaticLegacyCover(browser);
+        console.log("PASS automatic legacy cover, one-click apply and correction on the same detail screen");
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => {
     server.closeAllConnections();

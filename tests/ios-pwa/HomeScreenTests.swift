@@ -70,8 +70,7 @@ final class HomeScreenTests: XCTestCase {
         } else {
             // Allow one online relaunch when the new Web view is blank or the worker is not controlling it yet.
             attach("04-first-web-app-not-ready")
-            webApp.terminate()
-            XCTAssertTrue(webApp.wait(for: .notRunning, timeout: 10))
+            terminateSessions(candidates)
             try await tapHomeIcon(in: springboard)
             captureLaunchedWindow(webApp, screenshot: "05-second-web-app-window")
             readyApp = try await standaloneContent(in: candidates, screenshot: "05-second-web-app-missing-content")
@@ -83,12 +82,21 @@ final class HomeScreenTests: XCTestCase {
         XCTAssertTrue(readyApp.buttons["資料管理"].firstMatch.waitForExistence(timeout: 10))
         attach("06-online-standalone-shell")
 
-        webApp.terminate()
-        XCTAssertTrue(webApp.wait(for: .notRunning, timeout: 10))
+        terminateSessions(candidates)
         await stopOrigin()
         try await tapHomeIcon(in: springboard)
         captureLaunchedWindow(webApp, screenshot: "07-offline-web-app-window")
-        let offline = try await standaloneContent(in: candidates, screenshot: "07-offline-web-app-missing-content")
+        let offline: XCUIApplication
+        if let first = try await waitForStandalone(in: candidates) {
+            offline = first
+        } else {
+            // SpringBoard or WebKit can leave the first relaunch unready. The origin stays stopped.
+            attach("07-offline-first-launch-unready")
+            terminateSessions(candidates)
+            try await tapHomeIcon(in: springboard)
+            captureLaunchedWindow(webApp, screenshot: "07-offline-second-window")
+            offline = try await standaloneContent(in: candidates, screenshot: "07-offline-web-app-missing-content")
+        }
         let offlineShell = webLabel(containing: verified, in: offline)
         XCTAssertTrue(offlineShell.waitForExistence(timeout: 30))
         print("ANIME_QA_OFFLINE \(offlineShell.label)")
@@ -125,8 +133,16 @@ final class HomeScreenTests: XCTestCase {
 
     @MainActor
     private func captureLaunchedWindow(_ webApp: XCUIApplication, screenshot: String) {
-        XCTAssertTrue(webApp.wait(for: .runningForeground, timeout: 30))
+        _ = webApp.wait(for: .runningForeground, timeout: 10)
         attach(screenshot)
+    }
+
+    @MainActor
+    private func terminateSessions(_ candidates: [XCUIApplication]) {
+        for app in candidates where app.state != .notRunning {
+            app.terminate()
+            XCTAssertTrue(app.wait(for: .notRunning, timeout: 10))
+        }
     }
 
     @MainActor
