@@ -12,8 +12,9 @@ v12 產品提交為 `56e6e0511cb153dd7be10f867192737c64ea77aa`，由 [Draft PR #
 - 原備份兩個回報系列各有三張可操作卡片，原始離線資料與補充公開證據兩種模式都能各自同組。外部證據前後的配對差異為零。144 張完整卡片、22 筆刪除標記、11 張直接可見的等待開播卡片及原有 10 組共 30 部皆通過。重新整理、離線重開與受保護資料雜湊一致。私人明細保留在本機。
 - 同提交本機驗收通過 Node 629／629、Playwright 24／24、Service Worker 升級 20／20，含 v11 至 v12 的中斷安裝。獨立審查與備份驗收沿用原工作階段。雲端及原 iPhone 狀態見下方連結與驗收紀錄。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48034712365) · [iOS Simulator Safari](https://github.com/Easonlin1018/Anime/actions/runs/48034712449) · [iOS Simulator 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48034712636) · [機器可讀驗收狀態](qa/handoff-state.json)
 - 雲端 Web CI 兩項工作均通過。以 v12 核心對 Native 基準 `08fc8c97c083f03bb57ea4dac4e2b4fef26f6b57` 實際打包，Node 4／4 及 Chromium、WebKit 的模擬橋接通過。Native 的實體裝置里程碑另行記錄。
-- 同提交的 iPhone 17 模擬器 MobileSafari 26.5 通過 8／8，涵蓋舊備份、受保護欄位、等待開播和離線重開。主畫面測試在 XCTest 初始化無障礙服務時逾時。主畫面安裝與離線重開仍待驗收。[Safari 驗收報告](https://github.com/Easonlin1018/Anime/actions/runs/48034712449/artifacts/16155538086) · [主畫面診斷](https://github.com/Easonlin1018/Anime/actions/runs/48034712636/artifacts/16156711816)
-- 原 iPhone 的 v12 Safari 和主畫面驗收待回報。使用原備份副本檢查兩個系列，確認展開後各部作品可操作。完成離線準備後，以 Safari 和主畫面入口分別斷網重開。
+- 同提交的 iPhone 17 模擬器 MobileSafari 26.5 通過 8／8，涵蓋舊備份、受保護欄位、等待開播和離線重開。[Safari 驗收報告](https://github.com/Easonlin1018/Anime/actions/runs/48034712449/artifacts/16155538086)
+- 主畫面重測固定原 v12 產品提交 `56e6e05`，在 Apple silicon、Xcode 26.3、iPhone 17／iOS 26.2 的同一輪 XCTest 通過安裝、獨立模式與離線重開。首次線上啟動未就緒時重開一次，驗證同一份 v12 快取後終止 Web App、關閉伺服器，再由原圖示重開並檢查 JSON 匯出入口。證據標示三次完整版本字樣和伺服器由 `online:true` 切換為 `online:false`。[候選工作](https://github.com/Easonlin1018/Anime/actions/runs/48049002538/job/147417534005) · [報告與截圖](https://github.com/Easonlin1018/Anime/actions/runs/48049002538/artifacts/16163202586)
+- 原 iPhone 的 v12 Safari 和主畫面驗收待回報。使用原備份副本檢查兩個系列，確認展開後各部作品可操作。完成離線準備後，以 Safari 和主畫面入口分別斷網重開。主畫面 App 第一次在線上開啟後，若畫面未就緒，可先關閉再從原圖示重開一次。
 
 ## 2026-12-08 v11 歷史驗收
 

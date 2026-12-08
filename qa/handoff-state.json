@@ -9,7 +9,7 @@
     "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
     "webPassed": true,
     "simulatorSafariPassed": true,
-    "simulatorHomeScreenPassed": false
+    "simulatorHomeScreenPassed": true
   },
   "deployedIsolatedRelease": {
     "url": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
@@ -62,16 +62,10 @@
     "completedAcceptance": [
       "Independent review and private backup DOM audit, including 144 complete cards, 22 deletion markers and 11 waiting records.",
       "v12 Web CI, Node 629/629, Playwright 24/24, Service Worker upgrade 20/20 and iPhone simulator Safari 8/8.",
-      "Shared core packaging against the existing Native prototype and simulated bridge checks."
+      "Shared core packaging against the existing Native prototype and simulated bridge checks.",
+      "Same App SHA on the iPhone 17 iOS 26.2 ARM simulator passed Home Screen installation, verified standalone mode and offline relaunch in one XCTest run."
     ],
     "pendingIssues": [
-      {
-        "topic": "iOS Simulator Home Screen",
-        "status": "blocked-by-runner-initialization",
-        "reproduction": "Run the exact v12 candidate job in .github/workflows/ios-pwa-home-screen.yml. XCTest on the Intel simulator times out waiting for the AX loaded notification before installing the app.",
-        "retest": "Installation, standalone mode and offline reopening need a successful candidate run after UI test initialization works.",
-        "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/48034712636/artifacts/16156711816"
-      },
       {
         "topic": "Original iPhone Safari and Home Screen",
         "status": "pending-device-acceptance",
@@ -84,7 +78,7 @@
   "nextProductCandidate": {
     "release": "series-storage-integration-12",
     "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
-    "status": "web-and-safari-verified-home-screen-and-device-pending",
+    "status": "web-and-ios-simulator-verified-physical-device-pending",
     "agentsReused": [
       {
         "role": "independent-review",
@@ -154,11 +148,45 @@
         "result": "Exact v12 on iPhone 17 Simulator MobileSafari 26.5 passed 8/8, including old backup integrity, waiting, capacity, and offline reopen."
       },
       "simulatorHomeScreen": {
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48034712636",
-        "status": "failed",
-        "job": "https://github.com/Easonlin1018/Anime/actions/runs/48034712636/job/147368416129",
-        "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/48034712636/artifacts/16156711816",
-        "result": "XCTest runner timed out waiting for the accessibility service notification during UI test initialization, before Home Screen installation and offline relaunch."
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48049002538",
+        "status": "passed",
+        "job": "https://github.com/Easonlin1018/Anime/actions/runs/48049002538/job/147417534005",
+        "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/48049002538/artifacts/16163202586",
+        "result": "Real Safari installation, online standalone app, and standalone reopen after origin shutdown passed with the exact v12 release label in all three phases. The initial online launch required the bounded relaunch; the offline launch verified the data management and JSON export controls.",
+        "harnessSha": "202c503ec04892c4cf32f14cf84a3b5ce0e6c98a",
+        "productSha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
+        "environment": {
+          "architecture": "arm64",
+          "macOS": "15.8.2",
+          "xcode": "26.3 (17C529)",
+          "device": "iPhone 17",
+          "ios": "26.2"
+        },
+        "verified": {
+          "installed": true,
+          "standalone": true,
+          "offlineReopen": true,
+          "onlineRelaunchUsed": true,
+          "originOnlineAtEnd": false,
+          "checksCompleteInOneRun": true
+        },
+        "previousAttempts": [
+          {
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/48034712636",
+            "status": "failed",
+            "job": "https://github.com/Easonlin1018/Anime/actions/runs/48034712636/job/147368416129",
+            "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/48034712636/artifacts/16156711816",
+            "result": "XCTest runner timed out waiting for the accessibility service notification during UI test initialization, before Home Screen installation and offline relaunch."
+          },
+          {
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/48042243392/artifacts/16161110513",
+            "result": "Exact v12 on ARM with iOS 26.5 installed the icon and opened Web in the foreground. The first standalone Web view stayed blank."
+          },
+          {
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/48046319209/artifacts/16160564126",
+            "result": "Exact v12 retrial on ARM with iOS 26.5 verified Safari. XCTest timed out waiting for the Open as Web App switch."
+          }
+        ]
       }
     },
     "physicalIPhone": {
@@ -295,17 +323,17 @@
     "homeScreenWorkflowResults": "https://github.com/Easonlin1018/Anime/actions/workflows/ios-pwa-home-screen.yml",
     "homeScreenInstallRun": "https://github.com/Easonlin1018/Anime/actions/runs/47630243747",
     "homeScreenInstallResult": "XCTest compiled, installed the web app through Safari and tapped the new SpringBoard icon. App process foreground state was ambiguous. The next test measures the browser's standalone display mode and rediscovers the icon on relaunch.",
-    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/48034712636/artifacts/16156711816",
-    "latestHomeScreenResult": "XCTest runner timed out waiting for the accessibility service notification during UI test initialization, before Home Screen installation and offline relaunch.",
+    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/48049002538/artifacts/16163202586",
+    "latestHomeScreenResult": "Real Safari installation, online standalone app, and standalone reopen after origin shutdown passed with the exact v12 release label in all three phases. The initial online launch required the bounded relaunch; the offline launch verified the data management and JSON export controls.",
     "physicalIPhoneSafari": "pending",
     "physicalIPhoneHomeScreen": "pending",
     "nativeIOS": "The independent native prototype and device testing are tracked separately in Draft PR #12: https://github.com/Easonlin1018/Anime/pull/12",
     "productionReleaseApproved": false,
-    "latestHomeScreenJob": "https://github.com/Easonlin1018/Anime/actions/runs/48034712636/job/147368416129",
+    "latestHomeScreenJob": "https://github.com/Easonlin1018/Anime/actions/runs/48049002538/job/147417534005",
     "previousV10HomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858",
     "previousV10HomeScreenResult": "Exact 35cb1a4 launched Safari, but Prepare left the fixture at its untouched initial status. The new single retry in 4a09432 has yet to run in the candidate.",
     "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/48034712449",
-    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/48034712636"
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/48049002538"
   },
   "historicalEvidence": {
     "v9": {
