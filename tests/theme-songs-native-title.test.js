@@ -217,7 +217,7 @@ function successfulNativeFetch(nativeTitle = "公式の曲名", trackId = 9001) 
     await test("12. AnimeThemes 成功不受 native enrichment 暫時失敗影響", async () => {
         const { api } = loadThemeSongs();
         const result = await api.fetchAnimeThemesThemeSongs({ id:"local-a", anilistId:123 }, {
-            fetchImpl:async () => response(200, { anime:[{ name:"Anime", animethemes:[{ type:"OP", sequence:1, song:{ title:"Primary OP", artists:[{ name:"Singer" }] } }] }] }),
+            fetchImpl:async () => response(200, { anime:[{ name:"Anime", resources:[{ site:"AniList", external_id:123 }], animethemes:[{ type:"OP", sequence:1, song:{ title:"Primary OP", artists:[{ name:"Singer" }] } }] }] }),
             nativeTitleFetchImpl:async () => response(503)
         });
         assert.equal(result.selected, true);
@@ -303,7 +303,7 @@ function successfulNativeFetch(nativeTitle = "公式の曲名", trackId = 9001) 
     await test("22. 第二次 refresh 的 Apple failure 不會清除第一次已驗證 nativeTitle", async () => {
         const { api } = loadThemeSongs();
         const anime = { id:"refresh-anime", anilistId:987, themeSongs:{ openings:[], endings:[] } };
-        const providerPayload = { anime:[{ name:"Generic Anime", animethemes:[{ type:"OP", sequence:1, song:{ title:"Romanized", artists:[{ name:"Artist" }] } }] }] };
+        const providerPayload = { anime:[{ name:"Generic Anime", resources:[{ site:"AniList", external_id:987 }], animethemes:[{ type:"OP", sequence:1, song:{ title:"Romanized", artists:[{ name:"Artist" }] } }] }] };
         const first = await api.fetchAnimeThemesThemeSongs(anime, {
             fetchImpl:async () => response(200, providerPayload),
             nativeTitleFetchImpl:successfulNativeFetch("公式曲", 9871)

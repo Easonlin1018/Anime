@@ -82,7 +82,7 @@ function okJson(value) {
         const { api } = loadThemeSongs(async url => String(url).includes("/full")
             ? okJson({ data:{ theme:{ openings:['"OP A" by A','"OP B" by B','"OP C" by C'], endings:['"ED A" by D','"ED B" by E'] } } })
             : okJson({ data:[] }));
-        const result = await api.fetchAnimeThemeSongs({ id:"local-b", malId:502, title:"B" });
+        const result = await api.fetchAnimeThemeSongs({ id:"local-b", idMal:502, title:"B" });
         assert.deepEqual(Array.from(result.songs.openings, song => song.sequence), [1, 2, 3]);
         assert.deepEqual(Array.from(result.songs.endings, song => song.sequence), [1, 2]);
         assert.deepEqual(Array.from(result.songs.openings, song => song.title), ["OP A", "OP B", "OP C"]);
@@ -90,7 +90,7 @@ function okJson(value) {
 
     await test("3. artist、sourceName 與 sourceUrl 完整保存", async () => {
         const { api } = loadThemeSongs(async () => okJson({ data:{ theme:{ openings:['"Song" by Artist feat. Guest'], endings:[] } } }));
-        const result = await api.fetchAnimeThemeSongs({ id:"local-c", malId:503, title:"C" });
+        const result = await api.fetchAnimeThemeSongs({ id:"local-c", idMal:503, title:"C" });
         const song = result.songs.openings[0];
         assert.equal(song.artist, "Artist feat. Guest");
         assert.equal(song.sourceName, "MyAnimeList via Jikan");
@@ -129,8 +129,12 @@ function okJson(value) {
 
     await test("7. Jikan cache／TTL 避免 reload 或重複展開時再次 request", async () => {
         let calls = 0;
-        const { api } = loadThemeSongs(async () => { calls++; return okJson({ data:{ theme:{ openings:[], endings:[] } } }); });
-        const anime = { id:"local-g", malId:701, title:"G", status:"FINISHED" };
+        const { api } = loadThemeSongs(async url => {
+            if (String(url).includes("anisongdb.com")) return okJson([]);
+            calls++;
+            return okJson({ data:{ theme:{ openings:[], endings:[] } } });
+        });
+        const anime = { id:"local-g", idMal:701, title:"G", status:"FINISHED" };
         await api.fetchAnimeThemeSongs(anime);
         await api.fetchAnimeThemeSongs(anime);
         assert.equal(calls, 1);
