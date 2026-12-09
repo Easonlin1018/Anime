@@ -107,6 +107,8 @@ test("14. 即使標題日期相同，來源的不同活動參數不能合併", (
     assert.equal(V.areDuplicateEvents(a,b),false);
     const reportingBoth = { ...event, url:"https://publisher.example/spring-exhibit" };
     assert.equal(V.mergeDuplicateEvents([reportingBoth,a,b]).length,2);
+    const archivedOrigin = { ...reportingBoth, alternateSourceUrls:[a.url] };
+    assert.equal(V.mergeDuplicateEvents([archivedOrigin,b]).length,2);
 });
 
 test("相隔兩日的同地點同名活動各自顯示", () => {
@@ -136,4 +138,4 @@ test("16. 活動去重保留獨立使用者設定所使用的原始 ID", () => {
     assert.equal(JSON.stringify(events), untouched);
 });
 
-if (!process.exitCode) console.log(`\nEvent matching tests passed: ${passed}/16`);
+if (!process.exitCode) console.log(`\nEvent matching tests passed: ${passed}/17`);

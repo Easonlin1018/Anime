@@ -149,6 +149,7 @@ const foreignVenue = new RegExp(
     "(?:[在於]|(?:地點|會場|場地|場館)\\s*(?:[:：]|在|為|位於)\\s*)(?:" + foreignLocationWords.join("|") + ")",
     "iu"
 );
+const audiencePlace = /(?:[台臺](?:灣|北|中|南|東)|新北|桃園|新竹|苗栗|彰化|南投|雲林|嘉義|高雄|屏東|宜蘭|花蓮|全[台臺])(?=\s*(?:的\s*)?(?:粉絲|觀眾|讀者|居民|玩家|旅客|民眾))/gu;
 
 const onlineOnlyWords = [
     "線上活動", "遊戲內活動", "登入活動", "登入獎勵",
@@ -398,9 +399,11 @@ function detectLocations(text) {
 }
 
 export function eventLocationEvidence(primary, body = "") {
-    const primaryLocations = detectLocations(primary);
-    const locations = primaryLocations.length ? primaryLocations : detectLocations(body.slice(0, 1800));
-    const corpus = `${primary} ${body.slice(0, 1800)}`;
+    const titleAndSummary = primary.replace(audiencePlace, " ");
+    const article = body.slice(0, 1800).replace(audiencePlace, " ");
+    const primaryLocations = detectLocations(titleAndSummary);
+    const locations = primaryLocations.length ? primaryLocations : detectLocations(article);
+    const corpus = `${titleAndSummary} ${article}`;
     const domesticVenue = /(?:來[台臺]|[在於赴到抵][台臺]灣|[台臺]灣(?:站|場|首站|巡迴|會場)|[台臺]灣.{0,8}(?:登場|開展|舉辦|舉行)|全[台臺]|北中南)/u.test(corpus);
     const foreignOnly = (includesAny(primary, foreignLocationWords) || foreignVenue.test(corpus))
         && !locations.length && !domesticVenue;
@@ -1091,13 +1094,13 @@ function reparseStoredDates(event) {
         && parsed.startDate !== event.eventStartDate;
     // Preserve dates confirmed by the older fetch unless the original text
     // identifies them as ticket dates. The same start can gain a known end.
-    if (!parsed.startDate && !parsed.endDate) return event;
+    if (!parsed.startDate && !parsed.endDate && !correctingTicketDate) return event;
     if (event.eventStartDate && parsed.startDate !== event.eventStartDate && !correctingTicketDate) return event;
     if (event.eventEndDate && !parsed.endDate && !correctingTicketDate) return event;
     const repaired = { ...event, eventStartDate:parsed.startDate, eventEndDate:parsed.endDate,
         dateConfidence:parsed.dateConfidence, dateSource:parsed.dateSource };
     if (event.eventStartDate !== parsed.startDate || event.eventEndDate !== parsed.endDate) {
-        repaired.verification = verifiedDateText(parsed, "");
+        repaired.verification = verifiedDateText(parsed, parsed.startDate || parsed.endDate ? "" : "date-unknown");
     }
     return repaired;
 }

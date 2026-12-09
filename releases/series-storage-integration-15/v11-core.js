@@ -3551,18 +3551,21 @@
         const date = event.eventStartDate || "";
         const end = event.eventEndDate || "";
         const place = normalizeText(event.address || event.venue || event.venueName || "");
-        const url = canonicalEventUrl(event.url);
+        const urls = eventArticleUrls(event);
         const regions = arrayOf(event.locations).map(normalizeText).filter(Boolean);
-        return { title, date, end, place, url, regions, type:event.type || "" };
+        return { title, date, end, place, urls, regions, type:event.type || "" };
+    }
+    function eventArticleUrls(event) {
+        return [event.url, ...arrayOf(event.alternateSourceUrls)].map(canonicalEventUrl).filter(Boolean);
     }
     function differentEventUrlsAtSameEndpoint(a, b) {
         return a && b && a !== b && a.split("?")[0] === b.split("?")[0];
     }
     function areDuplicateEvents(a, b) {
         const A = duplicateEventKey(a), B = duplicateEventKey(b);
-        if (A.url && A.url === B.url) return true;
         // Query parameters can identify different articles on the same endpoint.
-        if (differentEventUrlsAtSameEndpoint(A.url, B.url)) return false;
+        if (A.urls.some(url => B.urls.some(other => differentEventUrlsAtSameEndpoint(url, other)))) return false;
+        if (A.urls.some(url => B.urls.includes(url))) return true;
         if (!A.date || A.date !== B.date || (A.end && B.end && A.end !== B.end)
             || (A.type && B.type && A.type !== B.type) || (A.place && B.place && A.place !== B.place)) return false;
         return Boolean(A.title && A.title === B.title && (
@@ -3573,15 +3576,15 @@
         const groups = [];
         arrayOf(events).forEach(event => {
             const edited = locallyEditedIds.has(String(event.id)) ? event : null;
-            const url = canonicalEventUrl(event.url);
+            const urls = eventArticleUrls(event);
             const group = groups.find(candidate => (!edited || !candidate.edited || String(edited.id) === String(candidate.edited.id))
                 && areDuplicateEvents(candidate.primary, event)
-                && !candidate.urls.some(existing => differentEventUrlsAtSameEndpoint(existing, url)));
+                && !candidate.urls.some(existing => urls.some(url => differentEventUrlsAtSameEndpoint(existing, url))));
             if (group) {
                 group.sources.push(event);
-                group.urls.push(url);
+                group.urls.push(...urls);
                 group.edited ??= edited;
-            } else groups.push({ primary: event, edited, sources: [event], urls:[url] });
+            } else groups.push({ primary:event, edited, sources:[event], urls });
         });
         return groups.map(group => ({ ...(group.edited || group.primary), duplicateSources: group.sources.map(x => ({ title: x.title, url: x.url, source: x.source })).filter((x, i, all) => all.findIndex(y => y.url === x.url) === i), duplicateCount: group.sources.length }));
     }

@@ -15,12 +15,21 @@ function articleKey(value) {
     } catch { return ""; }
 }
 
+function sourceUrls(event) {
+    return [event.url, ...(Array.isArray(event.alternateSourceUrls) ? event.alternateSourceUrls : [])].filter(articleKey);
+}
+
+function articleComparison(left, right) {
+    const first = sourceUrls(left).map(articleKey);
+    const second = sourceUrls(right).map(articleKey);
+    const conflict = first.some(a => second.some(b => a !== b && a.split("?")[0] === b.split("?")[0]));
+    return { conflict, match:!conflict && first.some(key => second.includes(key)) };
+}
+
 function sameEvent(left, right) {
     if (left.id && left.id === right.id) return true;
-    const url = articleKey(left.url);
-    const otherUrl = articleKey(right.url);
-    if (url && url === otherUrl) return true;
-    if (url && otherUrl && url.split("?")[0] === otherUrl.split("?")[0]) return false;
+    const article = articleComparison(left, right);
+    if (article.conflict || article.match) return article.match;
     if (!left.type || left.type !== right.type || !left.eventStartDate || left.eventStartDate !== right.eventStartDate) return false;
     if (left.eventEndDate && right.eventEndDate && left.eventEndDate !== right.eventEndDate) return false;
     const leftVenue = eventText(left.venue), rightVenue = eventText(right.venue);
@@ -44,7 +53,9 @@ function combineEvent(previous, current) {
     const previousTime = Date.parse(previous.lastSeenAt || previous.publishedAt) || 0;
     const newer = currentTime >= previousTime;
     const improved = dateQuality(current) - dateQuality(previous);
-    const preferred = improved > 0 || (improved === 0 && newer) ? current : previous;
+    const correctedDates = current.eventStartDate && current.eventStartDate !== previous.eventStartDate
+        && (newer || previous.archivedAt);
+    const preferred = correctedDates || improved > 0 || (improved === 0 && newer) ? current : previous;
     const other = preferred === current ? previous : current;
     const result = {
         ...other, ...preferred,
@@ -53,6 +64,13 @@ function combineEvent(previous, current) {
         lastSeenAt:[previous.lastSeenAt, current.lastSeenAt].filter(Boolean).sort().at(-1),
         venue:preferred.venue || other.venue
     };
+    const urls = new Map(sourceUrls(result).map(url => [articleKey(url), url]));
+    for (const url of [...sourceUrls(previous), ...sourceUrls(current)]) {
+        const key = articleKey(url);
+        if (!urls.has(key)) urls.set(key, url);
+    }
+    urls.delete(articleKey(preferred.url));
+    if (urls.size) result.alternateSourceUrls = [...urls.values()];
     for (const field of ["workTitles", "matchedAliases"]) {
         if (previous[field] || current[field]) result[field] = [...new Set([...(previous[field] || []), ...(current[field] || [])])];
     }
@@ -61,6 +79,7 @@ function combineEvent(previous, current) {
 
 export function mergeEventRecords(existing, found, archive = []) {
     const events = existing.slice();
+    const resolvedIds = [];
     let added = 0;
     for (const event of found) {
         const matches = events.reduce((matches, previous, index) => {
@@ -73,19 +92,23 @@ export function mergeEventRecords(existing, found, archive = []) {
         const target = exactId ?? (matches.length === 1 ? matches[0] : undefined);
         if (target !== undefined) {
             events[target] = combineEvent(events[target], event);
+            resolvedIds.push(events[target].id);
             continue;
         }
-        const historicalMatches = matches.length ? [] : archive.filter(previous => sameEvent(previous, event));
+        const historicalMatches = matches.length ? [] : archive.filter(previous => sameEvent(previous, event)
+            && !events.some(active => active.id === previous.id));
         const previous = historicalMatches.find(row => row.id && row.id === event.id)
             ?? (historicalMatches.length === 1 ? historicalMatches[0] : undefined);
         if (previous) {
             const revived = combineEvent(previous, event);
             delete revived.archivedAt;
             events.push({ ...revived, eventStatus:event.eventStatus });
+            resolvedIds.push(revived.id);
         } else {
             events.push(event);
             added++;
+            resolvedIds.push(event.id);
         }
     }
-    return { events, added };
+    return { events, added, resolvedIds };
 }

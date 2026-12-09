@@ -585,6 +585,8 @@ async function main() {
     const staleLiveEvents = existing.events.filter(staleStoredLiveSearchEvent);
     const activeExistingEvents = existing.events.filter(event => !staleStoredLiveSearchEvent(event));
     const merged = mergeEventRecords(activeExistingEvents, uniqueFound, [...existing.archive, ...staleLiveEvents]);
+    const mergedById = new Map(merged.events.map(event => [event.id, event]));
+    const confirmedResults = [...new Set(merged.resolvedIds)].map(id => mergedById.get(id));
     const activeIds = new Set(merged.events.map(event => event.id));
     const archiveMap = new Map(existing.archive.filter(event => !activeIds.has(event.id)).map(event => [event.id || event.url, event]));
     for (const event of staleLiveEvents) {
@@ -598,7 +600,7 @@ async function main() {
             ...existing.meta,
             liveSearchUpdatedAt: completedAt,
             liveSearchQuery: QUERY,
-            liveSearchResultCount: uniqueFound.length,
+            liveSearchResultCount: confirmedResults.length,
             liveSearchAddedCount: merged.added,
             liveSearchStaleRemovedCount: staleLiveEvents.length
         },
@@ -621,18 +623,18 @@ async function main() {
         rssItemsFound: deduped.length,
         candidateArticles: prelim.length,
         articleFetchesAttempted: Math.min(prelim.length, MAX_ARTICLE_FETCHES),
-        events: uniqueFound,
+        events: confirmedResults,
         addedToEventsJson: merged.added,
         staleLiveEventsRemoved: staleLiveEvents.length,
         errors: errors.slice(0, 20),
         startedAt,
         completedAt,
-        message: uniqueFound.length
-            ? `已即時找到 ${uniqueFound.length} 個明確提及作品的活動。`
+        message: confirmedResults.length
+            ? `已即時找到 ${confirmedResults.length} 個明確提及作品的活動。`
             : `已即時搜尋 ${aliases.length} 個作品名稱與 ${searchQueries.length} 個活動來源，但沒有找到明確提及作品的活動。`
     });
 
-    console.log(JSON.stringify({ query: QUERY, aliases: aliases.length, sources: searchQueries.length, events: uniqueFound.length, added: merged.added, staleRemoved: staleLiveEvents.length }, null, 2));
+    console.log(JSON.stringify({ query: QUERY, aliases: aliases.length, sources: searchQueries.length, events: confirmedResults.length, added: merged.added, staleRemoved: staleLiveEvents.length }, null, 2));
 }
 
 main().catch(async error => {

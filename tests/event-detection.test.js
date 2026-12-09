@@ -59,6 +59,12 @@ test("keep different physical occurrences and preserve the existing event ID whe
     assert.deepEqual(mergeEventRecords([second], [tracked]).events.map(row => row.id), ["gnn-2"]);
     const separateArticle = { ...first, id:"gnn-4", url:"https://gnn.gamer.com.tw/detail.php?sn=4" };
     assert.deepEqual(mergeEventRecords([first], [separateArticle]).events.map(row => row.id), ["gnn-1","gnn-4"]);
+    for (const [existing, found] of [[[first], [mirror,separateArticle]], [[mirror], [first,separateArticle]]]) {
+        const merged = mergeEventRecords(existing, found);
+        assert.equal(merged.events.length, 2);
+        assert.equal(merged.events[0].alternateSourceUrls.length, 1);
+        assert.equal(merged.events[1].id, "gnn-4");
+    }
     const revived = mergeEventRecords([], [mirror], [{ ...first, eventStatus:"expired", archivedAt:"2026-12-08" }]);
     assert.deepEqual(revived.events.map(row => row.id), ["gnn-1"]);
     assert.equal(revived.events[0].archivedAt, undefined);
@@ -69,8 +75,31 @@ test("a Taiwan audience does not turn a foreign venue into a Taiwan activity", a
     const { eventLocationEvidence } = await updaterModule;
     assert.deepEqual(eventLocationEvidence("特展東京站開幕，台灣粉絲可赴日參觀"), { locations:[], foreignOnly:true, hasTaiwan:false });
     assert.deepEqual(eventLocationEvidence("台灣粉絲期待星海主題展", "這次實體場唯一地點為日本東京新宿，台灣沒有開設場次。"), { locations:[], foreignOnly:true, hasTaiwan:false });
+    assert.deepEqual(eventLocationEvidence("台北的粉絲期待星海主題展", "這次實體場唯一地點為日本東京新宿，台灣沒有開設場次。"), { locations:[], foreignOnly:true, hasTaiwan:false });
     assert.deepEqual(eventLocationEvidence("台北京站限定快閃店"), { locations:["台北"], foreignOnly:false, hasTaiwan:true });
     assert.deepEqual(eventLocationEvidence("日本動畫台灣站特展"), { locations:[], foreignOnly:false, hasTaiwan:true });
+    assert.deepEqual(eventLocationEvidence("日本動畫台北粉絲期待", "巡迴此前在日本東京舉辦，本次在台北華山展出。"), { locations:["台北"], foreignOnly:false, hasTaiwan:true });
+});
+
+test("revive a corrected archived activity under its original ID with the real event day", async () => {
+    const { mergeEventRecords } = await recordsModule;
+    const { reconcileEventCatalog } = await updaterModule;
+    const { dateFromKey } = await dateModule;
+    const archived = { id:"original", title:"星海旅程演唱會", type:"舞台／演出",
+        eventStartDate:"2026-12-10", eventEndDate:"2026-12-25", eventStatus:"expired",
+        archivedAt:"2026-12-26", url:"https://venue.example/concert" };
+    const corrected = { ...archived, id:"another-source-id", eventStartDate:"2027-02-06", eventEndDate:null,
+        eventStatus:"upcoming", archivedAt:undefined, lastSeenAt:"2027-01-10T06:00:00Z" };
+    const today = dateFromKey("2027-01-10");
+    const scheduled = reconcileEventCatalog({ events:[], archive:[archived] }, [corrected], today, new Date("2027-01-10T06:00:00Z"));
+    assert.deepEqual(scheduled.events.map(row => [row.id,row.eventStartDate,row.eventEndDate,row.eventStatus]), [["original","2027-02-06",null,"upcoming"]]);
+    assert.deepEqual(scheduled.archive, []);
+    assert.deepEqual(scheduled.newEvents, []);
+    const immediate = mergeEventRecords([], [corrected], [archived]);
+    assert.equal(immediate.events[0].id, "original");
+    assert.equal(immediate.events[0].eventStartDate, "2027-02-06");
+    assert.equal(immediate.added, 0);
+    assert.deepEqual(immediate.resolvedIds, ["original"]);
 });
 
 test("reconcile carried rows on the Taiwan calendar and retain IDs, history and the previous snapshot on feed failure", async () => {
