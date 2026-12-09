@@ -2,12 +2,12 @@
 
 ## 2026-12-09 v15 動漫活動偵測
 
-[Draft PR #15](https://github.com/Easonlin1018/Anime/pull/15) 的產品提交是 `c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888`。正式站目前是 v14，合併提交 `1f46ad4633e10b1e7801718533abe92d6c19865f`。
+[PR #15](https://github.com/Easonlin1018/Anime/pull/15) 的產品提交是 `c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888`。升級前的 v14 正式站合併提交為 `1f46ad4633e10b1e7801718533abe92d6c19865f`。
 
 - 正式站同一份 61 筆資料，v14 誤把許多只有文章參數不同的網址合併，只顯示 19 張卡片。v15 回放顯示全部 61 張，巴哈姆特文章由 1 則恢復到 43 則。已編輯、收藏或關聯到作品的活動沿用原 ID。
 - 每日抓取和即時搜尋共用活動日期及台灣場地判斷。場次依實際日期、場地與文章身分區分。《膽大黨》原先誤採預售日 10/29，重播後開展為 12/25。資料回放保留原 61 個 ID，其中 5 筆改入歷史。來源都無法取得時，保留現有活動及歸檔。[場館公告](https://www.huashan1914.com/exhibition/DAN%20DA%20DAN)
 - Node 641／641、Playwright 32／32、Service Worker 升級 23／23 與固定版本雜湊通過。以 Native 基準 `08fc8c97` 打包同一個核心 blob，Node 4／4 及 Chromium、WebKit 模擬橋接通過。Sentinel 複核同 SHA，包含一致替換 ID、轉載、舊活動恢復、即時日期更新與使用者修改保留。
-- GitHub Web、iOS Safari、主畫面模擬器以及正式發布狀態見 PR。驗收未推送正式活動資料，也未觸發通知。[Web](https://github.com/Easonlin1018/Anime/actions/runs/48274690455) · [Safari](https://github.com/Easonlin1018/Anime/actions/runs/48274690681) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48274690959)
+- 同一提交的 GitHub Web、iPhone 模擬器 Safari 和主畫面工作全數通過。Safari 候選 8／8，v7 站台首次導覽逾時後重跑通過。主畫面驗證 v15 安裝、獨立模式及停止測試伺服器後的離線重開。維護者批准模擬器通過後直接合併。正式站驗收記在 PR，合併保留原活動資料。[Web](https://github.com/Easonlin1018/Anime/actions/runs/48274690455) · [Safari](https://github.com/Easonlin1018/Anime/actions/runs/48274690681/attempts/2) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48274690959)
 
 ## 2026-12-09 v14 主題曲查詢
 
