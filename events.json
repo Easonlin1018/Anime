@@ -3,32 +3,167 @@
     "schemaVersion": 7,
     "sourceName": "巴哈姆特 GNN＋Google News 多來源",
     "sourceUrl": "https://gnn.gamer.com.tw/rss.xml",
-    "updatedAt": "2026-12-08T10:54:47.018Z",
-    "lastSuccessfulUpdateAt": "2026-12-08T10:54:47.018Z",
+    "updatedAt": "2026-12-09T11:16:47.268Z",
+    "lastSuccessfulUpdateAt": "2026-12-09T11:16:47.268Z",
     "fetchStatus": "success",
     "fetchedRssCount": 30,
     "fetchedTagItemCount": 210,
-    "fetchedExternalItemCount": 424,
-    "uniqueNewsCount": 634,
-    "articleCandidateCount": 233,
+    "fetchedExternalItemCount": 423,
+    "uniqueNewsCount": 636,
+    "articleCandidateCount": 235,
     "articleFetchSuccessCount": 37,
     "articleFetchFailureCount": 0,
     "matchedEventCount": 15,
-    "newEventCount": 2,
-    "cachedEventCount": 53,
+    "newEventCount": 1,
+    "cachedEventCount": 47,
     "rateLimitedCount": 0,
-    "archiveCount": 0,
-    "storedEventCount": 61,
-    "expiredRemovedCount": 19,
+    "archiveCount": 5,
+    "storedEventCount": 57,
+    "expiredRemovedCount": 16,
     "recapRemovedCount": 0,
-    "undatedOldRemovedCount": 50,
+    "undatedOldRemovedCount": 53,
     "missingDateRemovedCount": 0,
     "foreignRemovedCount": 1,
-    "nonActivityRemovedCount": 143,
+    "nonActivityRemovedCount": 144,
     "sourceErrors": [],
     "note": "只保留正在進行、即將開始，或近期發布但日期待確認的台灣實體動漫活動。舊活動、已落幕文章與被相鄰文章污染的摘要會被排除。"
   },
   "events": [
+    {
+      "id": "gnn-315418",
+      "title": "THE GUNDAM BASE TAIWAN 年末再度登陸高雄 12/3 起於夢時代開展",
+      "summary": "「THE GUNDAM BASE TAIWAN」宣布將於 12 月 3 日起進駐高雄夢時代購物中心 3F 蛋型空間，展開為期 11 天的期間限定快閃活動，集結超過 150 款旗艦店限定商品、巨型鋼彈頭打卡景點、全新桌遊《GUNDAM ASSEMBLE》體驗會等活動。 本次快閃店商品集結超過 150 款 THE GUNDAM BASE 限定商品，其中更有多達 70 款商品首度於高雄販售。除了 THE GUNDAM BASE 限定商品",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315418",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "快閃店",
+      "locations": [
+        "高雄"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-23T06:48:43.000Z",
+      "eventStartDate": "2026-12-03",
+      "eventEndDate": "2026-12-13",
+      "eventStatus": "ongoing",
+      "venue": "夢時代購物中心",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "GUNDAM ASSEMBLE",
+        "THE GUNDAM BASE TAIWAN"
+      ],
+      "searchCorpus": "THE GUNDAM BASE TAIWAN 年末再度登陸高雄 12/3 起於夢時代開展 「THE GUNDAM BASE TAIWAN」宣布將於 12 月 3 日起進駐高雄夢時代購物中心 3F 蛋型空間，展開為期 11 天的期間限定快閃活動，集結超過 150 款旗艦店限定商品、巨型鋼彈頭打卡景點、全新桌遊《GUNDAM ASSEMBLE》體驗會等活動。 本次快閃店商品集結超過 150 款 THE GUNDAM BASE 限定商品，其中更有多達 70 款商品首度於高雄販售。除了 THE GUNDAM BASE 限定商品",
+      "dateConfidence": "high",
+      "dateSource": "12 月 3 日",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-11-23T07:34:03.977Z",
+      "lastSeenAt": "2026-11-23T07:34:03.977Z"
+    },
+    {
+      "id": "gnn-315156",
+      "title": "雪人龍貓首度亮相 12/1 起橡子共和國快閃店登陸板橋大遠百 全台感謝祭同步開跑",
+      "summary": "隨著年末佳節將至，吉卜力工作室周邊商品專賣店「橡子共和國」宣布，「橡子共和國板橋大遠百快閃店」將於 2026 年 12 月 1 日至 12 月 30 日限時登場。首度亮相的「雪人龍貓」與大龍貓變身可愛拍照點一起迎接粉絲。為感謝粉絲們長久以來的支持，「橡子共和國感謝祭」也將於 12 月 1 日起全台開跑，北中南共 6 家常設店、線上商店及板",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315156",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "快閃店",
+      "locations": [
+        "新北",
+        "全台"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-17T07:26:31.000Z",
+      "eventStartDate": "2026-12-01",
+      "eventEndDate": "2026-12-30",
+      "eventStatus": "ongoing",
+      "venue": "12/1 起橡子共和國快閃店登陸板橋大遠百 全台感謝祭同步開跑 隨著年",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "橡子共和國",
+        "橡子共和國板橋大遠百",
+        "雪人龍貓",
+        "橡子共和國感謝祭"
+      ],
+      "searchCorpus": "雪人龍貓首度亮相 12/1 起橡子共和國快閃店登陸板橋大遠百 全台感謝祭同步開跑 隨著年末佳節將至，吉卜力工作室周邊商品專賣店「橡子共和國」宣布，「橡子共和國板橋大遠百快閃店」將於 2026 年 12 月 1 日至 12 月 30 日限時登場。首度亮相的「雪人龍貓」與大龍貓變身可愛拍照點一起迎接粉絲。為感謝粉絲們長久以來的支持，「橡子共和國感謝祭」也將於 12 月 1 日起全台開跑，北中南共 6 家常設店、線上商店及板",
+      "dateConfidence": "high",
+      "dateSource": "2026 年 12 月 1 日至 12 月 30 日",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-11-17T07:52:39.859Z",
+      "lastSeenAt": "2026-11-17T07:52:39.859Z"
+    },
+    {
+      "id": "gnn-315132",
+      "title": "ORION GAME 遊戲特展 11/27 起於台北高雄展開 展出《航海王》等多款桌遊",
+      "summary": "Orion Game 獵戶遊戲宣布，將於 2026 年 11 月 27 日至 12 月 21 日，攜手 animate 於「animate 西門站 POPUP SHOP」、「animate 高雄站 POPUP SHOP」舉辦 「ORION GAME 遊戲特展」，以「鋼彈戰棋 &times; TCG &times; Pok&eacute;mon Plakoro &times; 桌遊」為主題，集結《航海王》、《鋼彈》、《數碼寶貝》、《UNION ARENA》等人氣卡牌遊戲及戰棋等，並結合《吸爆鬆餅》、《金",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315132",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "展覽",
+      "locations": [
+        "台北",
+        "高雄"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-17T03:45:44.000Z",
+      "eventStartDate": "2026-11-27",
+      "eventEndDate": "2026-12-21",
+      "eventStatus": "ongoing",
+      "venue": "",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "航海王",
+        "鋼彈",
+        "數碼寶貝",
+        "UNION ARENA",
+        "吸爆鬆餅",
+        "animate 西門站 POPUP SHOP",
+        "animate 高雄站 POPUP SHOP",
+        "ORION GAME 遊戲特展",
+        "鋼彈戰棋 &times; TCG &times; Pok&eacute;mon Plakoro &times; 桌遊"
+      ],
+      "searchCorpus": "ORION GAME 遊戲特展 11/27 起於台北高雄展開 展出《航海王》等多款桌遊 Orion Game 獵戶遊戲宣布，將於 2026 年 11 月 27 日至 12 月 21 日，攜手 animate 於「animate 西門站 POPUP SHOP」、「animate 高雄站 POPUP SHOP」舉辦 「ORION GAME 遊戲特展」，以「鋼彈戰棋 &times; TCG &times; Pok&eacute;mon Plakoro &times; 桌遊」為主題，集結《航海王》、《鋼彈》、《數碼寶貝》、《UNION ARENA》等人氣卡牌遊戲及戰棋等，並結合《吸爆鬆餅》、《金",
+      "dateConfidence": "high",
+      "dateSource": "2026 年 11 月 27 日至 12 月 21 日",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-11-17T07:52:39.859Z",
+      "lastSeenAt": "2026-11-17T07:52:39.859Z"
+    },
+    {
+      "id": "gnn-314972",
+      "title": "《超時空輝耀姬！》聯名咖啡廳下周起於台北登場「特殊浴衣」限定造型首度登場",
+      "summary": "《超時空輝耀姬！》攜手 OU-EN （日文：應援；讀音：歐 AN）推出聯名咖啡廳，將於 2026 年 11 月 16 日至 12 月 16 日在 OU-EN 信義松菸店期間限定登場。本次活動由 CAPSULE 旗下 IP 事業營運的 OU-EN 主辦，亮點為台灣首度亮相的「特殊浴衣」造型。酒寄彩葉、輝耀與月見八千代換上和風浴衣，邀請粉絲一同感受充滿作品魅力的節慶氛圍。 《超時空",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=314972",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "主題餐廳／咖啡廳",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-13T06:32:54.000Z",
+      "eventStartDate": "2026-11-16",
+      "eventEndDate": "2026-12-16",
+      "eventStatus": "ongoing",
+      "venue": "松菸",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "超時空輝耀姬！",
+        "特殊浴衣"
+      ],
+      "searchCorpus": "《超時空輝耀姬！》聯名咖啡廳下周起於台北登場「特殊浴衣」限定造型首度登場 《超時空輝耀姬！》攜手 OU-EN （日文：應援；讀音：歐 AN）推出聯名咖啡廳，將於 2026 年 11 月 16 日至 12 月 16 日在 OU-EN 信義松菸店期間限定登場。本次活動由 CAPSULE 旗下 IP 事業營運的 OU-EN 主辦，亮點為台灣首度亮相的「特殊浴衣」造型。酒寄彩葉、輝耀與月見八千代換上和風浴衣，邀請粉絲一同感受充滿作品魅力的節慶氛圍。 《超時空",
+      "dateConfidence": "high",
+      "dateSource": "2026 年 11 月 16 日至 12 月 16 日",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-11-13T06:41:56.818Z",
+      "lastSeenAt": "2026-11-13T06:41:56.818Z"
+    },
     {
       "id": "gnn-314595",
       "title": "《KERORO 軍曹☆》期間限定主題 Café 即日起正式在台登場",
@@ -61,6 +196,71 @@
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-11-06T06:40:09.861Z",
       "lastSeenAt": "2026-11-06T06:40:09.861Z"
+    },
+    {
+      "id": "gnn-313628",
+      "title": "《崩壞 3rd》攜手萌番 More Fun 推出休伯利安啟航聯動主題餐廳 10 月 23 日正式開張",
+      "summary": "IP 授權代理品牌「More Fun 萌番」今（19）日正式宣布，將與人氣手機遊戲《崩壞 3rd》自 2026 年 10 月 23 日（五）至 2026 年 12 月 27 日（日）止攜手合作，於台北、高雄展開期間限定的聯動主題餐廳活動。 煙火！好友！休伯利安啟航！ 官方表示，本次主題餐廳以「煙火慶典」為概念，依照角色形象設計六款期間限定主題餐點，將各角色的代表",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=313628",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "主題餐廳／咖啡廳",
+      "locations": [
+        "台北",
+        "高雄"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-10-19T08:22:37.000Z",
+      "eventStartDate": "2026-10-23",
+      "eventEndDate": "2026-12-27",
+      "eventStatus": "ongoing",
+      "venue": "",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "崩壞 3rd",
+        "More Fun 萌番",
+        "煙火慶典"
+      ],
+      "searchCorpus": "《崩壞 3rd》攜手萌番 More Fun 推出休伯利安啟航聯動主題餐廳 10 月 23 日正式開張 IP 授權代理品牌「More Fun 萌番」今（19）日正式宣布，將與人氣手機遊戲《崩壞 3rd》自 2026 年 10 月 23 日（五）至 2026 年 12 月 27 日（日）止攜手合作，於台北、高雄展開期間限定的聯動主題餐廳活動。 煙火！好友！休伯利安啟航！ 官方表示，本次主題餐廳以「煙火慶典」為概念，依照角色形象設計六款期間限定主題餐點，將各角色的代表",
+      "dateConfidence": "high",
+      "dateSource": "2026 年 10 月 23 日(五)至 2026 年 12 月 27 日",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-10-20T04:48:13.049Z",
+      "lastSeenAt": "2026-10-20T04:48:13.049Z"
+    },
+    {
+      "id": "gnn-315638",
+      "title": "《Weiß Schwarz》台灣首次品牌快閃店於三創登場 集結人氣 ACG 卡牌、開卡及對戰體驗",
+      "summary": "日本 Bushiroad 旗下集換式卡牌遊戲《Wei&szlig; Schwarz》（WS）今（26）日起至 12 月 9 日於台北三創生活園區一樓十二立方展演空間舉辦台灣首次品牌快閃店。現場以《BanG Dream! 夢限大 MewType》為主題打造巨型卡牌入口，除了展示多款人氣動漫及遊戲作品的卡牌外，也規劃免費開卡、新手對戰教學、集章扭蛋及限定贈品等活動。本次巴哈姆特也受",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315638",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-26T08:01:00.000Z",
+      "eventStartDate": "2026-12-09",
+      "eventEndDate": null,
+      "eventStatus": "ongoing-unconfirmed",
+      "venue": "三創生活園區",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "Weiß Schwarz",
+        "Wei&szlig; Schwarz",
+        "BanG Dream! 夢限大 MewType"
+      ],
+      "searchCorpus": "《Weiß Schwarz》台灣首次品牌快閃店於三創登場 集結人氣 ACG 卡牌、開卡及對戰體驗 日本 Bushiroad 旗下集換式卡牌遊戲《Wei&szlig; Schwarz》（WS）今（26）日起至 12 月 9 日於台北三創生活園區一樓十二立方展演空間舉辦台灣首次品牌快閃店。現場以《BanG Dream! 夢限大 MewType》為主題打造巨型卡牌入口，除了展示多款人氣動漫及遊戲作品的卡牌外，也規劃免費開卡、新手對戰教學、集章扭蛋及限定贈品等活動。本次巴哈姆特也受",
+      "dateConfidence": "medium",
+      "dateSource": "12 月 9 日",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-11-26T08:13:55.763Z",
+      "lastSeenAt": "2026-11-26T08:13:55.763Z"
     },
     {
       "id": "gnn-316298",
@@ -126,6 +326,36 @@
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
       "lastSeenAt": "2026-12-08T10:54:47.018Z"
+    },
+    {
+      "id": "gnn-316471",
+      "title": "G-EIGHT 2026 入場人數再破紀錄 揭開 2027 四大新願景、計畫推出周邊快閃店等",
+      "summary": "第五屆 G-EIGHT 獨立遊戲展於 12 月 6 日在台北花博爭艷館落幕，主辦單位今日宣布入場人數再破紀錄，展期三日共計吸引破 4 萬人次入場，更於 12 月 5 日下午首度實施入場人數管制。此外，官方透露 2027 年四大新願景，計畫推出周邊快閃店、啟動「G88 玩家票選計畫」等。 G-EIGHT 2026 閉幕式，三位共同創辦者在舞台上提出 2027 將有更嶄新的整",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=316471",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-09T10:42:00.000Z",
+      "eventStartDate": "2026-12-06",
+      "eventEndDate": null,
+      "eventStatus": "ongoing-unconfirmed",
+      "venue": "花博爭艷館",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "G88 玩家票選計畫"
+      ],
+      "searchCorpus": "G-EIGHT 2026 入場人數再破紀錄 揭開 2027 四大新願景、計畫推出周邊快閃店等 第五屆 G-EIGHT 獨立遊戲展於 12 月 6 日在台北花博爭艷館落幕，主辦單位今日宣布入場人數再破紀錄，展期三日共計吸引破 4 萬人次入場，更於 12 月 5 日下午首度實施入場人數管制。此外，官方透露 2027 年四大新願景，計畫推出周邊快閃店、啟動「G88 玩家票選計畫」等。 G-EIGHT 2026 閉幕式，三位共同創辦者在舞台上提出 2027 將有更嶄新的整",
+      "dateConfidence": "medium",
+      "dateSource": "12 月 6 日",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-09T11:16:47.268Z",
+      "lastSeenAt": "2026-12-09T11:16:47.268Z"
     },
     {
       "id": "gnn-313424",
@@ -308,7 +538,7 @@
       ],
       "searchCorpus": "《家庭教師 HITMAN REBORN！》《藥師少女的獨語》限定快閃店即日起台北西門地下市開幕 由 Anique Taiwan 主辦，自即日（11/5）起在台北西門地下市 6 號店鋪推出《家庭教師 HITMAN REBORN！》與《藥師少女的獨語》限定快閃店。 本次《家庭教師 HITMAN REBORN！》以全新主題「覺悟」登場。正因為有想要守護的事物，人才能變得堅強。即使心中仍有迷惘與恐懼，也要為了夥伴向前踏出一步――。透過阿綱一行人將各自的信念化為火焰、挺",
       "dateConfidence": "medium",
-      "dateSource": "11/5",
+      "dateSource": "即日起",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-12-04T01:03:11.281Z",
       "lastSeenAt": "2026-12-04T01:03:11.281Z"
@@ -376,32 +606,131 @@
       "lastSeenAt": "2026-11-27T08:27:07.568Z"
     },
     {
-      "id": "ext-357be6ef64d9ab44",
-      "title": "膽大黨動畫展10/29中午預售 12/25華山開展規劃限定特典",
-      "summary": "立報傳媒",
-      "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE91dWRuaHVqTFc1RGdIVWtUVnE3T3NCZEUwa2NYU3lYQ3pxaG9zbTltMnNZd25Dd3ltRnBFY0FOUzlVQzBiQlFqcA?oc=5",
+      "id": "ext-c8daa771ed4deb34",
+      "title": "【名偵探柯南TV 動畫播放30 週年紀念展】11 月 1 日高雄夢時代壓軸登場！經典動畫製作幕後完整呈現，邀請粉絲共赴柯南動畫盛宴",
+      "summary": "SouNova 少女星",
+      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPbnAwcElOMnpjcGdtQmc2bG5zd0FKS3kxQUFKRzFyNFF1ZkZJcy1KcWxJNkowcE13NjF2WFpGX2xtMmViaGFVQ3NLZElVMVhpcGMzTEtoUkFVYzBVMVczaHBUZTBVckpzdGNNM1lEbUQ4cjZybWpiUTl1QVA1OXVDME1va1haUVU1MXEzbHhKaHVsNU9F?oc=5",
       "source": "Google News－官方主辦單位",
       "discoverySource": "Google News－官方主辦單位",
       "sourceTag": "外部來源",
       "type": "展覽",
       "locations": [
+        "高雄"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-10-14T07:00:00.000Z",
+      "eventStartDate": "2026-11-01",
+      "eventEndDate": null,
+      "eventStatus": "ongoing-unconfirmed",
+      "venue": "高雄夢時代",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "名偵探柯南TV 動畫播放30 週年紀念展"
+      ],
+      "searchCorpus": "【名偵探柯南TV 動畫播放30 週年紀念展】11 月 1 日高雄夢時代壓軸登場！經典動畫製作幕後完整呈現，邀請粉絲共赴柯南動畫盛宴 SouNova 少女星",
+      "dateConfidence": "medium",
+      "dateSource": "11 月 1 日",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-10-30T05:45:27.811Z",
+      "lastSeenAt": "2026-10-30T05:45:27.811Z"
+    },
+    {
+      "id": "gnn-311263",
+      "title": "「名偵探柯南 TV 動畫播放 30 週年紀念展」11/1 高雄夢時代南部首登場",
+      "summary": "「名偵探柯南 TV 動畫播放 30 週年紀念展」將抵達南台灣，於 11/1 起在高雄夢時代登場。高雄展覽將承襲台北展的豐富內容，完整呈現柯南 30 年來的點滴回憶，並深入了解動畫幕後製作的精細過程，帶領南部粉絲一同沉浸於柯南的推理世界。 【名偵探柯南TV動畫播放30週年紀念展】最大的特色，就是以「TV",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=311263",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "展覽",
+      "locations": [
+        "台北",
+        "高雄"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-09-09T04:33:40.000Z",
+      "eventStartDate": "2026-11-01",
+      "eventEndDate": null,
+      "eventStatus": "ongoing-unconfirmed",
+      "venue": "高雄夢時代",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "名偵探柯南 TV 動畫播放 30 週年紀念展",
+        "名偵探柯南TV動畫播放30週年紀念展"
+      ],
+      "searchCorpus": "「名偵探柯南 TV 動畫播放 30 週年紀念展」11/1 高雄夢時代南部首登場 「名偵探柯南 TV 動畫播放 30 週年紀念展」將抵達南台灣，於 11/1 起在高雄夢時代登場。高雄展覽將承襲台北展的豐富內容，完整呈現柯南 30 年來的點滴回憶，並深入了解動畫幕後製作的精細過程，帶領南部粉絲一同沉浸於柯南的推理世界。 【名偵探柯南TV動畫播放30週年紀念展】最大的特色，就是以「TV",
+      "dateConfidence": "medium",
+      "dateSource": "11/1",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-09-09T04:40:05.018Z",
+      "lastSeenAt": "2026-09-09T04:40:05.018Z"
+    },
+    {
+      "id": "ext-bd497bb13b9afbf8",
+      "title": "《咒術迴戰》快閃店10 月 28 日重磅降臨松菸！集結五條悟、夏油傑、乙骨憂太、虎杖悠仁等13 位角色引爆咒術狂潮",
+      "summary": "SouNova 少女星",
+      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1BamQ4Y05tTW8yRXFRYmdJemxvdXFZV010RExScEV3ZS1SdzNzckJmVDBTMk1iS3JaeV9XaTA5cUFwSERoajZxOGZ1dmlmRDdBRFk3UzF5M1NNdWNpNTBjWU9R?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
         "台北"
       ],
       "confidence": "high",
-      "publishedAt": "2026-10-29T00:40:35.000Z",
-      "eventStartDate": "2026-10-29",
+      "publishedAt": "2026-10-01T07:00:00.000Z",
+      "eventStartDate": "2026-10-28",
       "eventEndDate": null,
       "eventStatus": "ongoing-unconfirmed",
-      "venue": "華山開展規劃限定特典 立報傳媒",
+      "venue": "松菸",
       "admissionType": "待確認",
       "feeText": "",
-      "workTitles": [],
-      "searchCorpus": "膽大黨動畫展10/29中午預售 12/25華山開展規劃限定特典 立報傳媒",
+      "workTitles": [
+        "咒術迴戰"
+      ],
+      "searchCorpus": "《咒術迴戰》快閃店10 月 28 日重磅降臨松菸！集結五條悟、夏油傑、乙骨憂太、虎杖悠仁等13 位角色引爆咒術狂潮 SouNova 少女星",
       "dateConfidence": "medium",
-      "dateSource": "10/29",
+      "dateSource": "10 月 28 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-11-04T06:17:08.332Z",
-      "lastSeenAt": "2026-11-04T06:17:08.332Z"
+      "discoveredAt": "2026-10-25T04:38:35.372Z",
+      "lastSeenAt": "2026-10-25T04:38:35.372Z"
+    },
+    {
+      "id": "gnn-313025",
+      "title": "《咒術迴戰》快閃店 10 月 28 日起於松山文創園區「藝巷空間」登場",
+      "summary": "動畫《咒術迴戰》快閃店即將於 2026 年 10 月 28 日（三）起，在台北松山文創園區「藝巷空間」登場。本次快閃店特別以動畫三大篇「懷玉&middot;玉折」、「劇場版 0」以及「澀谷事變」為主題，打造造景展區，本次快 閃店採免費入場，首日（10/28）將於下午 13:00 起正式開放民眾進場。 除了展區佈景，本次快閃店更重磅推出多款全台首發限",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=313025",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "台北",
+        "全台"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-10-07T08:14:57.000Z",
+      "eventStartDate": "2026-10-28",
+      "eventEndDate": null,
+      "eventStatus": "ongoing-unconfirmed",
+      "venue": "松山文創園區",
+      "admissionType": "免費入場",
+      "feeText": "",
+      "workTitles": [
+        "咒術迴戰",
+        "藝巷空間",
+        "懷玉&middot;玉折",
+        "劇場版 0",
+        "澀谷事變"
+      ],
+      "searchCorpus": "《咒術迴戰》快閃店 10 月 28 日起於松山文創園區「藝巷空間」登場 動畫《咒術迴戰》快閃店即將於 2026 年 10 月 28 日（三）起，在台北松山文創園區「藝巷空間」登場。本次快閃店特別以動畫三大篇「懷玉&middot;玉折」、「劇場版 0」以及「澀谷事變」為主題，打造造景展區，本次快 閃店採免費入場，首日（10/28）將於下午 13:00 起正式開放民眾進場。 除了展區佈景，本次快閃店更重磅推出多款全台首發限",
+      "dateConfidence": "medium",
+      "dateSource": "10 月 28 日",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-10-13T06:46:02.845Z",
+      "lastSeenAt": "2026-10-13T06:46:02.845Z"
     },
     {
       "id": "gnn-313419",
@@ -433,6 +762,39 @@
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-11-27T08:27:07.568Z",
       "lastSeenAt": "2026-11-27T08:27:07.568Z"
+    },
+    {
+      "id": "gnn-312126",
+      "title": "《麵包超人》快閃店三地串連登場 最新電影《潘坦與約定之星》9 月起聯動開跑",
+      "summary": "配合最新電影《麵包超人電影版：潘坦與約定之星》10/16 在台上映，將以接力的方式，從 9 月下旬開始，陸續在新店裕隆城、遠東 SOGO 百貨忠孝館，及 Big City 新竹巨城購物中心登場，除了帶來滿滿的《麵包超人》周邊商品，各項電影聯動活動更是豐富，不只有拍照牆，還有贈著色手冊和電影優惠票等好禮。 【以下內容為廠商提供資料原文",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=312126",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "新北",
+        "新竹"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-09-21T09:44:29.000Z",
+      "eventStartDate": "2026-10-16",
+      "eventEndDate": null,
+      "eventStatus": "ongoing-unconfirmed",
+      "venue": "巨城購物中心",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "麵包超人",
+        "潘坦與約定之星",
+        "麵包超人電影版：潘坦與約定之星"
+      ],
+      "searchCorpus": "《麵包超人》快閃店三地串連登場 最新電影《潘坦與約定之星》9 月起聯動開跑 配合最新電影《麵包超人電影版：潘坦與約定之星》10/16 在台上映，將以接力的方式，從 9 月下旬開始，陸續在新店裕隆城、遠東 SOGO 百貨忠孝館，及 Big City 新竹巨城購物中心登場，除了帶來滿滿的《麵包超人》周邊商品，各項電影聯動活動更是豐富，不只有拍照牆，還有贈著色手冊和電影優惠票等好禮。 【以下內容為廠商提供資料原文",
+      "dateConfidence": "medium",
+      "dateSource": "10/16",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-10-13T06:46:02.845Z",
+      "lastSeenAt": "2026-10-13T06:46:02.845Z"
     },
     {
       "id": "gnn-313100",
@@ -530,38 +892,35 @@
       "lastSeenAt": "2026-11-18T07:25:30.248Z"
     },
     {
-      "id": "gnn-310633",
-      "title": "「皮克斯世界巡迴展」台灣站 9 月展開早鳥套票販售「Pixar Ball 快閃活動」全台依序登場",
-      "summary": "「Mundo Pixar Experience 皮克斯世界巡迴展」繼日前宣布將於 12 月在高雄開展的消息後，今日宣布早鳥套票將於 9 月 4 日開售的消息。同時，配合本次展覽的舉行，「Pixar Ball 快閃活動」也將於全台多地依序登場。 「Mundo Pixar Experience 皮克斯世界巡迴展」台灣站落腳於「高雄輕軌－高雄展覽館站（C8）」海邊路及成功二路交匯處，打造沉浸式體",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=310633",
+      "id": "gnn-310339",
+      "title": "台灣大攜手 Riot Games 打造《特戰英豪》新地圖「頂峰亭閣」主題特展",
+      "summary": "台灣大哥大宣布，攜手 Riot Games 在台北東區商圈為《特戰英豪》打造新地圖「頂峰亭閣」主題特展，玩家至 8 月 30 日以前可以體驗遊戲地圖所延伸的場景，以及互動遊戲等。 現場規劃 4 大主題區域，玩家可隨著路線，步入並感受巡禮過程。完成參展任務，玩家不僅可獲得「頂峰亭閣」特展限定周邊；達成",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=310339",
       "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：展覽",
-      "sourceTag": "展覽",
+      "discoverySource": "RSS",
+      "sourceTag": "",
       "type": "展覽",
       "locations": [
-        "高雄",
-        "全台"
+        "台北"
       ],
       "confidence": "high",
-      "publishedAt": "2026-08-28T07:40:43.000Z",
-      "eventStartDate": "2026-09-04",
+      "publishedAt": "2026-08-24T09:49:40.000Z",
+      "eventStartDate": "2026-08-30",
       "eventEndDate": null,
       "eventStatus": "ongoing-unconfirmed",
-      "venue": "展覽館站（C8）」海邊路及成功二路交匯處",
-      "admissionType": "購票入場",
+      "venue": "",
+      "admissionType": "待確認",
       "feeText": "",
       "workTitles": [
-        "皮克斯世界巡迴展",
-        "Pixar Ball 快閃活動",
-        "Mundo Pixar Experience 皮克斯世界巡迴展",
-        "高雄輕軌－高雄展覽館站（C8）"
+        "特戰英豪",
+        "頂峰亭閣"
       ],
-      "searchCorpus": "「皮克斯世界巡迴展」台灣站 9 月展開早鳥套票販售「Pixar Ball 快閃活動」全台依序登場 「Mundo Pixar Experience 皮克斯世界巡迴展」繼日前宣布將於 12 月在高雄開展的消息後，今日宣布早鳥套票將於 9 月 4 日開售的消息。同時，配合本次展覽的舉行，「Pixar Ball 快閃活動」也將於全台多地依序登場。 「Mundo Pixar Experience 皮克斯世界巡迴展」台灣站落腳於「高雄輕軌－高雄展覽館站（C8）」海邊路及成功二路交匯處，打造沉浸式體",
+      "searchCorpus": "台灣大攜手 Riot Games 打造《特戰英豪》新地圖「頂峰亭閣」主題特展 台灣大哥大宣布，攜手 Riot Games 在台北東區商圈為《特戰英豪》打造新地圖「頂峰亭閣」主題特展，玩家至 8 月 30 日以前可以體驗遊戲地圖所延伸的場景，以及互動遊戲等。 現場規劃 4 大主題區域，玩家可隨著路線，步入並感受巡禮過程。完成參展任務，玩家不僅可獲得「頂峰亭閣」特展限定周邊；達成",
       "dateConfidence": "medium",
-      "dateSource": "9 月 4 日",
+      "dateSource": "8 月 30 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-10-13T06:46:02.845Z",
-      "lastSeenAt": "2026-10-13T06:46:02.845Z"
+      "discoveredAt": "2026-08-25T01:51:26.169Z",
+      "lastSeenAt": "2026-08-25T01:51:26.169Z"
     },
     {
       "id": "gnn-309443",
@@ -579,7 +938,7 @@
       "publishedAt": "2026-08-06T03:05:00.000Z",
       "eventStartDate": "2026-08-20",
       "eventEndDate": null,
-      "eventStatus": "upcoming",
+      "eventStatus": "ongoing-unconfirmed",
       "venue": "高雄夢時代",
       "admissionType": "待確認",
       "feeText": "",
@@ -593,461 +952,6 @@
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-08-06T03:35:05.926Z",
       "lastSeenAt": "2026-08-06T03:35:05.926Z"
-    },
-    {
-      "id": "gnn-310339",
-      "title": "台灣大攜手 Riot Games 打造《特戰英豪》新地圖「頂峰亭閣」主題特展",
-      "summary": "台灣大哥大宣布，攜手 Riot Games 在台北東區商圈為《特戰英豪》打造新地圖「頂峰亭閣」主題特展，玩家至 8 月 30 日以前可以體驗遊戲地圖所延伸的場景，以及互動遊戲等。 現場規劃 4 大主題區域，玩家可隨著路線，步入並感受巡禮過程。完成參展任務，玩家不僅可獲得「頂峰亭閣」特展限定周邊；達成",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=310339",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS",
-      "sourceTag": "",
-      "type": "展覽",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-08-24T09:49:40.000Z",
-      "eventStartDate": "2026-08-30",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "特戰英豪",
-        "頂峰亭閣"
-      ],
-      "searchCorpus": "台灣大攜手 Riot Games 打造《特戰英豪》新地圖「頂峰亭閣」主題特展 台灣大哥大宣布，攜手 Riot Games 在台北東區商圈為《特戰英豪》打造新地圖「頂峰亭閣」主題特展，玩家至 8 月 30 日以前可以體驗遊戲地圖所延伸的場景，以及互動遊戲等。 現場規劃 4 大主題區域，玩家可隨著路線，步入並感受巡禮過程。完成參展任務，玩家不僅可獲得「頂峰亭閣」特展限定周邊；達成",
-      "dateConfidence": "medium",
-      "dateSource": "8 月 30 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-08-25T01:51:26.169Z",
-      "lastSeenAt": "2026-08-25T01:51:26.169Z"
-    },
-    {
-      "id": "gnn-312126",
-      "title": "《麵包超人》快閃店三地串連登場 最新電影《潘坦與約定之星》9 月起聯動開跑",
-      "summary": "配合最新電影《麵包超人電影版：潘坦與約定之星》10/16 在台上映，將以接力的方式，從 9 月下旬開始，陸續在新店裕隆城、遠東 SOGO 百貨忠孝館，及 Big City 新竹巨城購物中心登場，除了帶來滿滿的《麵包超人》周邊商品，各項電影聯動活動更是豐富，不只有拍照牆，還有贈著色手冊和電影優惠票等好禮。 【以下內容為廠商提供資料原文",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=312126",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：快閃店",
-      "sourceTag": "快閃店",
-      "type": "快閃店",
-      "locations": [
-        "新北",
-        "新竹"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-09-21T09:44:29.000Z",
-      "eventStartDate": "2026-10-16",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "巨城購物中心",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "麵包超人",
-        "潘坦與約定之星",
-        "麵包超人電影版：潘坦與約定之星"
-      ],
-      "searchCorpus": "《麵包超人》快閃店三地串連登場 最新電影《潘坦與約定之星》9 月起聯動開跑 配合最新電影《麵包超人電影版：潘坦與約定之星》10/16 在台上映，將以接力的方式，從 9 月下旬開始，陸續在新店裕隆城、遠東 SOGO 百貨忠孝館，及 Big City 新竹巨城購物中心登場，除了帶來滿滿的《麵包超人》周邊商品，各項電影聯動活動更是豐富，不只有拍照牆，還有贈著色手冊和電影優惠票等好禮。 【以下內容為廠商提供資料原文",
-      "dateConfidence": "medium",
-      "dateSource": "10/16",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-10-13T06:46:02.845Z",
-      "lastSeenAt": "2026-10-13T06:46:02.845Z"
-    },
-    {
-      "id": "gnn-313628",
-      "title": "《崩壞 3rd》攜手萌番 More Fun 推出休伯利安啟航聯動主題餐廳 10 月 23 日正式開張",
-      "summary": "IP 授權代理品牌「More Fun 萌番」今（19）日正式宣布，將與人氣手機遊戲《崩壞 3rd》自 2026 年 10 月 23 日（五）至 2026 年 12 月 27 日（日）止攜手合作，於台北、高雄展開期間限定的聯動主題餐廳活動。 煙火！好友！休伯利安啟航！ 官方表示，本次主題餐廳以「煙火慶典」為概念，依照角色形象設計六款期間限定主題餐點，將各角色的代表",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=313628",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS",
-      "sourceTag": "",
-      "type": "主題餐廳／咖啡廳",
-      "locations": [
-        "台北",
-        "高雄"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-10-19T08:22:37.000Z",
-      "eventStartDate": "2026-10-23",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "崩壞 3rd",
-        "More Fun 萌番",
-        "煙火慶典"
-      ],
-      "searchCorpus": "《崩壞 3rd》攜手萌番 More Fun 推出休伯利安啟航聯動主題餐廳 10 月 23 日正式開張 IP 授權代理品牌「More Fun 萌番」今（19）日正式宣布，將與人氣手機遊戲《崩壞 3rd》自 2026 年 10 月 23 日（五）至 2026 年 12 月 27 日（日）止攜手合作，於台北、高雄展開期間限定的聯動主題餐廳活動。 煙火！好友！休伯利安啟航！ 官方表示，本次主題餐廳以「煙火慶典」為概念，依照角色形象設計六款期間限定主題餐點，將各角色的代表",
-      "dateConfidence": "medium",
-      "dateSource": "10 月 23 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-10-20T04:48:13.049Z",
-      "lastSeenAt": "2026-10-20T04:48:13.049Z"
-    },
-    {
-      "id": "gnn-312929",
-      "title": "hololive production「秋色｜倫敦旅行日記」快閃店將於高雄登場",
-      "summary": "由 VTuber 團體 hololive production 授權，NoonX（樂曜日）策劃推出全新系列快閃店「hololive production 秋色｜倫敦旅行日記」，將於 2026 年 10 月 23 日（五）至 11 月 30 日（一）於高雄夢時代 1F 時代光廊登場。延續春、夏旅行日記系列，本次旅行舞台來到充滿英倫風情的倫敦，邀請粉絲與白上吹雪、寶鐘瑪琳、角卷綿芽、可波・卡娜埃露、哈珂斯・",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=312929",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：快閃店",
-      "sourceTag": "快閃店",
-      "type": "快閃店",
-      "locations": [
-        "高雄"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-10-06T07:15:56.000Z",
-      "eventStartDate": "2026-10-23",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "高雄夢時代",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "秋色｜倫敦旅行日記",
-        "hololive production 秋色｜倫敦旅行日記"
-      ],
-      "searchCorpus": "hololive production「秋色｜倫敦旅行日記」快閃店將於高雄登場 由 VTuber 團體 hololive production 授權，NoonX（樂曜日）策劃推出全新系列快閃店「hololive production 秋色｜倫敦旅行日記」，將於 2026 年 10 月 23 日（五）至 11 月 30 日（一）於高雄夢時代 1F 時代光廊登場。延續春、夏旅行日記系列，本次旅行舞台來到充滿英倫風情的倫敦，邀請粉絲與白上吹雪、寶鐘瑪琳、角卷綿芽、可波・卡娜埃露、哈珂斯・",
-      "dateConfidence": "medium",
-      "dateSource": "2026 年 10 月 23 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-10-13T06:46:02.845Z",
-      "lastSeenAt": "2026-10-13T06:46:02.845Z"
-    },
-    {
-      "id": "ext-bd497bb13b9afbf8",
-      "title": "《咒術迴戰》快閃店10 月 28 日重磅降臨松菸！集結五條悟、夏油傑、乙骨憂太、虎杖悠仁等13 位角色引爆咒術狂潮",
-      "summary": "SouNova 少女星",
-      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1BamQ4Y05tTW8yRXFRYmdJemxvdXFZV010RExScEV3ZS1SdzNzckJmVDBTMk1iS3JaeV9XaTA5cUFwSERoajZxOGZ1dmlmRDdBRFk3UzF5M1NNdWNpNTBjWU9R?oc=5",
-      "source": "Google News－官方主辦單位",
-      "discoverySource": "Google News－官方主辦單位",
-      "sourceTag": "外部來源",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-10-01T07:00:00.000Z",
-      "eventStartDate": "2026-10-28",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "松菸",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "咒術迴戰"
-      ],
-      "searchCorpus": "《咒術迴戰》快閃店10 月 28 日重磅降臨松菸！集結五條悟、夏油傑、乙骨憂太、虎杖悠仁等13 位角色引爆咒術狂潮 SouNova 少女星",
-      "dateConfidence": "medium",
-      "dateSource": "10 月 28 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-10-25T04:38:35.372Z",
-      "lastSeenAt": "2026-10-25T04:38:35.372Z"
-    },
-    {
-      "id": "gnn-313025",
-      "title": "《咒術迴戰》快閃店 10 月 28 日起於松山文創園區「藝巷空間」登場",
-      "summary": "動畫《咒術迴戰》快閃店即將於 2026 年 10 月 28 日（三）起，在台北松山文創園區「藝巷空間」登場。本次快閃店特別以動畫三大篇「懷玉&middot;玉折」、「劇場版 0」以及「澀谷事變」為主題，打造造景展區，本次快 閃店採免費入場，首日（10/28）將於下午 13:00 起正式開放民眾進場。 除了展區佈景，本次快閃店更重磅推出多款全台首發限",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=313025",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：快閃店",
-      "sourceTag": "快閃店",
-      "type": "快閃店",
-      "locations": [
-        "台北",
-        "全台"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-10-07T08:14:57.000Z",
-      "eventStartDate": "2026-10-28",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "松山文創園區",
-      "admissionType": "免費入場",
-      "feeText": "",
-      "workTitles": [
-        "咒術迴戰",
-        "藝巷空間",
-        "懷玉&middot;玉折",
-        "劇場版 0",
-        "澀谷事變"
-      ],
-      "searchCorpus": "《咒術迴戰》快閃店 10 月 28 日起於松山文創園區「藝巷空間」登場 動畫《咒術迴戰》快閃店即將於 2026 年 10 月 28 日（三）起，在台北松山文創園區「藝巷空間」登場。本次快閃店特別以動畫三大篇「懷玉&middot;玉折」、「劇場版 0」以及「澀谷事變」為主題，打造造景展區，本次快 閃店採免費入場，首日（10/28）將於下午 13:00 起正式開放民眾進場。 除了展區佈景，本次快閃店更重磅推出多款全台首發限",
-      "dateConfidence": "medium",
-      "dateSource": "10 月 28 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-10-13T06:46:02.845Z",
-      "lastSeenAt": "2026-10-13T06:46:02.845Z"
-    },
-    {
-      "id": "ext-c8daa771ed4deb34",
-      "title": "【名偵探柯南TV 動畫播放30 週年紀念展】11 月 1 日高雄夢時代壓軸登場！經典動畫製作幕後完整呈現，邀請粉絲共赴柯南動畫盛宴",
-      "summary": "SouNova 少女星",
-      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPbnAwcElOMnpjcGdtQmc2bG5zd0FKS3kxQUFKRzFyNFF1ZkZJcy1KcWxJNkowcE13NjF2WFpGX2xtMmViaGFVQ3NLZElVMVhpcGMzTEtoUkFVYzBVMVczaHBUZTBVckpzdGNNM1lEbUQ4cjZybWpiUTl1QVA1OXVDME1va1haUVU1MXEzbHhKaHVsNU9F?oc=5",
-      "source": "Google News－官方主辦單位",
-      "discoverySource": "Google News－官方主辦單位",
-      "sourceTag": "外部來源",
-      "type": "展覽",
-      "locations": [
-        "高雄"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-10-14T07:00:00.000Z",
-      "eventStartDate": "2026-11-01",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "高雄夢時代",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "名偵探柯南TV 動畫播放30 週年紀念展"
-      ],
-      "searchCorpus": "【名偵探柯南TV 動畫播放30 週年紀念展】11 月 1 日高雄夢時代壓軸登場！經典動畫製作幕後完整呈現，邀請粉絲共赴柯南動畫盛宴 SouNova 少女星",
-      "dateConfidence": "medium",
-      "dateSource": "11 月 1 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-10-30T05:45:27.811Z",
-      "lastSeenAt": "2026-10-30T05:45:27.811Z"
-    },
-    {
-      "id": "gnn-311263",
-      "title": "「名偵探柯南 TV 動畫播放 30 週年紀念展」11/1 高雄夢時代南部首登場",
-      "summary": "「名偵探柯南 TV 動畫播放 30 週年紀念展」將抵達南台灣，於 11/1 起在高雄夢時代登場。高雄展覽將承襲台北展的豐富內容，完整呈現柯南 30 年來的點滴回憶，並深入了解動畫幕後製作的精細過程，帶領南部粉絲一同沉浸於柯南的推理世界。 【名偵探柯南TV動畫播放30週年紀念展】最大的特色，就是以「TV",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=311263",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS",
-      "sourceTag": "",
-      "type": "展覽",
-      "locations": [
-        "台北",
-        "高雄"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-09-09T04:33:40.000Z",
-      "eventStartDate": "2026-11-01",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "高雄夢時代",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "名偵探柯南 TV 動畫播放 30 週年紀念展",
-        "名偵探柯南TV動畫播放30週年紀念展"
-      ],
-      "searchCorpus": "「名偵探柯南 TV 動畫播放 30 週年紀念展」11/1 高雄夢時代南部首登場 「名偵探柯南 TV 動畫播放 30 週年紀念展」將抵達南台灣，於 11/1 起在高雄夢時代登場。高雄展覽將承襲台北展的豐富內容，完整呈現柯南 30 年來的點滴回憶，並深入了解動畫幕後製作的精細過程，帶領南部粉絲一同沉浸於柯南的推理世界。 【名偵探柯南TV動畫播放30週年紀念展】最大的特色，就是以「TV",
-      "dateConfidence": "medium",
-      "dateSource": "11/1",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-09-09T04:40:05.018Z",
-      "lastSeenAt": "2026-09-09T04:40:05.018Z"
-    },
-    {
-      "id": "gnn-314972",
-      "title": "《超時空輝耀姬！》聯名咖啡廳下周起於台北登場「特殊浴衣」限定造型首度登場",
-      "summary": "《超時空輝耀姬！》攜手 OU-EN （日文：應援；讀音：歐 AN）推出聯名咖啡廳，將於 2026 年 11 月 16 日至 12 月 16 日在 OU-EN 信義松菸店期間限定登場。本次活動由 CAPSULE 旗下 IP 事業營運的 OU-EN 主辦，亮點為台灣首度亮相的「特殊浴衣」造型。酒寄彩葉、輝耀與月見八千代換上和風浴衣，邀請粉絲一同感受充滿作品魅力的節慶氛圍。 《超時空",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=314972",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS",
-      "sourceTag": "",
-      "type": "主題餐廳／咖啡廳",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-11-13T06:32:54.000Z",
-      "eventStartDate": "2026-11-16",
-      "eventEndDate": "2026-12-16",
-      "eventStatus": "upcoming",
-      "venue": "松菸",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "超時空輝耀姬！",
-        "特殊浴衣"
-      ],
-      "searchCorpus": "《超時空輝耀姬！》聯名咖啡廳下周起於台北登場「特殊浴衣」限定造型首度登場 《超時空輝耀姬！》攜手 OU-EN （日文：應援；讀音：歐 AN）推出聯名咖啡廳，將於 2026 年 11 月 16 日至 12 月 16 日在 OU-EN 信義松菸店期間限定登場。本次活動由 CAPSULE 旗下 IP 事業營運的 OU-EN 主辦，亮點為台灣首度亮相的「特殊浴衣」造型。酒寄彩葉、輝耀與月見八千代換上和風浴衣，邀請粉絲一同感受充滿作品魅力的節慶氛圍。 《超時空",
-      "dateConfidence": "high",
-      "dateSource": "2026 年 11 月 16 日至 12 月 16 日",
-      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-11-13T06:41:56.818Z",
-      "lastSeenAt": "2026-11-13T06:41:56.818Z"
-    },
-    {
-      "id": "gnn-315132",
-      "title": "ORION GAME 遊戲特展 11/27 起於台北高雄展開 展出《航海王》等多款桌遊",
-      "summary": "Orion Game 獵戶遊戲宣布，將於 2026 年 11 月 27 日至 12 月 21 日，攜手 animate 於「animate 西門站 POPUP SHOP」、「animate 高雄站 POPUP SHOP」舉辦 「ORION GAME 遊戲特展」，以「鋼彈戰棋 &times; TCG &times; Pok&eacute;mon Plakoro &times; 桌遊」為主題，集結《航海王》、《鋼彈》、《數碼寶貝》、《UNION ARENA》等人氣卡牌遊戲及戰棋等，並結合《吸爆鬆餅》、《金",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=315132",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS",
-      "sourceTag": "",
-      "type": "展覽",
-      "locations": [
-        "台北",
-        "高雄"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-11-17T03:45:44.000Z",
-      "eventStartDate": "2026-11-27",
-      "eventEndDate": "2026-12-21",
-      "eventStatus": "upcoming",
-      "venue": "",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "航海王",
-        "鋼彈",
-        "數碼寶貝",
-        "UNION ARENA",
-        "吸爆鬆餅",
-        "animate 西門站 POPUP SHOP",
-        "animate 高雄站 POPUP SHOP",
-        "ORION GAME 遊戲特展",
-        "鋼彈戰棋 &times; TCG &times; Pok&eacute;mon Plakoro &times; 桌遊"
-      ],
-      "searchCorpus": "ORION GAME 遊戲特展 11/27 起於台北高雄展開 展出《航海王》等多款桌遊 Orion Game 獵戶遊戲宣布，將於 2026 年 11 月 27 日至 12 月 21 日，攜手 animate 於「animate 西門站 POPUP SHOP」、「animate 高雄站 POPUP SHOP」舉辦 「ORION GAME 遊戲特展」，以「鋼彈戰棋 &times; TCG &times; Pok&eacute;mon Plakoro &times; 桌遊」為主題，集結《航海王》、《鋼彈》、《數碼寶貝》、《UNION ARENA》等人氣卡牌遊戲及戰棋等，並結合《吸爆鬆餅》、《金",
-      "dateConfidence": "high",
-      "dateSource": "2026 年 11 月 27 日至 12 月 21 日",
-      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-11-17T07:52:39.859Z",
-      "lastSeenAt": "2026-11-17T07:52:39.859Z"
-    },
-    {
-      "id": "gnn-315156",
-      "title": "雪人龍貓首度亮相 12/1 起橡子共和國快閃店登陸板橋大遠百 全台感謝祭同步開跑",
-      "summary": "隨著年末佳節將至，吉卜力工作室周邊商品專賣店「橡子共和國」宣布，「橡子共和國板橋大遠百快閃店」將於 2026 年 12 月 1 日至 12 月 30 日限時登場。首度亮相的「雪人龍貓」與大龍貓變身可愛拍照點一起迎接粉絲。為感謝粉絲們長久以來的支持，「橡子共和國感謝祭」也將於 12 月 1 日起全台開跑，北中南共 6 家常設店、線上商店及板",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=315156",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS",
-      "sourceTag": "",
-      "type": "快閃店",
-      "locations": [
-        "新北",
-        "全台"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-11-17T07:26:31.000Z",
-      "eventStartDate": "2026-12-01",
-      "eventEndDate": "2026-12-30",
-      "eventStatus": "upcoming",
-      "venue": "12/1 起橡子共和國快閃店登陸板橋大遠百 全台感謝祭同步開跑 隨著年",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "橡子共和國",
-        "橡子共和國板橋大遠百",
-        "雪人龍貓",
-        "橡子共和國感謝祭"
-      ],
-      "searchCorpus": "雪人龍貓首度亮相 12/1 起橡子共和國快閃店登陸板橋大遠百 全台感謝祭同步開跑 隨著年末佳節將至，吉卜力工作室周邊商品專賣店「橡子共和國」宣布，「橡子共和國板橋大遠百快閃店」將於 2026 年 12 月 1 日至 12 月 30 日限時登場。首度亮相的「雪人龍貓」與大龍貓變身可愛拍照點一起迎接粉絲。為感謝粉絲們長久以來的支持，「橡子共和國感謝祭」也將於 12 月 1 日起全台開跑，北中南共 6 家常設店、線上商店及板",
-      "dateConfidence": "high",
-      "dateSource": "2026 年 12 月 1 日至 12 月 30 日",
-      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-11-17T07:52:39.859Z",
-      "lastSeenAt": "2026-11-17T07:52:39.859Z"
-    },
-    {
-      "id": "gnn-315418",
-      "title": "THE GUNDAM BASE TAIWAN 年末再度登陸高雄 12/3 起於夢時代開展",
-      "summary": "「THE GUNDAM BASE TAIWAN」宣布將於 12 月 3 日起進駐高雄夢時代購物中心 3F 蛋型空間，展開為期 11 天的期間限定快閃活動，集結超過 150 款旗艦店限定商品、巨型鋼彈頭打卡景點、全新桌遊《GUNDAM ASSEMBLE》體驗會等活動。 本次快閃店商品集結超過 150 款 THE GUNDAM BASE 限定商品，其中更有多達 70 款商品首度於高雄販售。除了 THE GUNDAM BASE 限定商品",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=315418",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS",
-      "sourceTag": "",
-      "type": "快閃店",
-      "locations": [
-        "高雄"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-11-23T06:48:43.000Z",
-      "eventStartDate": "2026-12-03",
-      "eventEndDate": "2026-12-13",
-      "eventStatus": "upcoming",
-      "venue": "夢時代購物中心",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "GUNDAM ASSEMBLE",
-        "THE GUNDAM BASE TAIWAN"
-      ],
-      "searchCorpus": "THE GUNDAM BASE TAIWAN 年末再度登陸高雄 12/3 起於夢時代開展 「THE GUNDAM BASE TAIWAN」宣布將於 12 月 3 日起進駐高雄夢時代購物中心 3F 蛋型空間，展開為期 11 天的期間限定快閃活動，集結超過 150 款旗艦店限定商品、巨型鋼彈頭打卡景點、全新桌遊《GUNDAM ASSEMBLE》體驗會等活動。 本次快閃店商品集結超過 150 款 THE GUNDAM BASE 限定商品，其中更有多達 70 款商品首度於高雄販售。除了 THE GUNDAM BASE 限定商品",
-      "dateConfidence": "high",
-      "dateSource": "12 月 3 日",
-      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-11-23T07:34:03.977Z",
-      "lastSeenAt": "2026-11-23T07:34:03.977Z"
-    },
-    {
-      "id": "gnn-313300",
-      "title": "angela 睽違三年再度來台演出「All About StarChild?」12/6 於 Zepp New Taipei 舉行",
-      "summary": "日本音樂組合 angela 宣布，將於 2026 年 12 月 6 日（日）在 Zepp New Taipei 盛大舉辦專場演唱會「angela Live 2026 All About StarChild?! in Taipei」。這是繼 2023 年「Welcome!」巡迴台北場後，兩人時隔整整三年再度來台開唱。本次巡演特別以品牌「StarChild（スターチャイルド）」為核心企劃，帶領全場樂迷橫跨時空，重溫不同世代的動畫歌曲。 angela 是由主",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=313300",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS",
-      "sourceTag": "",
-      "type": "舞台／演出",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-10-13T06:27:15.000Z",
-      "eventStartDate": "2026-12-06",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "All About StarChild?",
-        "angela Live 2026 All About StarChild?! in Taipei",
-        "Welcome!",
-        "StarChild（スターチャイルド）"
-      ],
-      "searchCorpus": "angela 睽違三年再度來台演出「All About StarChild?」12/6 於 Zepp New Taipei 舉行 日本音樂組合 angela 宣布，將於 2026 年 12 月 6 日（日）在 Zepp New Taipei 盛大舉辦專場演唱會「angela Live 2026 All About StarChild?! in Taipei」。這是繼 2023 年「Welcome!」巡迴台北場後，兩人時隔整整三年再度來台開唱。本次巡演特別以品牌「StarChild（スターチャイルド）」為核心企劃，帶領全場樂迷橫跨時空，重溫不同世代的動畫歌曲。 angela 是由主",
-      "dateConfidence": "medium",
-      "dateSource": "2026 年 12 月 6 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-10-13T06:46:02.845Z",
-      "lastSeenAt": "2026-10-13T06:46:02.845Z"
-    },
-    {
-      "id": "gnn-315638",
-      "title": "《Weiß Schwarz》台灣首次品牌快閃店於三創登場 集結人氣 ACG 卡牌、開卡及對戰體驗",
-      "summary": "日本 Bushiroad 旗下集換式卡牌遊戲《Wei&szlig; Schwarz》（WS）今（26）日起至 12 月 9 日於台北三創生活園區一樓十二立方展演空間舉辦台灣首次品牌快閃店。現場以《BanG Dream! 夢限大 MewType》為主題打造巨型卡牌入口，除了展示多款人氣動漫及遊戲作品的卡牌外，也規劃免費開卡、新手對戰教學、集章扭蛋及限定贈品等活動。本次巴哈姆特也受",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=315638",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS",
-      "sourceTag": "",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-11-26T08:01:00.000Z",
-      "eventStartDate": "2026-12-09",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "三創生活園區",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "Weiß Schwarz",
-        "Wei&szlig; Schwarz",
-        "BanG Dream! 夢限大 MewType"
-      ],
-      "searchCorpus": "《Weiß Schwarz》台灣首次品牌快閃店於三創登場 集結人氣 ACG 卡牌、開卡及對戰體驗 日本 Bushiroad 旗下集換式卡牌遊戲《Wei&szlig; Schwarz》（WS）今（26）日起至 12 月 9 日於台北三創生活園區一樓十二立方展演空間舉辦台灣首次品牌快閃店。現場以《BanG Dream! 夢限大 MewType》為主題打造巨型卡牌入口，除了展示多款人氣動漫及遊戲作品的卡牌外，也規劃免費開卡、新手對戰教學、集章扭蛋及限定贈品等活動。本次巴哈姆特也受",
-      "dateConfidence": "medium",
-      "dateSource": "12 月 9 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-11-26T08:13:55.763Z",
-      "lastSeenAt": "2026-11-26T08:13:55.763Z"
     },
     {
       "id": "ext-5fb6796e41f327dd",
@@ -1133,7 +1037,7 @@
       "dateSource": "12/11~12/14",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-08T10:54:47.018Z"
+      "lastSeenAt": "2026-12-09T11:16:47.268Z"
     },
     {
       "id": "ext-4bdc12db351c0ed8",
@@ -1195,7 +1099,7 @@
       "dateSource": "12/14~1/4",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-08T10:54:47.018Z"
+      "lastSeenAt": "2026-12-09T11:16:47.268Z"
     },
     {
       "id": "ext-5d61d76774a721c9",
@@ -1225,13 +1129,13 @@
       "dateSource": "12 月 18 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-08T10:54:47.018Z"
+      "lastSeenAt": "2026-12-09T11:16:47.268Z"
     },
     {
-      "id": "ext-7589f44a2b0fbf10",
-      "title": "《排球少年!!》動畫10週年紀念展來台 12/25松菸重溫校隊對決",
+      "id": "ext-357be6ef64d9ab44",
+      "title": "膽大黨動畫展10/29中午預售 12/25華山開展規劃限定特典",
       "summary": "立報傳媒",
-      "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE1FVGVzOENJeFRvZlgzNXVsYnNLellEcHNjOUhHVGdqWVM5N0pGdnQzTUVNOEJoZXU4cnFCSGszR3VBUmJxRVIwNg?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE91dWRuaHVqTFc1RGdIVWtUVnE3T3NCZEUwa2NYU3lYQ3pxaG9zbTltMnNZd25Dd3ltRnBFY0FOUzlVQzBiQlFqcNIBSEFVX3lxTE91dWRuaHVqTFc1RGdIVWtUVnE3T3NCZEUwa2NYU3lYQ3pxaG9zbTltMnNZd25Dd3ltRnBFY0FOUzlVQzBiQlFqcA?oc=5",
       "source": "Google News－官方主辦單位",
       "discoverySource": "Google News－官方主辦單位",
       "sourceTag": "外部來源",
@@ -1240,7 +1144,38 @@
         "台北"
       ],
       "confidence": "high",
-      "publishedAt": "2026-11-04T10:29:46.000Z",
+      "publishedAt": "2026-10-28T07:00:00.000Z",
+      "eventStartDate": "2026-12-25",
+      "eventEndDate": null,
+      "eventStatus": "upcoming",
+      "venue": "華山開展規劃限定特典 立報傳媒",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [],
+      "searchCorpus": "膽大黨動畫展10/29中午預售 12/25華山開展規劃限定特典 立報傳媒",
+      "dateConfidence": "medium",
+      "dateSource": "12/25",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-11-04T06:17:08.332Z",
+      "lastSeenAt": "2026-12-09T11:16:47.268Z",
+      "alternateSourceUrls": [
+        "https://news.google.com/rss/articles/CBMiSEFVX3lxTE91dWRuaHVqTFc1RGdIVWtUVnE3T3NCZEUwa2NYU3lYQ3pxaG9zbTltMnNZd25Dd3ltRnBFY0FOUzlVQzBiQlFqcA?oc=5"
+      ]
+    },
+    {
+      "id": "ext-7589f44a2b0fbf10",
+      "title": "《排球少年!!》動畫10週年紀念展來台 12/25松菸重溫校隊對決",
+      "summary": "立報傳媒",
+      "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE1FVGVzOENJeFRvZlgzNXVsYnNLellEcHNjOUhHVGdqWVM5N0pGdnQzTUVNOEJoZXU4cnFCSGszR3VBUmJxRVIwNtIBSEFVX3lxTE1FVGVzOENJeFRvZlgzNXVsYnNLellEcHNjOUhHVGdqWVM5N0pGdnQzTUVNOEJoZXU4cnFCSGszR3VBUmJxRVIwNg?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "展覽",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-04T08:00:00.000Z",
       "eventStartDate": "2026-12-25",
       "eventEndDate": null,
       "eventStatus": "upcoming",
@@ -1255,7 +1190,10 @@
       "dateSource": "12/25",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-11-11T06:14:04.782Z",
-      "lastSeenAt": "2026-11-11T06:14:04.782Z"
+      "lastSeenAt": "2026-12-09T11:16:47.268Z",
+      "alternateSourceUrls": [
+        "https://news.google.com/rss/articles/CBMiSEFVX3lxTE1FVGVzOENJeFRvZlgzNXVsYnNLellEcHNjOUhHVGdqWVM5N0pGdnQzTUVNOEJoZXU4cnFCSGszR3VBUmJxRVIwNg?oc=5"
+      ]
     },
     {
       "id": "gnn-313498",
@@ -1272,7 +1210,7 @@
       "confidence": "high",
       "publishedAt": "2026-10-15T14:12:29.000Z",
       "eventStartDate": "2026-12-26",
-      "eventEndDate": null,
+      "eventEndDate": "2026-12-27",
       "eventStatus": "upcoming",
       "venue": "",
       "admissionType": "待確認",
@@ -1284,9 +1222,9 @@
         "ハチ（HACHI）"
       ],
       "searchCorpus": "米津玄師世界巡演「GHOST」前進台北大巨蛋 12 月 26、27 日一連兩天登場 日本人氣歌手米津玄師，繼去年 3 月「KENSHI YONEZU 2025 WORLD TOUR / JUNK」在台北小巨蛋登場後，主辦單位大鴻藝術 BIG ART、超級圓頂 SUPER DOME今（15）日宣布，米津玄師將於 12 月 26 日、27 日一連兩天登上臺北大巨蛋舉辦全新世界巡迴演唱會「KENSHI YONEZU 2026-2027 WORLD TOUR / GHOST」的消息。 從 VOCALOID 創作者「ハチ（HACHI）」發跡，多才多藝的米津玄師",
-      "dateConfidence": "medium",
-      "dateSource": "12 月 26 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "dateConfidence": "high",
+      "dateSource": "12 月 26、27 日",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-10-16T04:29:56.993Z",
       "lastSeenAt": "2026-10-16T04:29:56.993Z"
     },
@@ -1305,16 +1243,16 @@
       "confidence": "high",
       "publishedAt": "2026-08-31T03:20:52.000Z",
       "eventStartDate": "2027-01-09",
-      "eventEndDate": null,
+      "eventEndDate": "2027-01-10",
       "eventStatus": "upcoming",
       "venue": "",
       "admissionType": "待確認",
       "feeText": "",
       "workTitles": [],
       "searchCorpus": "人氣音樂組合 YOASOBI 宣布 1/9、1/10 登上大巨蛋！演唱會詳情正式公開 日本現象級雙人組合 YOASOBI 在去年沖繩演唱會上，宣布了將展開出道以來規模最大的亞洲巡迴演出，包含有日本國內大阪、名古屋、札幌、福岡、東京，以及海外台北、首爾、新加坡等城市後，主辦單位今日正式宣布台北場將於 2027 年 1 月 9 日、1 月 10 日一連兩天於台北大巨蛋開唱的消息。 YOASOBI 是由 Ayase 與 ikura 組成的日本人氣音樂團體",
-      "dateConfidence": "medium",
-      "dateSource": "1/9",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "dateConfidence": "high",
+      "dateSource": "2027 年 1 月 9 日、1 月 10 日",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-08-31T05:32:32.134Z",
       "lastSeenAt": "2026-08-31T05:32:32.134Z"
     },
@@ -1413,6 +1351,37 @@
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-11-26T08:13:55.763Z",
       "lastSeenAt": "2026-11-26T08:13:55.763Z"
+    },
+    {
+      "id": "gnn-315369",
+      "title": "【TiCA27】青春靈異漫畫《靈靈總總拍不到》作者コノシマルカ將來台舉辦簽名會",
+      "summary": "第 15 屆台北國際動漫節將於 2027 年 1 月 28 起在台北世貿一館熱鬧登場，台灣角川今日公開本屆舞台活動陣容──將邀請日本漫畫家コノシマルカ來台舉辦《靈靈總總拍不到》簽名會，與台灣讀者見面，並於台北動漫節現場首賣最新作《靈靈總總拍不到》第 7 集首刷特裝版與相關周邊，關於簽名會詳細時間與參加辦法與簽名套組完整內容將",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315369",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "標籤：動漫節",
+      "sourceTag": "動漫節",
+      "type": "簽名會",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-20T09:50:13.000Z",
+      "eventStartDate": "2027-01-28",
+      "eventEndDate": null,
+      "eventStatus": "upcoming",
+      "venue": "台北世貿一館",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "靈靈總總拍不到",
+        "TiCA27"
+      ],
+      "searchCorpus": "【TiCA27】青春靈異漫畫《靈靈總總拍不到》作者コノシマルカ將來台舉辦簽名會 第 15 屆台北國際動漫節將於 2027 年 1 月 28 起在台北世貿一館熱鬧登場，台灣角川今日公開本屆舞台活動陣容──將邀請日本漫畫家コノシマルカ來台舉辦《靈靈總總拍不到》簽名會，與台灣讀者見面，並於台北動漫節現場首賣最新作《靈靈總總拍不到》第 7 集首刷特裝版與相關周邊，關於簽名會詳細時間與參加辦法與簽名套組完整內容將",
+      "dateConfidence": "medium",
+      "dateSource": "2027 年 1 月 28 ",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-05T07:42:28.307Z",
+      "lastSeenAt": "2026-12-05T07:42:28.307Z"
     },
     {
       "id": "gnn-315486",
@@ -1537,7 +1506,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-08T10:54:47.018Z"
+      "lastSeenAt": "2026-12-09T11:16:47.268Z"
     },
     {
       "id": "ext-7528ceaeeb551aa7",
@@ -1625,7 +1594,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-08T10:54:47.018Z"
+      "lastSeenAt": "2026-12-09T11:16:47.268Z"
     },
     {
       "id": "ext-f4144be79680257a",
@@ -1690,102 +1659,6 @@
       "lastSeenAt": "2026-11-13T06:41:56.818Z"
     },
     {
-      "id": "gnn-314960",
-      "title": "《審判之眼》主演木村拓哉明起北流連唱兩天 超過 800 名歌迷熱情接機",
-      "summary": "曾在 SEGA《審判之眼》系列中飾演主角「八神隆之」、並為吉卜力動畫電影《霍爾的移動城堡》中的霍爾獻聲的日本知名藝人木村拓哉，今（12）日下午抵達台北松山機場，準備迎接 11 月 13、14 日在臺北流行音樂中心表演廳舉辦的「TAKUYA KIMURA Live Tour 2026 Checkpoint」in TAIPEI。這是他出道 35 年來首度在台灣舉辦個人演唱會，現場湧入超過 800 名",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=314960",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS",
-      "sourceTag": "",
-      "type": "舞台／演出",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-11-12T15:58:36.000Z",
-      "eventStartDate": null,
-      "eventEndDate": null,
-      "eventStatus": "date-unknown",
-      "venue": "流行音樂中心表演廳舉辦的「TAKUYA KIMU",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "審判之眼",
-        "霍爾的移動城堡",
-        "八神隆之",
-        "TAKUYA KIMURA Live Tour 2026 Checkpoint"
-      ],
-      "searchCorpus": "《審判之眼》主演木村拓哉明起北流連唱兩天 超過 800 名歌迷熱情接機 曾在 SEGA《審判之眼》系列中飾演主角「八神隆之」、並為吉卜力動畫電影《霍爾的移動城堡》中的霍爾獻聲的日本知名藝人木村拓哉，今（12）日下午抵達台北松山機場，準備迎接 11 月 13、14 日在臺北流行音樂中心表演廳舉辦的「TAKUYA KIMURA Live Tour 2026 Checkpoint」in TAIPEI。這是他出道 35 年來首度在台灣舉辦個人演唱會，現場湧入超過 800 名",
-      "dateConfidence": "unknown",
-      "dateSource": "",
-      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-11-13T06:41:56.818Z",
-      "lastSeenAt": "2026-11-13T06:41:56.818Z"
-    },
-    {
-      "id": "gnn-315024",
-      "title": "木村拓哉出道 35 年首度台北開唱 在台慶生秀親筆中文訊息",
-      "summary": "曾為吉卜力動畫《霍爾的移動城堡》男主角霍爾配音、並在 SEGA《審判之眼》系列遊戲中飾演主角八神隆之的日本知名藝人木村拓哉，於 11 月 13、14 日在台北流行音樂中心舉辦「TAKUYA KIMURA Live Tour 2026 Checkpoint」台北演唱會。這是他出道 35 年來首度以個人歌手身分在台灣開唱，兩天共吸引約 1 萬名歌迷入場。首場演出更適逢他 54 歲生日，除",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=315024",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS",
-      "sourceTag": "",
-      "type": "舞台／演出",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-11-14T15:55:48.000Z",
-      "eventStartDate": null,
-      "eventEndDate": null,
-      "eventStatus": "date-unknown",
-      "venue": "流行音樂中心舉辦「TAKUYA KIMURA L",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "霍爾的移動城堡",
-        "審判之眼",
-        "TAKUYA KIMURA Live Tour 2026 Checkpoint"
-      ],
-      "searchCorpus": "木村拓哉出道 35 年首度台北開唱 在台慶生秀親筆中文訊息 曾為吉卜力動畫《霍爾的移動城堡》男主角霍爾配音、並在 SEGA《審判之眼》系列遊戲中飾演主角八神隆之的日本知名藝人木村拓哉，於 11 月 13、14 日在台北流行音樂中心舉辦「TAKUYA KIMURA Live Tour 2026 Checkpoint」台北演唱會。這是他出道 35 年來首度以個人歌手身分在台灣開唱，兩天共吸引約 1 萬名歌迷入場。首場演出更適逢他 54 歲生日，除",
-      "dateConfidence": "unknown",
-      "dateSource": "",
-      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-11-16T06:25:01.746Z",
-      "lastSeenAt": "2026-11-16T06:25:01.746Z"
-    },
-    {
-      "id": "gnn-315369",
-      "title": "【TiCA27】青春靈異漫畫《靈靈總總拍不到》作者コノシマルカ將來台舉辦簽名會",
-      "summary": "第 15 屆台北國際動漫節將於 2027 年 1 月 28 起在台北世貿一館熱鬧登場，台灣角川今日公開本屆舞台活動陣容──將邀請日本漫畫家コノシマルカ來台舉辦《靈靈總總拍不到》簽名會，與台灣讀者見面，並於台北動漫節現場首賣最新作《靈靈總總拍不到》第 7 集首刷特裝版與相關周邊，關於簽名會詳細時間與參加辦法與簽名套組完整內容將",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=315369",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：動漫節",
-      "sourceTag": "動漫節",
-      "type": "簽名會",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-11-20T09:50:13.000Z",
-      "eventStartDate": null,
-      "eventEndDate": null,
-      "eventStatus": "date-unknown",
-      "venue": "台北世貿一館",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "靈靈總總拍不到",
-        "TiCA27"
-      ],
-      "searchCorpus": "【TiCA27】青春靈異漫畫《靈靈總總拍不到》作者コノシマルカ將來台舉辦簽名會 第 15 屆台北國際動漫節將於 2027 年 1 月 28 起在台北世貿一館熱鬧登場，台灣角川今日公開本屆舞台活動陣容──將邀請日本漫畫家コノシマルカ來台舉辦《靈靈總總拍不到》簽名會，與台灣讀者見面，並於台北動漫節現場首賣最新作《靈靈總總拍不到》第 7 集首刷特裝版與相關周邊，關於簽名會詳細時間與參加辦法與簽名套組完整內容將",
-      "dateConfidence": "unknown",
-      "dateSource": "",
-      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-05T07:42:28.307Z",
-      "lastSeenAt": "2026-12-05T07:42:28.307Z"
-    },
-    {
       "id": "ext-0c786a3ffbd7f068",
       "title": "台灣角川2027動漫節邀請《大大的你有大大的可愛》作者ユキハル老師來台！",
       "summary": "遊戲基地Gamebase",
@@ -1813,7 +1686,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-08T10:54:47.018Z"
+      "lastSeenAt": "2026-12-09T11:16:47.268Z"
     },
     {
       "id": "gnn-315690",
@@ -1846,7 +1719,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-08T10:54:47.018Z"
+      "lastSeenAt": "2026-12-09T11:16:47.268Z"
     },
     {
       "id": "ext-5a67451f3a75d039",
@@ -1937,5 +1810,174 @@
       "lastSeenAt": "2026-12-07T08:03:39.960Z"
     }
   ],
-  "archive": []
+  "archive": [
+    {
+      "id": "gnn-312929",
+      "title": "hololive production「秋色｜倫敦旅行日記」快閃店將於高雄登場",
+      "summary": "由 VTuber 團體 hololive production 授權，NoonX（樂曜日）策劃推出全新系列快閃店「hololive production 秋色｜倫敦旅行日記」，將於 2026 年 10 月 23 日（五）至 11 月 30 日（一）於高雄夢時代 1F 時代光廊登場。延續春、夏旅行日記系列，本次旅行舞台來到充滿英倫風情的倫敦，邀請粉絲與白上吹雪、寶鐘瑪琳、角卷綿芽、可波・卡娜埃露、哈珂斯・",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=312929",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "高雄"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-10-06T07:15:56.000Z",
+      "eventStartDate": "2026-10-23",
+      "eventEndDate": "2026-11-30",
+      "eventStatus": "expired",
+      "venue": "高雄夢時代",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "秋色｜倫敦旅行日記",
+        "hololive production 秋色｜倫敦旅行日記"
+      ],
+      "searchCorpus": "hololive production「秋色｜倫敦旅行日記」快閃店將於高雄登場 由 VTuber 團體 hololive production 授權，NoonX（樂曜日）策劃推出全新系列快閃店「hololive production 秋色｜倫敦旅行日記」，將於 2026 年 10 月 23 日（五）至 11 月 30 日（一）於高雄夢時代 1F 時代光廊登場。延續春、夏旅行日記系列，本次旅行舞台來到充滿英倫風情的倫敦，邀請粉絲與白上吹雪、寶鐘瑪琳、角卷綿芽、可波・卡娜埃露、哈珂斯・",
+      "dateConfidence": "high",
+      "dateSource": "2026 年 10 月 23 日(五)至 11 月 30 日",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-10-13T06:46:02.845Z",
+      "lastSeenAt": "2026-10-13T06:46:02.845Z",
+      "archivedAt": "2026-12-09T11:16:47.268Z"
+    },
+    {
+      "id": "gnn-314960",
+      "title": "《審判之眼》主演木村拓哉明起北流連唱兩天 超過 800 名歌迷熱情接機",
+      "summary": "曾在 SEGA《審判之眼》系列中飾演主角「八神隆之」、並為吉卜力動畫電影《霍爾的移動城堡》中的霍爾獻聲的日本知名藝人木村拓哉，今（12）日下午抵達台北松山機場，準備迎接 11 月 13、14 日在臺北流行音樂中心表演廳舉辦的「TAKUYA KIMURA Live Tour 2026 Checkpoint」in TAIPEI。這是他出道 35 年來首度在台灣舉辦個人演唱會，現場湧入超過 800 名",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=314960",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "舞台／演出",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-12T15:58:36.000Z",
+      "eventStartDate": "2026-11-13",
+      "eventEndDate": "2026-11-14",
+      "eventStatus": "expired",
+      "venue": "流行音樂中心表演廳舉辦的「TAKUYA KIMU",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "審判之眼",
+        "霍爾的移動城堡",
+        "八神隆之",
+        "TAKUYA KIMURA Live Tour 2026 Checkpoint"
+      ],
+      "searchCorpus": "《審判之眼》主演木村拓哉明起北流連唱兩天 超過 800 名歌迷熱情接機 曾在 SEGA《審判之眼》系列中飾演主角「八神隆之」、並為吉卜力動畫電影《霍爾的移動城堡》中的霍爾獻聲的日本知名藝人木村拓哉，今（12）日下午抵達台北松山機場，準備迎接 11 月 13、14 日在臺北流行音樂中心表演廳舉辦的「TAKUYA KIMURA Live Tour 2026 Checkpoint」in TAIPEI。這是他出道 35 年來首度在台灣舉辦個人演唱會，現場湧入超過 800 名",
+      "dateConfidence": "high",
+      "dateSource": "11 月 13、14 日",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-11-13T06:41:56.818Z",
+      "lastSeenAt": "2026-11-13T06:41:56.818Z",
+      "archivedAt": "2026-12-09T11:16:47.268Z"
+    },
+    {
+      "id": "gnn-315024",
+      "title": "木村拓哉出道 35 年首度台北開唱 在台慶生秀親筆中文訊息",
+      "summary": "曾為吉卜力動畫《霍爾的移動城堡》男主角霍爾配音、並在 SEGA《審判之眼》系列遊戲中飾演主角八神隆之的日本知名藝人木村拓哉，於 11 月 13、14 日在台北流行音樂中心舉辦「TAKUYA KIMURA Live Tour 2026 Checkpoint」台北演唱會。這是他出道 35 年來首度以個人歌手身分在台灣開唱，兩天共吸引約 1 萬名歌迷入場。首場演出更適逢他 54 歲生日，除",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315024",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "舞台／演出",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-14T15:55:48.000Z",
+      "eventStartDate": "2026-11-13",
+      "eventEndDate": "2026-11-14",
+      "eventStatus": "expired",
+      "venue": "流行音樂中心舉辦「TAKUYA KIMURA L",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "霍爾的移動城堡",
+        "審判之眼",
+        "TAKUYA KIMURA Live Tour 2026 Checkpoint"
+      ],
+      "searchCorpus": "木村拓哉出道 35 年首度台北開唱 在台慶生秀親筆中文訊息 曾為吉卜力動畫《霍爾的移動城堡》男主角霍爾配音、並在 SEGA《審判之眼》系列遊戲中飾演主角八神隆之的日本知名藝人木村拓哉，於 11 月 13、14 日在台北流行音樂中心舉辦「TAKUYA KIMURA Live Tour 2026 Checkpoint」台北演唱會。這是他出道 35 年來首度以個人歌手身分在台灣開唱，兩天共吸引約 1 萬名歌迷入場。首場演出更適逢他 54 歲生日，除",
+      "dateConfidence": "high",
+      "dateSource": "11 月 13、14 日",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-11-16T06:25:01.746Z",
+      "lastSeenAt": "2026-11-16T06:25:01.746Z",
+      "archivedAt": "2026-12-09T11:16:47.268Z"
+    },
+    {
+      "id": "gnn-313300",
+      "title": "angela 睽違三年再度來台演出「All About StarChild?」12/6 於 Zepp New Taipei 舉行",
+      "summary": "日本音樂組合 angela 宣布，將於 2026 年 12 月 6 日（日）在 Zepp New Taipei 盛大舉辦專場演唱會「angela Live 2026 All About StarChild?! in Taipei」。這是繼 2023 年「Welcome!」巡迴台北場後，兩人時隔整整三年再度來台開唱。本次巡演特別以品牌「StarChild（スターチャイルド）」為核心企劃，帶領全場樂迷橫跨時空，重溫不同世代的動畫歌曲。 angela 是由主",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=313300",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "舞台／演出",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-10-13T06:27:15.000Z",
+      "eventStartDate": "2026-12-06",
+      "eventEndDate": null,
+      "eventStatus": "expired",
+      "venue": "",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "All About StarChild?",
+        "angela Live 2026 All About StarChild?! in Taipei",
+        "Welcome!",
+        "StarChild（スターチャイルド）"
+      ],
+      "searchCorpus": "angela 睽違三年再度來台演出「All About StarChild?」12/6 於 Zepp New Taipei 舉行 日本音樂組合 angela 宣布，將於 2026 年 12 月 6 日（日）在 Zepp New Taipei 盛大舉辦專場演唱會「angela Live 2026 All About StarChild?! in Taipei」。這是繼 2023 年「Welcome!」巡迴台北場後，兩人時隔整整三年再度來台開唱。本次巡演特別以品牌「StarChild（スターチャイルド）」為核心企劃，帶領全場樂迷橫跨時空，重溫不同世代的動畫歌曲。 angela 是由主",
+      "dateConfidence": "medium",
+      "dateSource": "12/6",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-10-13T06:46:02.845Z",
+      "lastSeenAt": "2026-10-13T06:46:02.845Z",
+      "archivedAt": "2026-12-09T11:16:47.268Z"
+    },
+    {
+      "id": "gnn-310633",
+      "title": "「皮克斯世界巡迴展」台灣站 9 月展開早鳥套票販售「Pixar Ball 快閃活動」全台依序登場",
+      "summary": "「Mundo Pixar Experience 皮克斯世界巡迴展」繼日前宣布將於 12 月在高雄開展的消息後，今日宣布早鳥套票將於 9 月 4 日開售的消息。同時，配合本次展覽的舉行，「Pixar Ball 快閃活動」也將於全台多地依序登場。 「Mundo Pixar Experience 皮克斯世界巡迴展」台灣站落腳於「高雄輕軌－高雄展覽館站（C8）」海邊路及成功二路交匯處，打造沉浸式體",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=310633",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "標籤：展覽",
+      "sourceTag": "展覽",
+      "type": "展覽",
+      "locations": [
+        "高雄",
+        "全台"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-08-28T07:40:43.000Z",
+      "eventStartDate": null,
+      "eventEndDate": null,
+      "eventStatus": "expired",
+      "venue": "展覽館站（C8）」海邊路及成功二路交匯處",
+      "admissionType": "購票入場",
+      "feeText": "",
+      "workTitles": [
+        "皮克斯世界巡迴展",
+        "Pixar Ball 快閃活動",
+        "Mundo Pixar Experience 皮克斯世界巡迴展",
+        "高雄輕軌－高雄展覽館站（C8）"
+      ],
+      "searchCorpus": "「皮克斯世界巡迴展」台灣站 9 月展開早鳥套票販售「Pixar Ball 快閃活動」全台依序登場 「Mundo Pixar Experience 皮克斯世界巡迴展」繼日前宣布將於 12 月在高雄開展的消息後，今日宣布早鳥套票將於 9 月 4 日開售的消息。同時，配合本次展覽的舉行，「Pixar Ball 快閃活動」也將於全台多地依序登場。 「Mundo Pixar Experience 皮克斯世界巡迴展」台灣站落腳於「高雄輕軌－高雄展覽館站（C8）」海邊路及成功二路交匯處，打造沉浸式體",
+      "dateConfidence": "unknown",
+      "dateSource": "",
+      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
+      "discoveredAt": "2026-10-13T06:46:02.845Z",
+      "lastSeenAt": "2026-10-13T06:46:02.845Z",
+      "archivedAt": "2026-12-09T11:16:47.268Z"
+    }
+  ]
 }
