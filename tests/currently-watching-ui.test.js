@@ -103,7 +103,8 @@ function runtime(list = [], options = {}) {
     const search = between(html, "function normalizeAnimeSearchText", "function animeProgress");
     vm.runInContext(indexFunctions.join("\n") + "\n" + search + "\n" + mainEntries, context);
     const prefix = ui.slice(0, ui.indexOf("    const originalSaveAndRender"));
-    const uiFunctions = ["animeCategoryLabel", "animeCategoryOptions", "currentlyWatchingPage", "renderCurrentlyWatching", "showPage", "renderFilterChips", "renderStats"].map(name => productionFunction(ui, name, "    "));
+    const uiFunctions = ["animeCategoryLabel", "animeCategoryOptions", "currentlyWatchingPage", "renderCurrentlyWatching", "showPage", "renderFilterChips", "renderStats",
+        "sameAnimeDetailData", "animeDetailProgressText", "animeDetailHistory", "refreshAnimeDetailProgress"].map(name => productionFunction(ui, name, "    "));
     const poster = between(ui, "    const ANIME_POSTER_PLACEHOLDER", "    function renderReminders");
     const progress = between(ui, "    updateProgress = function", "    deleteAnime = function");
     const wrappers = between(ui, "    const originalBuildAnimeItem", "    function animeCategoryLabel");
@@ -364,7 +365,7 @@ test("all category controls and statistics distinguish broadcast watching from c
     const run=runtime();const options=run.api.window.__ui.animeCategoryOptions("watching");
     assert.match(options,/<option value="watching" selected>正在連載<\/option>/);assert.equal(run.api.animeList.length,0);
     assert.match(ui,/\["正在連載",s\.watching\],\["正在看",s\.currentlyWatching\]/);
-    assert.match(ui,/<select name="category">\$\{animeCategoryOptions\(item.category\)\}<\/select>/);
+    assert.match(html,/<option value="anime-section">正在連載<\/option>/);
     assert.match(ui,/id="v11-batch-category"/);assert.doesNotMatch(ui,/<option value="watching">正在看<\/option>/);
 });
 

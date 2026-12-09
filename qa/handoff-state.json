@@ -1,13 +1,13 @@
 {
   "repository": "Easonlin1018/Anime",
-  "branch": "fix/legacy-anime-card-status",
-  "pullRequest": 16,
+  "branch": "fix/mobile-collection-layout",
+  "pullRequest": 17,
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
   "checkpointDate": "2026-12-09",
   "verifiedCandidate": {
-    "release": "series-storage-integration-16",
-    "sha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
-    "testSha": "906d3c58209bcc382eb2340dc6bbefda789d82e6",
+    "release": "series-storage-integration-17",
+    "sha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
+    "testSha": "08b28d11c0922cfc9eb74db3bf8f3cc7272b610b",
     "webPassed": true,
     "simulatorSafariPassed": true,
     "simulatorHomeScreenPassed": true
@@ -32,7 +32,7 @@
       "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
       "agentPath": "/root/review",
       "lastVerifiedDate": "2026-12-09",
-      "lastAction": "Resumed the existing reviewer by validated UUID and signed off the exact v16 product after independent relink and same-target relation retests.",
+      "lastAction": "Resumed the recorded session to independently reproduce and verify v17 modal, notes and activity safeguards.",
       "statusAtCheckpoint": "available-for-follow-up"
     },
     "candidateAndDeployment": {
@@ -42,32 +42,31 @@
       "production": "productionRelease.productSha"
     },
     "latestReview": {
-      "sha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
+      "sha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "status": "passed",
-      "scope": "Fresh and legacy ONA airing state, relation authority, platform presentation, persisted category ownership, relink and sync races.",
+      "scope": "Card controls, scoped title/alias and rating/note edits, durable progress and history, and exact work matching on the activity page.",
       "reviewedCoreBlob": "4e85e847f1a19813a9fbe5f5e05959f98f7bd6f9",
-      "reproduction": "Use two consistently rewritten ID sets. Race the metadata operation with notes, series metadata or airing changes; rebind a finished row to an unaired provider ID; supply raw PARENT and verified SEQUEL for the same target. Run node --test tests/finished-airing-transition.test.js tests/automatic-airing-category.test.js tests/title-generation.test.js.",
-      "observedBefore": "A series-only write prevented classification. A first resync could re-anchor a prior provider's airing evidence. ONA showed side-story and reload could show two platform badges.",
-      "observedAfter": "Independent rerun confirmed fresh release metadata replaces stale airing data atomically, verified same-target relation controls the badge, and user tracking fields are retained.",
+      "reproduction": "Use two rewritten synthetic ID sets, same-title and duplicate IDs including a tombstone, a future version stamp, and an open detail session while saving new notes.",
+      "observedBefore": "Collection cards opened details when the More control was tapped; older note writes could undo a local note or block the next operation inside the same modal; text search picked the first matching work.",
+      "observedAfter": "More opens its own controls; notes update both aliases on the raw record, version advances, unrelated records and tombstones remain bytewise equal, and ambiguous text search leaves per-work settings unbound.",
       "blockingFindings": [],
       "evidence": [
-        "https://github.com/Easonlin1018/Anime/pull/16",
-        "tests/finished-airing-transition.test.js",
-        "tests/title-generation.test.js",
-        "tests/browser/integration-acceptance.spec.cjs"
+        "https://github.com/Easonlin1018/Anime/pull/17",
+        "tests/detail-save-storage.test.js",
+        "tests/browser/integration-acceptance.spec.cjs",
+        "tests/browser/quota-storage-recovery.cjs"
       ]
     },
     "completedAcceptance": [
-      "Exact independent product review on two ID sets, including 99 focused cases.",
-      "Exact product shared Native core packaging and Chromium/WebKit simulated native bridge.",
-      "Local 645 Node, 40 browser and 24 service-worker upgrade cases. Browser test commit changes only browser coverage.",
-      "Public AniList, four clean candidate Edge contexts. Ordinary single and by-ID adds are automatic backlog. Default batch is manual backlog. Explicit watching batch remains manual watching. All display verified finished, ONA, and a single clickable Netflix after reload.",
-      "Exact test commit passed Web, iPhone Simulator Safari on attempt 2, and Home Screen installing, standalone, and offline on attempt 1."
+      "Independent four focused suites (79/79) and dual synthetic ID sets.",
+      "Node regression (643/643), portable shell hashes, near-quota and two-tab cover/data checks.",
+      "Interrupted Service Worker upgrades including the v16 predecessor (25/25).",
+      "Four browser configurations passed 44/44 on the exact browser-test SHA, including the mobile WebKit viewport.",
+      "Exact browser-test commit passed Web, iPhone Simulator Safari and Home Screen, including historical controls."
     ],
     "pendingIssues": [
-      "The original screenshot's entry is unknown. The first-use batch path was independently reproduced on v15.",
-      "The current rerun of the pinned v7 Home Screen reference is tracked separately. Its earlier same baseline and harness passed. Production deployment and smoke outcome are recorded in PR #16."
+      "GitHub Pages deployment and production smoke are recorded in PR #17."
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -162,6 +161,30 @@
       "Local Node, four browser configurations, interrupted service-worker upgrade and exact shared Native core compatibility.",
       "Independent review of final exact SHA with inconsistent dates, whole-ID replacement, historical records, and protected preferences.",
       "All Web and iOS Simulator workflows passed on the exact v15 candidate, including both historical references."
+    ],
+    "previousV16Review": {
+      "sha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "status": "passed",
+      "scope": "Fresh and legacy ONA airing state, relation authority, platform presentation, persisted category ownership, relink and sync races.",
+      "reviewedCoreBlob": "4e85e847f1a19813a9fbe5f5e05959f98f7bd6f9",
+      "reproduction": "Use two consistently rewritten ID sets. Race the metadata operation with notes, series metadata or airing changes; rebind a finished row to an unaired provider ID; supply raw PARENT and verified SEQUEL for the same target. Run node --test tests/finished-airing-transition.test.js tests/automatic-airing-category.test.js tests/title-generation.test.js.",
+      "observedBefore": "A series-only write prevented classification. A first resync could re-anchor a prior provider's airing evidence. ONA showed side-story and reload could show two platform badges.",
+      "observedAfter": "Independent rerun confirmed fresh release metadata replaces stale airing data atomically, verified same-target relation controls the badge, and user tracking fields are retained.",
+      "blockingFindings": [],
+      "evidence": [
+        "https://github.com/Easonlin1018/Anime/pull/16",
+        "tests/finished-airing-transition.test.js",
+        "tests/title-generation.test.js",
+        "tests/browser/integration-acceptance.spec.cjs"
+      ]
+    },
+    "previousV16Acceptance": [
+      "Exact independent product review on two ID sets, including 99 focused cases.",
+      "Exact product shared Native core packaging and Chromium/WebKit simulated native bridge.",
+      "Local 645 Node, 40 browser and 24 service-worker upgrade cases. Browser test commit changes only browser coverage.",
+      "Public AniList, four clean candidate Edge contexts. Ordinary single and by-ID adds are automatic backlog. Default batch is manual backlog. Explicit watching batch remains manual watching. All display verified finished, ONA, and a single clickable Netflix after reload.",
+      "Exact test commit passed Web, iPhone Simulator Safari on attempt 2, and Home Screen installing, standalone, and offline on attempt 1."
     ]
   },
   "previousV13Candidate": {
@@ -306,104 +329,105 @@
     ]
   },
   "nextProductCandidate": {
-    "release": "series-storage-integration-16",
-    "sha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
-    "testSha": "906d3c58209bcc382eb2340dc6bbefda789d82e6",
-    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/16",
-    "baseSha": "afbc4e2d8a207e89fe2dd67e4f43eb6489659677",
-    "status": "v16-candidate-ci-passed-release-approved",
+    "release": "series-storage-integration-17",
+    "sha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
+    "testSha": "08b28d11c0922cfc9eb74db3bf8f3cc7272b610b",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/17",
+    "baseSha": "81df759713abd5f4f606eaa8153a91de7d7c2263",
+    "status": "all-ci-verified-release-approved",
     "verification": {
       "node": {
-        "passed": 645,
-        "total": 645
-      },
-      "playwright": {
-        "passed": 40,
-        "total": 40
+        "passed": 643,
+        "total": 643
       },
       "serviceWorkerUpgrade": {
-        "passed": 24,
-        "total": 24
+        "passed": 25,
+        "total": 25
       },
+      "quotaStorage": "passed",
+      "twoTabPoster": "passed",
       "independentReview": "passed",
-      "publicFirstUseEdge": {
-        "passed": 4,
-        "total": 4
-      },
-      "nativeSharedCoreCompatibility": {
-        "nativeNodePassed": 4,
-        "browserEngines": [
-          "Chromium",
-          "WebKit"
-        ],
-        "coreGitBlob": "4e85e847f1a19813a9fbe5f5e05959f98f7bd6f9"
-      },
       "webCI": "passed",
       "simulatorSafari": {
+        "result": "passed",
+        "attempt": 3,
+        "jobs": [
+          {
+            "name": "MobileSafari (candidate)",
+            "conclusion": "success",
+            "databaseId": 148310110112
+          },
+          {
+            "name": "MobileSafari (hosted v7 reference)",
+            "conclusion": "success",
+            "databaseId": 148310114637
+          }
+        ],
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48295470642",
+        "checks": 8,
+        "firstAttempt": {
+          "job": 148274651046,
+          "artifact": 16280003366,
+          "cause": "WebDriver response timeout after issuing the merge click during JSON import."
+        },
+        "candidateArtifact": 16287160611,
+        "secondAttempt": {
+          "job": 148304656551,
+          "artifact": 16285826535,
+          "cause": "WebDriver click transport timed out before capacity setup."
+        }
+      },
+      "simulatorHomeScreen": {
         "result": "passed",
         "attempt": 2,
         "jobs": [
           {
-            "name": "MobileSafari (candidate)",
-            "databaseId": 148245709398,
-            "status": "completed",
-            "conclusion": "success"
+            "name": "Home Screen (v7-loopback)",
+            "conclusion": "success",
+            "databaseId": 148304656590
           },
           {
-            "name": "MobileSafari (hosted v7 reference)",
-            "databaseId": 148245712356,
-            "status": "completed",
-            "conclusion": "success"
+            "name": "Home Screen (candidate)",
+            "conclusion": "success",
+            "databaseId": 148304656988
           }
         ],
-        "successfulCandidateArtifact": 16275815744,
-        "firstAttemptTimeoutArtifact": 16275210773
-      },
-      "simulatorHomeScreen": {
-        "result": "passed",
-        "candidateJob": 148239401192,
-        "candidateArtifact": 16274309606,
-        "standalone": true,
-        "offlineWithOriginStopped": true,
-        "historicalReference": {
-          "fixedProductSha": "6a102a42fb0a4194acba6a6fec389c6490dd86fc",
-          "priorPassedJob": 148204399364,
-          "priorArtifact": 16268923771,
-          "priorRun": "https://github.com/Easonlin1018/Anime/actions/runs/48274690959",
-          "currentFirstAttemptArtifact": 16275136214,
-          "currentFollowup": {
-            "completedAt": "0001-01-01T00:00:00Z",
-            "conclusion": "",
-            "databaseId": 148246679540,
-            "name": "Home Screen (v7-loopback)",
-            "startedAt": "2026-12-09T11:04:52Z",
-            "status": "queued",
-            "steps": [],
-            "url": "https://github.com/Easonlin1018/Anime/actions/runs/48285628909/job/148246679540"
-          },
-          "basis": "The pinned v7 app and Home Screen harness are unchanged. Attempt 1 could not resolve the Safari accessibility button before any tap."
-        }
-      },
-      "physicalIPhone": "not-run",
-      "webCloudJobs": [
-        {
-          "name": "Node regression and isolated package",
-          "databaseId": 148239401299,
-          "status": "completed",
-          "conclusion": "success"
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48295470934",
+        "standaloneAndOffline": true,
+        "firstAttempt": {
+          "job": 148280188629,
+          "cause": "GitHub macOS ARM runner was not allocated. No candidate app assertion ran."
         },
-        {
-          "name": "Chromium, Firefox, and mobile WebKit",
-          "databaseId": 148239401654,
-          "status": "completed",
-          "conclusion": "success"
-        }
-      ]
+        "candidateArtifact": 16284104897,
+        "historicalArtifact": 16284449745,
+        "onlineWarmupRelaunch": true
+      },
+      "playwright": {
+        "passed": 44,
+        "total": 44
+      },
+      "webCloud": {
+        "result": "passed",
+        "attempt": 1,
+        "jobs": [
+          {
+            "name": "Chromium, Firefox, and mobile WebKit",
+            "conclusion": "success",
+            "databaseId": 148273634717
+          },
+          {
+            "name": "Node regression and isolated package",
+            "conclusion": "success",
+            "databaseId": 148273635136
+          }
+        ],
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48295470858"
+      }
     },
     "ci": {
-      "web": "https://github.com/Easonlin1018/Anime/actions/runs/48285628912",
-      "simulatorSafari": "https://github.com/Easonlin1018/Anime/actions/runs/48285628841",
-      "simulatorHomeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/48285628909"
+      "web": "https://github.com/Easonlin1018/Anime/actions/runs/48295470858",
+      "simulatorSafari": "https://github.com/Easonlin1018/Anime/actions/runs/48295470642",
+      "simulatorHomeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/48295470934"
     }
   },
   "openDefects": [],
@@ -819,21 +843,21 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-15",
-    "productSha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
-    "mergeSha": "afbc4e2d8a207e89fe2dd67e4f43eb6489659677",
+    "release": "series-storage-integration-16",
+    "productSha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
+    "mergeSha": "65ea1909e66ed88655b944c66de1212d91649083",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48279713356"
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48289199849"
   },
   "approval": {
     "date": "2026-12-09",
     "source": "maintainer",
-    "pullRequest": 16,
-    "candidateSha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
+    "pullRequest": 17,
+    "candidateSha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
     "status": "conditions-met",
     "mergeInto": "main",
     "productionGitHubPagesUpdate": true,
-    "condition": "Exact v16 Web, Safari, and Home Screen pass, with independent review and the unchanged v7 reference evidence."
+    "condition": "iPhone Simulator Safari and Home Screen acceptance pass."
   },
   "previousV13Approval": {
     "date": "2026-12-08",
@@ -948,6 +972,132 @@
   "previousVerifiedCandidate": {
     "release": "series-storage-integration-15",
     "sha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
+    "webPassed": true,
+    "simulatorSafariPassed": true,
+    "simulatorHomeScreenPassed": true
+  },
+  "previousV16Candidate": {
+    "release": "series-storage-integration-16",
+    "sha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
+    "testSha": "906d3c58209bcc382eb2340dc6bbefda789d82e6",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/16",
+    "baseSha": "afbc4e2d8a207e89fe2dd67e4f43eb6489659677",
+    "status": "v16-candidate-ci-passed-release-approved",
+    "verification": {
+      "node": {
+        "passed": 645,
+        "total": 645
+      },
+      "playwright": {
+        "passed": 40,
+        "total": 40
+      },
+      "serviceWorkerUpgrade": {
+        "passed": 24,
+        "total": 24
+      },
+      "independentReview": "passed",
+      "publicFirstUseEdge": {
+        "passed": 4,
+        "total": 4
+      },
+      "nativeSharedCoreCompatibility": {
+        "nativeNodePassed": 4,
+        "browserEngines": [
+          "Chromium",
+          "WebKit"
+        ],
+        "coreGitBlob": "4e85e847f1a19813a9fbe5f5e05959f98f7bd6f9"
+      },
+      "webCI": "passed",
+      "simulatorSafari": {
+        "result": "passed",
+        "attempt": 2,
+        "jobs": [
+          {
+            "name": "MobileSafari (candidate)",
+            "databaseId": 148245709398,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "MobileSafari (hosted v7 reference)",
+            "databaseId": 148245712356,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "successfulCandidateArtifact": 16275815744,
+        "firstAttemptTimeoutArtifact": 16275210773
+      },
+      "simulatorHomeScreen": {
+        "result": "passed",
+        "candidateJob": 148239401192,
+        "candidateArtifact": 16274309606,
+        "standalone": true,
+        "offlineWithOriginStopped": true,
+        "historicalReference": {
+          "fixedProductSha": "6a102a42fb0a4194acba6a6fec389c6490dd86fc",
+          "priorPassedJob": 148204399364,
+          "priorArtifact": 16268923771,
+          "priorRun": "https://github.com/Easonlin1018/Anime/actions/runs/48274690959",
+          "currentFirstAttemptArtifact": 16275136214,
+          "currentFollowup": {
+            "completedAt": "0001-01-01T00:00:00Z",
+            "conclusion": "",
+            "databaseId": 148246679540,
+            "name": "Home Screen (v7-loopback)",
+            "startedAt": "2026-12-09T11:04:52Z",
+            "status": "queued",
+            "steps": [],
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/48285628909/job/148246679540"
+          },
+          "basis": "The pinned v7 app and Home Screen harness are unchanged. Attempt 1 could not resolve the Safari accessibility button before any tap."
+        }
+      },
+      "physicalIPhone": "not-run",
+      "webCloudJobs": [
+        {
+          "name": "Node regression and isolated package",
+          "databaseId": 148239401299,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Chromium, Firefox, and mobile WebKit",
+          "databaseId": 148239401654,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "ci": {
+      "web": "https://github.com/Easonlin1018/Anime/actions/runs/48285628912",
+      "simulatorSafari": "https://github.com/Easonlin1018/Anime/actions/runs/48285628841",
+      "simulatorHomeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/48285628909"
+    }
+  },
+  "previousV16Approval": {
+    "date": "2026-12-09",
+    "source": "maintainer",
+    "pullRequest": 16,
+    "candidateSha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
+    "status": "conditions-met",
+    "mergeInto": "main",
+    "productionGitHubPagesUpdate": true,
+    "condition": "Exact v16 Web, Safari, and Home Screen pass, with independent review and the unchanged v7 reference evidence."
+  },
+  "previousV15ProductionRelease": {
+    "release": "series-storage-integration-15",
+    "productSha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
+    "mergeSha": "afbc4e2d8a207e89fe2dd67e4f43eb6489659677",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48279713356"
+  },
+  "previousV16VerifiedCandidate": {
+    "release": "series-storage-integration-16",
+    "sha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
+    "testSha": "906d3c58209bcc382eb2340dc6bbefda789d82e6",
     "webPassed": true,
     "simulatorSafariPassed": true,
     "simulatorHomeScreenPassed": true

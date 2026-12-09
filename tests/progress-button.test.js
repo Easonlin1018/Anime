@@ -20,6 +20,14 @@ test("8. 已達總集數不可超過", () => { const result=V.updateAnimeProgres
 test("9. localStorage 保存主資料且時間更新", () => { const storage=fakeStorage(); const result=V.commitAnimeProgress(storage,[{id:"a",title:"A",watched:0,episodes:12}],[],"a",1,at); const stored=JSON.parse(storage.getItem(V.STORAGE_KEY)); assert.equal(stored[0].watched,1); assert.equal(stored[0].currentEpisode,1); assert.equal(stored[0].lastWatchedAt,at); assert.equal(stored[0].updatedAt,at); assert.equal(result.changed,true); });
 test("10. 觀看歷史正確新增", () => { const storage=fakeStorage(); const result=V.commitAnimeProgress(storage,[{id:"a",title:"A",watched:0}],[],"a",1,at); const history=JSON.parse(storage.getItem(V.HISTORY_KEY)); assert.equal(history.length,1); assert.equal(history[0].animeId,"a"); assert.equal(history[0].delta,1); assert.equal(history[0].episode,1); assert.deepEqual(result.history,history); });
 test("11. 重新 render／序列化後仍可再次操作", () => { const first=V.updateAnimeProgress([{id:"uuid-a",title:"A",watched:0}],"uuid-a",1,at); const rendered=JSON.parse(JSON.stringify(first.list)); const second=V.updateAnimeProgress(rendered,"uuid-a",1,"2026-07-12T12:35:56.000Z"); assert.equal(second.anime.watched,2); const html=fs.readFileSync(appSourcePath("index.html"),"utf8"),ui=fs.readFileSync(appSourcePath("v11-ui.js"),"utf8"); assert.match(html,/data-progress-action="increment"/); assert.match(ui,/closest\("\[data-progress-action\]"\)/); });
-test("12. 其他卡片按鈕維持原功能", () => { const html=fs.readFileSync(appSourcePath("index.html"),"utf8"); assert.match(html,/moveCategory\(\$\{animeId\}/); assert.match(html,/editAnimeReview\(\$\{animeId\}/); assert.match(html,/searchEventsByWork/); assert.match(html,/editTitle\(\$\{animeId\}/); assert.match(html,/deleteAnime\(\$\{animeId\}/); assert.doesNotMatch(html,/onclick=['"]updateProgress/); });
+test("12. 卡片保留進度快捷鍵及更多操作", () => {
+    const html = fs.readFileSync(appSourcePath("index.html"), "utf8");
+    const card = html.slice(html.indexOf("function buildAnimeItem("), html.indexOf("function normalizeAnimeSearchText("));
+    assert.match(card, /moveCategory\(\$\{animeId\}/);
+    assert.match(card, /<details class="anime-card-more">/);
+    assert.match(card, /editAnimeReview\(\$\{animeId\}/);
+    assert.match(card, /deleteAnime\(\$\{animeId\}/);
+    assert.doesNotMatch(card, /searchEventsByWork|editTitle\(|onclick=['"]updateProgress/);
+});
 
 if (!process.exitCode) console.log(`\nProgress button tests passed: ${passed}/12`);

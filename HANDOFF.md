@@ -1,5 +1,14 @@
 # Anime Tracker 開發交接
 
+## 2026-12-09 v17 手機收藏與詳情
+
+[PR #17](https://github.com/Easonlin1018/Anime/pull/17) 的產品提交為 `411e6f4d960074c66dab8ec1c1a45e9c70cc7779`。驗收提交 `08b28d11c0922cfc9eb74db3bf8f3cc7272b610b` 只再變更瀏覽器驗收操作。升級前的 v16 發布提交為 `65ea1909e66ed88655b944c66de1212d91649083`。
+
+- 收藏卡片移除「查活動」及「改名」，主要進度操作維持直接可見。「更多」收起評分筆記、主題曲及刪除。單一「跳到分類」可從主導覽到搜尋或任一收藏分類。
+- 詳情頁移除劇情簡介及分類、集數、平台、標籤、年份、季度、評分、播出日期與提醒、筆記的舊表單。名稱及別名、AniList、系列與歷史可按需展開，進度及評分快捷操作在上方。既有欄位保留。新筆記同步兩欄，單獨改評分保留既有筆記，寫入時間遵守已儲存版本。同名與重複作品 ID 的文字活動搜尋不套用作品專屬設定。
+- Node 643／643、Playwright 44／44、Service Worker 升級 25／25、近容量上限與雙分頁封面測試通過。Sentinel 沿用 `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`，以兩組 ID 獨立重測通過。[Web](https://github.com/Easonlin1018/Anime/actions/runs/48295470858) · [Safari 模擬器](https://github.com/Easonlin1018/Anime/actions/runs/48295470642) · [主畫面模擬器](https://github.com/Easonlin1018/Anime/actions/runs/48295470934)
+- 同一驗收提交的 iPhone 模擬器 Safari 與主畫面均通過，兩項固定 v7 對照也通過。Safari 前兩輪有 WebDriver 回應逾時，第三輪通過。主畫面第一輪未取得 Mac 執行機，第二輪確認安裝、獨立視窗及停止測試網站後離線重開。維護者已批准兩項通過後合併並更新正式站。[Safari 結果](https://github.com/Easonlin1018/Anime/actions/runs/48295470642/artifacts/16287160611) · [主畫面結果](https://github.com/Easonlin1018/Anime/actions/runs/48295470934/artifacts/16284104897)
+
 ## 2026-12-09 v16 首次新增與舊收藏的播出資訊
 
 [Draft PR #16](https://github.com/Easonlin1018/Anime/pull/16) 的產品提交是 `f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91`，追加瀏覽器測試的驗收提交是 `906d3c58209bcc382eb2340dc6bbefda789d82e6`。正式站仍是 v15，由 `afbc4e2d8a207e89fe2dd67e4f43eb6489659677` 發布。[正式站部署](https://github.com/Easonlin1018/Anime/actions/runs/48279713356)
@@ -38,7 +47,7 @@
 
 ## Sentinel 獨立稽核
 
-Sentinel 是固定的分組規則與資料完整性 Reviewer。v16 沿用工作階段 UUID `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`，最新已審查產品為 `f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91`。重現方式和驗收結果記在 `sentinel` 段落。[續接方式](.codex/agent-lifecycle.md) · [交接狀態](qa/handoff-state.json)
+Sentinel 是固定的分組規則與資料完整性 Reviewer。v17 沿用工作階段 UUID `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`，最新已審查產品為 `411e6f4d960074c66dab8ec1c1a45e9c70cc7779`。重現方式和驗收結果記在 `sentinel` 段落。[續接方式](.codex/agent-lifecycle.md) · [交接狀態](qa/handoff-state.json)
 
 ## 2026-12-08 現行候選 v12
 

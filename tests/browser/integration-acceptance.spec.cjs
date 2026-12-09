@@ -423,6 +423,76 @@ test("fresh ONA additions distinguish the automatic broadcast category from an e
         }
     });
 
+test("collection jumps reach distant categories and compact details preserve the removed fields",
+    async ({ page, request, browser }, info) => {
+        const release = await releaseFromPreview(request, browser, info.project.name, info);
+        const fixture = { id:"compact-card", title:"手機清單測試作品", status:"RELEASING", category:"watching",
+            episodes:25, currentEpisode:0, watched:0, customPlatform:"本機平台", tags:["收藏標籤"], synopsis:"原本劇情",
+            broadcastDay:"週五", broadcastTime:"22:30", nextEpisodeAt:"2027-01-15T12:15:30.000Z", nextSeasonDate:"2027-05-01",
+            reminderEnabled:true, season:"WINTER", year:2027, rating:7, notes:"完整筆記", note:"舊短評",
+            createdAt:"2025-01-01T00:00:00.000Z", updatedAt:"2099-01-01T00:00:00.000Z", privateField:"retain" };
+        const additional = Array.from({length:15}, (_, index) => ({ ...fixture, id:`mobile-${index}`,
+            title:`清單測試作品 ${index}`, category:index === 14 ? "completed" : index === 13 ? "waiting" : "backlog" }));
+        await page.addInitScript(({ rowsKey, fixture, additional }) => {
+            if (location.pathname === "/Anime/" && localStorage.getItem(rowsKey) === null) {
+                localStorage.setItem(rowsKey, JSON.stringify([fixture, ...additional]));
+            }
+        }, { rowsKey, fixture, additional });
+        await openApp(page, release);
+        const jump = page.locator(".v11-nav #anime-category-jump");
+        await expect(jump).toBeVisible();
+        await jump.selectOption("completed-section");
+        await expect(page.locator("#completed-section")).toBeFocused();
+        await expect(page.locator("#completed-section")).toBeInViewport();
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+        await jump.selectOption("waiting-section");
+        await expect(page.locator('#list-waiting [data-open-detail="mobile-13"]')).toBeInViewport();
+        await jump.selectOption("anime-section");
+        const card = page.locator(`#list-watching .anime-item[data-anime-id="${fixture.id}"]`);
+        await expect(card.getByText(/查活動|改名/u)).toHaveCount(0);
+        await expect(card.getByRole("button", { name:/看了 1 集/u })).toBeVisible();
+        await expect(card.locator("[data-open-themes]")).toBeHidden();
+        const stored = () => page.evaluate(key => localStorage.getItem(key), rowsKey);
+        const before = await stored();
+        await card.locator("[data-open-detail]").click();
+        const modal = page.locator("#v11-detail-modal");
+        await expect(modal).toBeVisible();
+        await expect(modal.locator(["synopsis", "category", "currentEpisode", "totalEpisodes", "platform", "tags", "year",
+            "season", "rating", "broadcastDay", "broadcastTime", "nextEpisodeAt", "nextSeasonDate", "reminderEnabled", "notes"]
+            .map(name => `#v11-detail-form [name="${name}"]`).join(","))).toHaveCount(0);
+        await modal.getByRole("button", { name:"關閉詳細資料" }).click();
+        expect(await stored()).toBe(before);
+        await card.locator(".anime-card-more summary").click();
+        await expect(modal).toBeHidden();
+        await expect(card.locator("[data-open-themes]")).toBeVisible();
+        const answers = ["8.5", "短清單中更新筆記"];
+        const promptHandler = dialog => dialog.accept(answers.shift());
+        page.on("dialog", promptHandler);
+        try {
+            await card.getByRole("button", { name:/評分筆記/u }).click();
+            await expect.poll(async () => JSON.parse(await stored())[0].rating).toBe(8.5);
+        } finally { page.off("dialog", promptHandler); }
+        const [saved, ...siblings] = JSON.parse(await stored());
+        const [previous, ...previousSiblings] = JSON.parse(before);
+        expect(saved).toEqual({ ...previous, rating:8.5, notes:"短清單中更新筆記", note:"短清單中更新筆記", updatedAt:saved.updatedAt });
+        expect(Date.parse(saved.updatedAt)).toBeGreaterThan(Date.parse(previous.updatedAt));
+        expect(siblings).toEqual(previousSiblings);
+        await card.locator("[data-open-detail]").click();
+        const detailResponses = ["9", "短清單中更新筆記"];
+        const detailPrompt = dialog => dialog.accept(detailResponses.shift());
+        page.on("dialog", detailPrompt);
+        try {
+            await modal.locator("[data-open-anime-review]").click();
+            await expect.poll(async () => JSON.parse(await stored())[0].rating).toBe(9);
+        } finally { page.off("dialog", detailPrompt); }
+        await modal.getByText("名稱與別名", { exact:true }).click();
+        await modal.getByLabel("別名", { exact:true }).fill("同一視窗的別名");
+        await modal.getByRole("button", { name:"儲存名稱與別名" }).click();
+        await expect(modal).toBeHidden();
+        const [after] = JSON.parse(await stored());
+        expect(after).toEqual({ ...saved, rating:9, aliases:["同一視窗的別名"], updatedAt:after.updatedAt });
+    });
+
 test("theme lookup falls back by exact season ID and saves the OP and ED for offline reopen",
     async ({ page, request, browser, context }, info) => {
         const release = await releaseFromPreview(request, browser, info.project.name, info);
@@ -453,7 +523,11 @@ test("theme lookup falls back by exact season ID and saves the OP and ED for off
         }, { anime, rowsKey });
         await openApp(page, release);
         const button = page.locator('[data-open-themes="browser-theme-fixture"]');
-        await button.click();
+        const openThemes = async () => {
+            await page.locator(".anime-card-more").filter({ has:button }).locator("summary").click();
+            await button.click();
+        };
+        await openThemes();
         const titles = page.locator("#v11-theme-section .theme-song-title");
         await expect(titles).toHaveText(["Correct Opening", "Correct Ending"]);
         await expect(page.locator("#v11-theme-section .theme-status")).toHaveText("已載入 2 首主題曲");
@@ -466,7 +540,7 @@ test("theme lookup falls back by exact season ID and saves the OP and ED for off
         await context.setOffline(true);
         await page.reload({ waitUntil:"domcontentloaded" });
         await appReady(page, release);
-        await button.click();
+        await openThemes();
         await expect(titles).toHaveText(["Correct Opening", "Correct Ending"]);
         await expect(page.locator("#v11-theme-section .theme-status")).toContainText("目前離線");
         await report(info, "theme-provider-fallback", { request:body, selectedVersion:anime.anilistId, savedSongs:await titles.allTextContents(), offline:true });

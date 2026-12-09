@@ -253,9 +253,14 @@ async function clickProgress(page) {
 async function editDetails(page,note,rating) {
     await page.locator('[data-v11-page="currently-watching"]').click();
     await page.locator('.v11-currently-cover[data-open-detail="' + oldRows[0].id + '"]').click();
-    await page.locator('#v11-detail-form [name="notes"]').fill(note);
-    await page.locator('#v11-detail-form [name="rating"]').fill(String(rating));
-    await page.locator('#v11-detail-form button[type="submit"]').click();
+    const responses = [String(rating), note];
+    const respond = dialog => dialog.accept(responses.shift());
+    page.on("dialog",respond);
+    try {
+        await page.locator('#v11-detail-form [data-open-anime-review]').click();
+        await page.locator("#toast-msg").filter({ hasText:"評分筆記已儲存" }).waitFor();
+    } finally { page.off("dialog",respond); }
+    await page.getByRole("button", { name:"關閉詳細資料" }).click();
 }
 
 async function importBackup(page, file = backupFile) {
@@ -497,6 +502,7 @@ async function checkDeletionUndo(browser) {
         const card = page.locator(".v11-currently-card").filter({
             has:page.locator(`[data-open-detail="${oldRows[0].id}"]`)
         });
+        await card.locator(".anime-card-more summary").click();
         page.once("dialog",dialog=>dialog.accept());
         await card.locator(".btn-del").click();
         await retry(async () => {
