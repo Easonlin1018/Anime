@@ -229,6 +229,21 @@
             flex: 1;
             min-width: 55px;
         }
+        .anime-card-actions > button { flex: 1 1 0; min-width: 0; min-height: 44px; }
+        .anime-card-more { flex: 0 0 auto; }
+        .anime-card-more[open] { flex-basis: 100%; }
+        .anime-card-more summary {
+            min-height: 44px;
+            padding: 0 8px;
+            align-content: center;
+            cursor: pointer;
+            color: #cbd5e1;
+            font-size: 13px;
+        }
+        .anime-card-more .btn-group { margin-top: 4px; }
+        .anime-card-review { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .anime-category-jump { width: auto; max-width: 100%; min-height: 44px; margin: 0; font-size: 16px; }
+        .anime-category-jump[hidden] { display: none; }
 
         .btn-edit { background-color: #0284c7; }
         .btn-del { background-color: var(--accent-color); }
@@ -611,9 +626,16 @@
         <div id="event-list"></div>
     </div>
 
-    <div class="section" id="anime-section"><div class="section-title">⚡ 正在連載</div><div class="tiny-note">這是播出分類；已開始觀看的作品會優先顯示在「正在看」。</div><div id="list-watching"></div></div>
-    <div class="section" id="backlog-section">
-        <div class="section-title">🎬 官方已完結（補番中）</div>
+    <div class="section" id="anime-list-tools" tabindex="-1">
+        <select id="anime-category-jump" class="anime-category-jump" aria-label="收藏快速跳轉">
+            <option value="">跳到分類</option>
+            <option value="anime-list-tools">搜尋收藏</option>
+            <option value="anime-section">正在連載</option>
+            <option value="backlog-section">補番中</option>
+            <option value="review-section">複習中</option>
+            <option value="waiting-section">等待開播</option>
+            <option value="completed-section">已追完</option>
+        </select>
         <div class="anime-list-toolbar" role="search" aria-label="搜尋與排序動漫">
             <input id="anime-list-search" type="search" placeholder="搜尋作品名稱、別名、平台或筆記" autocomplete="off">
             <select id="anime-list-sort" aria-label="動漫排序方式">
@@ -628,11 +650,12 @@
         </div>
         <div id="anime-list-summary" class="anime-list-summary" aria-live="polite"></div>
         <div id="anime-list-no-results" class="empty anime-list-no-results">找不到符合條件的動漫</div>
-        <div id="list-backlog"></div>
     </div>
-    <div class="section"><div class="section-title">🧠 溫故知新（需要複習區）</div><div id="list-review"></div></div>
-    <div class="section"><div class="section-title">⏳ 等待開播</div><div id="list-waiting"></div></div>
-    <div class="section"><div class="section-title">🎉 已追完 / 看完了</div><div id="list-completed"></div></div>
+    <div class="section" id="anime-section" tabindex="-1"><div class="section-title">⚡ 正在連載</div><div id="list-watching"></div></div>
+    <div class="section" id="backlog-section" tabindex="-1"><div class="section-title">🎬 補番中</div><div id="list-backlog"></div></div>
+    <div class="section" id="review-section" tabindex="-1"><div class="section-title">🧠 複習中</div><div id="list-review"></div></div>
+    <div class="section" id="waiting-section" tabindex="-1"><div class="section-title">⏳ 等待開播</div><div id="list-waiting"></div></div>
+    <div class="section" id="completed-section" tabindex="-1"><div class="section-title">🎉 已追完</div><div id="list-completed"></div></div>
 </div>
 
 <nav class="bottom-nav" aria-label="手機版導覽">
@@ -4214,16 +4237,16 @@ function editAnimeReview(id) {
     if (!before) return;
     const ratingInput = prompt("評分 0～10（留空可清除）", before.rating ?? "");
     if (ratingInput === null) return;
-    const note = prompt("觀看筆記／短評", before.note || "");
+    const previousNote = before.notes ?? before.note ?? "";
+    const note = prompt("觀看筆記／短評", previousNote);
     if (note === null) return;
-    const platform = prompt("自訂觀看平台（例如：巴哈動畫瘋、Netflix）", before.customPlatform || "");
-    if (platform === null) return;
-    const rating = ratingInput.trim() === "" ? null : Math.max(0, Math.min(10, Number(ratingInput)));
+    const rating = ratingInput.trim() === "" ? null : Number(ratingInput);
+    if (rating !== null && (!Number.isFinite(rating) || rating < 0 || rating > 10)) return showToast("請輸入 0 到 10 的評分。");
+    if (rating === (before.rating ?? null) && note === previousNote) return;
     return runAnimeStorageWrite(() => {
-        const anime = findActiveAnimeForWrite(id, before, ["rating", "note", "notes", "customPlatform"]);
-        anime.rating = Number.isFinite(rating) ? rating : null;
-        anime.note = note.trim();
-        anime.customPlatform = platform.trim();
+        const anime = findActiveAnimeForWrite(id, before, ["rating", "note", "notes"]);
+        anime.rating = rating;
+        if (note !== previousNote) anime.notes = anime.note = note.trim();
         anime.updatedAt = new Date().toISOString();
         saveAndRender();
     });
@@ -4546,22 +4569,6 @@ function findActiveAnimeForWrite(id, before = null, fields = []) {
     return item;
 }
 
-function editTitle(id) {
-    const before = findActiveAnimeForWrite(id);
-    if (!before) return;
-
-    const title = prompt("請輸入新名字：", before.title);
-
-    if (title?.trim()) {
-        return runAnimeStorageWrite(() => {
-            findActiveAnimeForWrite(id, before, ["title", "titleManuallyEdited", "titleSource"]);
-            const result = AnimeTrackerV11.updateAnimeTitleById(animeList, id, title);
-            animeList = result.list;
-            saveAndRender();
-        });
-    }
-}
-
 function confirmAnimeWatching(id, externalIdentity = null) {
     const findTarget = list => {
         const matches = list.map((anime, index) => ({ anime, index })).filter(({ anime }) =>
@@ -4753,7 +4760,8 @@ function buildAnimeItem(anime) {
     if (hasStoredAiringCompletion(anime)) nextInfo = "已完播";
     else if (!currentAiring || (!anime.nextAiringAt && released > 0 && released === total)) nextInfo = "播出狀態待同步";
     else if (anime.nextAiringAt) nextInfo = `下集：第 ${escapeHtml(anime.nextEpisode || "?")} 集・${escapeHtml(formatAiringDateTime(anime.nextAiringAt))}`;
-    const reviewInfo = anime.rating !== null && anime.rating !== undefined ? `⭐ ${escapeHtml(anime.rating)}/10${anime.note ? `｜${escapeHtml(anime.note)}` : ""}` : (anime.note ? escapeHtml(anime.note) : "尚未評分");
+    const note = anime.notes || anime.note || "";
+    const reviewInfo = [anime.rating != null ? `⭐ ${escapeHtml(anime.rating)}/10` : "", escapeHtml(note)].filter(Boolean).join("｜");
     const customPlatform = platforms.customLabel ? `<span class="platform-link">${escapeHtml(platforms.customLabel)}</span>` : "";
     const titlePresentation = getAnimeTitlePresentation(anime);
     const yearBadge = titlePresentation.year ? `<span class="anime-year-badge" aria-label="首播年份 ${titlePresentation.year}">${titlePresentation.year}</span>` : "";
@@ -4765,14 +4773,17 @@ function buildAnimeItem(anime) {
         <div class="anime-item">
             <button type="button" class="anime-title v11-title-button" data-open-detail="${animeDataId}" aria-label="開啟 ${escapeHtml(titlePresentation.title)} 詳細資料"><span class="anime-title-content">${badge}<span class="anime-display-title">${escapeHtml(titlePresentation.title)}</span>${yearBadge}${reviewBadge}</span></button>
             <div class="anime-meta">${meta}</div>
-            <div class="anime-extra">📡 目前已播：${released || "?"} 集｜${nextInfo}<br>📝 ${reviewInfo}<div class="platform-links">${platformLinks}${customPlatform}</div></div>
-            <div class="btn-group">
+            <div class="anime-extra">📡 目前已播：${released || "?"} 集｜${nextInfo}${reviewInfo ? `<span class="anime-card-review">${reviewInfo}</span>` : ""}${platformLinks || customPlatform ? `<div class="platform-links">${platformLinks}${customPlatform}</div>` : ""}</div>
+            <div class="btn-group anime-card-actions">
                 ${actions}
-                <button class="btn-review" onclick='editAnimeReview(${animeId})'>⭐ 評分筆記</button>
-                <button type="button" class="btn-review" data-open-themes="${animeDataId}">🎵 主題曲</button>
-                <button class="btn-next" onclick="searchEventsByWork(decodeURIComponent('${encodeURIComponent(getSeriesGroupTitle(anime))}'),decodeURIComponent('${encodeURIComponent(String(anime.id))}'))">🎪 查活動</button>
-                <button class="btn-edit" onclick='editTitle(${animeId})'>✏️ 改名</button>
-                <button class="btn-del" onclick='deleteAnime(${animeId},${animeExternalIdentity})'>🗑️ 刪除</button>
+                <details class="anime-card-more">
+                    <summary>更多</summary>
+                    <div class="btn-group">
+                        <button type="button" class="btn-review" onclick='editAnimeReview(${animeId})'>⭐ 評分筆記</button>
+                        <button type="button" class="btn-review" data-open-themes="${animeDataId}">🎵 主題曲</button>
+                        <button type="button" class="btn-del" onclick='deleteAnime(${animeId},${animeExternalIdentity})'>🗑️ 刪除</button>
+                    </div>
+                </details>
             </div>
         </div>
     `;
@@ -5627,7 +5638,7 @@ function editEvent(id) {
 
 function excludeEventForActiveAnime(id) {
     const anime = currentActiveWorkAnime();
-    if (!anime || (!activeWorkSearch.animeId && !activeWorkSearch.mediaContext)) return showToast("請先從作品卡片按「查活動」。");
+    if (!anime || (!activeWorkSearch.animeId && !activeWorkSearch.mediaContext)) return showToast("請先在活動頁搜尋收藏中的作品。");
     const event = [...eventList, ...eventArchive].find(item => String(item.id) === String(id));
     if (!event) return;
     if (!confirm(`確定將「${event.title}」標記為與《${anime.title}》無關嗎？`)) return;
@@ -5788,6 +5799,22 @@ document.getElementById("single-anime-search-result").addEventListener("click", 
 
 const animeListSearchInput = document.getElementById("anime-list-search");
 const animeListSortSelect = document.getElementById("anime-list-sort");
+const animeCategoryJump = document.getElementById("anime-category-jump");
+document.addEventListener("DOMContentLoaded", async () => {
+    await window.animeUiReady;
+    const navigation = document.querySelector(".v11-nav");
+    if (!navigation || !animeCategoryJump) return;
+    animeCategoryJump.dataset.v11PageGroup = "anime";
+    navigation.append(animeCategoryJump);
+});
+animeCategoryJump?.addEventListener("change", () => {
+    const section = document.getElementById(animeCategoryJump.value);
+    animeCategoryJump.value = "";
+    if (!section || section.hidden) return;
+    const navigation = animeCategoryJump.closest(".v11-nav");
+    section.focus({ preventScroll:true });
+    window.scrollTo(0, window.scrollY + section.getBoundingClientRect().top - (navigation?.offsetHeight ?? 0) - 8);
+});
 if ([...animeListSortSelect.options].some(option => option.value === animeListSort)) {
     animeListSortSelect.value = animeListSort;
 } else {
