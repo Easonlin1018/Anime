@@ -232,11 +232,19 @@
         const id = normalizeAniListMediaId(sourceId);
         if (!id) return false;
         const metadata = getVerifiedAnimeSeriesMetadata(item);
-        return [...animeRelationEdges(item), ...animeRelationEdges(metadata)].some(edge => {
-            const targetId = explicitRelationNodeId(edge);
-            return animeRelationType(edge) === "PARENT" && isSafeAnimeSeriesRelation(edge)
-                && targetId && targetId !== id;
-        });
+        const verifiedEdges = animeRelationEdges(metadata?.id === id ? metadata : null).filter(isSafeAnimeSeriesRelation);
+        const verifiedTargets = new Set(verifiedEdges.map(explicitRelationNodeId));
+        const parentTarget = edge => {
+            const target = explicitRelationNodeId(edge);
+            return target && target !== id && animeRelationType(edge) === "PARENT" && isSafeAnimeSeriesRelation(edge) ? target : "";
+        };
+        // Missing snapshot links are inconclusive. A verified link for the
+        // same target takes precedence over the older saved relation type.
+        return verifiedEdges.some(parentTarget)
+            || animeRelationEdges(item).some(edge => {
+                const target = parentTarget(edge);
+                return target && !verifiedTargets.has(target);
+            });
     }
 
     function seriesTitleKey(value) {

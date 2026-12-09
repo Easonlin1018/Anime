@@ -649,7 +649,7 @@
 </div>
 
 <script src="releases/series-storage-integration-16/vendor/opencc-js-1.4.1-full.js" integrity="sha256-8E6PcA06NrAaMrsPBR5uWv9LKd0csZ8Hh7sMlZq+Nqg=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-16/v11-core.js" integrity="sha256-WS48fYOxd0nRFKN6+QuQi/cOdtYAFZx8NvHAKW2Ls7w=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-16/v11-core.js" integrity="sha256-2Tj/ysuqIVk9DrJyalUldm1D5pBnZWFb2rS3pkRrzw4=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script>
 const STORAGE_KEY = "anime_list_v8_8";
 const ANIME_SORT_KEY = "anime_list_sort_v10_6";
@@ -2516,10 +2516,11 @@ function getAniListCover(media) {
 function buildMediaMetadataPatch(anime, media, syncedAt = new Date().toISOString(), previousTitle = anime.title) {
     const verified = AnimeTrackerV11.buildVerifiedAnimeSeriesMetadata(media, AnimeTrackerV11.getConfirmedAnimeAniListId(anime));
     const review = verified && AnimeTrackerV11.getAnimeSeriesMetadataReview({ ...anime, seriesMetadata:verified });
+    const currentAiring = hasCurrentAiringIdentity(anime);
     const patch = {
-        status: media?.status || anime.status || "UNKNOWN",
+        status: media?.status || (currentAiring && anime.status) || "UNKNOWN",
         format: media?.format || anime.format || "",
-        releasedEpisodes: releasedEpisodeCount(media, anime, syncedAt),
+        releasedEpisodes: releasedEpisodeCount(media, currentAiring ? anime : {}, syncedAt),
         aliases: normalizeAnimeAliasList([
             ...(Array.isArray(anime.aliases) ? anime.aliases : []),
             previousTitle,
@@ -2542,22 +2543,25 @@ function buildMediaMetadataPatch(anime, media, syncedAt = new Date().toISOString
     }
 
     const airedEpisode = getKnownAiredEpisode(media, syncedAt);
-    if (airedEpisode) patch.airedEpisode = airedEpisode;
-    if (Object.prototype.hasOwnProperty.call(media, "endDate")) {
+    if (airedEpisode || !currentAiring) patch.airedEpisode = airedEpisode;
+    if (!currentAiring || Object.prototype.hasOwnProperty.call(media, "endDate")) {
         patch.endDate = media.endDate && typeof media.endDate === "object" ? { ...media.endDate } : null;
     }
     if (String(media.status || "").toUpperCase() === "FINISHED") {
         // Keep a negative proof: normalised episode counts must not erase a
         // contradiction and make the next startup treat this response as trusted.
         patch.finishedAiringEvidence = hasTrustedFinishedAiringEvidence({ ...media, lastMetadataSync:syncedAt }, syncedAt);
-    }
+    } else if (!currentAiring) patch.finishedAiringEvidence = false;
 
     if (Number(media?.episodes) > 0) {
         patch.episodes = Number(media.episodes);
         patch.totalEpisodes = Number(media.episodes);
+    } else if (!currentAiring) {
+        patch.episodes = "??";
+        patch.totalEpisodes = null;
     }
 
-    if (media?.nextAiringEpisode !== undefined) {
+    if (!currentAiring || media?.nextAiringEpisode !== undefined) {
         patch.nextEpisode = media?.nextAiringEpisode?.episode || null;
         patch.nextAiringAt = media?.nextAiringEpisode?.airingAt || null;
     }
@@ -2567,8 +2571,8 @@ function buildMediaMetadataPatch(anime, media, syncedAt = new Date().toISOString
     }
 
     const mediaStartDate = getStructuredMediaStartDate(media);
-    if (mediaStartDate.year && !review?.dateConflict) {
-        patch.startDate = mediaStartDate;
+    if (!currentAiring || (mediaStartDate.year && !review?.dateConflict)) {
+        patch.startDate = mediaStartDate.year ? mediaStartDate : null;
         patch.year = mediaStartDate.year;
     }
 
@@ -2704,13 +2708,10 @@ function hasManualAnimeCategory(anime) {
 }
 
 function hasCurrentAiringIdentity(anime) {
-    const observations = [anime?.identityConfirmedAt, anime?.identityRecoveredAt].filter(value => value != null);
-    if (!observations.length) return true;
+    if (anime?.identityConfirmedAt == null) return true;
+    const changed = Date.parse(anime.identityConfirmedAt);
     const synced = Date.parse(anime?.lastMetadataSync || "");
-    return Number.isFinite(synced) && observations.every(value => {
-        const changed = Date.parse(value);
-        return Number.isFinite(changed) && synced >= changed;
-    });
+    return Number.isFinite(changed) && Number.isFinite(synced) && synced >= changed;
 }
 
 function applyAutomaticCategoryFromMedia(anime, media, now = new Date()) {
@@ -3658,12 +3659,14 @@ async function checkAndAddSequel(anime, isQuiet = false) {
                 const previous = beforeRequest.get(String(state.anime.id));
                 if (target && target.mediaId === AnimeTrackerV11.normalizeAniListMediaId(media.id)
                     && previous && AnimeTrackerV11.getConfirmedAnimeAniListId(previous) === target.mediaId
-                    && ["createdAt", "addedAt", "trackingLifecycleResetAt", "lastMetadataSync"]
+                    && ["createdAt", "addedAt", "trackingLifecycleResetAt", "lastMetadataSync", "identityConfirmedAt", "identityRecoveredAt"]
                         .every(field => previous[field] === target.anime[field])) {
                     const patch = filterMetadataSyncPatch(buildMediaMetadataPatch(target.anime, media), previous, target.anime);
-                    const next = applyMetadataManagedPatch({ ...target.anime }, patch);
-                    saveAndRender({ metadataOnly:true, animeList:latest.list.map(item => item === target.anime ? next : item),
-                        expectedStoredValue:latest.raw });
+                    if (patch) {
+                        const next = applyMetadataManagedPatch({ ...target.anime }, patch);
+                        saveAndRender({ metadataOnly:true, animeList:latest.list.map(item => item === target.anime ? next : item),
+                            expectedStoredValue:latest.raw });
+                    }
                 }
                 return state;
             }, { hydrate:false });
@@ -3770,6 +3773,9 @@ function getMetadataSyncTargets(list, getMediaId = AnimeTrackerV11.getConfirmedA
 }
 
 function filterMetadataSyncPatch(patch, before, current) {
+    const unchanged = field => JSON.stringify(before[field]) === JSON.stringify(current[field]);
+    // Stamping the new identity requires replacing the old airing facts together.
+    if (!hasCurrentAiringIdentity(current) && !CATEGORY_AIRING_FIELDS.every(unchanged)) return null;
     const groups = {
         episodes:["episodes", "totalEpisodes"],
         totalEpisodes:["episodes", "totalEpisodes"],
@@ -3782,7 +3788,7 @@ function filterMetadataSyncPatch(patch, before, current) {
         const metadataField = ["episodes", "totalEpisodes"].includes(field) ? "totalEpisodes"
             : ["year", "startDate"].includes(field) ? "year" : null;
         if ((metadataField && current.metadataManuallyEdited?.[metadataField] === true)
-            || (groups[field] || [field]).some(key => JSON.stringify(before[key]) !== JSON.stringify(current[key]))) {
+            || !(groups[field] || [field]).every(unchanged)) {
             delete patch[field];
         }
     }
@@ -3842,6 +3848,7 @@ async function syncAnimeMetadata(showMessage = false) {
                 const unchanged = field => JSON.stringify(anime[field]) === JSON.stringify(before.anime[field]);
                 const airingUnchanged = CATEGORY_AIRING_FIELDS.every(unchanged);
                 const patch = filterMetadataSyncPatch(buildMediaMetadataPatch(anime, media, now), before.anime, anime);
+                if (!patch) continue;
                 if (!airingUnchanged && patch.finishedAiringEvidence === true) patch.finishedAiringEvidence = false;
                 const next = applyMetadataManagedPatch({ ...anime }, patch);
                 // Background writes such as series or cover enrichment are independent of the airing classification.

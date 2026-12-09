@@ -963,6 +963,27 @@ test("Historical generated ONA wording is corrected in display and explicit titl
     assert.equal(V.hasAnimeParentRelation({...child,relations:[{relationType:"PARENT",node:{id:80711,type:"ANIME",format:"TV"}}]}),false);
 });
 
+test("Verified relation type overrides a saved parent only for the same work", () => {
+    for (const localId of [650219,791503]) {
+        const relatedId = localId + 13;
+        const link = (relationType, id = relatedId) => ({relationType,node:{id,type:"ANIME",format:"TV"}});
+        const title = "沿岸的歌（ONA外傳）（2024）";
+        const record = {id:"stored",anilistId:localId,sourceId:localId,source:"anilist",format:"ONA",
+            title,year:2024,titleSource:"generated",relations:[link("PARENT")]};
+        const metadata = relations => ({source:"anilist",id:String(localId),title:"沿岸的歌",relations});
+        const contradiction = {...record,seriesMetadata:metadata([link("SEQUEL")])};
+        assert.equal(V.hasAnimeParentRelation(contradiction),false);
+        assert.doesNotMatch(V.getAnimeTitlePresentation(contradiction).title,/外傳/u);
+        assert.deepEqual(contradiction.relations,record.relations);
+        assert.equal(contradiction.title,title);
+        assert.equal(V.hasAnimeParentRelation({...record,seriesMetadata:metadata([link("SEQUEL",relatedId+1)])}),true);
+        assert.equal(V.hasAnimeParentRelation({...record,seriesMetadata:metadata([])}),true);
+        assert.equal(V.hasAnimeParentRelation({...record,seriesMetadata:{...metadata([link("SEQUEL")]),id:"82"}}),true);
+        const confirmed = {...record,relations:[link("SEQUEL")],seriesMetadata:metadata([link("PARENT")])};
+        assert.equal(V.hasAnimeParentRelation(confirmed),true);
+    }
+});
+
 test("Provider links stay clickable without becoming a duplicate custom platform after reload", () => {
     const link = {site:"Example Stream",url:"https://stream.example/works/42"};
     const alternate = {site:"ＥＸＡＭＰＬＥ　ＳＴＲＥＡＭ",url:"https://stream.example/works/42?locale=tw"};

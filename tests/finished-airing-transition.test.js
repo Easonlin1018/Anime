@@ -397,6 +397,36 @@ test("past exact completion is available for the legacy shelf while manual categ
     assert.equal(api.buildStoredAnimeMediaSnapshot(rebound).status, "UNKNOWN");
 });
 
+test("first sync after a manual AniList relink replaces the old airing observations without resetting tracking", async () => {
+    for (const offset of [0, 17000]) {
+        const oldId = 9101 + offset, newId = 9102 + offset;
+        const original = watching(oldId, { category:"waiting", status:"FINISHED", releasedEpisodes:25,
+            airedEpisode:{ episode:25, airingAt:seconds(before) }, endDate:{ year:2026, month:9, day:30 },
+            nextEpisode:26, nextAiringAt:seconds("2026-10-02T00:00:00Z"), finishedAiringEvidence:true });
+        const rebound = V.confirmAnimeAniListIdentity([original], original.id, V.animeAniListIdentitySnapshot(original), newId,
+            "2026-11-08T11:00:00.000Z", { allowRelink:true }).anime;
+        assert.equal(rebound.anilistId, newId);
+        const response = { id:newId, title:{ native:`無關的新作品 ${newId}` }, status:"NOT_YET_RELEASED", format:"TV",
+            episodes:12, startDate:{ year:2027, month:1, day:1 } };
+        const run = runtime([rebound], { request:async () => [response] });
+        const history = run.localStorage.getItem(V.HISTORY_KEY);
+        assert.equal(run.api.buildStoredAnimeMediaSnapshot(rebound).status, "UNKNOWN");
+        await run.api.syncAnimeMetadata(true);
+        assert.equal(run.trace.errors.length, 0);
+        const [saved] = JSON.parse(run.localStorage.getItem(V.STORAGE_KEY));
+        assert.equal(saved.lastMetadataSync, at);
+        assert.equal(saved.releasedEpisodes, 0);
+        for (const field of ["airedEpisode", "nextEpisode", "nextAiringAt", "endDate"]) assert.equal(saved[field], null, field);
+        assert.equal(saved.finishedAiringEvidence, false);
+        const reloaded = runtime([], { storage:run.localStorage });
+        reloaded.api.loadStoredAnime();
+        assert.equal(reloaded.api.animeList[0].category, "waiting");
+        assert.equal(reloaded.api.resolveMediaAiringState(reloaded.api.buildStoredAnimeMediaSnapshot(saved), at), "not-yet-released");
+        assertPreserved(reloaded.api.animeList[0], rebound);
+        assert.equal(run.localStorage.getItem(V.HISTORY_KEY), history);
+    }
+});
+
 test("failed main persistence cannot publish or sync an automatic finished transition", async () => {
     const list = [watching()], store = storage(list, { failKey:V.STORAGE_KEY }), initial = store.snapshot();
     const run = runtime(list, { storage:store });
