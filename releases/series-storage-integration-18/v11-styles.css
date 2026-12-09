@@ -148,16 +148,21 @@ body {
 
 .app-brand-mark {
     flex: none;
-    display: block;
+    display: grid;
+    place-items: center;
     width: 44px;
     height: 44px;
-    border: 1px solid var(--surface-line);
+    border: 1px solid #946de4;
     border-radius: 13px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 16px;
 }
 
 .app-brand-copy { min-width: 0; }
 
 .app-wordmark {
+    margin: 0;
     color: var(--text-main);
     font-size: clamp(21px, 4vw, 29px);
     font-weight: 750;
@@ -192,6 +197,9 @@ body {
 }
 
 .v11-nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: start;
     gap: 5px;
     padding: 7px;
     margin-bottom: 15px;
@@ -200,7 +208,15 @@ body {
     background: #171a2e;
 }
 
+.app-nav-primary {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+}
+
 .v11-nav button {
+    width: 100%;
+    min-width: 0;
     padding-inline: 10px;
     border: 1px solid transparent;
     color: var(--text-muted);
@@ -215,14 +231,60 @@ body {
     background: var(--accent-soft);
 }
 
+.app-nav-secondary { position: relative; }
+
+.app-nav-secondary > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    gap: 10px;
+    padding: 0 10px;
+    border: 1px solid var(--surface-line);
+    border-radius: 8px;
+    color: var(--text-main);
+    background: var(--surface-inset);
+    font-size: 13px;
+    font-weight: 650;
+    list-style: none;
+    cursor: pointer;
+}
+
+.app-nav-secondary > summary::-webkit-details-marker { display: none; }
+
+.app-nav-secondary > summary::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border: solid var(--text-muted);
+    border-width: 0 1px 1px 0;
+    transform: rotate(45deg);
+}
+
+.app-nav-secondary[open] > summary::after { transform: rotate(225deg); }
+
+.app-nav-secondary[open] > :not(summary) {
+    position: absolute;
+    inset: calc(100% + 5px) 0 auto auto;
+    display: grid;
+    min-width: max(100%, 132px);
+    padding: 5px;
+    border: 1px solid var(--surface-line);
+    border-radius: 10px;
+    background: var(--surface-base);
+    box-shadow: 0 8px 22px rgb(7 9 21 / 55%);
+}
+
 .v11-nav .anime-category-jump {
-    flex: 0 0 auto;
-    margin-left: auto;
+    width: 100%;
     border-color: var(--surface-line);
     background: var(--surface-inset);
     color: var(--text-main);
     font-size: 16px;
 }
+
+.bottom-nav[hidden] { display: none; }
 
 input,
 textarea,
@@ -314,6 +376,16 @@ button:active { filter: brightness(.9); }
 .collection-command-bar { background-color: var(--surface-raised); }
 .anime-list-toolbar,
 #add-section .app-search-row { column-gap: 8px; }
+
+#add-section { padding: 0 clamp(12px, 2.5vw, 20px); }
+
+#add-section > summary {
+    padding-inline: 0;
+    color: var(--accent-text);
+    font-size: 15px;
+}
+
+#add-section[open] { padding-bottom: 10px; }
 
 .collection-tools {
     margin: 8px 0;
@@ -531,12 +603,13 @@ button:active { filter: brightness(.9); }
 }
 
 @media (max-width: 760px) {
-    body { padding-top: 15px; padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+    body { padding-top: 15px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
     .app-brand { margin-bottom: 12px; }
     .app-brand-mark { width: 40px; height: 40px; }
-    .v11-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .v11-nav button { width: 100%; min-width: 0; padding-inline: 3px; }
-    .v11-nav .anime-category-jump { width: 100%; grid-column: 1 / -1; }
+    .v11-nav { position: relative; grid-template-columns: auto minmax(0, 1fr); }
+    .app-nav-primary { grid-column: 1 / -1; gap: 2px; }
+    .app-nav-primary button { padding-inline: 1px; font-size: 12px; white-space: normal; }
+    .app-nav-secondary[open] > :not(summary) { inset-inline: 0 auto; }
     .bottom-nav {
         padding: 4px 6px max(4px, env(safe-area-inset-bottom));
         background: #171a2e;
