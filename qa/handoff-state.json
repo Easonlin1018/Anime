@@ -5,9 +5,9 @@
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
   "checkpointDate": "2026-12-09",
   "verifiedCandidate": {
-    "release": "series-storage-integration-16",
-    "sha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
-    "testSha": "906d3c58209bcc382eb2340dc6bbefda789d82e6",
+    "release": "series-storage-integration-17",
+    "sha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
+    "testSha": "08b28d11c0922cfc9eb74db3bf8f3cc7272b610b",
     "webPassed": true,
     "simulatorSafariPassed": true,
     "simulatorHomeScreenPassed": true
@@ -62,11 +62,11 @@
       "Independent four focused suites (79/79) and dual synthetic ID sets.",
       "Node regression (643/643), portable shell hashes, near-quota and two-tab cover/data checks.",
       "Interrupted Service Worker upgrades including the v16 predecessor (25/25).",
-      "Four browser configurations passed 44/44 on the exact browser-test SHA, including the mobile WebKit viewport."
+      "Four browser configurations passed 44/44 on the exact browser-test SHA, including the mobile WebKit viewport.",
+      "Exact browser-test commit passed Web, iPhone Simulator Safari and Home Screen, including historical controls."
     ],
     "pendingIssues": [
-      "Web cloud and the iPhone Simulator Safari/Home Screen workflows are running on the exact browser-test commit, which differs only in its browser harness.",
-      "v17 awaits production approval."
+      "GitHub Pages deployment and production smoke are recorded in PR #17."
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -334,7 +334,7 @@
     "testSha": "08b28d11c0922cfc9eb74db3bf8f3cc7272b610b",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/17",
     "baseSha": "81df759713abd5f4f606eaa8153a91de7d7c2263",
-    "status": "draft-local-tested-awaiting-cloud",
+    "status": "all-ci-verified-release-approved",
     "verification": {
       "node": {
         "passed": 643,
@@ -347,16 +347,81 @@
       "quotaStorage": "passed",
       "twoTabPoster": "passed",
       "independentReview": "passed",
-      "webCI": "pending",
+      "webCI": "passed",
       "simulatorSafari": {
-        "result": "pending"
+        "result": "passed",
+        "attempt": 3,
+        "jobs": [
+          {
+            "name": "MobileSafari (candidate)",
+            "conclusion": "success",
+            "databaseId": 148310110112
+          },
+          {
+            "name": "MobileSafari (hosted v7 reference)",
+            "conclusion": "success",
+            "databaseId": 148310114637
+          }
+        ],
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48295470642",
+        "checks": 8,
+        "firstAttempt": {
+          "job": 148274651046,
+          "artifact": 16280003366,
+          "cause": "WebDriver response timeout after issuing the merge click during JSON import."
+        },
+        "candidateArtifact": 16287160611,
+        "secondAttempt": {
+          "job": 148304656551,
+          "artifact": 16285826535,
+          "cause": "WebDriver click transport timed out before capacity setup."
+        }
       },
       "simulatorHomeScreen": {
-        "result": "pending"
+        "result": "passed",
+        "attempt": 2,
+        "jobs": [
+          {
+            "name": "Home Screen (v7-loopback)",
+            "conclusion": "success",
+            "databaseId": 148304656590
+          },
+          {
+            "name": "Home Screen (candidate)",
+            "conclusion": "success",
+            "databaseId": 148304656988
+          }
+        ],
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48295470934",
+        "standaloneAndOffline": true,
+        "firstAttempt": {
+          "job": 148280188629,
+          "cause": "GitHub macOS ARM runner was not allocated. No candidate app assertion ran."
+        },
+        "candidateArtifact": 16284104897,
+        "historicalArtifact": 16284449745,
+        "onlineWarmupRelaunch": true
       },
       "playwright": {
         "passed": 44,
         "total": 44
+      },
+      "webCloud": {
+        "result": "passed",
+        "attempt": 1,
+        "jobs": [
+          {
+            "name": "Chromium, Firefox, and mobile WebKit",
+            "conclusion": "success",
+            "databaseId": 148273634717
+          },
+          {
+            "name": "Node regression and isolated package",
+            "conclusion": "success",
+            "databaseId": 148273635136
+          }
+        ],
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48295470858"
       }
     },
     "ci": {
@@ -785,10 +850,14 @@
     "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48289199849"
   },
   "approval": {
+    "date": "2026-12-09",
+    "source": "maintainer",
     "pullRequest": 17,
     "candidateSha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
-    "status": "pending",
-    "productionGitHubPagesUpdate": false
+    "status": "conditions-met",
+    "mergeInto": "main",
+    "productionGitHubPagesUpdate": true,
+    "condition": "iPhone Simulator Safari and Home Screen acceptance pass."
   },
   "previousV13Approval": {
     "date": "2026-12-08",
@@ -1024,5 +1093,13 @@
     "mergeSha": "afbc4e2d8a207e89fe2dd67e4f43eb6489659677",
     "url": "https://easonlin1018.github.io/Anime/",
     "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48279713356"
+  },
+  "previousV16VerifiedCandidate": {
+    "release": "series-storage-integration-16",
+    "sha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
+    "testSha": "906d3c58209bcc382eb2340dc6bbefda789d82e6",
+    "webPassed": true,
+    "simulatorSafariPassed": true,
+    "simulatorHomeScreenPassed": true
   }
 }
