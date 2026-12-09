@@ -1,7 +1,7 @@
 {
   "repository": "Easonlin1018/Anime",
-  "branch": "fix/theme-song-lookup",
-  "pullRequest": 14,
+  "branch": "fix/anime-event-detection",
+  "pullRequest": 15,
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
   "checkpointDate": "2026-12-09",
   "verifiedCandidate": {
@@ -31,7 +31,7 @@
       "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
       "agentPath": "/root/review",
       "lastVerifiedDate": "2026-12-09",
-      "lastAction": "Resumed the original reviewer by verified UUID and independently reviewed the exact v14 product commit.",
+      "lastAction": "Resumed the existing reviewer by UUID and signed off the exact v15 collector, event identity and browser live correction.",
       "statusAtCheckpoint": "available-for-follow-up"
     },
     "candidateAndDeployment": {
@@ -40,26 +40,25 @@
       "deployedHostingSource": "deployedIsolatedRelease.hostingSourceSha"
     },
     "latestReview": {
-      "sha": "bdcae50718ab0ef4558070e39c39390af6a479c8",
+      "sha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "status": "passed",
-      "scope": "Theme provider identity, legacy release and format evidence, stale guesses, source conflicts and refresh or concurrent record edits.",
-      "reviewedCoreBlob": "8efc198d5df693a1d86d0ebe917033b293070238",
-      "reproduction": "Run node --test tests/theme-songs-animethemes.test.js tests/theme-songs-metadata.test.js tests/theme-songs-jikan-retry.test.js tests/theme-songs-native-title.test.js tests/spotify-themes.test.js. Independently repeat with consistent ID replacements and hold an asynchronous response while the stored source identity or date changes.",
-      "observedBefore": "An exact 403 from AnimeThemes and a Jikan connection timeout gave v13 zero songs. v13 also pinned weak MyAnimeList matches.",
-      "observedAfter": "Both consistently substituted ID sets preserve the same result. Healthy linked providers return the correct season, contradictory local dates return only a manual candidate, and an old reply cannot overwrite changed record evidence.",
+      "scope": "Scheduled and live event date and location evidence, separate activity occurrences, archived event revival, canonical URL and browser live correction with protected local IDs.",
+      "reviewedCoreBlob": "ea960fadd24a9c99c4cb40697cd0e14075553c83",
+      "reproduction": "Run node --test tests/event-detection.test.js tests/event-matching.test.js. Repeat with consistent substituted IDs, an archived ticket-only date, two differing GNN article parameters, a syndicated headline and a corrected live response.",
+      "observedBefore": "A presale date was reported as event start, a foreign venue could be inferred from fans, distinct articles collapsed, and a late browser result could retain stale dates.",
+      "observedAfter": "Event date and venue evidence distinguishes the cases in both ID sets. Previous active and revived IDs remain stable; a conflicting article cannot replace a corrected card.",
       "blockingFindings": [],
       "evidence": [
-        "https://github.com/Easonlin1018/Anime/pull/14",
-        "https://github.com/Easonlin1018/Anime/commit/bdcae50718ab0ef4558070e39c39390af6a479c8",
-        "tests/theme-songs-animethemes.test.js",
+        "https://github.com/Easonlin1018/Anime/pull/15",
+        "tests/event-detection.test.js",
+        "tests/event-matching.test.js",
         "tests/browser/integration-acceptance.spec.cjs"
       ]
     },
     "completedAcceptance": [
-      "Independent exact-SHA review of source IDs, legacy date and title evidence, and concurrent record edits.",
-      "Browser acceptance uses synthetic inputs. Edge smoke uses public title IDs and real AnisongDB.",
-      "The exact v14 Web, iOS Safari, and Home Screen workflows passed, including both historical references."
+      "Local Node, four browser configurations, interrupted service-worker upgrade and exact shared Native core compatibility.",
+      "Independent review of final exact SHA with inconsistent dates, whole-ID replacement, historical records, and protected preferences."
     ],
     "pendingIssues": [],
     "previousV12Review": {
@@ -111,6 +110,28 @@
       "Exact candidate Chromium and WebKit validated automatic legacy artwork and a manual exact-ID correction that persisted after reload. WebKit image loading used an isolated TLS fixture.",
       "Shared core matched the Git blob in the Native compatibility build.",
       "Web CI and both iOS Simulator workflows passed on the exact v13 application with the reviewed ac2e461 harness, including the historical v7 references."
+    ],
+    "previousV14Review": {
+      "sha": "bdcae50718ab0ef4558070e39c39390af6a479c8",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "status": "passed",
+      "scope": "Theme provider identity, legacy release and format evidence, stale guesses, source conflicts and refresh or concurrent record edits.",
+      "reviewedCoreBlob": "8efc198d5df693a1d86d0ebe917033b293070238",
+      "reproduction": "Run node --test tests/theme-songs-animethemes.test.js tests/theme-songs-metadata.test.js tests/theme-songs-jikan-retry.test.js tests/theme-songs-native-title.test.js tests/spotify-themes.test.js. Independently repeat with consistent ID replacements and hold an asynchronous response while the stored source identity or date changes.",
+      "observedBefore": "An exact 403 from AnimeThemes and a Jikan connection timeout gave v13 zero songs. v13 also pinned weak MyAnimeList matches.",
+      "observedAfter": "Both consistently substituted ID sets preserve the same result. Healthy linked providers return the correct season, contradictory local dates return only a manual candidate, and an old reply cannot overwrite changed record evidence.",
+      "blockingFindings": [],
+      "evidence": [
+        "https://github.com/Easonlin1018/Anime/pull/14",
+        "https://github.com/Easonlin1018/Anime/commit/bdcae50718ab0ef4558070e39c39390af6a479c8",
+        "tests/theme-songs-animethemes.test.js",
+        "tests/browser/integration-acceptance.spec.cjs"
+      ]
+    },
+    "previousV14Acceptance": [
+      "Independent exact-SHA review of source IDs, legacy date and title evidence, and concurrent record edits.",
+      "Browser acceptance uses synthetic inputs. Edge smoke uses public title IDs and real AnisongDB.",
+      "The exact v14 Web, iOS Safari, and Home Screen workflows passed, including both historical references."
     ]
   },
   "previousV13Candidate": {
@@ -187,7 +208,7 @@
       "homeScreen": "pending"
     }
   },
-  "nextProductCandidate": {
+  "previousV14Candidate": {
     "release": "series-storage-integration-14",
     "sha": "bdcae50718ab0ef4558070e39c39390af6a479c8",
     "status": "all-ci-verified-release-approved",
@@ -252,6 +273,52 @@
     "pendingAcceptance": [
       "Production Pages verification recorded on PR #14",
       "Physical iPhone acceptance has not been recorded for v14"
+    ]
+  },
+  "nextProductCandidate": {
+    "release": "series-storage-integration-15",
+    "sha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/15",
+    "baseSha": "1f46ad4633e10b1e7801718533abe92d6c19865f",
+    "status": "draft-local-and-independent-review-verified",
+    "verification": {
+      "node": {
+        "passed": 641,
+        "total": 641
+      },
+      "playwright": {
+        "passed": 32,
+        "total": 32
+      },
+      "serviceWorkerUpgrade": {
+        "passed": 23,
+        "total": 23
+      },
+      "nativeSharedCoreCompatibility": {
+        "nativeNodePassed": 4,
+        "browserEngines": [
+          "Chromium",
+          "WebKit"
+        ],
+        "coreGitBlob": "ea960fadd24a9c99c4cb40697cd0e14075553c83"
+      },
+      "independentReview": "passed",
+      "publicCatalogReplay": {
+        "input": 61,
+        "v14Visible": 19,
+        "v15Visible": 61,
+        "preservedIds": 61,
+        "expiredArchived": 5
+      }
+    },
+    "ci": {
+      "web": "https://github.com/Easonlin1018/Anime/actions/runs/48274690455",
+      "simulatorSafari": "https://github.com/Easonlin1018/Anime/actions/runs/48274690681",
+      "simulatorHomeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/48274690959"
+    },
+    "pendingAcceptance": [
+      "GitHub Actions Web and iOS Simulator",
+      "Release approval and production deployment"
     ]
   },
   "openDefects": [],
@@ -667,21 +734,17 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-13",
-    "productSha": "ae90f7967a2fff8d6c85503401f8676ac4b59da5",
-    "mergeSha": "1d566a0f409bc8ae8b8e4f57fbd2c7d9dd782bf8",
+    "release": "series-storage-integration-14",
+    "productSha": "bdcae50718ab0ef4558070e39c39390af6a479c8",
+    "mergeSha": "1f46ad4633e10b1e7801718533abe92d6c19865f",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48077160491"
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48269264957"
   },
   "approval": {
-    "date": "2026-12-09",
-    "source": "maintainer",
-    "pullRequest": 14,
-    "candidateSha": "bdcae50718ab0ef4558070e39c39390af6a479c8",
-    "mergeInto": "main",
-    "productionGitHubPagesUpdate": true,
-    "status": "conditions-met",
-    "condition": "Both iOS Simulator workflows pass."
+    "pullRequest": 15,
+    "candidateSha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
+    "status": "pending",
+    "productionGitHubPagesUpdate": false
   },
   "previousV13Approval": {
     "date": "2026-12-08",
@@ -691,5 +754,22 @@
     "mergeInto": "main",
     "productionGitHubPagesUpdate": true,
     "condition": "All CI workflows passed."
+  },
+  "previousV13ProductionRelease": {
+    "release": "series-storage-integration-13",
+    "productSha": "ae90f7967a2fff8d6c85503401f8676ac4b59da5",
+    "mergeSha": "1d566a0f409bc8ae8b8e4f57fbd2c7d9dd782bf8",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48077160491"
+  },
+  "previousV14Approval": {
+    "date": "2026-12-09",
+    "source": "maintainer",
+    "pullRequest": 14,
+    "candidateSha": "bdcae50718ab0ef4558070e39c39390af6a479c8",
+    "mergeInto": "main",
+    "productionGitHubPagesUpdate": true,
+    "status": "conditions-met",
+    "condition": "Both iOS Simulator workflows pass."
   }
 }
