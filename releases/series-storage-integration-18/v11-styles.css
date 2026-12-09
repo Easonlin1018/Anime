@@ -279,7 +279,7 @@ body {
 .v11-nav .anime-category-jump {
     width: 100%;
     border-color: var(--surface-line);
-    background: var(--surface-inset);
+    background-color: var(--surface-inset);
     color: var(--text-main);
     font-size: 16px;
 }
@@ -300,6 +300,17 @@ select {
     min-width: 0;
     min-height: 44px;
     padding-block: 9px;
+}
+
+select:not([multiple]) {
+    appearance: none;
+    padding-inline-end: 32px;
+    background-image:
+        linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+        linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+    background-position: right 17px center, right 12px center;
+    background-repeat: no-repeat;
+    background-size: 5px 5px;
 }
 
 input::placeholder,
@@ -333,6 +344,7 @@ button:active { filter: brightness(.9); }
 #search-btn,
 #batch-btn,
 .btn-group button[data-progress-action="increment"],
+.v11-detail-progress-actions button[data-progress-action="increment"],
 .manga-card button[data-manga-progress="1"],
 .manga-progress-actions button[data-manga-progress="1"],
 .v11-modal form > button[type="submit"] {
@@ -368,14 +380,25 @@ button:active { filter: brightness(.9); }
     #search-btn:not(:disabled):hover,
     #batch-btn:not(:disabled):hover,
     .btn-group [data-progress-action="increment"]:not(:disabled):hover,
+    .v11-detail-progress-actions [data-progress-action="increment"]:not(:disabled):hover,
     .manga-card [data-manga-progress="1"]:not(:disabled):hover,
     .manga-progress-actions [data-manga-progress="1"]:not(:disabled):hover,
     .v11-modal form > button[type="submit"]:not(:disabled):hover { background-color: var(--accent-hover); }
 }
 
 .collection-command-bar { background-color: var(--surface-raised); }
-.anime-list-toolbar,
-#add-section .app-search-row { column-gap: 8px; }
+.anime-list-toolbar { column-gap: 8px; }
+
+.app-search-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px;
+}
+
+.app-search-row input,
+.app-search-row button { margin: 0; }
+.app-search-row button { min-height: 44px; }
 
 #add-section { padding: 0 clamp(12px, 2.5vw, 20px); }
 
@@ -437,6 +460,10 @@ button:active { filter: brightness(.9); }
 .event-summary,
 .single-anime-search-summary {
     color: var(--text-muted);
+}
+
+:is(#list-watching, #list-backlog, #list-review, #list-waiting, #list-completed) > .empty {
+    padding-block: 6px;
 }
 
 .series-category-link { color: var(--accent-text); }
@@ -610,6 +637,9 @@ button:active { filter: brightness(.9); }
     .app-nav-primary { grid-column: 1 / -1; gap: 2px; }
     .app-nav-primary button { padding-inline: 1px; font-size: 12px; white-space: normal; }
     .app-nav-secondary[open] > :not(summary) { inset-inline: 0 auto; }
+    .anime-list-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
+    .anime-list-toolbar input { grid-column: 1 / -1; }
+    .anime-list-toolbar button { min-height: 44px; }
     .bottom-nav {
         padding: 4px 6px max(4px, env(safe-area-inset-bottom));
         background: #171a2e;
