@@ -346,6 +346,7 @@ async function directApplyAndAutomaticLegacyCover(browser) {
         await until(() => sees(60201),"displayed automatic legacy cover");
         await page.evaluate(() => openAnimeDetail("60202"));
         const panel = detail.locator('[data-v11-anilist-identity]');
+        await panel.locator("summary").click();
         assert.equal(await panel.locator("input").inputValue(),"");
         for (const id of [60220,60221]) {
             const lookup = prepareReply();

@@ -502,6 +502,7 @@ async function checkDeletionUndo(browser) {
         const card = page.locator(".v11-currently-card").filter({
             has:page.locator(`[data-open-detail="${oldRows[0].id}"]`)
         });
+        await card.locator(".anime-card-more summary").click();
         page.once("dialog",dialog=>dialog.accept());
         await card.locator(".btn-del").click();
         await retry(async () => {
