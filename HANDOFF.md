@@ -1,5 +1,15 @@
 # Anime Tracker 開發交接
 
+## 2026-12-09 v18 網站美術與使用者體驗
+
+[Draft PR #18](https://github.com/Easonlin1018/Anime/pull/18) 的 Web 候選為 `eac6c9d76b47e11179e018f7e1e6d3ef818273bd`，基準是正式 v17 的 `49c0208fae523f61c7abaedd405110ab213b5e25`。
+
+- Palette `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d` 統一頁首、深色配色、文字與卡片、欄位及焦點狀態。依同一候選的桌面及 390、320 px 手機畫面通過視覺審查。五個手機主導覽按鈕皆高 44 px。
+- Scout `01a25af0-d43a-74a3-8d40-c074640489ff` 在 390 × 844 Chromium 使用空白收藏及原先的 23 部合成動畫重測。收藏搜尋從頁面約 2,177 px 移到 307 px，漫畫卡片的「+1 話」從約 1,774 px 移到 693 px。從深處連續跳轉分類時導覽持續可見，新增的動畫能在收藏中找到，動畫進度移動時有提示，漫畫進度與筆記可儲存，匯出仍有 23 部。漫畫被現行條件篩除時，可以保留條件並從「查看新作品」開啟。
+- Scout 的一部搜尋結果在同組測試中仍需往下滑約 65 px 才看得到「+1 集」。原生 App 與正式部署沿用既有版本。
+- 本機 Node 643／643、四種瀏覽器 Playwright 48／48、Service Worker 升級 26／26，近容量上限、原始欄位、雙分頁與離線重開通過。瀏覽器獨立複核也通過桌面、390 和 320 px 視窗，以及作品卡片重新渲染後的鍵盤焦點回復。驗收狀態與證據索引見 [交接狀態](qa/handoff-state.json)。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48312333248) · [Safari](https://github.com/Easonlin1018/Anime/actions/runs/48312333341) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48312333191)
+- Sentinel 沿用 `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`，通過精確候選的獨立 WebKit 審查及 73 項針對性測試。重測有篩選時新增漫畫、作者與筆記、逐次閱讀歷史、同名刪除標記及既有分組與來源規則。設定和備份 10／10，包含 v7 回滾。
+
 ## 2026-12-09 v17 手機收藏與詳情
 
 [PR #17](https://github.com/Easonlin1018/Anime/pull/17) 的產品提交為 `411e6f4d960074c66dab8ec1c1a45e9c70cc7779`。驗收提交 `08b28d11c0922cfc9eb74db3bf8f3cc7272b610b` 只再變更瀏覽器驗收操作。升級前的 v16 發布提交為 `65ea1909e66ed88655b944c66de1212d91649083`。
@@ -47,7 +57,7 @@
 
 ## Sentinel 獨立稽核
 
-Sentinel 是固定的分組規則與資料完整性 Reviewer。v17 沿用工作階段 UUID `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`，最新已審查產品為 `411e6f4d960074c66dab8ec1c1a45e9c70cc7779`。重現方式和驗收結果記在 `sentinel` 段落。[續接方式](.codex/agent-lifecycle.md) · [交接狀態](qa/handoff-state.json)
+Sentinel 是固定的分組規則與資料完整性 Reviewer。v18 沿用工作階段 UUID `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`，最新已審查產品為 `eac6c9d76b47e11179e018f7e1e6d3ef818273bd`。重現方式和驗收結果記在 `sentinel` 段落。[續接方式](.codex/agent-lifecycle.md) · [交接狀態](qa/handoff-state.json)
 
 ## 2026-12-08 現行候選 v12
 
