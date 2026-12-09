@@ -1,5 +1,14 @@
 # Anime Tracker 開發交接
 
+## 2026-12-09 v16 首次新增與舊收藏的播出資訊
+
+[Draft PR #16](https://github.com/Easonlin1018/Anime/pull/16) 的產品提交是 `f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91`，追加瀏覽器測試的驗收提交是 `906d3c58209bcc382eb2340dc6bbefda789d82e6`。正式站仍是 v15，由 `afbc4e2d8a207e89fe2dd67e4f43eb6489659677` 發布。[正式站部署](https://github.com/Easonlin1018/Anime/actions/runs/48279713356)
+
+- 正式 v15 的空白瀏覽器可在批次新增選「正在連載」後重現。《青春之箱》即使確認完播，仍依明確選擇顯示在該區，並看到 0／25、目前已播 25 及外傳標籤。重整就能重現兩個 Netflix。單部搜尋的自動分類及批次預設均是「補番中」。原始回報使用的入口未知。
+- v16 在信任播出資料時顯示「已完播」，以可信動畫母作證據判定外傳，並去除重複平台標籤。舊紀錄可按完成證據在「補番中」顯示，已有的手動分類仍依使用者選擇。同步與改綁修正保留進度、歷史及筆記。
+- Node 645／645、四種設定的 Playwright 40／40、Service Worker 升級 24／24。Edge 實際公開 AniList 資料四條新增路徑與重開通過。Sentinel 原工作階段 `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 通過精確產品 SHA。以 Native 基準 `08fc8c97` 打包共用核心，Node 4／4 及 Chromium／WebKit 模擬橋接通過。
+- 雲端 Web、iPhone 模擬器 Safari 與主畫面工作使用同一驗收 SHA。實體 iPhone 驗收及 v16 正式站發布待完成。[Web](https://github.com/Easonlin1018/Anime/actions/runs/48285628912) · [Safari](https://github.com/Easonlin1018/Anime/actions/runs/48285628841) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48285628909)
+
 ## 2026-12-09 v15 動漫活動偵測
 
 [PR #15](https://github.com/Easonlin1018/Anime/pull/15) 的產品提交是 `c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888`。升級前的 v14 正式站合併提交為 `1f46ad4633e10b1e7801718533abe92d6c19865f`。
@@ -28,7 +37,7 @@
 
 ## Sentinel 獨立稽核
 
-Sentinel 是固定的分組規則與資料完整性 Reviewer。v13 仍使用原工作階段 UUID `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`，最新已審查產品為 `ae90f7967a2fff8d6c85503401f8676ac4b59da5`。重現方式和驗收結果記在 `sentinel` 段落。[續接方式](.codex/agent-lifecycle.md) · [交接狀態](qa/handoff-state.json)
+Sentinel 是固定的分組規則與資料完整性 Reviewer。v16 沿用工作階段 UUID `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`，最新已審查產品為 `f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91`。重現方式和驗收結果記在 `sentinel` 段落。[續接方式](.codex/agent-lifecycle.md) · [交接狀態](qa/handoff-state.json)
 
 ## 2026-12-08 現行候選 v12
 

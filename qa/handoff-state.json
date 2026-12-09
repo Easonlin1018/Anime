@@ -1,7 +1,7 @@
 {
   "repository": "Easonlin1018/Anime",
-  "branch": "fix/anime-event-detection",
-  "pullRequest": 15,
+  "branch": "fix/legacy-anime-card-status",
+  "pullRequest": 16,
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
   "checkpointDate": "2026-12-09",
   "verifiedCandidate": {
@@ -31,37 +31,42 @@
       "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
       "agentPath": "/root/review",
       "lastVerifiedDate": "2026-12-09",
-      "lastAction": "Resumed the existing reviewer by UUID and signed off the exact v15 collector, event identity and browser live correction.",
+      "lastAction": "Resumed the existing reviewer by validated UUID and signed off the exact v16 product after independent relink and same-target relation retests.",
       "statusAtCheckpoint": "available-for-follow-up"
     },
     "candidateAndDeployment": {
       "productCandidate": "nextProductCandidate.sha",
       "deployedProduct": "deployedIsolatedRelease.sha",
-      "deployedHostingSource": "deployedIsolatedRelease.hostingSourceSha"
+      "deployedHostingSource": "deployedIsolatedRelease.hostingSourceSha",
+      "production": "productionRelease.productSha"
     },
     "latestReview": {
-      "sha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
+      "sha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "status": "passed",
-      "scope": "Scheduled and live event date and location evidence, separate activity occurrences, archived event revival, canonical URL and browser live correction with protected local IDs.",
-      "reviewedCoreBlob": "ea960fadd24a9c99c4cb40697cd0e14075553c83",
-      "reproduction": "Run node --test tests/event-detection.test.js tests/event-matching.test.js. Repeat with consistent substituted IDs, an archived ticket-only date, two differing GNN article parameters, a syndicated headline and a corrected live response.",
-      "observedBefore": "A presale date was reported as event start, a foreign venue could be inferred from fans, distinct articles collapsed, and a late browser result could retain stale dates.",
-      "observedAfter": "Event date and venue evidence distinguishes the cases in both ID sets. Previous active and revived IDs remain stable; a conflicting article cannot replace a corrected card.",
+      "scope": "Fresh and legacy ONA airing state, relation authority, platform presentation, persisted category ownership, relink and sync races.",
+      "reviewedCoreBlob": "4e85e847f1a19813a9fbe5f5e05959f98f7bd6f9",
+      "reproduction": "Use two consistently rewritten ID sets. Race the metadata operation with notes, series metadata or airing changes; rebind a finished row to an unaired provider ID; supply raw PARENT and verified SEQUEL for the same target. Run node --test tests/finished-airing-transition.test.js tests/automatic-airing-category.test.js tests/title-generation.test.js.",
+      "observedBefore": "A series-only write prevented classification. A first resync could re-anchor a prior provider's airing evidence. ONA showed side-story and reload could show two platform badges.",
+      "observedAfter": "Independent rerun confirmed fresh release metadata replaces stale airing data atomically, verified same-target relation controls the badge, and user tracking fields are retained.",
       "blockingFindings": [],
       "evidence": [
-        "https://github.com/Easonlin1018/Anime/pull/15",
-        "tests/event-detection.test.js",
-        "tests/event-matching.test.js",
+        "https://github.com/Easonlin1018/Anime/pull/16",
+        "tests/finished-airing-transition.test.js",
+        "tests/title-generation.test.js",
         "tests/browser/integration-acceptance.spec.cjs"
       ]
     },
     "completedAcceptance": [
-      "Local Node, four browser configurations, interrupted service-worker upgrade and exact shared Native core compatibility.",
-      "Independent review of final exact SHA with inconsistent dates, whole-ID replacement, historical records, and protected preferences.",
-      "All Web and iOS Simulator workflows passed on the exact v15 candidate, including both historical references."
+      "Exact independent product review on two ID sets, including 99 focused cases.",
+      "Exact product shared Native core packaging and Chromium/WebKit simulated native bridge.",
+      "Local 645 Node, 40 browser and 24 service-worker upgrade cases. Browser test commit changes only browser coverage.",
+      "Public AniList, four clean candidate Edge contexts. Ordinary single and by-ID adds are automatic backlog. Default batch is manual backlog. Explicit watching batch remains manual watching. All display verified finished, ONA, and a single clickable Netflix after reload."
     ],
-    "pendingIssues": [],
+    "pendingIssues": [
+      "The exact entry used in the original screenshot is unknown. A first-use batch selection reproduced it on v15 without pre-existing data.",
+      "GitHub Web, iOS Simulator Safari and Home Screen checks are tracking the behaviorally identical browser-test commit. Candidate has no physical iPhone acceptance or production approval."
+    ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
@@ -133,6 +138,28 @@
       "Independent exact-SHA review of source IDs, legacy date and title evidence, and concurrent record edits.",
       "Browser acceptance uses synthetic inputs. Edge smoke uses public title IDs and real AnisongDB.",
       "The exact v14 Web, iOS Safari, and Home Screen workflows passed, including both historical references."
+    ],
+    "previousV15Review": {
+      "sha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "status": "passed",
+      "scope": "Scheduled and live event date and location evidence, separate activity occurrences, archived event revival, canonical URL and browser live correction with protected local IDs.",
+      "reviewedCoreBlob": "ea960fadd24a9c99c4cb40697cd0e14075553c83",
+      "reproduction": "Run node --test tests/event-detection.test.js tests/event-matching.test.js. Repeat with consistent substituted IDs, an archived ticket-only date, two differing GNN article parameters, a syndicated headline and a corrected live response.",
+      "observedBefore": "A presale date was reported as event start, a foreign venue could be inferred from fans, distinct articles collapsed, and a late browser result could retain stale dates.",
+      "observedAfter": "Event date and venue evidence distinguishes the cases in both ID sets. Previous active and revived IDs remain stable; a conflicting article cannot replace a corrected card.",
+      "blockingFindings": [],
+      "evidence": [
+        "https://github.com/Easonlin1018/Anime/pull/15",
+        "tests/event-detection.test.js",
+        "tests/event-matching.test.js",
+        "tests/browser/integration-acceptance.spec.cjs"
+      ]
+    },
+    "previousV15Acceptance": [
+      "Local Node, four browser configurations, interrupted service-worker upgrade and exact shared Native core compatibility.",
+      "Independent review of final exact SHA with inconsistent dates, whole-ID replacement, historical records, and protected preferences.",
+      "All Web and iOS Simulator workflows passed on the exact v15 candidate, including both historical references."
     ]
   },
   "previousV13Candidate": {
@@ -277,23 +304,29 @@
     ]
   },
   "nextProductCandidate": {
-    "release": "series-storage-integration-15",
-    "sha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
-    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/15",
-    "baseSha": "1f46ad4633e10b1e7801718533abe92d6c19865f",
-    "status": "all-ci-verified-release-approved",
+    "release": "series-storage-integration-16",
+    "sha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
+    "testSha": "906d3c58209bcc382eb2340dc6bbefda789d82e6",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/16",
+    "baseSha": "afbc4e2d8a207e89fe2dd67e4f43eb6489659677",
+    "status": "draft-local-verified-ci-pending",
     "verification": {
       "node": {
-        "passed": 641,
-        "total": 641
+        "passed": 645,
+        "total": 645
       },
       "playwright": {
-        "passed": 32,
-        "total": 32
+        "passed": 40,
+        "total": 40
       },
       "serviceWorkerUpgrade": {
-        "passed": 23,
-        "total": 23
+        "passed": 24,
+        "total": 24
+      },
+      "independentReview": "passed",
+      "publicFirstUseEdge": {
+        "passed": 4,
+        "total": 4
       },
       "nativeSharedCoreCompatibility": {
         "nativeNodePassed": 4,
@@ -301,47 +334,22 @@
           "Chromium",
           "WebKit"
         ],
-        "coreGitBlob": "ea960fadd24a9c99c4cb40697cd0e14075553c83"
+        "coreGitBlob": "4e85e847f1a19813a9fbe5f5e05959f98f7bd6f9"
       },
-      "independentReview": "passed",
-      "publicCatalogReplay": {
-        "input": 61,
-        "v14Visible": 19,
-        "v15Visible": 61,
-        "preservedIds": 61,
-        "expiredArchived": 5
-      },
-      "webCI": "passed",
+      "webCI": "pending",
       "simulatorSafari": {
-        "result": "passed",
-        "checks": 8,
-        "candidateJob": 148203042714,
-        "candidateArtifact": 16270176321,
-        "attempt": 2,
-        "historicalJob": 148210698371,
-        "historicalArtifact": 16270946958,
-        "historicalFirstAttempt": {
-          "job": 148203042020,
-          "result": "First WebDriver navigation timed out before reaching the v7 app."
-        }
+        "result": "pending"
       },
       "simulatorHomeScreen": {
-        "result": "passed",
-        "candidateJob": 148204399009,
-        "candidateArtifact": 16268813555,
-        "historicalJob": 148204399364,
-        "historicalArtifact": 16268923771,
-        "offlineWithOriginStopped": true
-      }
+        "result": "pending"
+      },
+      "physicalIPhone": "not-run"
     },
     "ci": {
-      "web": "https://github.com/Easonlin1018/Anime/actions/runs/48274690455",
-      "simulatorSafari": "https://github.com/Easonlin1018/Anime/actions/runs/48274690681",
-      "simulatorHomeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/48274690959"
-    },
-    "pendingAcceptance": [
-      "Production GitHub Pages verification recorded on PR #15"
-    ]
+      "web": "https://github.com/Easonlin1018/Anime/actions/runs/48285628912",
+      "simulatorSafari": "https://github.com/Easonlin1018/Anime/actions/runs/48285628841",
+      "simulatorHomeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/48285628909"
+    }
   },
   "openDefects": [],
   "hostedBaseline": {
@@ -756,21 +764,17 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-14",
-    "productSha": "bdcae50718ab0ef4558070e39c39390af6a479c8",
-    "mergeSha": "1f46ad4633e10b1e7801718533abe92d6c19865f",
+    "release": "series-storage-integration-15",
+    "productSha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
+    "mergeSha": "afbc4e2d8a207e89fe2dd67e4f43eb6489659677",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48269264957"
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48279713356"
   },
   "approval": {
-    "date": "2026-12-09",
-    "source": "maintainer",
-    "pullRequest": 15,
-    "candidateSha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
-    "status": "conditions-met",
-    "mergeInto": "main",
-    "productionGitHubPagesUpdate": true,
-    "condition": "Both iPhone Simulator workflows pass."
+    "pullRequest": 16,
+    "candidateSha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
+    "status": "pending",
+    "productionGitHubPagesUpdate": false
   },
   "previousV13Approval": {
     "date": "2026-12-08",
@@ -797,5 +801,89 @@
     "productionGitHubPagesUpdate": true,
     "status": "conditions-met",
     "condition": "Both iOS Simulator workflows pass."
+  },
+  "previousV15Candidate": {
+    "release": "series-storage-integration-15",
+    "sha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/15",
+    "baseSha": "1f46ad4633e10b1e7801718533abe92d6c19865f",
+    "status": "all-ci-verified-release-approved",
+    "verification": {
+      "node": {
+        "passed": 641,
+        "total": 641
+      },
+      "playwright": {
+        "passed": 32,
+        "total": 32
+      },
+      "serviceWorkerUpgrade": {
+        "passed": 23,
+        "total": 23
+      },
+      "nativeSharedCoreCompatibility": {
+        "nativeNodePassed": 4,
+        "browserEngines": [
+          "Chromium",
+          "WebKit"
+        ],
+        "coreGitBlob": "ea960fadd24a9c99c4cb40697cd0e14075553c83"
+      },
+      "independentReview": "passed",
+      "publicCatalogReplay": {
+        "input": 61,
+        "v14Visible": 19,
+        "v15Visible": 61,
+        "preservedIds": 61,
+        "expiredArchived": 5
+      },
+      "webCI": "passed",
+      "simulatorSafari": {
+        "result": "passed",
+        "checks": 8,
+        "candidateJob": 148203042714,
+        "candidateArtifact": 16270176321,
+        "attempt": 2,
+        "historicalJob": 148210698371,
+        "historicalArtifact": 16270946958,
+        "historicalFirstAttempt": {
+          "job": 148203042020,
+          "result": "First WebDriver navigation timed out before reaching the v7 app."
+        }
+      },
+      "simulatorHomeScreen": {
+        "result": "passed",
+        "candidateJob": 148204399009,
+        "candidateArtifact": 16268813555,
+        "historicalJob": 148204399364,
+        "historicalArtifact": 16268923771,
+        "offlineWithOriginStopped": true
+      }
+    },
+    "ci": {
+      "web": "https://github.com/Easonlin1018/Anime/actions/runs/48274690455",
+      "simulatorSafari": "https://github.com/Easonlin1018/Anime/actions/runs/48274690681",
+      "simulatorHomeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/48274690959"
+    },
+    "pendingAcceptance": [
+      "Production GitHub Pages verification recorded on PR #15"
+    ]
+  },
+  "previousV14ProductionRelease": {
+    "release": "series-storage-integration-14",
+    "productSha": "bdcae50718ab0ef4558070e39c39390af6a479c8",
+    "mergeSha": "1f46ad4633e10b1e7801718533abe92d6c19865f",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48269264957"
+  },
+  "previousV15Approval": {
+    "date": "2026-12-09",
+    "source": "maintainer",
+    "pullRequest": 15,
+    "candidateSha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
+    "status": "conditions-met",
+    "mergeInto": "main",
+    "productionGitHubPagesUpdate": true,
+    "condition": "Both iPhone Simulator workflows pass."
   }
 }
