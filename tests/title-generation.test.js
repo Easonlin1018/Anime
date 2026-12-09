@@ -939,6 +939,48 @@ test("metadata refresh 100 次 title／group／aliases／relations 完全穩定"
     assert.deepEqual(managedTitleSnapshot(anime),once);
 });
 
+test("ONA fallback separates the format from a trustworthy parent relation", () => {
+    const ona = { id:80711,type:"ANIME",format:"ONA",startDate:{year:2024},title:{} };
+    const parent = { id:80712,type:"ANIME",format:"TV" };
+    const withRelation = relationType => ({ ...ona,relations:{edges:[{relationType,node:parent}]} });
+    assert.equal(api.generateSmartTitle(ona,"範例作品"),"範例作品（ONA・2024）");
+    assert.equal(api.generateSmartTitle(withRelation("SIDE_STORY"),"範例作品"),"範例作品（ONA・2024）");
+    assert.equal(api.generateSmartTitle(withRelation("PARENT"),"範例作品"),"範例作品（ONA外傳・2024）");
+    const mangaParent = { ...ona,relations:{edges:[{relationType:"PARENT",node:{...parent,type:"MANGA",format:"MANGA"}}]} };
+    assert.equal(api.generateSmartTitle(mangaParent,"範例作品"),"範例作品（ONA・2024）");
+});
+
+test("Historical generated ONA wording is corrected in display and explicit titles are preserved", () => {
+    const record = { id:"local-ona",anilistId:80711,sourceId:80711,source:"anilist",format:"ONA",year:2024,
+        title:"河岸之聲（ONA外傳）（2024）",titleSource:"generated" };
+    assert.deepEqual(V.getAnimeTitlePresentation(record),{title:"河岸之聲（ONA）",year:2024});
+    assert.equal(record.title,"河岸之聲（ONA外傳）（2024）");
+    const user = { ...record,titleManuallyEdited:true };
+    assert.deepEqual(V.getAnimeTitlePresentation(user),{title:"河岸之聲（ONA外傳）",year:2024});
+    const child = { ...record,relations:[{relationType:"PARENT",node:{id:80712,type:"ANIME",format:"TV"}}] };
+    assert.deepEqual(V.getAnimeTitlePresentation(child),{title:"河岸之聲（ONA外傳）",year:2024});
+    assert.equal(V.hasAnimeParentRelation({...child,source:"mal"}),false);
+    assert.equal(V.hasAnimeParentRelation({...child,relations:[{relationType:"PARENT",node:{id:80711,type:"ANIME",format:"TV"}}]}),false);
+});
+
+test("Provider links stay clickable without becoming a duplicate custom platform after reload", () => {
+    const link = {site:"Example Stream",url:"https://stream.example/works/42"};
+    const alternate = {site:"ＥＸＡＭＰＬＥ　ＳＴＲＥＡＭ",url:"https://stream.example/works/42?locale=tw"};
+    const now = "2026-10-01T00:00:00Z";
+    const source = {id:"platform-check",title:"公開樣本",customPlatform:"",streamingLinks:[link,alternate]};
+    const once = V.migrateAnime(source,now);
+    assert.equal(once.platform,"Example Stream");
+    assert.equal(once.customPlatform,"");
+    assert.equal(V.migrateAnime(once,now).customPlatform,"");
+    assert.deepEqual(V.getAnimePlatformPresentation(once),{links:[link],customLabel:""});
+    const preference = { ...source,customPlatform:"EXAMPLE STREAM、個人租借" };
+    const read = V.migrateAnime(preference,now);
+    assert.deepEqual(V.getAnimePlatformPresentation(read),{links:[link],customLabel:"個人租借"});
+    assert.equal(read.customPlatform,"EXAMPLE STREAM、個人租借");
+    assert.deepEqual(read.streamingLinks,source.streamingLinks);
+    assert.equal(V.migrateAnime({id:"legacy",title:"舊作",platform:"收藏版"},now).customPlatform,"收藏版");
+});
+
 Promise.all(pending).then(() => {
     if (!process.exitCode) console.log(`\nTitle generation tests passed: ${passed}/${passed}`);
 });
