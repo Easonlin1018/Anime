@@ -510,6 +510,7 @@ async function checkDeletionUndo(browser) {
             return Boolean(row(current)?.deletedAt) && !current.watchHistory.some(item=>item.animeId === oldRows[0].id);
         }, "deletion and its history committed");
         await page.locator('[data-v11-page="anime"]').click();
+        await page.locator("#collection-tools > summary").click();
         await page.locator("[data-undo]").click();
         await retry(async () => !row(await copyExport(page))?.deletedAt, "undo restored active identity");
         const restored = await copyExport(page);

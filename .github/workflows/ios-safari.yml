@@ -36,13 +36,27 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
       - name: Verify candidate shell hashes
         if: matrix.target == 'candidate'
-        run: node scripts/update-shell-hashes.cjs --check
+        shell: bash
+        run: |
+          node scripts/update-shell-hashes.cjs --check
+          recorded_sha="$(node -p 'require("./qa/handoff-state.json").nextProductCandidate?.sha || ""')"
+          if [[ "$recorded_sha" =~ ^[0-9a-f]{40}$ && "$recorded_sha" != "$ANIME_EXPECTED_SHA" ]] &&
+            git merge-base --is-ancestor "$recorded_sha" "$ANIME_EXPECTED_SHA" &&
+            git diff --quiet "$recorded_sha" "$ANIME_EXPECTED_SHA" -- . \
+              ':(exclude).github/workflows/ios-safari.yml' ':(exclude)tests/browser/ios-simulator-safari.cjs' \
+              ':(exclude)tests/ios-pwa' ':(exclude)HANDOFF.md' ':(exclude)qa/handoff-state.json'; then
+            preview_worktree="$RUNNER_TEMP/anime-safari-product"
+            git worktree add --detach "$preview_worktree" "$recorded_sha"
+            node "$preview_worktree/scripts/update-shell-hashes.cjs" --check
+            printf 'ANIME_SAFARI_PREVIEW_WORKTREE=%s\nANIME_SAFARI_PREVIEW_SHA=%s\n' "$preview_worktree" "$recorded_sha" >> "$GITHUB_ENV"
+          fi
       - name: Enable Apple WebDriver
         shell: bash
         run: |

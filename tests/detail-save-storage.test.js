@@ -95,6 +95,7 @@ function runtime(list = [anime()], options = {}) {
         document:{ getElementById:node, createElement:() => ({ className:"", textContent:"" }) },
         animeCategoryOptions:() => "",
         matchingAnime:() => [], themeSongsApi:() => null,
+        showDetailModal:() => { node("v11-detail-modal").hidden = false; },
         console:{ warn:(...args) => traces.warnings.push(args) },
         showToast:message => traces.toasts.push(message),
         renderList:() => traces.renders.push({ kind:"main", memory:clone(context.animeList), stored:JSON.parse(localStorage.getItem(V.STORAGE_KEY)) }),

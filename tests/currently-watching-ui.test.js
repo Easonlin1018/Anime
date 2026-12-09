@@ -62,7 +62,7 @@ function runtime(list = [], options = {}) {
     const traces = { mainRenders:[], uploads:[], toasts:[], warnings:[], sequel:[], guardInstalled:0 };
     const pageIds = ["anime", "currently-watching", "reminders", "planner", "events", "manga", "stats", "data", "sync"];
     const pages = pageIds.map(id => ({ dataset:{ v11PageGroup:id }, hidden:id !== "anime" }));
-    const buttons = pageIds.map(id => { const value={ dataset:{ v11Page:id }, active:false };value.classList={ toggle:(_name, active) => { value.active=active; } };return value; });
+    const buttons = pageIds.map(id => { const value={ dataset:{ v11Page:id }, active:false, setAttribute(){}, removeAttribute(){} };value.classList={ toggle:(_name, active) => { value.active=active; } };return value; });
     const node = id => {
         if (!nodes.has(id)) nodes.set(id, { innerHTML:"", textContent:"", value:"", hidden:false });
         return nodes.get(id);

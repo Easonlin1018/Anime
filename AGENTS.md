@@ -15,6 +15,12 @@
 - Sentinel 以唯讀方式自行讀程式、重現與測試，修復由另一工作階段實作。結論須附程式位置、最小輸入、實際結果、預期與理由。發現問題後由主控交回開發者，Sentinel 對修正後的候選 SHA 獨立重測。稽核要覆蓋一致替換作品與關聯 ID、熟悉 ID 改變來源證據、全新合成作品、展示片名／`groupTitle`／別名的用途、`source`／`anilistTitles` 缺失、手動判定、來源衝突、重複 ID、刪除標記，以及獨立原始關聯稽核與資料完整性。區分現行正式路徑、歷史版本與測試 fixture。
 - 每輪將 Reviewer UUID、目前候選、已審查及已部署的完整 SHA、已完成與待完成驗收、未解問題、重現與重測寫入 `qa/handoff-state.json`，本機工作階段事件寫入 Registry。宣告修復完成、邀請最終實機驗收或正式發布前，執行 `node .codex/agent-registry.mjs check-review <候選完整 SHA>`。這項檢查核對稽核結論，各平台驗收及部署仍依各自紀錄判定。續接與命令詳見 [Agent 工作紀錄](.codex/agent-lifecycle.md)。
 
+## 網站美術與使用者驗收
+
+- Palette 負責網站的視覺系統、互動狀態及響應式版面。修改頁首、導航、卡片、表單、圖像及顏色時，主控應交付差異給 Palette。角色設定為 [.codex/agents/palette.toml](.codex/agents/palette.toml)，Registry 鍵為 `visual_design`。
+- Scout 以唯讀檢查基準與候選，從第一次使用和既有收藏的角度，以合成資料實際操作並報告完成情形、步數和卡點。涉及入口、導航、表單、資訊層級或操作流程時安排重測。角色設定為 [.codex/agents/scout.toml](.codex/agents/scout.toml)，Registry 鍵為 `user_experience`。
+- 先核對 `qa/handoff-state.json` 的 `visualDesign`、`userExperience`，與即時 Agent 清單、Registry 的真實工作階段 UUID，優先續接。確定無法恢復原工作階段後，交接角色設定、候選 SHA、已驗證的操作、截圖和未解問題再更換。將兩者的最新候選、實際 UUID、結果與證據寫入交接檔。
+
 ## 程式與資料
 
 - Web 是靜態站。`sw.js` 選擇 `releases/` 下的不可變 shell，核心資料與分組在該版本的 `v11-core.js`，畫面和操作在 `index.html`、`v11-ui.js`、`cross-media.js`。同步及查詢是可選的網路功能。

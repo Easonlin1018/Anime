@@ -157,7 +157,13 @@ async function run(context, destination, { baseline = false, expectedRelease, br
             await sort.selectOption(order);
             expectZeroIssues(await inspectDOM(page), `sorting by ${order}`);
         }
-        await page.locator(".v11-filter-panel summary").click();
+        const openFilters = async () => {
+            const tools = page.locator("#collection-tools:not([open]) > summary");
+            if (await tools.count()) await tools.click();
+            const filters = page.locator(".v11-filter-panel:not([open]) summary");
+            if (await filters.count()) await filters.click();
+        };
+        await openFilters();
         for (const category of categories.filter(category => category !== "currently-watching")) {
             await filter.selectOption(category);
             expectZeroIssues(await inspectDOM(page, expected.filter(row =>
@@ -176,7 +182,7 @@ async function run(context, destination, { baseline = false, expectedRelease, br
         await appReady(page, version);
         assert.equal(await filter.inputValue(), "waiting");
         expectZeroIssues(await inspectDOM(page, waiting), "persisted waiting filter after refresh");
-        await page.locator(".v11-filter-panel summary").click();
+        await openFilters();
         await filter.selectOption("");
         await page.locator(nav("currently-watching")).click();
         await page.locator("#v11-currently-list [data-anime-id=category-audit-b-2]").first().waitFor({state:"visible"});

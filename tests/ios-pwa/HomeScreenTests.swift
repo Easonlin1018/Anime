@@ -3,7 +3,8 @@ import Network
 import XCTest
 
 final class HomeScreenTests: XCTestCase {
-    private let appDisplayName = "Anime Home QA"
+    // Safari uses the preview manifest’s short name for the installed icon.
+    private let appDisplayName = "追番整合驗收"
     private let origin = URL(string: "http://127.0.0.1:43277/")!
 
     @MainActor
@@ -50,15 +51,16 @@ final class HomeScreenTests: XCTestCase {
         if openAsWebApp.value as? String == "0" { openAsWebApp.tap() }
         XCTAssertEqual(openAsWebApp.value as? String, "1")
 
-        let title = try XCTUnwrap(safari.textFields.allElementsBoundByIndex.first { $0.isHittable })
-        title.tap()
-        if let existing = title.value as? String {
-            title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
+        let addButton = safari.buttons["Add"].firstMatch
+        let addDeadline = Date().addingTimeInterval(15)
+        while Date() < addDeadline && !(addButton.exists && addButton.isEnabled && addButton.isHittable) {
+            try await Task.sleep(nanoseconds: 300_000_000)
         }
-        title.typeText(appDisplayName)
-        XCTAssertEqual(title.value as? String, appDisplayName)
+        let readyAddButton = try XCTUnwrap(
+            addButton.exists && addButton.isEnabled && addButton.isHittable ? addButton : nil, safari.debugDescription
+        )
         attach("02-install-as-web-app")
-        safari.buttons["Add"].firstMatch.tap()
+        readyAddButton.tap()
         try await tapHomeIcon(in: springboard, screenshot: "03-installed-home-screen-icon")
         captureLaunchedWindow(webApp, screenshot: "04-first-web-app-window")
 

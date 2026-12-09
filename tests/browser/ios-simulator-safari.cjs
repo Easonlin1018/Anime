@@ -6,7 +6,8 @@ const { mkdirSync, openSync, closeSync, writeFileSync } = require("node:fs");
 const { createServer } = require("node:http");
 const path = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
-const { buildPreview, respond } = require("../../tools/integration-preview/serve.cjs");
+const previewWorktree = process.env.ANIME_SAFARI_PREVIEW_WORKTREE || path.resolve(__dirname,"../..");
+const { buildPreview, respond } = require(path.resolve(previewWorktree,"tools/integration-preview/serve.cjs"));
 const { backup, expected, groups } = require("./fixtures/series-category-audit.cjs");
 
 const hosted = "https://anime-series-storage-qa.belovedquail1.chatgpt.site";
@@ -131,25 +132,16 @@ class Safari {
         report.interactions.push({ selector, method:"DOM click", reason });
     }
 
-    async type(selector, value) {
-        const element = await this.element(selector);
-        let method = "WebDriver send keys";
-        try {
-            await this.command(element + "/value","POST",{ text:value, value:[...value] });
-        } catch (error) {
-            if (!/not interactable|unsupported operation/iu.test(error.message)) throw error;
-            console.log(error.message);
-        }
-        if (await this.js("return document.querySelector(arguments[0])?.value;",selector) !== value) {
-            method = "DOM input event";
-            await this.js(`
-                const input = document.querySelector(arguments[0]);
-                if (!input || input.disabled || !input.getClientRects().length) throw Error("Inactive input: " + arguments[0]);
-                input.value = arguments[1];
-                input.dispatchEvent(new Event("input",{bubbles:true}));
-            `,selector,value);
-        }
-        report.interactions.push({ selector, method });
+    async enterSearchFixture(selector, value) {
+        // The iOS soft keyboard can stall this remote session during or immediately
+        // after Unicode send-keys. Supply fixture text through the visible input.
+        await this.js(`
+            const input = document.querySelector(arguments[0]);
+            if (!input || input.disabled || !input.getClientRects().length) throw Error("Inactive input: " + arguments[0]);
+            input.value = arguments[1];
+            input.dispatchEvent(new Event("input",{bubbles:true}));
+        `,selector,value);
+        report.interactions.push({ selector, method:"DOM input event", reason:"avoid stalling the iOS WebDriver session with the soft keyboard" });
     }
 
     text(selector) { return this.js("return document.querySelector(arguments[0])?.textContent || '';",selector); }
@@ -395,7 +387,7 @@ async function acceptLocal(safari, preview, server) {
     });
 
     await check("Search, invalid JSON rejection and duplicate import",async () => {
-        await safari.type("#anime-list-search","空白港灣");
+        await safari.enterSearchFixture("#anime-list-search","空白港灣");
         await waitFor("search update",async () => (await safari.text("#anime-list-summary")).includes("2／"));
         const matches = await safari.js(`
             return Array.from(document.querySelectorAll('#list-waiting .anime-item[data-anime-id]'))
@@ -578,12 +570,13 @@ async function main() {
     assert.ok(["candidate","hosted-v7"].includes(target),"Expected a candidate or hosted-v7 Safari target");
     assert.equal(process.platform,"darwin","Apple iOS Simulator Safari requires macOS and Xcode");
     const preview = target === "candidate" ? buildPreview() : null;
-    report.checkoutSha = preview?.revision ?? run("git",["rev-parse","HEAD"]);
+    report.checkoutSha = run("git",["rev-parse","HEAD"]);
     report.sha = preview?.revision ?? hostedV7;
     report.release = preview?.release ?? hostedRelease;
     report.xcode = run("xcodebuild",["-version"]);
     report.macOS = run("sw_vers",[]);
     assert.equal(report.checkoutSha,process.env.ANIME_EXPECTED_SHA || report.checkoutSha);
+    if (preview) assert.equal(preview.revision,process.env.ANIME_SAFARI_PREVIEW_SHA || report.checkoutSha);
     await check("Enumerate available iOS Simulator devices",async () => {
         report.simulator = await iphoneSimulator();
         return { runtime:report.simulator.runtime, device:report.simulator.name };
