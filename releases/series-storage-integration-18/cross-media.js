@@ -38,11 +38,14 @@
         section.className = "section v11-page cross-media-page";
         section.dataset.v11PageGroup = "manga";
         section.hidden = true;
-        section.innerHTML = `<div class="section-title">📚 漫畫／跨媒體作品</div>
-            <form id="cross-media-add" class="v11-toolbar"><select name="mediaType" aria-label="新增媒體類型"><option value="manga">漫畫</option><option value="anime">動畫</option><option value="novel">小說</option></select><input name="title" required placeholder="作品名稱"><button type="submit">新增作品</button></form>
-            <div class="tiny-note">作品可以只有漫畫或小說；偵測到的關聯必須確認後才會加入。</div>
-            <div class="cross-media-filters"><input id="cross-media-search" type="search" placeholder="搜尋作品、漫畫、小說、別名、作者或出版社"><select data-work-filter="mediaType"><option value="">全部媒體</option><option value="anime">動畫</option><option value="manga">漫畫</option><option value="novel">小說</option></select><select data-work-filter="readingStatus"><option value="">全部閱讀狀態</option>${Object.entries(readingLabels).map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select><select data-work-filter="mangaStatus"><option value="">全部連載狀態</option>${Object.entries(statusLabels).map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select><label><input type="checkbox" data-work-filter="hasAnime"> 有動畫</label><label><input type="checkbox" data-work-filter="hasManga"> 有漫畫</label><label><input type="checkbox" data-work-filter="hasNovel"> 有小說</label><label><input type="checkbox" data-work-filter="reminder"> 有更新提醒</label></div>
-            <div id="cross-media-stats"></div><div id="cross-media-list"></div>`;
+        section.innerHTML = `<div class="section-title">漫畫與跨媒體收藏</div>
+            <input id="cross-media-search" type="search" aria-label="搜尋漫畫收藏" placeholder="搜尋作品、別名、作者或出版社">
+            <form id="cross-media-add" class="v11-toolbar"><select name="mediaType" aria-label="新增媒體類型"><option value="manga">漫畫</option><option value="anime">動畫</option><option value="novel">小說</option></select><input name="title" required aria-label="新增作品名稱" placeholder="作品名稱"><button type="submit">新增作品</button></form>
+            <details class="collection-tools"><summary class="collection-tools-title">篩選漫畫與其他媒體</summary>
+                <div class="collection-tools-body cross-media-filters"><select data-work-filter="mediaType" aria-label="媒體類型"><option value="">全部媒體</option><option value="anime">動畫</option><option value="manga">漫畫</option><option value="novel">小說</option></select><select data-work-filter="readingStatus" aria-label="閱讀狀態"><option value="">全部閱讀狀態</option>${Object.entries(readingLabels).map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select><select data-work-filter="mangaStatus" aria-label="連載狀態"><option value="">全部連載狀態</option>${Object.entries(statusLabels).map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select><label><input type="checkbox" data-work-filter="hasAnime"> 有動畫</label><label><input type="checkbox" data-work-filter="hasManga"> 有漫畫</label><label><input type="checkbox" data-work-filter="hasNovel"> 有小說</label><label><input type="checkbox" data-work-filter="reminder"> 有更新提醒</label></div>
+            </details>
+            <div id="cross-media-list"></div>
+            <details class="collection-tools"><summary class="collection-tools-title">閱讀統計</summary><div id="cross-media-stats" class="collection-tools-body"></div></details>`;
         document.querySelector(".container")?.append(section);
         const animeToolbar = document.querySelector(".anime-list-toolbar");
         animeToolbar?.insertAdjacentHTML("afterend", '<div id="cross-media-search-results" class="cross-media-search-results" hidden></div>');
@@ -61,7 +64,15 @@
         return window.runAnimeStorageWrite(() => {
             const work = V.createStandaloneWork(mediaType, { title, readingStatus:mediaType === "manga" ? "planning" : undefined, manuallyLinked:true, relationLocked:true });
             saveNewMedia([...works, work], work.mediaEntries[0]);
-            form.reset(); renderMangaPage(); openWorkDetail(work.workId, work.mediaEntries[0].id);
+            form.reset();
+            renderMangaPage();
+            if (mediaType === "manga") {
+                const added = [...document.querySelectorAll("#cross-media-list .cross-media-title button")]
+                    .find(button => button.dataset.openWork === String(work.workId));
+                added?.focus();
+            } else {
+                openWorkDetail(work.workId, work.mediaEntries[0].id);
+            }
             showToast(`已建立${mediaLabels[mediaType]}作品`);
         });
     }
@@ -86,7 +97,27 @@
         syncAnime();
         const box=document.getElementById("cross-media-list"); if(!box)return;
         const list=V.searchWorks(works,query,filters).filter(work=>{const entries=activeMediaEntries(work);return entries.length>0&&(entries.some(entry=>entry.mediaType==="manga")||!entries.some(entry=>entry.mediaType==="anime"&&(typeof animeList!=="undefined"&&animeList.some(anime=>!anime.deletedAt&&String(anime.id)===String(entry.id)))));});
-        box.innerHTML=list.map(work=>{const manga=activeMediaEntries(work).find(entry=>entry.mediaType==="manga"),types=mediaTypes(work);if(!manga)return `<article class="v11-card manga-card"><div class="cross-media-title"><button type="button" data-open-work="${esc(work.workId)}">${esc(work.title)}</button></div><div>${mediaBadges(work)}</div><div>此作品尚未加入漫畫，可在詳細資料中自動偵測或人工新增。</div><button data-open-work="${esc(work.workId)}">詳細資料</button></article>`;const update=V.mangaUpdateInfo(manga),total=manga.totalChapters ?? "未知",percent=manga.totalChapters?Math.min(100,Math.round(manga.currentChapter/manga.totalChapters*100)):null;return `<article class="v11-card manga-card"><div class="cross-media-title"><button type="button" data-open-work="${esc(work.workId)}" data-media-id="${esc(manga.id)}">${esc(manga.title)}</button>${update.unread?'<span class="manga-update-dot" aria-label="已更新但未閱讀">新</span>':""}</div><div>${mediaBadges(work)}</div><div>作者：${esc(manga.author||"待補")}</div><div>連載狀態：${esc(statusLabels[manga.status]||"未知")}</div><div>閱讀進度：第 ${manga.currentChapter}／${esc(total)} 話${percent===null?"":`（${percent}%）`}</div><div>下一話：${esc(update.known?new Date(manga.nextChapterAt).toLocaleString("zh-TW"):update.label)}</div><div>更新提醒：${manga.reminderEnabled?"已開啟":"未開啟"}｜動畫化：${types.has("anime")?"有":"尚無資料"}</div><div class="v11-toolbar"><button data-manga-progress="1" data-media-id="${esc(manga.id)}">+1 話</button><button data-manga-progress="5" data-media-id="${esc(manga.id)}">+5 話</button><button data-open-work="${esc(work.workId)}" data-media-id="${esc(manga.id)}">詳細資料</button></div></article>`}).join("")||'<div class="empty">目前沒有符合條件的跨媒體作品。</div>';
+        box.innerHTML = list.map(work => {
+            const manga = activeMediaEntries(work).find(entry => entry.mediaType === "manga");
+            const workId = esc(work.workId);
+            if (!manga) return `<article class="v11-card manga-card"><div class="cross-media-title"><button type="button" data-open-work="${workId}">${esc(work.title)}</button></div><div>${mediaBadges(work)}</div></article>`;
+            const update = V.mangaUpdateInfo(manga);
+            const edition = [manga.author, manga.status === "unknown" ? "" : statusLabels[manga.status]].filter(Boolean).join(" · ");
+            const total = manga.totalChapters ? `／${esc(manga.totalChapters)}` : "";
+            const next = update.known ? `下一話 ${esc(new Date(manga.nextChapterAt).toLocaleString("zh-TW"))}` : "";
+            const readingId = esc(manga.id);
+            return `<article class="v11-card manga-card">
+                <div class="cross-media-title"><button type="button" data-open-work="${workId}" data-media-id="${readingId}">${esc(manga.title)}</button>${update.unread ? '<span class="manga-update-dot" aria-label="已更新但未閱讀">新</span>' : ""}</div>
+                <div>${mediaBadges(work)}</div>
+                ${edition ? `<div>${esc(edition)}</div>` : ""}
+                <div class="manga-card-progress">閱讀進度：第 ${esc(manga.currentChapter)}${total} 話</div>
+                ${next ? `<div>${next}</div>` : ""}
+                <div class="v11-toolbar">
+                    <button type="button" data-manga-progress="1" data-media-id="${readingId}">+1 話</button>
+                    <button type="button" data-manga-progress="5" data-media-id="${readingId}">+5 話</button>
+                </div>
+            </article>`;
+        }).join("") || '<div class="empty">目前沒有符合條件的跨媒體作品。</div>';
         renderMangaStats();
     }
     function renderMangaStats() { const box=document.getElementById("cross-media-stats");if(!box)return;const s=V.mangaStats(mangaHistory,works);box.innerHTML=`<div class="v11-grid v11-stats-grid">${[["今天閱讀",s.today],["本週閱讀",s.week],["本月閱讀",s.month],["總閱讀話數",s.total],["閱讀中作品",s.reading],["完成漫畫",s.completed],["常用閱讀平台",s.topPlatform]].map(([label,value])=>`<div class="v11-card v11-stat">${label}<strong>${esc(value)}</strong></div>`).join("")}</div>`; }
@@ -113,11 +144,60 @@
         if(media?.mediaType==="anime"&&typeof window.openAnimeDetail==="function")return window.openAnimeDetail(media.id);
         const modal=document.getElementById("v11-detail-modal"),body=document.getElementById("v11-detail-body");if(!modal||!body)return;
         document.getElementById("v11-detail-title").textContent=work.title;
-        body.innerHTML=workTabs(work,media?.mediaType||"manga")+(media?renderMediaDetail(work,media):renderMissingMedia(work,"manga"));modal.hidden=false;
+        body.innerHTML=workTabs(work,media?.mediaType||"manga")+(media?renderMediaDetail(work,media):renderMissingMedia(work,"manga"));
+        if (window.showAnimeDetailModal) window.showAnimeDetailModal();
+        else modal.hidden = false;
     }
     function renderMissingMedia(work,type){return `<div class="v11-card"><h3>${mediaLabels[type]}</h3><p>${type==="anime"?"此作品目前沒有動畫資料":"尚未加入"}</p>${type==="anime"?`<button data-detect-anime="${esc(work.workId)}">偵測是否宣布動畫化</button>`:""}<button data-manual-media="${type}" data-work-id="${esc(work.workId)}">人工新增</button>${type==="manga"?`<button data-detect-manga-work="${esc(work.workId)}">自動偵測</button>`:""}</div>`;}
     function renderMediaDetail(work,media){if(media.mediaType==="manga")return renderMangaDetail(work,media);if(media.mediaType==="novel")return `<form class="cross-media-generic-form" data-work-id="${esc(work.workId)}" data-media-id="${esc(media.id)}"><div class="v11-filter-grid"><label>小說名稱<input name="title" value="${esc(media.title)}"></label><label>作者<input name="author" value="${esc(media.author)}"></label><label>出版社<input name="publisher" value="${esc(media.publisher)}"></label><label>目前冊數<input name="currentVolume" type="number" value="${media.currentVolume}"></label><label>總冊數<input name="totalVolumes" type="number" value="${esc(media.totalVolumes??"")}"></label></div><label>筆記<textarea name="notes">${esc(media.notes)}</textarea></label><button>儲存小說資料</button></form>`;return "";}
-    function renderMangaDetail(work,manga){const update=V.mangaUpdateInfo(manga),adapt=V.adaptationProgress(manga),history=mangaHistory.filter(record=>String(record.mediaId)===String(manga.id)).slice(-20).reverse();return `<form class="cross-media-manga-form" data-work-id="${esc(work.workId)}" data-media-id="${esc(manga.id)}"><div class="v11-filter-grid"><label>漫畫名稱<input name="title" value="${esc(manga.title)}"></label><label>別名<input name="aliases" value="${esc(manga.aliases.join("、"))}"></label><label>作者<input name="author" value="${esc(manga.author)}"></label><label>出版社<input name="publisher" value="${esc(manga.publisher)}"></label><label>連載雜誌／平台<input name="serialization" value="${esc(manga.serialization)}"></label><label>連載狀態<select name="status">${Object.entries(statusLabels).map(([value,label])=>`<option value="${value}" ${manga.status===value?"selected":""}>${label}</option>`).join("")}</select></label><label>閱讀狀態<select name="readingStatus">${Object.entries(readingLabels).map(([value,label])=>`<option value="${value}" ${manga.readingStatus===value?"selected":""}>${label}</option>`).join("")}</select></label><label>目前話數<input name="currentChapter" type="number" min="0" value="${manga.currentChapter}"></label><label>總話數<input name="totalChapters" type="number" min="0" value="${esc(manga.totalChapters??"")}"></label><label>目前冊數<input name="currentVolume" type="number" min="0" value="${manga.currentVolume}"></label><label>總冊數<input name="totalVolumes" type="number" min="0" value="${esc(manga.totalVolumes??"")}"></label><label>上一話日期<input name="lastChapterAt" type="datetime-local" value="${manga.lastChapterAt?esc(manga.lastChapterAt.slice(0,16)):""}"></label><label>下一話日期<input name="nextChapterAt" type="datetime-local" value="${manga.nextChapterAt?esc(manga.nextChapterAt.slice(0,16)):""}"></label><label><input name="reminderEnabled" type="checkbox" ${manga.reminderEnabled?"checked":""}> 開啟漫畫更新提醒</label><label>動畫改編至話數<input name="animeAdaptedToChapter" type="number" min="0" value="${esc(manga.animeAdaptedToChapter??"")}"></label><label>動畫改編至冊數<input name="animeAdaptedToVolume" type="number" min="0" value="${esc(manga.animeAdaptedToVolume??"")}"></label><label>評分<input name="rating" type="number" min="0" max="10" step=".1" value="${esc(manga.rating??"")}"></label></div><label>筆記<textarea name="notes">${esc(manga.notes)}</textarea></label><div class="v11-toolbar manga-progress-actions"><button type="button" data-manga-progress="1" data-media-id="${esc(manga.id)}">+1 話</button><button type="button" data-manga-progress="5" data-media-id="${esc(manga.id)}">+5 話</button><button type="button" data-manga-progress="10" data-media-id="${esc(manga.id)}">+10 話</button><button type="button" data-manga-progress="-1" data-media-id="${esc(manga.id)}">-1 話</button><button type="button" data-manga-volume="1" data-media-id="${esc(manga.id)}">下一卷</button><button type="button" data-manga-complete="${esc(manga.id)}">標記讀完</button><button type="button" data-manga-reset="${esc(manga.id)}">重設進度</button></div><button type="submit">儲存漫畫資料</button></form><div class="v11-card manga-update-info"><strong>${esc(update.label)}</strong></div><div class="v11-card"><h3>動畫改編比較</h3>${adapt.confirmed?`動畫已改編至：${adapt.animeAdaptedToChapter!==null?`第 ${adapt.animeAdaptedToChapter} 話`:`第 ${adapt.animeAdaptedToVolume} 冊`}<br>漫畫目前：第 ${manga.currentChapter} 話${adapt.remainingChapters!==null?`<br>尚未動畫化：約 ${adapt.remainingChapters} 話`:""}`:"改編進度尚未確認"}</div><div class="v11-card"><h3>電子書平台</h3>${manga.ebookLinks.map(link=>`<a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.platform)}${link.region?`・${esc(link.region)}`:""}${link.language?`・${esc(link.language)}`:""}</a>`).join("<br>")||"尚未加入已驗證的平台連結"}<button type="button" data-add-ebook="${esc(manga.id)}">人工新增平台</button></div><div class="v11-toolbar"><button type="button" data-search-media-events="${esc(manga.id)}" data-work-id="${esc(work.workId)}">搜尋漫畫相關活動</button></div><div class="v11-card"><h3>閱讀歷史</h3>${history.map(record=>`<div>${esc(record.timestamp)}｜${record.deltaChapters>=0?"+":""}${record.deltaChapters} 話｜${record.deltaVolumes>=0?"+":""}${record.deltaVolumes} 冊</div>`).join("")||"尚無紀錄"}</div>`;}
+    function renderMangaDetail(work, manga) {
+        const update = V.mangaUpdateInfo(manga);
+        const adapt = V.adaptationProgress(manga);
+        const history = mangaHistory.filter(record => String(record.mediaId) === String(manga.id)).slice(-20).reverse();
+        return `<p class="manga-detail-progress">第 ${manga.currentChapter} 話${manga.totalChapters ? ` ／ 共 ${manga.totalChapters} 話` : ""}</p>
+            <div class="v11-toolbar manga-progress-actions">
+                <button type="button" data-manga-progress="1" data-media-id="${esc(manga.id)}">+1 話</button>
+                <button type="button" data-manga-progress="5" data-media-id="${esc(manga.id)}">+5 話</button>
+                <button type="button" data-manga-progress="10" data-media-id="${esc(manga.id)}">+10 話</button>
+                <button type="button" data-manga-progress="-1" data-media-id="${esc(manga.id)}">-1 話</button>
+                <button type="button" data-manga-volume="1" data-media-id="${esc(manga.id)}">下一卷</button>
+                <button type="button" data-manga-complete="${esc(manga.id)}">標記讀完</button>
+                <button type="button" data-manga-reset="${esc(manga.id)}">重設進度</button>
+            </div>
+            <details class="collection-tools manga-detail-edit">
+                <summary class="collection-tools-title">編輯漫畫資料</summary>
+                <div class="collection-tools-body">
+                    <form class="cross-media-manga-form" data-work-id="${esc(work.workId)}" data-media-id="${esc(manga.id)}">
+                        <div class="v11-filter-grid">
+                            <label>漫畫名稱<input name="title" value="${esc(manga.title)}"></label>
+                            <label>別名<input name="aliases" value="${esc(manga.aliases.join("、"))}"></label>
+                            <label>作者<input name="author" value="${esc(manga.author)}"></label>
+                            <label>出版社<input name="publisher" value="${esc(manga.publisher)}"></label>
+                            <label>連載雜誌／平台<input name="serialization" value="${esc(manga.serialization)}"></label>
+                            <label>連載狀態<select name="status">${Object.entries(statusLabels).map(([value,label])=>`<option value="${value}" ${manga.status===value?"selected":""}>${label}</option>`).join("")}</select></label>
+                            <label>閱讀狀態<select name="readingStatus">${Object.entries(readingLabels).map(([value,label])=>`<option value="${value}" ${manga.readingStatus===value?"selected":""}>${label}</option>`).join("")}</select></label>
+                            <label>目前話數<input name="currentChapter" type="number" min="0" value="${manga.currentChapter}"></label>
+                            <label>總話數<input name="totalChapters" type="number" min="0" value="${esc(manga.totalChapters??"")}"></label>
+                            <label>目前冊數<input name="currentVolume" type="number" min="0" value="${manga.currentVolume}"></label>
+                            <label>總冊數<input name="totalVolumes" type="number" min="0" value="${esc(manga.totalVolumes??"")}"></label>
+                            <label>上一話日期<input name="lastChapterAt" type="datetime-local" value="${manga.lastChapterAt?esc(manga.lastChapterAt.slice(0,16)):""}"></label>
+                            <label>下一話日期<input name="nextChapterAt" type="datetime-local" value="${manga.nextChapterAt?esc(manga.nextChapterAt.slice(0,16)):""}"></label>
+                            <label><input name="reminderEnabled" type="checkbox" ${manga.reminderEnabled?"checked":""}> 開啟漫畫更新提醒</label>
+                            <label>動畫改編至話數<input name="animeAdaptedToChapter" type="number" min="0" value="${esc(manga.animeAdaptedToChapter??"")}"></label>
+                            <label>動畫改編至冊數<input name="animeAdaptedToVolume" type="number" min="0" value="${esc(manga.animeAdaptedToVolume??"")}"></label>
+                            <label>評分<input name="rating" type="number" min="0" max="10" step=".1" value="${esc(manga.rating??"")}"></label>
+                        </div>
+                        <label>筆記<textarea name="notes">${esc(manga.notes)}</textarea></label>
+                        <button type="submit">儲存漫畫資料</button>
+                    </form>
+                </div>
+            </details>
+            <div class="v11-card manga-update-info"><strong>${esc(update.label)}</strong></div>
+            <div class="v11-card"><h3>動畫改編比較</h3>${adapt.confirmed?`動畫已改編至：${adapt.animeAdaptedToChapter!==null?`第 ${adapt.animeAdaptedToChapter} 話`:`第 ${adapt.animeAdaptedToVolume} 冊`}<br>漫畫目前：第 ${manga.currentChapter} 話${adapt.remainingChapters!==null?`<br>尚未動畫化：約 ${adapt.remainingChapters} 話`:""}`:"改編進度尚未確認"}</div>
+            <div class="v11-card"><h3>電子書平台</h3>${manga.ebookLinks.map(link=>`<a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.platform)}${link.region?`・${esc(link.region)}`:""}${link.language?`・${esc(link.language)}`:""}</a>`).join("<br>")||"尚未加入已驗證的平台連結"}<button type="button" data-add-ebook="${esc(manga.id)}">人工新增平台</button></div>
+            <div class="v11-toolbar"><button type="button" data-search-media-events="${esc(manga.id)}" data-work-id="${esc(work.workId)}">搜尋漫畫相關活動</button></div>
+            <details class="collection-tools"><summary class="collection-tools-title">閱讀歷史</summary><div class="collection-tools-body">${history.map(record=>`<div>${esc(record.timestamp)}｜${record.deltaChapters>=0?"+":""}${record.deltaChapters} 話｜${record.deltaVolumes>=0?"+":""}${record.deltaVolumes} 冊</div>`).join("")||"尚無紀錄"}</div></details>`;
+    }
 
     function updateProgress(mediaId, chapters, volumes=0) {
         return window.runAnimeStorageWrite(() => updateMangaProgressLocked(mediaId, chapters, volumes));

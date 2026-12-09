@@ -394,12 +394,14 @@ test("fresh ONA additions distinguish the automatic broadcast category from an e
         await openApp(page, release);
         const read = () => page.evaluate(key => JSON.parse(localStorage.getItem(key) || "[]"), rowsKey);
         expect(await read()).toEqual([]);
+        await page.locator("#add-section > summary").click();
         await page.locator("#search-input").fill(medias[0].title.native);
         await page.locator("#search-btn").click();
         const add = page.locator(`[data-add-single-anime-search-result="${medias[0].id}"]`);
         await expect(add).toBeVisible();
         await add.click();
         await expect.poll(read).toHaveLength(1);
+        await page.locator("#batch-add-section > summary").click();
         await page.locator("#batch-input").fill(medias[1].title.native);
         await page.locator("#batch-category-target").selectOption("watching");
         await page.locator("#batch-btn").click();
@@ -491,6 +493,52 @@ test("collection jumps reach distant categories and compact details preserve the
         await expect(modal).toBeHidden();
         const [after] = JSON.parse(await stored());
         expect(after).toEqual({ ...saved, rating:9, aliases:["同一視窗的別名"], updatedAt:after.updatedAt });
+    });
+
+test("manga can be added, read, and edited without opening a long form for progress",
+    async ({ page, request, browser }, info) => {
+        const release = await releaseFromPreview(request, browser, info.project.name, info);
+        await openApp(page, release);
+        await page.getByRole("button", { name:"漫畫", exact:true }).click();
+        const title = "合成漫畫・遠方書店";
+        await page.getByRole("textbox", { name:"新增作品名稱" }).fill(title);
+        await page.getByRole("button", { name:"新增作品" }).click();
+        const modal = page.locator("#v11-detail-modal");
+        const openDetail = page.getByRole("button", { name:title, exact:true });
+        const card = page.locator(".manga-card").filter({ has:openDetail });
+        await expect(openDetail).toBeVisible();
+        await expect(modal).toBeHidden();
+        await card.getByRole("button", { name:"+1 話", exact:true }).click();
+        await expect(card.locator(".manga-card-progress")).toHaveText(/第 1 話/);
+
+        await openDetail.focus();
+        await page.keyboard.press("Enter");
+        await expect(modal.getByRole("button", { name:"關閉詳細資料" })).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
+        await expect(modal.getByText("閱讀歷史", { exact:true })).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(openDetail).toBeFocused();
+
+        await openDetail.click();
+        const edit = modal.locator("details.manga-detail-edit");
+        await expect(edit.locator("input[name=author]")).toBeHidden();
+        await expect(modal.getByRole("button", { name:"+1 話", exact:true })).toBeVisible();
+        await modal.getByText("編輯漫畫資料", { exact:true }).click();
+        await edit.locator("input[name=author]").fill("合成作者");
+        await edit.locator("textarea[name=notes]").fill("讀完第一話");
+        await edit.getByRole("button", { name:"儲存漫畫資料" }).click();
+        await expect(modal.locator(".manga-detail-progress")).toHaveText("第 1 話");
+        await modal.getByText("閱讀歷史", { exact:true }).click();
+        await expect(modal.getByText(/\+1 話｜\+0 冊/)).toHaveCount(1);
+
+        await page.reload({ waitUntil:"domcontentloaded" });
+        await appReady(page, release);
+        await page.getByRole("button", { name:"漫畫", exact:true }).click();
+        await page.getByRole("searchbox", { name:"搜尋漫畫收藏" }).fill("合成作者");
+        await expect(card.locator(".manga-card-progress")).toHaveText(/第 1 話/);
+        await openDetail.click();
+        await modal.getByText("編輯漫畫資料", { exact:true }).click();
+        await expect(edit.locator("textarea[name=notes]")).toHaveValue("讀完第一話");
     });
 
 test("theme lookup falls back by exact season ID and saves the OP and ED for offline reopen",

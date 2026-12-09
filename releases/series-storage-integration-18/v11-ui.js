@@ -13,6 +13,7 @@ window.animeUiReady = (async function () {
     const state = { filters: parse(FILTER_KEY, {}), selected: new Set(), batchMode: false, calendarDate: new Date(), calendarView: "month", calendarTypes: new Set(["episode", "movie", "season", "event-start", "event-end"]), installPrompt: null, lastImportRestore: null };
     let watchHistory = parse(V.HISTORY_KEY, []);
     let autoSyncTimer = null;
+    let detailOpener = null;
     const detailEditSessions = new WeakMap();
 
     window.refreshAnimeWriterState = () => {
@@ -458,22 +459,37 @@ window.animeUiReady = (async function () {
     }
 
     function addShell() {
-        document.title = "全自動動漫追番基地 v11.0";
-        document.querySelector("h1").textContent = "🎬 全自動動漫追番基地 v11.0";
         const container = document.querySelector(".container");
         const nav = document.createElement("nav"); nav.className = "v11-nav"; nav.setAttribute("aria-label", "主導覽");
-        nav.innerHTML = [["anime","我的動漫"],["currently-watching","正在看"],["reminders","本週待看"],["planner","行事曆"],["events","活動"],["stats","統計"],["data","資料管理"],["sync","設定／同步"]].map(([id,label],i)=>`<button type="button" data-v11-page="${id}" class="${i===0?"active":""}">${label}</button>`).join("");
+        const tabs = values => values.map(([id, label]) => `<button type="button" data-v11-page="${id}">${label}</button>`).join("");
+        nav.innerHTML = `<div class="app-nav-primary">${tabs([["anime","我的動漫"],["currently-watching","正在看"],["events","活動"],["data","資料管理"]])}</div>
+            <details class="app-nav-secondary"><summary>更多頁面</summary><div>${tabs([["reminders","本週待看"],["planner","行事曆"],["stats","統計"],["sync","設定／同步"]])}</div></details>`;
         container.insertBefore(nav, container.firstElementChild.nextSibling);
-        [...container.children].forEach(element => { if (element.classList.contains("section")) { element.dataset.v11Original = "1"; element.classList.add("v11-page"); element.dataset.v11PageGroup = element.id === "events-section" ? "events" : "anime"; } });
+        [...container.children].forEach(element => {
+            if (!element.classList.contains("section")) return;
+            element.dataset.v11Original = "1";
+            element.classList.add("v11-page");
+            element.dataset.v11PageGroup ||= element.id === "events-section" ? "events" : "anime";
+        });
+        document.querySelector(".bottom-nav")?.setAttribute("hidden", "");
         const pages = document.createElement("div");
         pages.innerHTML = currentlyWatchingPage() + reminderPage() + calendarPage() + statsPage() + dataPage() + syncPage();
         container.append(...pages.children);
         document.body.insertAdjacentHTML("beforeend", detailModal() + importModal() + '<div id="v11-offline" class="v11-offline" role="status">目前離線</div>');
-        nav.addEventListener("click", event => { const button = event.target.closest("[data-v11-page]"); if (button) showPage(button.dataset.v11Page); });
+        nav.addEventListener("click", event => {
+            const button = event.target.closest("[data-v11-page]");
+            if (!button) return;
+            showPage(button.dataset.v11Page);
+            const more = button.closest(".app-nav-secondary");
+            if (more) { more.open = false; more.querySelector("summary")?.focus({ preventScroll:true }); }
+        });
         document.addEventListener("click", delegatedClick);
         document.addEventListener("change", delegatedChange);
         document.addEventListener("error", handleAnimePosterError, true);
-        document.addEventListener("keydown", event => { if (event.key === "Escape") closeV11Modals(); });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape") closeV11Modals();
+            if (event.key === "Tab") keepDetailFocus(event);
+        });
         wireStaticControls();
         enableDebouncedSearch();
         showPage("anime");
@@ -491,17 +507,22 @@ window.animeUiReady = (async function () {
         if (page !== (state.currentPage || "anime")) state.selected.clear();
         state.currentPage = page;
         document.querySelectorAll("[data-v11-page-group]").forEach(element => element.hidden = element.dataset.v11PageGroup !== page);
-        document.querySelectorAll("[data-v11-page]").forEach(button => button.classList.toggle("active", button.dataset.v11Page === page));
+        document.querySelectorAll("[data-v11-page]").forEach(button => {
+            const active = button.dataset.v11Page === page;
+            button.classList.toggle("active", active);
+            if (active) button.setAttribute("aria-current", "page");
+            else button.removeAttribute("aria-current");
+        });
         if (page === "anime") renderList();
         if (page === "currently-watching") renderCurrentlyWatching(); if (page === "reminders") renderReminders(); if (page === "planner") renderCalendar(); if (page === "stats") renderStats(); if (page === "data") { void renderRestorePoints(); void renderStorageDiagnostics(); } if (page === "sync") renderSyncStatus();
         scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function insertAnimeTools() {
-        const toolbar = document.querySelector(".anime-list-toolbar"); if (!toolbar) return;
-        toolbar.insertAdjacentHTML("afterend", '<details class="v11-filter-panel"><summary>進階篩選</summary><div class="v11-filter-grid"><label>狀態<select data-filter="status"><option value="">全部</option>'+animeCategoryOptions()+'</select></label><label>平台<input data-filter="platform" placeholder="平台"></label><label>標籤<input data-filter="tags" placeholder="標籤"></label><label>年份<input data-filter="year" type="number" min="1900" max="2200"></label><label>季度<select data-filter="season"><option value="">全部</option><option>WINTER</option><option>SPRING</option><option>SUMMER</option><option>FALL</option></select></label><label><input data-filter="unfinished" type="checkbox"> 尚未看完</label><label><input data-filter="stale" type="checkbox"> 30 天未觀看</label><label><input data-filter="hasEvents" type="checkbox"> 有活動</label><label><input data-filter="hasNextSeason" type="checkbox"> 有下一季</label><label><input data-filter="reminder" type="checkbox"> 有提醒</label><label><input data-filter="rated" type="checkbox"> 有評分</label></div><div id="v11-filter-chips"></div><button data-clear-filters>全部清除</button></details><div class="v11-toolbar"><button data-batch-toggle>批次選取模式</button><button data-select-visible>選取目前結果</button><button data-select-all>全選目前主頁結果</button><button data-select-none>取消全選</button><select id="v11-batch-action"><option value="status">修改狀態</option><option value="platform">修改平台</option><option value="add-tag">新增標籤</option><option value="remove-tag">移除標籤</option><option value="reminder">啟用／停用提醒</option><option value="complete">移到已看完</option><option value="delete">刪除</option></select><select id="v11-batch-category" aria-label="批次分類">'+animeCategoryOptions("watching")+'</select><input id="v11-batch-value" placeholder="操作值" hidden><button data-run-batch>套用批次操作</button><button data-undo>復原上一步</button></div><div class="tiny-note">選取及批次操作僅限「我的動漫」目前顯示結果，切換篩選或頁面會取消隱藏作品的選取。</div>');
+        const toolbar = document.querySelector("#collection-tools .collection-tools-body"); if (!toolbar) return;
+        toolbar.insertAdjacentHTML("beforeend", '<details class="v11-filter-panel"><summary>進階篩選</summary><div class="v11-filter-grid"><label>狀態<select data-filter="status"><option value="">全部</option>'+animeCategoryOptions()+'</select></label><label>平台<input data-filter="platform" placeholder="平台"></label><label>標籤<input data-filter="tags" placeholder="標籤"></label><label>年份<input data-filter="year" type="number" min="1900" max="2200"></label><label>季度<select data-filter="season"><option value="">全部</option><option>WINTER</option><option>SPRING</option><option>SUMMER</option><option>FALL</option></select></label><label><input data-filter="unfinished" type="checkbox"> 尚未看完</label><label><input data-filter="stale" type="checkbox"> 30 天未觀看</label><label><input data-filter="hasEvents" type="checkbox"> 有活動</label><label><input data-filter="hasNextSeason" type="checkbox"> 有下一季</label><label><input data-filter="reminder" type="checkbox"> 有提醒</label><label><input data-filter="rated" type="checkbox"> 有評分</label></div><div id="v11-filter-chips"></div><button data-clear-filters>全部清除</button></details><div class="v11-toolbar"><button data-batch-toggle>批次選取模式</button><button data-select-visible>選取目前結果</button><button data-select-all>全選目前主頁結果</button><button data-select-none>取消全選</button><select id="v11-batch-action"><option value="status">修改狀態</option><option value="platform">修改平台</option><option value="add-tag">新增標籤</option><option value="remove-tag">移除標籤</option><option value="reminder">啟用／停用提醒</option><option value="complete">移到已看完</option><option value="delete">刪除</option></select><select id="v11-batch-category" aria-label="批次分類">'+animeCategoryOptions("watching")+'</select><input id="v11-batch-value" placeholder="操作值" hidden><button data-run-batch>套用批次操作</button><button data-undo>復原上一步</button></div><div class="tiny-note">選取及批次操作僅限「我的動漫」目前顯示結果，切換篩選或頁面會取消隱藏作品的選取。</div>');
         refreshFilterControls();
-        toolbar.insertAdjacentHTML("afterend", '<div class="v11-toolbar"><button type="button" data-v11-recover-covers>恢復舊封面</button><button type="button" data-v11-recover-series>更新系列資料</button></div>');
+        toolbar.insertAdjacentHTML("beforeend", '<div class="v11-toolbar"><button type="button" data-v11-recover-covers>恢復舊封面</button><button type="button" data-v11-recover-series>更新系列資料</button></div>');
     }
 
     function enableDebouncedSearch() {
@@ -1141,7 +1162,7 @@ window.animeUiReady = (async function () {
         showAnimeSeriesReview(form, item.id);
         showAnimeSeriesMembership(form, item.id, storedRecord);
         form.addEventListener("submit", saveDetail);
-        document.getElementById("v11-detail-modal").hidden = false;
+        showDetailModal();
         themeSongsApi()?.renderForAnime(item, document.getElementById("v11-theme-section"));
         if (expandThemes) themeSongsApi()?.expand(document.getElementById("v11-theme-section"));
         const mediaContent = form.querySelector("[data-v11-detail-media-content]");
@@ -1218,7 +1239,32 @@ window.animeUiReady = (async function () {
         return true;
     }
 
-    function closeV11Modals(){ themeSongsApi()?.close(); document.querySelectorAll(".v11-modal").forEach(x=>x.hidden=true); }
+    function showDetailModal() {
+        const modal = document.getElementById("v11-detail-modal");
+        if (modal.hidden) detailOpener = document.activeElement;
+        modal.hidden = false;
+        if (!modal.contains(document.activeElement)) modal.querySelector("[data-close-modal]").focus({ preventScroll:true });
+    }
+
+    function keepDetailFocus(event) {
+        const modal = document.getElementById("v11-detail-modal");
+        if (!modal || modal.hidden) return;
+        const controls = [...modal.querySelectorAll("button, input, select, textarea, a[href], summary, [tabindex]")]
+            .filter(control => control.tabIndex >= 0 && !control.matches(":disabled") && control.getClientRects().length);
+        const first = controls[0], last = controls.at(-1);
+        const active = document.activeElement;
+        if (!controls.includes(active) || active === (event.shiftKey ? first : last)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first)?.focus();
+        }
+    }
+
+    function closeV11Modals() {
+        themeSongsApi()?.close();
+        document.querySelectorAll(".v11-modal").forEach(modal => modal.hidden = true);
+        if (detailOpener?.isConnected) detailOpener.focus({ preventScroll:true });
+        detailOpener = null;
+    }
     const ANIME_POSTER_PLACEHOLDER = "data:image/svg+xml," + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="100%" height="100%" fill="#0f172a"/><text x="50%" y="50%" fill="#94a3b8" text-anchor="middle">Anime</text></svg>'
     );
@@ -1656,6 +1702,7 @@ window.animeUiReady = (async function () {
     window.exportData = exportBackup;
     window.importData = readImport;
     window.openAnimeDetail = openAnimeDetail;
+    window.showAnimeDetailModal = showDetailModal;
     window.refreshV11 = refreshV11;
     window.refreshAnimeDetailPoster = refreshAnimeDetailPoster;
     window.refreshAnimeDetailProgress = refreshAnimeDetailProgress;

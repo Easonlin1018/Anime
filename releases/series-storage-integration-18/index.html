@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>全自動動漫追番基地 v11.0</title>
+    <title>Anime Tracker｜全自動動漫追番基地</title>
     <meta name="anime-shell-release" content="series-storage-integration-18">
     <script>
         if (/\/releases\/series-storage-integration-18\/(?:index\.html)?$/u.test(location.pathname)) {
@@ -11,9 +11,8 @@
             location.replace(new URL("../../", location.href));
         }
     </script>
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#101426">
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="stylesheet" href="releases/series-storage-integration-18/v11-styles.css">
 
     <style>
         :root {
@@ -527,40 +526,75 @@
             .btn-group button { flex: 1 1 calc(50% - 5px); min-width: 0; }
         }
     </style>
+    <link rel="stylesheet" href="releases/series-storage-integration-18/v11-styles.css">
 </head>
 
 <body>
 <div id="anime-startup-storage-warning" role="status" hidden style="padding:12px;background:#422006;color:#fef3c7;border:1px solid #a16207;border-radius:8px;margin:12px;">啟動資料更新尚未完成。</div>
 <div class="container">
-    <h1>🎬 全自動動漫追番基地 v11.0</h1>
+    <header class="app-brand">
+        <span class="app-brand-mark" aria-hidden="true">▶</span>
+        <div class="app-brand-copy">
+            <p class="app-wordmark">Anime Tracker</p>
+            <h1 class="app-brand-title">全自動動漫追番基地</h1>
+        </div>
+    </header>
 
-    <div class="section" id="add-section">
-        <div class="section-title">➕ 一鍵自動化新增（單部搜尋）</div>
-        <input type="text" id="search-input" placeholder="輸入單部動漫名稱">
-        <button id="search-btn" onclick="searchAnime()">🔍 智慧網格搜尋</button>
-        <div id="single-anime-search-result" class="single-anime-search-result" hidden></div>
-    </div>
-
-    <div class="section">
-        <div class="section-title">🚀 批次自動化多載入網格</div>
-        <label style="font-size:12px;color:#94a3b8;display:block;margin-bottom:5px;">
-            請選擇這批動漫要歸類到哪裡：
-        </label>
-
-        <select id="batch-category-target">
-            <option value="backlog">🎬 官方已完結（補番中）</option>
-            <option value="watching">⚡ 正在連載</option>
-            <option value="review">🧠 溫故知新（需要複習區）</option>
-            <option value="waiting">⏳ 敲碗等待開播</option>
+    <div class="section collection-command-bar" id="anime-list-tools" tabindex="-1">
+        <select id="anime-category-jump" class="anime-category-jump" aria-label="收藏快速跳轉">
+            <option value="">跳到分類</option>
+            <option value="anime-list-tools">搜尋收藏</option>
+            <option value="anime-section">正在連載</option>
+            <option value="backlog-section">補番中</option>
+            <option value="review-section">複習中</option>
+            <option value="waiting-section">等待開播</option>
+            <option value="completed-section">已追完</option>
         </select>
-
-        <textarea id="batch-input" placeholder="在此處貼入大量動漫名稱&#10;每行一部作品..."></textarea>
-        <button id="batch-btn" class="btn-batch" onclick="batchSearchAnime()">⚡ 啟動批次雷達搜尋</button>
+        <div class="anime-list-toolbar" role="search" aria-label="搜尋與排序動漫">
+            <input id="anime-list-search" type="search" aria-label="搜尋收藏" placeholder="搜尋收藏中的作品、別名或筆記" autocomplete="off">
+            <select id="anime-list-sort" aria-label="動漫排序方式">
+                <option value="watching-first">正在連載優先</option>
+                <option value="recent-watched">最近觀看</option>
+                <option value="name">名稱</option>
+                <option value="progress-desc">進度最高</option>
+                <option value="progress-asc">進度最低</option>
+                <option value="recent-added">最近新增</option>
+            </select>
+            <button id="anime-list-clear" type="button">清除搜尋</button>
+        </div>
+        <div id="anime-list-summary" class="anime-list-summary" aria-live="polite"></div>
+        <details class="collection-tools" id="collection-tools">
+            <summary class="collection-tools-title">篩選與批次操作</summary>
+            <div class="collection-tools-body"></div>
+        </details>
+        <div id="anime-list-no-results" class="empty anime-list-no-results">找不到符合條件的動漫</div>
     </div>
+    <details class="section" id="add-section">
+        <summary class="collection-tools-title">新增動畫</summary>
+        <div class="app-search-row">
+            <input type="text" id="search-input" aria-label="搜尋要新增的動畫" placeholder="輸入動畫名稱">
+            <button id="search-btn" onclick="searchAnime()">搜尋並新增</button>
+        </div>
+        <div id="single-anime-search-result" class="single-anime-search-result" hidden></div>
+        <details class="collection-tools" id="batch-add-section">
+            <summary class="collection-tools-title">批次新增</summary>
+            <div class="collection-tools-body">
+                <label for="batch-category-target">新增到哪個分類</label>
+                <select id="batch-category-target">
+                    <option value="backlog">補番中</option>
+                    <option value="watching">正在連載</option>
+                    <option value="review">複習中</option>
+                    <option value="waiting">等待開播</option>
+                </select>
+                <textarea id="batch-input" aria-label="批次新增的動畫名稱" placeholder="每行輸入一部作品"></textarea>
+                <button id="batch-btn" class="btn-batch" onclick="batchSearchAnime()">批次搜尋並新增</button>
+            </div>
+        </details>
+    </details>
 
-    <div class="section" id="settings-section">
-        <div class="section-title">⚙️ 資料控制與智慧雷達</div>
-        <button class="btn-scan" onclick="manualScanSequels()">🛰️ 立即手動主動偵測續作</button>
+    <div class="section" id="settings-section" data-v11-page-group="sync">
+        <div class="section-title">資料工具</div>
+        <button class="btn-scan" onclick="manualScanSequels()">偵測續作</button>
 
         <div style="display:flex;gap:10px;">
             <button class="btn-backup" onclick="exportData()" style="margin-bottom:0;flex:1;">📤 匯出資料</button>
@@ -570,7 +604,7 @@
     </div>
 
 
-    <div class="section" id="calendar-section">
+    <div class="section" id="calendar-section" data-v11-page-group="planner">
         <div class="section-title">
             <span>📅 新番播出日曆</span>
             <button onclick="syncAnimeMetadata(true)" style="width:auto;margin:0;padding:6px 9px;font-size:11px;background:#0d9488;">同步集數</button>
@@ -581,7 +615,7 @@
 
     <div class="section" id="events-section">
         <div class="section-title">
-            <span>🇹🇼 台灣動漫活動雷達 v10.5</span>
+            <span>台灣動漫活動</span>
             <button onclick="loadEvents(true)" style="width:auto;margin:0;padding:6px 9px;font-size:11px;background:#7c3aed;">重新載入</button>
         </div>
 
@@ -626,31 +660,6 @@
         <div id="event-list"></div>
     </div>
 
-    <div class="section" id="anime-list-tools" tabindex="-1">
-        <select id="anime-category-jump" class="anime-category-jump" aria-label="收藏快速跳轉">
-            <option value="">跳到分類</option>
-            <option value="anime-list-tools">搜尋收藏</option>
-            <option value="anime-section">正在連載</option>
-            <option value="backlog-section">補番中</option>
-            <option value="review-section">複習中</option>
-            <option value="waiting-section">等待開播</option>
-            <option value="completed-section">已追完</option>
-        </select>
-        <div class="anime-list-toolbar" role="search" aria-label="搜尋與排序動漫">
-            <input id="anime-list-search" type="search" placeholder="搜尋作品名稱、別名、平台或筆記" autocomplete="off">
-            <select id="anime-list-sort" aria-label="動漫排序方式">
-                <option value="watching-first">正在連載優先</option>
-                <option value="recent-watched">最近觀看</option>
-                <option value="name">名稱</option>
-                <option value="progress-desc">進度最高</option>
-                <option value="progress-asc">進度最低</option>
-                <option value="recent-added">最近新增</option>
-            </select>
-            <button id="anime-list-clear" type="button">清除搜尋</button>
-        </div>
-        <div id="anime-list-summary" class="anime-list-summary" aria-live="polite"></div>
-        <div id="anime-list-no-results" class="empty anime-list-no-results">找不到符合條件的動漫</div>
-    </div>
     <div class="section" id="anime-section" tabindex="-1"><div class="section-title">⚡ 正在連載</div><div id="list-watching"></div></div>
     <div class="section" id="backlog-section" tabindex="-1"><div class="section-title">🎬 補番中</div><div id="list-backlog"></div></div>
     <div class="section" id="review-section" tabindex="-1"><div class="section-title">🧠 複習中</div><div id="list-review"></div></div>
@@ -1355,8 +1364,8 @@ function delay(ms) {
 function setSearchLoading(loading) {
     searchBtn.disabled = loading;
     searchBtn.innerText = loading
-        ? "⚡ 正在搜尋中..."
-        : "🔍 智慧網格搜尋";
+        ? "搜尋中…"
+        : "搜尋並新增";
 }
 
 async function fetchWithTimeout(url, options = {}, timeout = 15000) {
@@ -1443,7 +1452,7 @@ async function batchSearchAnime() {
         }
     } finally {
         batchBtn.disabled = false;
-        batchBtn.innerText = "⚡ 啟動批次雷達搜尋";
+        batchBtn.innerText = "批次搜尋並新增";
     }
 
     inputArea.value = failed.join("\n");
