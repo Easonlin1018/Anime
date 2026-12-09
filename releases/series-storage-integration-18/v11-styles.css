@@ -630,10 +630,11 @@ button:active { filter: brightness(.9); }
 }
 
 @media (max-width: 760px) {
+    html { scroll-padding-top: 118px; }
     body { padding-top: 15px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
     .app-brand { margin-bottom: 12px; }
     .app-brand-mark { width: 40px; height: 40px; }
-    .v11-nav { position: relative; grid-template-columns: auto minmax(0, 1fr); }
+    .v11-nav { position: sticky; grid-template-columns: auto minmax(0, 1fr); }
     .app-nav-primary { grid-column: 1 / -1; gap: 2px; }
     .app-nav-primary button { padding-inline: 1px; font-size: 12px; white-space: normal; }
     .app-nav-secondary[open] > :not(summary) { inset-inline: 0 auto; }

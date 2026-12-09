@@ -41,6 +41,7 @@
         section.innerHTML = `<div class="section-title">漫畫與跨媒體收藏</div>
             <input id="cross-media-search" type="search" aria-label="搜尋漫畫收藏" placeholder="搜尋作品、別名、作者或出版社">
             <form id="cross-media-add" class="v11-toolbar"><select name="mediaType" aria-label="新增媒體類型"><option value="manga">漫畫</option><option value="anime">動畫</option><option value="novel">小說</option></select><input name="title" required aria-label="新增作品名稱" placeholder="作品名稱"><button type="submit">新增作品</button></form>
+            <div id="cross-media-add-result" class="v11-toolbar" hidden></div>
             <details class="collection-tools"><summary class="collection-tools-title">篩選漫畫與其他媒體</summary>
                 <div class="collection-tools-body cross-media-filters"><select data-work-filter="mediaType" aria-label="媒體類型"><option value="">全部媒體</option><option value="anime">動畫</option><option value="manga">漫畫</option><option value="novel">小說</option></select><select data-work-filter="readingStatus" aria-label="閱讀狀態"><option value="">全部閱讀狀態</option>${Object.entries(readingLabels).map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select><select data-work-filter="mangaStatus" aria-label="連載狀態"><option value="">全部連載狀態</option>${Object.entries(statusLabels).map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select><label><input type="checkbox" data-work-filter="hasAnime"> 有動畫</label><label><input type="checkbox" data-work-filter="hasManga"> 有漫畫</label><label><input type="checkbox" data-work-filter="hasNovel"> 有小說</label><label><input type="checkbox" data-work-filter="reminder"> 有更新提醒</label></div>
             </details>
@@ -66,10 +67,20 @@
             saveNewMedia([...works, work], work.mediaEntries[0]);
             form.reset();
             renderMangaPage();
+            const feedback = document.getElementById("cross-media-add-result");
+            feedback.hidden = true;
+            feedback.replaceChildren();
             if (mediaType === "manga") {
                 const added = [...document.querySelectorAll("#cross-media-list .cross-media-title button")]
                     .find(button => button.dataset.openWork === String(work.workId));
-                added?.focus();
+                if (added) {
+                    added.focus();
+                } else {
+                    feedback.innerHTML = `<p>漫畫已加入，目前的搜尋或篩選未顯示這部作品。</p>
+                        <button type="button" data-open-work="${esc(work.workId)}" data-media-id="${esc(work.mediaEntries[0].id)}">查看新作品</button>`;
+                    feedback.hidden = false;
+                    feedback.querySelector("button").focus();
+                }
             } else {
                 openWorkDetail(work.workId, work.mediaEntries[0].id);
             }

@@ -107,6 +107,7 @@ async function verifySearchAndFilter(page) {
     await search.fill("");
     await card(section(page, "waiting"), "independent-waiting").waitFor({ state:"visible" });
 
+    await page.locator("#collection-tools > summary").click();
     await page.locator(".v11-filter-panel summary").click();
     await filter.selectOption("waiting");
     await waitCard.waitFor({ state:"visible" });
@@ -123,6 +124,7 @@ async function verifySearchAndFilter(page) {
     assert.equal(await filter.inputValue(), "waiting");
     await waitCard.waitFor({ state:"visible" });
     assert.equal(await syntheticCard(section(page, "completed"), completed[0]).count(), 0);
+    await page.locator("#collection-tools > summary").click();
     await page.locator(".v11-filter-panel summary").click();
     await filter.selectOption("");
     await assertCategoryCards(page);

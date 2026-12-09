@@ -279,6 +279,9 @@ window.animeUiReady = (async function () {
             renderList();
             refreshV11();
             requestAnimeAutoSync({ persistedOnly:true });
+            if (state.currentPage === "anime" && !V.isAnimeCurrentlyWatching(previous) && V.isAnimeCurrentlyWatching(result.anime)) {
+                showToast("已記錄進度，作品已移到「正在看」。");
+            }
             if (!isReview && !wasCompleted && result.anime.category === "completed") {
                 if (pending) setTimeout(() => checkAndAddSequel(result.anime, false), 0);
                 else void checkAndAddSequel(result.anime, false);
@@ -1247,6 +1250,7 @@ window.animeUiReady = (async function () {
     }
 
     function keepDetailFocus(event) {
+        if (event.target.closest?.("dialog[open]")) return;
         const modal = document.getElementById("v11-detail-modal");
         if (!modal || modal.hidden) return;
         const controls = [...modal.querySelectorAll("button, input, select, textarea, a[href], summary, [tabindex]")]
@@ -1262,7 +1266,15 @@ window.animeUiReady = (async function () {
     function closeV11Modals() {
         themeSongsApi()?.close();
         document.querySelectorAll(".v11-modal").forEach(modal => modal.hidden = true);
-        if (detailOpener?.isConnected) detailOpener.focus({ preventScroll:true });
+        if (detailOpener?.isConnected) {
+            detailOpener.focus({ preventScroll:true });
+        } else if (detailOpener) {
+            const trigger = ["openDetail", "openThemes", "openWork"].find(key => detailOpener.dataset[key]);
+            const replacement = trigger && [...document.querySelectorAll("[data-open-detail],[data-open-themes],[data-open-work]")]
+                .find(button => button.dataset[trigger] === detailOpener.dataset[trigger] &&
+                    button.dataset.mediaId === detailOpener.dataset.mediaId && button.getClientRects().length);
+            (replacement || document.querySelector('.v11-nav button[aria-current="page"]'))?.focus({ preventScroll:true });
+        }
         detailOpener = null;
     }
     const ANIME_POSTER_PLACEHOLDER = "data:image/svg+xml," + encodeURIComponent(

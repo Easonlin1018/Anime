@@ -539,6 +539,14 @@ test("manga can be added, read, and edited without opening a long form for progr
         await openDetail.click();
         await modal.getByText("編輯漫畫資料", { exact:true }).click();
         await expect(edit.locator("textarea[name=notes]")).toHaveValue("讀完第一話");
+        await modal.getByRole("button", { name:"關閉詳細資料" }).click();
+        const search = page.getByRole("searchbox", { name:"搜尋漫畫收藏" });
+        await page.getByRole("textbox", { name:"新增作品名稱" }).fill("合成漫畫・北方雨季");
+        await page.getByRole("button", { name:"新增作品" }).click();
+        await expect(search).toHaveValue("合成作者");
+        await expect(modal).toBeHidden();
+        await page.getByRole("button", { name:"查看新作品" }).click();
+        await expect(modal.getByRole("heading", { name:"合成漫畫・北方雨季" })).toBeVisible();
     });
 
 test("theme lookup falls back by exact season ID and saves the OP and ED for offline reopen",
