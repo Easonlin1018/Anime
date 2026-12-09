@@ -92,4 +92,42 @@ test("12. 最終過濾器逐筆套用門檻且不接受 medium", () => {
     assert.match(source, /const result = matchEventToAnime\(event, anime\)/);
 });
 
-if (!process.exitCode) console.log(`\nEvent matching tests passed: ${passed}/12`);
+test("13. 同一來源端點的不同文章參數保留為兩個活動", () => {
+    const examples = [
+        { id:"art-exhibit", title:"礦石動畫展", url:"https://news.example/detail.php?article=111" },
+        { id:"art-signing", title:"星空動畫簽名會", url:"https://news.example/detail.php?article=112" }
+    ];
+    assert.deepEqual(V.mergeDuplicateEvents(examples).map(event => event.id), ["art-exhibit", "art-signing"]);
+});
+
+test("14. 即使標題日期相同，來源的不同活動參數不能合併", () => {
+    const event = { title:"春季動畫展", eventStartDate:"2027-06-01", venue:"展示館" };
+    const a = { ...event, url:"https://news.example/events?event=12&session=morning" };
+    const b = { ...event, url:"https://news.example/events?event=12&session=evening" };
+    assert.equal(V.areDuplicateEvents(a,b),false);
+    const reportingBoth = { ...event, url:"https://publisher.example/spring-exhibit" };
+    assert.equal(V.mergeDuplicateEvents([reportingBoth,a,b]).length,2);
+});
+
+test("15. 同一真實網址忽略追蹤與錨點，維持有意義的參數", () => {
+    const first = { id:"first", url:"https://NEWS.example/detail.php?year=2027&article=17&UTM_SOURCE=news#event" };
+    const second = { id:"second", url:"https://news.example/detail.php?article=17&fbclid=promo&year=2027" };
+    assert.equal(V.canonicalEventUrl(first.url), "https://news.example/detail.php?article=17&year=2027");
+    assert.equal(V.canonicalEventUrl(first.url), V.canonicalEventUrl(second.url));
+    assert.equal(V.mergeDuplicateEvents([first,second]).length,1);
+    assert.equal(V.canonicalEventUrl("javascript:alert(1)"), "");
+    assert.equal(V.canonicalEventUrl("不是網址"), "");
+});
+
+test("16. 活動去重保留獨立使用者設定所使用的原始 ID", () => {
+    const first = { id:"first", url:"https://news.example/event/12" };
+    const second = { id:"second", url:"https://news.example/event/12?utm_medium=rss" };
+    const third = { id:"third", url:"https://news.example/event/12?utm_medium=web" };
+    const events = [first,second,third];
+    const untouched = JSON.stringify(events);
+    assert.deepEqual(V.mergeDuplicateEvents(events,new Set(["second"])).map(event => event.id), ["second"]);
+    assert.deepEqual(V.mergeDuplicateEvents(events,new Set(["first","second"])).map(event => event.id), ["first","second"]);
+    assert.equal(JSON.stringify(events), untouched);
+});
+
+if (!process.exitCode) console.log(`\nEvent matching tests passed: ${passed}/16`);
