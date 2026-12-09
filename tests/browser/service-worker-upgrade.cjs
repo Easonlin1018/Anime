@@ -47,6 +47,7 @@ const legacySource = file => sourceAt(legacySha,file);
 const legacyWorker = legacySource("sw.js");
 const previousWorkers = new Map([...predecessors].map(([version,sha])=>[version,sourceAt(sha,"sw.js")]));
 const root = Object.fromEntries(rootFiles.map(file => [file,fs.readFileSync(path.join(repo,file))]));
+const legacyRoot = Object.fromEntries(rootFiles.map(file => [file,legacySource(file)]));
 const immutable = Object.fromEntries(releaseFiles.map(file => [file,Buffer.from(
     fs.readFileSync(path.join(repo,release,file),"utf8").replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n"))]));
 const previousAssets = Object.fromEntries([...predecessors].flatMap(([version,sha]) => releaseFiles.map(file => {
@@ -56,8 +57,20 @@ const previousAssets = Object.fromEntries([...predecessors].flatMap(([version,sh
     return [name,oldBytes];
 })));
 const digest = value => createHash("sha256").update(value).digest("hex");
-const canonicalDigest = bytes => digest(bytes.toString("utf8").replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n"));
-for (const file of rootFiles) assert.equal(canonicalDigest(root[file]), canonicalDigest(legacySource(file)), file + " legacy compatibility");
+const canonicalText = bytes => bytes.toString("utf8").replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n");
+const canonicalDigest = bytes => digest(canonicalText(bytes));
+function legacyIndexDigest(bytes) {
+    // These fields describe the public page to crawlers. Keep the rest of the
+    // legacy document, including all executable markup and assets, byte-checked.
+    return digest(canonicalText(bytes).replace(/<head>\n[\s\S]*?<\/head>/u, head => head
+        .replace(/^    <title>[^<>\n]*<\/title>\n/mu,"")
+        .replace(/^    <meta (?:name="(?:description|twitter:card)"|property="og:[a-z:_]+") content="[^"<>\n]*">\n/gmu,"")
+        .replace(/^    <link rel="canonical" href="[^"<>\n]*">\n/mu,"")));
+}
+for (const file of rootFiles) {
+    const compatibilityDigest = file === "index.html" ? legacyIndexDigest : canonicalDigest;
+    assert.equal(compatibilityDigest(root[file]), compatibilityDigest(legacyRoot[file]), file + " legacy compatibility");
+}
 const report = {engine,legacySha,isolation:"loopback synthetic records, temp browser contexts, no external API or profiles",
     sourceSha256:Object.fromEntries([["sw.js",worker],...Object.entries(root),...Object.entries(immutable).map(([file,value])=>[release+file,value])]
         .map(([file,body]) => [file,digest(body)])),cases:[]};
@@ -88,7 +101,7 @@ const server = http.createServer((req,res) => {
         const source = phase === "legacy" ? legacyWorker : previousWorkers.get(phase) || worker;
         return respond(res,200,file,source);
     }
-    if (root[file]) return respond(res,200,file,root[file]);
+    if (root[file]) return respond(res,200,file,phase === "legacy" ? legacyRoot[file] : root[file]);
     if (file === "sync-config.js" || file === "spotify-config.js") return respond(res,200,file,"/* empty synthetic config */");
     if (file === "events.json") return fault === "events"
         ? respond(res,503,file,"Synthetic unavailable event feed") : respond(res,200,file,JSON.stringify(events));

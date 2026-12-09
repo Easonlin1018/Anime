@@ -290,7 +290,10 @@ test("event cards and search keep separate source articles and retain edited eve
             expect(refreshed).toEqual({ added:0, rows:["2027-02-06"], archived:false });
             await report(info,"event-source-identity",state);
         } finally {
-            await new Promise(resolve => server.close(resolve));
+            await new Promise(resolve => {
+                server.close(resolve);
+                server.closeAllConnections();
+            });
         }
     });
 
