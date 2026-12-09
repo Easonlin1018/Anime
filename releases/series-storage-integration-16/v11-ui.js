@@ -365,7 +365,7 @@ window.animeUiReady = (async function () {
         const hasEvent = item => [...eventList, ...eventArchive].some(event =>
             matchingAnime(event).some(match => String(match.id) === String(item.id)));
         return getMainAnimeListEntries(seriesView, animeListQuery, item =>
-            !hasFilters || V.matchesAnimeFilters(V.migrateAnime(item), state.filters, hasEvent));
+            !hasFilters || V.matchesAnimeFilters({ ...V.migrateAnime(item), category:getMainAnimeDisplayCategory(item) }, state.filters, hasEvent));
     }
 
     function pruneMainSelection(visible = getVisibleMainAnime()) {

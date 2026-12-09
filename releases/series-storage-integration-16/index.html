@@ -2546,7 +2546,7 @@ function buildMediaMetadataPatch(anime, media, syncedAt = new Date().toISOString
     if (Object.prototype.hasOwnProperty.call(media, "endDate")) {
         patch.endDate = media.endDate && typeof media.endDate === "object" ? { ...media.endDate } : null;
     }
-    if (String(media.status || "").toUpperCase() === "FINISHED" && anime.category === "watching") {
+    if (String(media.status || "").toUpperCase() === "FINISHED") {
         // Keep a negative proof: normalised episode counts must not erase a
         // contradiction and make the next startup treat this response as trusted.
         patch.finishedAiringEvidence = hasTrustedFinishedAiringEvidence({ ...media, lastMetadataSync:syncedAt }, syncedAt);
@@ -2703,6 +2703,16 @@ function hasManualAnimeCategory(anime) {
     return anime?.categoryManuallyEdited === true || anime?.categorySource === "manual";
 }
 
+function hasCurrentAiringIdentity(anime) {
+    const observations = [anime?.identityConfirmedAt, anime?.identityRecoveredAt].filter(value => value != null);
+    if (!observations.length) return true;
+    const synced = Date.parse(anime?.lastMetadataSync || "");
+    return Number.isFinite(synced) && observations.every(value => {
+        const changed = Date.parse(value);
+        return Number.isFinite(changed) && synced >= changed;
+    });
+}
+
 function applyAutomaticCategoryFromMedia(anime, media, now = new Date()) {
     const category = getAutomaticCategoryTransition(anime, media, now);
     if (!category || anime.categorySource !== "automatic" || anime.categoryManuallyEdited !== false) return false;
@@ -2779,6 +2789,7 @@ function buildStoredAnimeMediaSnapshot(anime) {
     const titles = anime?.anilistTitles && typeof anime.anilistTitles === "object"
         ? anime.anilistTitles
         : {};
+    const currentAiring = hasCurrentAiringIdentity(anime);
     return {
         id:getAniListMediaId(anime) || null,
         title:{
@@ -2788,15 +2799,15 @@ function buildStoredAnimeMediaSnapshot(anime) {
         },
         synonyms:Array.isArray(anime?.aliases) ? anime.aliases : [],
         format:anime?.format || "",
-        status:anime?.status || "UNKNOWN",
-        releasedEpisodes:anime?.releasedEpisodes,
-        airedEpisode:anime?.airedEpisode,
-        nextAiringEpisode:{ episode:anime?.nextEpisode, airingAt:anime?.nextAiringAt },
-        startDate:getStructuredMediaStartDate(anime),
-        endDate:anime?.endDate,
-        lastMetadataSync:anime?.lastMetadataSync,
-        finishedAiringEvidence:anime?.finishedAiringEvidence,
-        episodes:anime?.episodes,
+        status:currentAiring ? anime?.status || "UNKNOWN" : "UNKNOWN",
+        releasedEpisodes:currentAiring ? anime?.releasedEpisodes : undefined,
+        airedEpisode:currentAiring ? anime?.airedEpisode : undefined,
+        nextAiringEpisode:currentAiring ? { episode:anime?.nextEpisode, airingAt:anime?.nextAiringAt } : null,
+        startDate:currentAiring ? getStructuredMediaStartDate(anime) : null,
+        endDate:currentAiring ? anime?.endDate : null,
+        lastMetadataSync:currentAiring ? anime?.lastMetadataSync : undefined,
+        finishedAiringEvidence:currentAiring ? anime?.finishedAiringEvidence : false,
+        episodes:currentAiring ? anime?.episodes : undefined,
         relations:{ edges:Array.isArray(anime?.relations) ? anime.relations : [] }
     };
 }
@@ -2806,6 +2817,16 @@ function canConfirmAnimeWatching(anime, now = new Date()) {
     // Fully owned automatic records already use the automatic transition path.
     if (anime.categorySource === "automatic" && anime.categoryManuallyEdited === false) return false;
     return getAutomaticCategoryTransition(anime, buildStoredAnimeMediaSnapshot(anime), now) === "watching";
+}
+
+function hasStoredAiringCompletion(anime, now = new Date()) {
+    const observed = Date.parse(anime.lastMetadataSync || "");
+    if (anime.finishedAiringEvidence !== true || !hasCurrentAiringIdentity(anime)
+        || !AnimeTrackerV11.getConfirmedAnimeAniListId(anime)
+        || !Number.isFinite(observed) || observed > new Date(now).getTime()) return false;
+    // A previously verified end of broadcast remains displayable offline.
+    // The six-hour limit remains in place when automatically writing categories.
+    return hasTrustedFinishedAiringEvidence(buildStoredAnimeMediaSnapshot(anime), observed);
 }
 
 function migrateExistingAnimeRecordsPass(list, now = new Date()) {
@@ -2947,6 +2968,12 @@ function buildAnimeRecordFromMedia(media, context = {}) {
     const finalTitle = localized?.title || titleDetails.displayTitle;
     const now = new Date().toISOString();
     const lifecycle = buildFreshAnimeTrackingLifecycle(media, context, now);
+    const airingEvidence = String(media.status || "").toUpperCase() === "FINISHED" ? {
+        endDate:media.endDate || null,
+        lastMetadataSync:now,
+        finishedAiringEvidence:hasTrustedFinishedAiringEvidence({ ...media, lastMetadataSync:now }, now),
+        airedEpisode:getKnownAiredEpisode(media, now)
+    } : {};
     const anilistCover = getAniListCover(media);
     const airDate = media.startDate?.year
         ? `${media.startDate.year}年${media.startDate.month || "?"}月`
@@ -2979,6 +3006,7 @@ function buildAnimeRecordFromMedia(media, context = {}) {
         year:Number(media.startDate?.year) || null,
         startDate:getStructuredMediaStartDate(media),
         episodes:media.episodes || "??",
+        ...airingEvidence,
         ...lifecycle,
         airDate,
         releasedEpisodes:releasedEpisodeCount(media),
@@ -3761,6 +3789,11 @@ function filterMetadataSyncPatch(patch, before, current) {
     return patch;
 }
 
+const CATEGORY_AIRING_FIELDS = [
+    "status", "format", "year", "startDate", "endDate", "episodes", "totalEpisodes",
+    "releasedEpisodes", "airedEpisode", "nextEpisode", "nextAiringAt", "finishedAiringEvidence"
+];
+
 async function syncAnimeMetadata(showMessage = false) {
     if (animeSyncing) return;
     animeSyncing = true;
@@ -3804,13 +3837,16 @@ async function syncAnimeMetadata(showMessage = false) {
                 const media = updates.get(target.mediaId);
                 if (!media || before?.mediaId !== target.mediaId) continue;
                 const { anime } = target;
-                if (["createdAt", "addedAt", "trackingLifecycleResetAt", "lastMetadataSync"]
+                if (["createdAt", "addedAt", "trackingLifecycleResetAt", "lastMetadataSync", "identityConfirmedAt", "identityRecoveredAt"]
                     .some(field => anime[field] !== before.anime[field])) continue;
+                const unchanged = field => JSON.stringify(anime[field]) === JSON.stringify(before.anime[field]);
+                const airingUnchanged = CATEGORY_AIRING_FIELDS.every(unchanged);
                 const patch = filterMetadataSyncPatch(buildMediaMetadataPatch(anime, media, now), before.anime, anime);
+                if (!airingUnchanged && patch.finishedAiringEvidence === true) patch.finishedAiringEvidence = false;
                 const next = applyMetadataManagedPatch({ ...anime }, patch);
-                // Keep the automatic policy only when the request did not race another change.
+                // Background writes such as series or cover enrichment are independent of the airing classification.
                 if (!anime.metadataManuallyEdited?.totalEpisodes && !anime.metadataManuallyEdited?.year
-                    && JSON.stringify(anime) === JSON.stringify(before.anime)) {
+                    && airingUnchanged && ["category", "categorySource", "categoryManuallyEdited"].every(unchanged)) {
                     applyAutomaticCategoryFromMedia(next, media, now);
                 }
                 replacements.set(anime, next);
@@ -4703,8 +4739,13 @@ function buildAnimeItem(anime) {
 
     const platforms = AnimeTrackerV11.getAnimePlatformPresentation(anime);
     const platformLinks = platforms.links.map(link => `<a class="platform-link" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.site)}</a>`).join("");
-    const released = Number(anime.releasedEpisodes) || 0;
-    const nextInfo = anime.nextAiringAt ? `下集：第 ${escapeHtml(anime.nextEpisode || "?")} 集・${escapeHtml(formatAiringDateTime(anime.nextAiringAt))}` : "下集時間待更新";
+    const currentAiring = hasCurrentAiringIdentity(anime);
+    const released = currentAiring ? Number(anime.releasedEpisodes) || 0 : 0;
+    const total = Number(anime.totalEpisodes ?? anime.episodes);
+    let nextInfo = "下集時間待更新";
+    if (hasStoredAiringCompletion(anime)) nextInfo = "已完播";
+    else if (!currentAiring || (!anime.nextAiringAt && released > 0 && released === total)) nextInfo = "播出狀態待同步";
+    else if (anime.nextAiringAt) nextInfo = `下集：第 ${escapeHtml(anime.nextEpisode || "?")} 集・${escapeHtml(formatAiringDateTime(anime.nextAiringAt))}`;
     const reviewInfo = anime.rating !== null && anime.rating !== undefined ? `⭐ ${escapeHtml(anime.rating)}/10${anime.note ? `｜${escapeHtml(anime.note)}` : ""}` : (anime.note ? escapeHtml(anime.note) : "尚未評分");
     const customPlatform = platforms.customLabel ? `<span class="platform-link">${escapeHtml(platforms.customLabel)}</span>` : "";
     const titlePresentation = getAnimeTitlePresentation(anime);
@@ -4811,6 +4852,13 @@ const MAIN_ANIME_CATEGORIES = {
     watching: "正在連載", backlog: "補番中", review: "複習中", waiting: "等待開播", completed: "已追完"
 };
 
+function getMainAnimeDisplayCategory(anime) {
+    if (anime.category === "watching" && anime.finishedAiringEvidence === true
+        && !hasManualAnimeCategory(anime) && !anime.metadataManuallyEdited?.totalEpisodes
+        && !anime.metadataManuallyEdited?.year && hasStoredAiringCompletion(anime)) return "backlog";
+    return anime.category;
+}
+
 function getMainAnimeListEntries(seriesView, query = "", matchesFilters = () => true) {
     const normalizedQuery = normalizeAnimeSearchText(query);
     return seriesView.filter(anime => Object.hasOwn(MAIN_ANIME_CATEGORIES, anime.category)
@@ -4835,13 +4883,14 @@ function renderList(seriesView = AnimeTrackerV11.projectAnimeSeries(animeList),
     const byCategory = new Map(categories.map(category => [category, new Map()]));
     const visibleSeriesCounts = new Map();
     for (const anime of visibleAnime.slice().sort(compareAnime)) {
+        const displayCategory = getMainAnimeDisplayCategory(anime);
         const key = AnimeTrackerV11.getAnimeSeriesKey(anime);
-        const groups = byCategory.get(anime.category);
+        const groups = byCategory.get(displayCategory);
         if (!groups.has(key)) groups.set(key, []);
         const members = groups.get(key);
         members.push(anime);
         if (!visibleSeriesCounts.has(key)) visibleSeriesCounts.set(key, new Map());
-        visibleSeriesCounts.get(key).set(anime.category, members.length);
+        visibleSeriesCounts.get(key).set(displayCategory, members.length);
     }
 
     const summary = document.getElementById("anime-list-summary");
@@ -5806,7 +5855,7 @@ window.animeStorageReady = startAnimeStorage();
 </script>
 <script src="sync-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="releases/series-storage-integration-16/v11-ui.js" integrity="sha256-PM9FNSfsKrrWkdkpSlEQlTdIK4s5mWoRGED1QqmeMB0=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-16/v11-ui.js" integrity="sha256-59ETIYTPy2oVxMPeDTGGpkYFeUHTn+yVZAQrZdDKT+M=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="spotify-config.js"></script>
 <script src="releases/series-storage-integration-16/spotify-themes.js" integrity="sha256-AtqHHZRVIJ1zLmZxT5w1CbEuEOeTrhokOZPF31Hi6hA=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-16/cross-media.js" integrity="sha256-Q3F2UlCNRLFtaxksScgqzt01MLrXHyv2EVMt/PEn6gE=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>

@@ -319,15 +319,20 @@ test("ONA format and proven side stories use distinct badges, with one badge per
     async ({ page, context, request, browser }, info) => {
         const release = await releaseFromPreview(request,browser,info.project.name,info);
         const streaming = {site:"Sample Streaming",url:"https://stream.example/title/502"};
+        const pastAiring = { status:"FINISHED", startDate:{year:2024,month:10,day:3},
+            endDate:{year:2025,month:3,day:20}, lastMetadataSync:"2025-04-01T00:00:00Z", finishedAiringEvidence:true };
         const records = [
             {id:"fixture-ona",anilistId:80711,sourceId:80711,source:"anilist",title:"青谷動畫（ONA外傳）（2024）",
-                titleSource:"generated",format:"ONA",year:2024,customPlatform:"",streamingLinks:[streaming]},
+                titleSource:"generated",format:"ONA",year:2024,customPlatform:"",streamingLinks:[streaming],
+                category:"watching", ...pastAiring},
             {id:"fixture-child",anilistId:80712,sourceId:80712,source:"anilist",title:"白谷外傳",
                 format:"ONA",year:2024,customPlatform:"ＳＡＭＰＬＥ　ＳＴＲＥＡＭＩＮＧ、租片收藏",
                 streamingLinks:[streaming,{...streaming,site:" SAMPLE STREAMING ",url:streaming.url+"?edition=1"}],
-                relations:[{relationType:"PARENT",node:{id:80715,type:"ANIME",format:"TV"}}]}
-        ].map(record=>({ ...record,category:"backlog",categorySource:"manual",categoryManuallyEdited:true,
-            status:"FINISHED",episodes:25,releasedEpisodes:25,watched:0,currentEpisode:0,addedAt:"2024-11-01T00:00:00Z" }));
+                relations:[{relationType:"PARENT",node:{id:80715,type:"ANIME",format:"TV"}}]},
+            {id:"fixture-manual-airing",anilistId:80713,sourceId:80713,source:"anilist",title:"手動保留分類作品",
+                category:"watching",categorySource:"manual",categoryManuallyEdited:true, ...pastAiring}
+        ].map(record=>({ category:"backlog",status:"FINISHED",episodes:25,releasedEpisodes:25,watched:0,currentEpisode:0,
+            addedAt:"2024-11-01T00:00:00Z", ...record }));
         await context.addInitScript(({ rowsKey,records })=>{
             if (location.pathname==="/Anime/" && localStorage.getItem(rowsKey)===null)
                 localStorage.setItem(rowsKey,JSON.stringify(records));
@@ -345,12 +350,18 @@ test("ONA format and proven side stories use distinct badges, with one badge per
             await expect(ordinary.locator(".anime-display-title")).toHaveText("青谷動畫（ONA）");
             await expect(ordinary.locator(".anime-title-content .badge")).toHaveText(["ONA"]);
             await expect(ordinary.locator(".platform-link")).toHaveText(["Sample Streaming"]);
+            await expect(ordinary.locator(".anime-extra")).toContainText("已完播");
             await expect(ordinary.getByRole("link",{name:"Sample Streaming"})).toHaveAttribute("href",streaming.url);
             await expect(sideStory.locator(".anime-title-content .badge")).toHaveText(["ONA","外傳"]);
             await expect(sideStory.locator(".platform-link")).toHaveText(["Sample Streaming","租片收藏"]);
+            const manual = page.locator("#list-watching .anime-item").filter({has:page.locator('[data-open-detail="fixture-manual-airing"]')});
+            await expect(manual.locator(".anime-extra")).toContainText("已完播");
             const saved = await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),rowsKey);
             expect(saved.map(record=>record.customPlatform)).toEqual(records.map(record=>record.customPlatform));
             expect(saved.map(record=>record.streamingLinks)).toEqual(records.map(record=>record.streamingLinks));
+            expect(saved.map(record=>[record.category,record.categorySource,record.watched])).toEqual(
+                records.map(record=>[record.category,record.categorySource,record.watched])
+            );
         }
     });
 
