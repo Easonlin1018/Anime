@@ -330,7 +330,7 @@ test("ONA format and proven side stories use distinct badges, with one badge per
                 streamingLinks:[streaming,{...streaming,site:" SAMPLE STREAMING ",url:streaming.url+"?edition=1"}],
                 relations:[{relationType:"PARENT",node:{id:80715,type:"ANIME",format:"TV"}}]},
             {id:"fixture-manual-airing",anilistId:80713,sourceId:80713,source:"anilist",title:"手動保留分類作品",
-                category:"watching",categorySource:"manual",categoryManuallyEdited:true, ...pastAiring}
+                category:"watching",categorySource:"manual",categoryManuallyEdited:true,customPlatform:"", ...pastAiring}
         ].map(record=>({ category:"backlog",status:"FINISHED",episodes:25,releasedEpisodes:25,watched:0,currentEpisode:0,
             addedAt:"2024-11-01T00:00:00Z", ...record }));
         await context.addInitScript(({ rowsKey,records })=>{
@@ -362,6 +362,64 @@ test("ONA format and proven side stories use distinct badges, with one badge per
             expect(saved.map(record=>[record.category,record.categorySource,record.watched])).toEqual(
                 records.map(record=>[record.category,record.categorySource,record.watched])
             );
+        }
+    });
+
+test("fresh ONA additions distinguish the automatic broadcast category from an explicit batch category",
+    async ({ page, request, browser }, info) => {
+        const release = await releaseFromPreview(request, browser, info.project.name, info);
+        const medias = [80721, 80722].map((id, index) => ({ id, type:"ANIME", format:"ONA", status:"FINISHED", episodes:25,
+            title:{ native:index === 0 ? "空白清單作品" : "批次清單作品" },
+            startDate:{ year:2024, month:10, day:3 }, endDate:{ year:2025, month:3, day:20 },
+            nextAiringEpisode:null, relations:{ edges:[] },
+            externalLinks:[{ site:"Sample Streaming", url:`https://stream.example/title/${id}`, type:"STREAMING" }] }));
+        await page.addInitScript(mediaFixtures => {
+            if (location.pathname !== "/Anime/") return;
+            const browserFetch = window.fetch.bind(window);
+            window.fetch = (input, options) => {
+                const { hostname } = new URL(input?.url || input, location.href);
+                if (hostname.endsWith(".wikipedia.org") || hostname === "translate.googleapis.com") {
+                    return Promise.resolve(Response.json([]));
+                }
+                if (hostname !== "graphql.anilist.co") return browserFetch(input, options);
+                const { query, variables } = JSON.parse(options.body);
+                const matches = mediaFixtures.filter(row => row.title.native === variables?.search
+                    || row.id === Number(variables?.id) || variables?.ids?.includes(row.id));
+                const data = /\bPage\s*\(/u.test(query)
+                    ? { Page:{ pageInfo:{ hasNextPage:false }, media:matches } }
+                    : { Media:matches[0] || null };
+                return Promise.resolve(Response.json({ data }));
+            };
+        }, medias);
+        await openApp(page, release);
+        const read = () => page.evaluate(key => JSON.parse(localStorage.getItem(key) || "[]"), rowsKey);
+        expect(await read()).toEqual([]);
+        await page.locator("#search-input").fill(medias[0].title.native);
+        await page.locator("#search-btn").click();
+        const add = page.locator(`[data-add-single-anime-search-result="${medias[0].id}"]`);
+        await expect(add).toBeVisible();
+        await add.click();
+        await expect.poll(read).toHaveLength(1);
+        await page.locator("#batch-input").fill(medias[1].title.native);
+        await page.locator("#batch-category-target").selectOption("watching");
+        await page.locator("#batch-btn").click();
+        await expect.poll(read).toHaveLength(2);
+        for (const reload of [false, true]) {
+            if (reload) {
+                expect((await page.reload({ waitUntil:"domcontentloaded" })).fromServiceWorker()).toBe(true);
+                await appReady(page, release);
+            }
+            const rows = await read();
+            for (const [index, category] of ["backlog", "watching"].entries()) {
+                const row = rows.find(item => item.anilistId === medias[index].id);
+                expect(row).toMatchObject({ category, categorySource:index === 0 ? "automatic" : "manual",
+                    watched:0, releasedEpisodes:25, customPlatform:"", finishedAiringEvidence:true });
+                const card = page.locator(`#list-${category} .anime-item`).filter({ has:page.locator(`[data-open-detail="${row.id}"]`) });
+                await expect(card.locator(".anime-title-content .badge")).toHaveText(["ONA"]);
+                await expect(card.locator(".anime-meta")).toContainText("0 / 25 集");
+                await expect(card.locator(".anime-extra")).toContainText("已完播");
+                await expect(card.locator(".platform-link")).toHaveText(["Sample Streaming"]);
+            }
         }
     });
 
