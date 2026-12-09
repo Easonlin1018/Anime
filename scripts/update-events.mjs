@@ -1,6 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
+import { pathToFileURL } from "node:url";
+import { addDays, dateFromKey, extractEventDates, makeUtcDate, safeDate, taiwanToday } from "./event-dates.mjs";
+import { mergeEventRecords } from "./event-records.mjs";
 
 const SCHEMA_VERSION = 7;
 
@@ -97,7 +100,7 @@ const activityRules = [
 const locationRules = [
     ["台北", [
         "台北", "臺北", "華山", "松菸", "三創", "信義",
-        "南港", "西門", "京站", "誠品 r79", "台北地下街",
+        "南港", "西門", "誠品 r79", "台北地下街",
         "臺北地下街", "中山地下街", "花博爭艷館", "花博爭豔館",
         "科教館", "新光南西", "新光三越 a11", "台北世貿"
     ]],
@@ -295,12 +298,6 @@ function getMeta(html, property) {
     return "";
 }
 
-function safeDate(value) {
-    if (!value) return null;
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? null : date;
-}
-
 function truncate(value, maxLength = 280) {
     const text = String(value || "").trim();
     return text.length <= maxLength
@@ -392,7 +389,17 @@ function detectLocations(text) {
         }
     }
 
+    if (!locations.includes("台北") && /(?<![東北])京站/u.test(normalized)) locations.push("台北");
     return [...new Set(locations)];
+}
+
+export function eventLocationEvidence(primary, body = "") {
+    const primaryLocations = detectLocations(primary);
+    const locations = primaryLocations.length ? primaryLocations : detectLocations(body.slice(0, 1800));
+    const corpus = `${primary} ${body.slice(0, 1800)}`;
+    const domesticVenue = /(?:來[台臺]|[在於赴到抵][台臺]灣|[台臺]灣(?:站|場|首站|巡迴|會場)|[台臺]灣.{0,8}(?:登場|開展|舉辦|舉行)|全[台臺]|北中南)/u.test(corpus);
+    const foreignOnly = includesAny(primary, foreignLocationWords) && !locations.length && !domesticVenue;
+    return { locations, foreignOnly, hasTaiwan:!foreignOnly && (locations.length > 0 || includesAny(corpus, taiwanWords)) };
 }
 
 const venueNames = [
@@ -610,296 +617,14 @@ function extractArticle(html, fallback) {
     };
 }
 
-function makeUtcDate(year, month, day) {
-    const date = new Date(Date.UTC(year, month - 1, day));
-
-    if (
-        date.getUTCFullYear() !== year ||
-        date.getUTCMonth() !== month - 1 ||
-        date.getUTCDate() !== day
-    ) {
-        return null;
-    }
-
-    return date;
-}
-
-function dateKey(date) {
-    if (!date) return null;
-    return [
-        date.getUTCFullYear(),
-        String(date.getUTCMonth() + 1).padStart(2, "0"),
-        String(date.getUTCDate()).padStart(2, "0")
-    ].join("-");
-}
-
-function dateFromKey(value) {
-    const match = String(value || "").match(
-        /^(20\d{2})-(\d{2})-(\d{2})$/
-    );
-
-    if (!match) return null;
-
-    return makeUtcDate(
-        Number(match[1]),
-        Number(match[2]),
-        Number(match[3])
-    );
-}
-
-function addDays(date, days) {
-    if (!date) return null;
-    return new Date(date.getTime() + days * 86400000);
-}
-
-function dayDifference(later, earlier) {
-    return Math.floor((later.getTime() - earlier.getTime()) / 86400000);
-}
-
-function taiwanToday(now = new Date()) {
-    const formatter = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Asia/Taipei",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-    });
-
-    const parts = Object.fromEntries(
-        formatter.formatToParts(now)
-            .filter(part => part.type !== "literal")
-            .map(part => [part.type, part.value])
-    );
-
-    return makeUtcDate(
-        Number(parts.year),
-        Number(parts.month),
-        Number(parts.day)
-    );
-}
-
-function inferYear(month, baseDate) {
-    const base = baseDate || taiwanToday();
-    const baseYear = base.getUTCFullYear();
-    const baseMonth = base.getUTCMonth() + 1;
-
-    if (month < baseMonth - 6) return baseYear + 1;
-    if (month > baseMonth + 6) return baseYear - 1;
-    return baseYear;
-}
-
-function buildDate(
-    explicitYear,
-    month,
-    day,
-    baseDate,
-    startDate = null
-) {
-    let year;
-
-    if (explicitYear) {
-        year = Number(explicitYear);
-    } else if (startDate) {
-        year = startDate.getUTCFullYear();
-        if (Number(month) < startDate.getUTCMonth() + 1) {
-            year += 1;
-        }
-    } else {
-        year = inferYear(Number(month), baseDate);
-    }
-
-    return makeUtcDate(year, Number(month), Number(day));
-}
-
-function chineseNumber(value) {
-    if (/^\d+$/.test(value)) return Number(value);
-
-    const digits = {
-        零: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4,
-        五: 5, 六: 6, 七: 7, 八: 8, 九: 9
-    };
-
-    if (value === "十") return 10;
-
-    if (value.includes("十")) {
-        const [left, right] = value.split("十");
-        return (left ? digits[left] : 1) * 10 + (right ? digits[right] : 0);
-    }
-
-    return digits[value] ?? null;
-}
-
-function extractDurationDays(text) {
-    const patterns = [
-        /(?:限時|為期|期間限定)\s*([一二兩三四五六七八九十\d]+)\s*(?:日|天)/,
-        /(?:限時|為期|期間限定)\s*([一二兩三四五六七八九十\d]+)\s*(?:週|周)/,
-        /(?:限時|為期|期間限定)\s*([一二兩三四五六七八九十\d]+)\s*(?:個月|月)/
-    ];
-
-    for (let i = 0; i < patterns.length; i++) {
-        const match = text.match(patterns[i]);
-        if (!match) continue;
-
-        const count = chineseNumber(match[1]);
-        if (!count || count < 1) continue;
-
-        if (i === 0) return count;
-        if (i === 1) return count * 7;
-        return count * 30;
-    }
-
-    return null;
-}
-
-function contextScore(text, index, length) {
-    const context = text.slice(
-        Math.max(0, index - 48),
-        Math.min(text.length, index + length + 48)
-    );
-
-    let score = 0;
-
-    if (/(?:快閃|展覽|特展|活動|咖啡|餐廳|見面會|簽名會|演唱會|動漫節|漫博|登場|開展|開幕|舉辦|舉行|展期|期間)/.test(context)) {
-        score += 7;
-    }
-
-    if (/(?:預售|售票|開賣|啟售|報名|抽選|發售|截止|公布|新聞發布)/.test(context)) {
-        score -= 9;
-    }
-
-    return score;
-}
-
-function extractEventDates(text, publishedAt, type) {
-    const normalized = String(text || "")
-        .replace(/[–—－]/g, "-")
-        .replace(/～/g, "~")
-        .replace(/\s+/g, " ");
-
-    const publishedDate = safeDate(publishedAt) || taiwanToday();
-    const candidates = [];
-
-    function pushCandidate(startDate, endDate, score, source) {
-        if (!startDate && !endDate) return;
-        candidates.push({ startDate, endDate, score, source });
-    }
-
-    const chineseRange = /(?:(20\d{2})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*日?\s*(?:起|開始|開展|登場|舉辦|舉行)?\s*(?:至|到|迄|~|-)\s*(?:(20\d{2})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*日/g;
-    for (const match of normalized.matchAll(chineseRange)) {
-        const start = buildDate(match[1], match[2], match[3], publishedDate);
-        const end = buildDate(match[4], match[5], match[6], publishedDate, start);
-        pushCandidate(
-            start,
-            end,
-            20 + contextScore(normalized, match.index, match[0].length),
-            match[0]
-        );
-    }
-
-    const sameMonthRange = /(?:(20\d{2})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*日?\s*(?:至|到|迄|~|-)\s*(\d{1,2})\s*日/g;
-    for (const match of normalized.matchAll(sameMonthRange)) {
-        const start = buildDate(match[1], match[2], match[3], publishedDate);
-        const end = buildDate(match[1], match[2], match[4], publishedDate, start);
-        pushCandidate(
-            start,
-            end,
-            20 + contextScore(normalized, match.index, match[0].length),
-            match[0]
-        );
-    }
-
-    const slashRange = /(?:(20\d{2})[\/.])?(\d{1,2})[\/.](\d{1,2})\s*(?:起|開始)?\s*(?:至|到|迄|~|-)\s*(?:(20\d{2})[\/.])?(\d{1,2})[\/.](\d{1,2})/g;
-    for (const match of normalized.matchAll(slashRange)) {
-        const start = buildDate(match[1], match[2], match[3], publishedDate);
-        const end = buildDate(match[4], match[5], match[6], publishedDate, start);
-        pushCandidate(
-            start,
-            end,
-            20 + contextScore(normalized, match.index, match[0].length),
-            match[0]
-        );
-    }
-
-    const todayToChinese = /(?:即日起|今日起|今起|自即日起)\s*(?:至|到|迄|~|-)\s*(?:(20\d{2})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*日/g;
-    for (const match of normalized.matchAll(todayToChinese)) {
-        const start = makeUtcDate(
-            publishedDate.getUTCFullYear(),
-            publishedDate.getUTCMonth() + 1,
-            publishedDate.getUTCDate()
-        );
-        const end = buildDate(match[1], match[2], match[3], publishedDate, start);
-        pushCandidate(start, end, 22, match[0]);
-    }
-
-    const todayToSlash = /(?:即日起|今日起|今起|自即日起)\s*(?:至|到|迄|~|-)\s*(?:(20\d{2})[\/.])?(\d{1,2})[\/.](\d{1,2})/g;
-    for (const match of normalized.matchAll(todayToSlash)) {
-        const start = makeUtcDate(
-            publishedDate.getUTCFullYear(),
-            publishedDate.getUTCMonth() + 1,
-            publishedDate.getUTCDate()
-        );
-        const end = buildDate(match[1], match[2], match[3], publishedDate, start);
-        pushCandidate(start, end, 22, match[0]);
-    }
-
-    const singleChinese = /(?:(20\d{2})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*日/g;
-    for (const match of normalized.matchAll(singleChinese)) {
-        const start = buildDate(match[1], match[2], match[3], publishedDate);
-        const score = 8 + contextScore(normalized, match.index, match[0].length);
-        pushCandidate(start, null, score, match[0]);
-    }
-
-    const singleSlash = /(?:(20\d{2})[\/.])?(\d{1,2})[\/.](\d{1,2})/g;
-    for (const match of normalized.matchAll(singleSlash)) {
-        const start = buildDate(match[1], match[2], match[3], publishedDate);
-        const score = 7 + contextScore(normalized, match.index, match[0].length);
-        pushCandidate(start, null, score, match[0]);
-    }
-
-    if (/明日起/.test(normalized)) {
-        const start = addDays(publishedDate, 1);
-        pushCandidate(start, null, 11, "明日起");
-    } else if (/(?:即日起|今日起|今起)/.test(normalized)) {
-        pushCandidate(publishedDate, null, 10, "即日起");
-    }
-
-    candidates.sort((a, b) => {
-        const rangeBonusA = a.endDate ? 3 : 0;
-        const rangeBonusB = b.endDate ? 3 : 0;
-        return (b.score + rangeBonusB) - (a.score + rangeBonusA);
-    });
-
-    const best = candidates.find(candidate => candidate.score >= 5) || null;
-
-    if (!best) {
-        return {
-            startDate: null,
-            endDate: null,
-            dateConfidence: "unknown",
-            dateSource: ""
-        };
-    }
-
-    let { startDate, endDate } = best;
-
-    if (startDate && !endDate) {
-        const duration = extractDurationDays(normalized);
-        if (duration) {
-            endDate = addDays(startDate, Math.max(0, duration - 1));
-        }
-    }
-
-    return {
-        startDate: dateKey(startDate),
-        endDate: dateKey(endDate),
-        dateConfidence: endDate ? "high" : "medium",
-        dateSource: best.source
-    };
-}
-
 function determineEventStatus(dateInfo, publishedAt, type, today) {
     const start = dateFromKey(dateInfo.startDate);
     const end = dateFromKey(dateInfo.endDate);
     const published = safeDate(publishedAt);
+
+    if (start && start > addDays(today, 450)) {
+        return { keep:false, status:"too-far", reason:"tooFar" };
+    }
 
     if (end && end < today) {
         return { keep: false, status: "expired", reason: "expired" };
@@ -911,10 +636,6 @@ function determineEventStatus(dateInfo, publishedAt, type, today) {
 
         if (assumedEnd < today) {
             return { keep: false, status: "expired", reason: "expired" };
-        }
-
-        if (start > addDays(today, 450)) {
-            return { keep: false, status: "too-far", reason: "tooFar" };
         }
 
         return {
@@ -932,15 +653,13 @@ function determineEventStatus(dateInfo, publishedAt, type, today) {
         };
     }
 
+    if (end) return { keep:true, status:"ongoing-unconfirmed", reason:"" };
+
     if (!published) {
         return { keep: false, status: "unknown", reason: "missingDate" };
     }
 
-    const age = dayDifference(today, makeUtcDate(
-        published.getUTCFullYear(),
-        published.getUTCMonth() + 1,
-        published.getUTCDate()
-    ));
+    const age = Math.floor((today.getTime() - taiwanToday(published).getTime()) / 86400000);
 
     if (age > RECENT_UNDATED_DAYS) {
         return { keep: false, status: "unknown", reason: "undatedOld" };
@@ -978,7 +697,6 @@ function evaluateArticle(item, today, counters) {
     }
 
     const primaryText = `${title} ${summary}`;
-    const fullText = `${primaryText} ${body.slice(0, 1800)}`;
 
     if (includesAny(primaryText, recapWords)) {
         counters.recapRemoved++;
@@ -993,19 +711,8 @@ function evaluateArticle(item, today, counters) {
         return null;
     }
 
-    const locations = detectLocations(primaryText);
-    const bodyLocations = locations.length > 0
-        ? []
-        : detectLocations(body.slice(0, 1800));
-    const finalLocations = [...new Set([...locations, ...bodyLocations])];
-
-    const hasTaiwan =
-        includesAny(fullText, taiwanWords) ||
-        finalLocations.length > 0;
-
-    const looksForeign = includesAny(primaryText, foreignLocationWords);
-
-    if (looksForeign && !hasTaiwan) {
+    const { locations:finalLocations, hasTaiwan, foreignOnly } = eventLocationEvidence(primaryText, body);
+    if (foreignOnly) {
         counters.foreignRemoved++;
         return null;
     }
@@ -1018,8 +725,7 @@ function evaluateArticle(item, today, counters) {
     const dateText = `${title} ${summary} ${body.slice(0, 3200)}`;
     const dateInfo = extractEventDates(
         dateText,
-        item.publishedAt,
-        type
+        item.publishedAt
     );
 
     const status = determineEventStatus(
@@ -1062,63 +768,8 @@ function evaluateArticle(item, today, counters) {
         searchCorpus: truncate(`${title} ${summary} ${body}`.replace(/\s+/g, " ").trim(), 12000),
         dateConfidence: dateInfo.dateConfidence,
         dateSource: dateInfo.dateSource,
-        verification:
-            status.status === "date-unknown"
-                ? "文章近期發布，但程式無法確認完整活動日期，請先查看原文。"
-                : dateInfo.endDate
-                    ? "已自動擷取活動期間，仍請以原文與主辦方公告為準。"
-                    : "只擷取到開始日期，結束日期請查看原文確認。"
+        verification:verifiedDateText(dateInfo, status.status)
     };
-}
-
-function eventIdentity(event) {
-    const workMatch = event.title.match(/《([^》]+)》/);
-    const work = workMatch
-        ? workMatch[1]
-        : event.title
-            .replace(/【[^】]+】/g, "")
-            .replace(/20\d{2}\s*年/g, "")
-            .replace(/\d{1,2}\s*月\s*\d{1,2}\s*日/g, "")
-            .replace(/\d{1,2}[\/.]\d{1,2}/g, "")
-            .replace(/(?:宣布|正式|今日起|即日起|登場|開展|開幕|舉辦|啟售|預售票)/g, "")
-            .replace(/[^\p{L}\p{N}]+/gu, "")
-            .slice(0, 26);
-
-    return [
-        event.type,
-        normalizeText(work),
-        [...event.locations].sort().join(",")
-    ].join("|");
-}
-
-function dedupeEvents(events) {
-    const map = new Map();
-
-    for (const event of events) {
-        const key = eventIdentity(event);
-        const previous = map.get(key);
-
-        if (!previous) {
-            map.set(key, event);
-            continue;
-        }
-
-        const previousTime =
-            safeDate(previous.publishedAt)?.getTime() ||
-            dateFromKey(previous.eventStartDate)?.getTime() ||
-            0;
-
-        const currentTime =
-            safeDate(event.publishedAt)?.getTime() ||
-            dateFromKey(event.eventStartDate)?.getTime() ||
-            0;
-
-        if (currentTime >= previousTime) {
-            map.set(key, event);
-        }
-    }
-
-    return [...map.values()];
 }
 
 function sortEvents(events, today) {
@@ -1385,23 +1036,25 @@ async function enrichArticles(items, sourceErrors, counters) {
     return results;
 }
 
-async function readExistingData() {
+export async function readExistingData(file = OUTPUT_FILE) {
     try {
         const parsed = JSON.parse(
-            await fs.readFile(OUTPUT_FILE, "utf8")
+            await fs.readFile(file, "utf8")
         );
 
         return {
             meta:
-                parsed && typeof parsed.meta === "object"
+                parsed?.meta && typeof parsed.meta === "object"
                     ? parsed.meta
                     : {},
             events:
                 Array.isArray(parsed?.events)
                     ? parsed.events
-                    : []
+                    : [],
+            archive:Array.isArray(parsed?.archive) ? parsed.archive : []
         };
-    } catch {
+    } catch (error) {
+        if (error.code !== "ENOENT") throw error;
         return { meta: {}, events: [], archive: [] };
     }
 }
@@ -1420,20 +1073,75 @@ async function writeJson(data) {
     );
 }
 
-function existingEventStillValid(event, today) {
-    const status = determineEventStatus(
-        {
-            startDate: event.eventStartDate,
-            endDate: event.eventEndDate
-        },
-        event.publishedAt,
-        event.type,
-        today
-    );
-
-    return status.keep;
+function verifiedDateText(dates, status) {
+    if (status === "date-unknown") return "文章近期發布，但程式無法確認完整活動日期，請先查看原文。";
+    if (!dates.startDate && dates.endDate) return "只擷取到結束日期，開始日期請查看原文確認。";
+    return dates.endDate ? "已自動擷取活動期間，仍請以原文與主辦方公告為準。" : "只擷取到開始日期，結束日期請查看原文確認。";
 }
 
+function reparseStoredDates(event) {
+    const corpus = (event.searchCorpus || `${event.title || ""} ${event.summary || ""}`).slice(0, 3200);
+    const parsed = extractEventDates(corpus, event.publishedAt, { includeTicketDates:true });
+    const correctingTicketDate = parsed.ticketDates.includes(event.eventStartDate)
+        && parsed.startDate !== event.eventStartDate;
+    // Preserve dates confirmed by the older fetch unless the original text
+    // identifies them as ticket dates. The same start can gain a known end.
+    if (!parsed.startDate && !parsed.endDate) return event;
+    if (event.eventStartDate && parsed.startDate !== event.eventStartDate && !correctingTicketDate) return event;
+    if (event.eventEndDate && !parsed.endDate && !correctingTicketDate) return event;
+    const repaired = { ...event, eventStartDate:parsed.startDate, eventEndDate:parsed.endDate,
+        dateConfidence:parsed.dateConfidence, dateSource:parsed.dateSource };
+    if (event.eventStartDate !== parsed.startDate || event.eventEndDate !== parsed.endDate) {
+        repaired.verification = verifiedDateText(parsed, "");
+    }
+    return repaired;
+}
+
+export function reconcileEventCatalog(existing, freshEvents, today, now) {
+    const merged = mergeEventRecords(existing.events.map(reparseStoredDates), freshEvents);
+    const active = [], expired = [];
+    for (const row of merged.events) {
+        const status = determineEventStatus({
+            startDate:row.eventStartDate, endDate:row.eventEndDate
+        }, row.publishedAt, row.type, today);
+        if (status.keep) active.push({ ...row, eventStatus:status.status });
+        else expired.push({ ...row, eventStatus:"expired", archivedAt:now.toISOString() });
+    }
+    const activeIds = new Set(active.map(event => event.id));
+    const archiveCutoff = addDays(today, -ARCHIVE_DAYS);
+    const archiveMap = new Map();
+    for (const event of [...existing.archive, ...expired]) {
+        const ended = dateFromKey(event.eventEndDate) || safeDate(event.archivedAt) || safeDate(event.publishedAt);
+        if (event.id && !activeIds.has(event.id) && ended && ended >= archiveCutoff) archiveMap.set(event.id, event);
+    }
+    const archive = [...archiveMap.values()].sort((a, b) =>
+        String(b.eventEndDate || b.publishedAt || "").localeCompare(String(a.eventEndDate || a.publishedAt || "")));
+    const previousIds = new Set([...existing.events, ...existing.archive].map(event => event.id));
+    const events = sortEvents(active, today);
+    const newEvents = events.filter(event => !previousIds.has(event.id));
+    return { events, archive, newEvents, carriedCount:events.filter(event => event.lastSeenAt !== now.toISOString()).length };
+}
+
+export function eventFailureSnapshot(existing, now, sourceErrors) {
+    return {
+        meta: {
+            ...existing.meta,
+            schemaVersion:SCHEMA_VERSION,
+            sourceName:"巴哈姆特 GNN＋Google News 多來源",
+            sourceUrl:RSS_URL,
+            updatedAt:now.toISOString(),
+            lastAttemptAt:now.toISOString(),
+            fetchStatus:"error",
+            lastError:"RSS 與標籤頁都沒有取得任何資料",
+            sourceErrors,
+            storedEventCount:existing.events.length,
+            archiveCount:existing.archive.length,
+            note:"本次讀取失敗，已保留上一次成功資料。"
+        },
+        events:existing.events,
+        archive:existing.archive
+    };
+}
 
 async function notifyNewEvents(events) {
     if (!events.length) return;
@@ -1472,22 +1180,7 @@ async function main() {
     const rawItems = mergeRawItems([...rssItems, ...tagItems, ...externalItems]);
 
     if (rawItems.length === 0) {
-        await writeJson({
-            meta: {
-                ...existing.meta,
-                schemaVersion: SCHEMA_VERSION,
-                sourceName: "巴哈姆特 GNN＋Google News 多來源",
-                sourceUrl: RSS_URL,
-                updatedAt: now.toISOString(),
-                lastAttemptAt: now.toISOString(),
-                fetchStatus: "error",
-                lastError: "RSS 與標籤頁都沒有取得任何資料",
-                sourceErrors,
-                storedEventCount: existing.events.length,
-                note: "本次讀取失敗，已保留上一次成功資料。"
-            },
-            events: existing.events
-        });
+        await writeJson(eventFailureSnapshot(existing, now, sourceErrors));
         return;
     }
 
@@ -1501,19 +1194,7 @@ async function main() {
         const event = evaluateArticle(item, today, counters);
         if (event) freshEvents.push({ ...event, discoveredAt: now.toISOString(), lastSeenAt: now.toISOString() });
     }
-    const freshIds = new Set(freshEvents.map(event => event.id));
-    const carryEvents = existing.events.filter(event => !freshIds.has(event.id) && existingEventStillValid(event,today));
-    const newlyExpired = existing.events.filter(event => !freshIds.has(event.id) && !existingEventStillValid(event,today)).map(event => ({...event,eventStatus:"expired",archivedAt:now.toISOString()}));
-    const finalEvents = sortEvents(dedupeEvents([...freshEvents,...carryEvents]),today);
-    const archiveCutoff = addDays(today,-ARCHIVE_DAYS);
-    const archiveMap = new Map();
-    for (const event of [...(existing.archive||[]),...newlyExpired]) {
-        const end = dateFromKey(event.eventEndDate) || safeDate(event.archivedAt) || safeDate(event.publishedAt);
-        if (end && end >= archiveCutoff) archiveMap.set(event.id,event);
-    }
-    const archive = [...archiveMap.values()].sort((a,b)=>String(b.eventEndDate||b.publishedAt||"").localeCompare(String(a.eventEndDate||a.publishedAt||"")));
-    const previousIds = new Set(existing.events.map(event=>event.id));
-    const newEvents = freshEvents.filter(event=>!previousIds.has(event.id));
+    const { events:finalEvents, archive, newEvents, carriedCount } = reconcileEventCatalog(existing, freshEvents, today, now);
     await notifyNewEvents(newEvents);
 
     const fetchStatus =
@@ -1536,7 +1217,7 @@ async function main() {
             articleFetchFailureCount: counters.articleFetchFailure,
             matchedEventCount: freshEvents.length,
             newEventCount: newEvents.length,
-            cachedEventCount: carryEvents.length,
+            cachedEventCount: carriedCount,
             rateLimitedCount: counters.rateLimited,
             archiveCount: archive.length,
             storedEventCount: finalEvents.length,
@@ -1608,8 +1289,7 @@ function runSelfTests() {
     for (const test of tests) {
         const dates = extractEventDates(
             test.text,
-            test.publishedAt,
-            test.type
+            test.publishedAt
         );
         const status = determineEventStatus(
             dates,
@@ -1638,8 +1318,7 @@ function runSelfTests() {
     console.log("日期與過期活動過濾測試通過。");
 }
 
-if (process.env.SELF_TEST === "1") {
-    runSelfTests();
-} else {
-    await main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    if (process.env.SELF_TEST === "1") runSelfTests();
+    else await main();
 }
