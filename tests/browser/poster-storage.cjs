@@ -171,6 +171,7 @@ async function twoTabs(context) {
                 Object.assign(row, { episodes:17, totalEpisodes:17, year:2019, category:"backlog",
                     categorySource:"manual", categoryManuallyEdited:true, metadataManuallyEdited:{year:true,totalEpisodes:true} });
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+                animeList = startupAnimeView(rows);
             }, { hydrate:false }));
             assert.equal(await b.evaluate(() => updateProgress("fixture-60101", 1)), true);
             await b.evaluate(() => withAnimeStorageWrite(() => {

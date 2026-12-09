@@ -4522,7 +4522,7 @@ async function searchEventsByWork(title = null, animeId = null, mediaContext = n
         const matches = animeList.filter(anime => !anime.deletedAt && anime.category !== "_deleted" && (animeId === null
             ? normalizeMatchText(anime.title) === normalizedKeyword
             : String(anime.id) === String(animeId)));
-        const selectedAnime = matches.length === 1 ? matches[0] : null;
+        const selectedAnime = matches.length === 1 ? findActiveAnimeForWrite(matches[0].id) : null;
         const selectedTarget = mediaContext || selectedAnime;
         activeWorkSearch = {
             query:keyword,
@@ -5097,7 +5097,7 @@ function currentActiveWorkAnime() {
     if (!activeWorkSearch.query) return null;
     if (activeWorkSearch.mediaContext) return activeWorkSearch.mediaContext;
     if (activeWorkSearch.animeId) {
-        const anime = animeList.find(item => String(item.id) === String(activeWorkSearch.animeId));
+        const anime = findActiveAnimeForWrite(activeWorkSearch.animeId);
         if (anime) return anime;
     }
     return {
