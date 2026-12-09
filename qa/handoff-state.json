@@ -5,8 +5,9 @@
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
   "checkpointDate": "2026-12-09",
   "verifiedCandidate": {
-    "release": "series-storage-integration-15",
-    "sha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
+    "release": "series-storage-integration-16",
+    "sha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
+    "testSha": "906d3c58209bcc382eb2340dc6bbefda789d82e6",
     "webPassed": true,
     "simulatorSafariPassed": true,
     "simulatorHomeScreenPassed": true
@@ -61,11 +62,12 @@
       "Exact independent product review on two ID sets, including 99 focused cases.",
       "Exact product shared Native core packaging and Chromium/WebKit simulated native bridge.",
       "Local 645 Node, 40 browser and 24 service-worker upgrade cases. Browser test commit changes only browser coverage.",
-      "Public AniList, four clean candidate Edge contexts. Ordinary single and by-ID adds are automatic backlog. Default batch is manual backlog. Explicit watching batch remains manual watching. All display verified finished, ONA, and a single clickable Netflix after reload."
+      "Public AniList, four clean candidate Edge contexts. Ordinary single and by-ID adds are automatic backlog. Default batch is manual backlog. Explicit watching batch remains manual watching. All display verified finished, ONA, and a single clickable Netflix after reload.",
+      "Exact test commit passed Web, iPhone Simulator Safari on attempt 2, and Home Screen installing, standalone, and offline on attempt 1."
     ],
     "pendingIssues": [
-      "The exact entry used in the original screenshot is unknown. A first-use batch selection reproduced it on v15 without pre-existing data.",
-      "GitHub Web, iOS Simulator Safari and Home Screen checks are tracking the behaviorally identical browser-test commit. Candidate has no physical iPhone acceptance or production approval."
+      "The original screenshot's entry is unknown. The first-use batch path was independently reproduced on v15.",
+      "The current rerun of the pinned v7 Home Screen reference is tracked separately. Its earlier same baseline and harness passed. Production deployment and smoke outcome are recorded in PR #16."
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -309,7 +311,7 @@
     "testSha": "906d3c58209bcc382eb2340dc6bbefda789d82e6",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/16",
     "baseSha": "afbc4e2d8a207e89fe2dd67e4f43eb6489659677",
-    "status": "draft-local-verified-ci-pending",
+    "status": "v16-candidate-ci-passed-release-approved",
     "verification": {
       "node": {
         "passed": 645,
@@ -336,14 +338,67 @@
         ],
         "coreGitBlob": "4e85e847f1a19813a9fbe5f5e05959f98f7bd6f9"
       },
-      "webCI": "pending",
+      "webCI": "passed",
       "simulatorSafari": {
-        "result": "pending"
+        "result": "passed",
+        "attempt": 2,
+        "jobs": [
+          {
+            "name": "MobileSafari (candidate)",
+            "databaseId": 148245709398,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "MobileSafari (hosted v7 reference)",
+            "databaseId": 148245712356,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "successfulCandidateArtifact": 16275815744,
+        "firstAttemptTimeoutArtifact": 16275210773
       },
       "simulatorHomeScreen": {
-        "result": "pending"
+        "result": "passed",
+        "candidateJob": 148239401192,
+        "candidateArtifact": 16274309606,
+        "standalone": true,
+        "offlineWithOriginStopped": true,
+        "historicalReference": {
+          "fixedProductSha": "6a102a42fb0a4194acba6a6fec389c6490dd86fc",
+          "priorPassedJob": 148204399364,
+          "priorArtifact": 16268923771,
+          "priorRun": "https://github.com/Easonlin1018/Anime/actions/runs/48274690959",
+          "currentFirstAttemptArtifact": 16275136214,
+          "currentFollowup": {
+            "completedAt": "0001-01-01T00:00:00Z",
+            "conclusion": "",
+            "databaseId": 148246679540,
+            "name": "Home Screen (v7-loopback)",
+            "startedAt": "2026-12-09T11:04:52Z",
+            "status": "queued",
+            "steps": [],
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/48285628909/job/148246679540"
+          },
+          "basis": "The pinned v7 app and Home Screen harness are unchanged. Attempt 1 could not resolve the Safari accessibility button before any tap."
+        }
       },
-      "physicalIPhone": "not-run"
+      "physicalIPhone": "not-run",
+      "webCloudJobs": [
+        {
+          "name": "Node regression and isolated package",
+          "databaseId": 148239401299,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Chromium, Firefox, and mobile WebKit",
+          "databaseId": 148239401654,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
     },
     "ci": {
       "web": "https://github.com/Easonlin1018/Anime/actions/runs/48285628912",
@@ -771,10 +826,14 @@
     "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48279713356"
   },
   "approval": {
+    "date": "2026-12-09",
+    "source": "maintainer",
     "pullRequest": 16,
     "candidateSha": "f4d4eedf3f8ed76aaf3d92200c3c9dd5453b0d91",
-    "status": "pending",
-    "productionGitHubPagesUpdate": false
+    "status": "conditions-met",
+    "mergeInto": "main",
+    "productionGitHubPagesUpdate": true,
+    "condition": "Exact v16 Web, Safari, and Home Screen pass, with independent review and the unchanged v7 reference evidence."
   },
   "previousV13Approval": {
     "date": "2026-12-08",
@@ -885,5 +944,12 @@
     "mergeInto": "main",
     "productionGitHubPagesUpdate": true,
     "condition": "Both iPhone Simulator workflows pass."
+  },
+  "previousVerifiedCandidate": {
+    "release": "series-storage-integration-15",
+    "sha": "c6c2e42c5fd03f0284d96af17cfc5ec1c19ee888",
+    "webPassed": true,
+    "simulatorSafariPassed": true,
+    "simulatorHomeScreenPassed": true
   }
 }

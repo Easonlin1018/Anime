@@ -7,7 +7,8 @@
 - 正式 v15 的空白瀏覽器可在批次新增選「正在連載」後重現。《青春之箱》即使確認完播，仍依明確選擇顯示在該區，並看到 0／25、目前已播 25 及外傳標籤。重整就能重現兩個 Netflix。單部搜尋的自動分類及批次預設均是「補番中」。原始回報使用的入口未知。
 - v16 在信任播出資料時顯示「已完播」，以可信動畫母作證據判定外傳，並去除重複平台標籤。舊紀錄可按完成證據在「補番中」顯示，已有的手動分類仍依使用者選擇。同步與改綁修正保留進度、歷史及筆記。
 - Node 645／645、四種設定的 Playwright 40／40、Service Worker 升級 24／24。Edge 實際公開 AniList 資料四條新增路徑與重開通過。Sentinel 原工作階段 `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 通過精確產品 SHA。以 Native 基準 `08fc8c97` 打包共用核心，Node 4／4 及 Chromium／WebKit 模擬橋接通過。
-- 雲端 Web、iPhone 模擬器 Safari 與主畫面工作使用同一驗收 SHA。實體 iPhone 驗收及 v16 正式站發布待完成。[Web](https://github.com/Easonlin1018/Anime/actions/runs/48285628912) · [Safari](https://github.com/Easonlin1018/Anime/actions/runs/48285628841) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48285628909)
+- 同一驗收 SHA 的 Web 和兩項 v16 iPhone 模擬器驗收通過。Safari 首次輸入時 WebDriver 逾時，重跑通過。主畫面在 iPhone 17／iOS 26.2 通過安裝、獨立模式及關閉測試伺服器後的離線重開。固定 v7 主畫面對照首輪卡在 Safari 系統按鈕，採用相同 v7 與測試程式的既有通過紀錄，重跑獨立追蹤。[Web](https://github.com/Easonlin1018/Anime/actions/runs/48285628912) · [Safari](https://github.com/Easonlin1018/Anime/actions/runs/48285628841/artifacts/16275815744) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48285628909/artifacts/16274309606) · [既有 v7 對照](https://github.com/Easonlin1018/Anime/actions/runs/48274690959/artifacts/16268923771)
+- 維護者批准合併 PR #16，正式發布後的 SHA、部署和站上驗收記在 PR。[PR #16](https://github.com/Easonlin1018/Anime/pull/16)
 
 ## 2026-12-09 v15 動漫活動偵測
 
