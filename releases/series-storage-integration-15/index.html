@@ -4232,6 +4232,7 @@ function mergeLiveSearchEvents(events) {
     const next = [...eventList];
     const positions = new Map();
     const positionsById = new Map();
+    const refreshedIds = new Set();
     const locallyEditedIds = editedEventIds();
     const keyFor = event => window.AnimeTrackerV11?.canonicalEventUrl(event.url) || event.id || `${normalizeMatchText(event.title)}|${event.eventStartDate || ""}`;
     next.forEach((event, index) => {
@@ -4245,7 +4246,9 @@ function mergeLiveSearchEvents(events) {
     events.forEach(event => {
         const key = keyFor(event);
         const stableIndex = event.id ? positionsById.get(String(event.id)) : undefined;
-        const index = stableIndex !== undefined && keyFor(next[stableIndex]) === key ? stableIndex : positions.get(key);
+        if (stableIndex !== undefined && keyFor(next[stableIndex]) !== key
+            && !window.AnimeTrackerV11?.areDuplicateEvents(next[stableIndex], event)) return;
+        const index = stableIndex ?? positions.get(key);
         const previous = next[index];
         if (previous) {
             next[index] = {
@@ -4256,15 +4259,19 @@ function mergeLiveSearchEvents(events) {
                 workTitles: [...new Set([...(previous.workTitles || []), ...(event.workTitles || [])])],
                 matchedAliases: [...new Set([...(previous.matchedAliases || []), ...(event.matchedAliases || [])])]
             };
+            positions.set(key, index);
+            if (next[index].id && next[index].eventStatus !== "expired") refreshedIds.add(String(next[index].id));
         } else {
             positions.set(key, next.length);
             if (event.id) positionsById.set(String(event.id), next.length);
             next.push(event);
+            if (event.id && event.eventStatus !== "expired") refreshedIds.add(String(event.id));
             added++;
         }
     });
 
     eventList = next;
+    eventArchive = eventArchive.filter(event => !refreshedIds.has(String(event.id)));
     return added;
 }
 

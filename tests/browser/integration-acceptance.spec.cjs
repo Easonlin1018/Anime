@@ -277,6 +277,17 @@ test("event cards and search keep separate source articles and retain edited eve
                 added:0, rows:[first.id,tracked.id,second.id],
                 prefs:{ [second.id]:{ state:"want", dismissed:false } }, overrides:{ [second.id]:{ title:corrected } }
             });
+            const refreshed = await page.evaluate(({ incoming, conflict }) => {
+                eventArchive.push({ ...incoming, eventStatus:"expired" });
+                const added = mergeLiveSearchEvents([{
+                    ...incoming, url:"https://syndication.example/events/corrected", alternateSourceUrls:[incoming.url],
+                    eventStartDate:"2027-02-06", eventStatus:"upcoming"
+                }]);
+                mergeLiveSearchEvents([{ ...incoming, url:conflict.url, eventStartDate:"2027-01-05" }]);
+                return { added, rows:eventList.filter(row => row.id === incoming.id).map(row => row.eventStartDate),
+                    archived:eventArchive.some(row => row.id === incoming.id) };
+            },{ incoming:second,conflict:first });
+            expect(refreshed).toEqual({ added:0, rows:["2027-02-06"], archived:false });
             await report(info,"event-source-identity",state);
         } finally {
             await new Promise(resolve => server.close(resolve));
