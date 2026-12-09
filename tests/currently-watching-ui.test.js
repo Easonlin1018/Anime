@@ -96,6 +96,8 @@ function runtime(list = [], options = {}) {
     context.window.assertAnimeStartupWritable = () => { if (context.window.__ANIME_STARTUP_STORAGE__.recoveryPending) throw Error("Recovery pending"); };
     context.window.warnAnimeStartupStorage = context.warnAnimeStartupStorage;
     const indexFunctions = ["escapeHtml", "getAniListMediaId", "getAnimeTitlePresentation", "formatAiringDateTime", "buildAnimeItem", "getAnimeSeriesHeading",
+        "hasManualAnimeCategory", "hasCurrentAiringIdentity", "hasStoredAiringCompletion",
+        "buildStoredAnimeMediaSnapshot", "hasTrustedFinishedAiringEvidence", "getStructuredMediaStartDate", "isValidAiringScheduleEntry",
         "restoreAnimeStartupStorage", "isAnimeStartupSnapshot", "commitAnimeStartupChanges"].map(name => productionFunction(html, name));
     const mainEntries = between(html, "const MAIN_ANIME_CATEGORIES", "function renderList(");
     const search = between(html, "function normalizeAnimeSearchText", "function animeProgress");

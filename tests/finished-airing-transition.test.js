@@ -32,6 +32,7 @@ const production = [
     between(html, "function loadStoredAnime", "function showToast"),
     between(html, "function escapeHtml", "function delay"),
     between(html, "function formatAiringDateTime", "function editAnimeReview"),
+    between(html, "const MAIN_ANIME_CATEGORIES", "function renderList("),
     between(ui, "function persistAnime", "function currentSettings"),
     between(ui, "const originalSaveAndRender", "updateProgress = function")
 ].join("\n");
@@ -322,6 +323,108 @@ test("a finished media response updates only that anime, not another season in t
     for (const key of [V.HISTORY_KEY, V.WATCH_RESET_UNDO_KEY, V.RESTORE_KEY, "anime_tracker_last_undo_v11", "anime_theme_last_undo_v1"])
         assert.equal(run.localStorage.getItem(key), initial[key], `Classification does not rewrite ${key}`);
     assert.equal(run.trace.timers, 1, "The saved metadata change uses the existing cloud-sync debounce");
+});
+
+test("one sync applies verified completion while unrelated series, cover, notes and progress changes are preserved", async () => {
+    const row = watching();
+    const notes = "同步期間更新的筆記";
+    const newSeriesEvidence = { source:"anilist", id:9101, review:"new-series-data" };
+    const run = runtime([row], {
+        request:async () => {
+            const [current] = JSON.parse(run.localStorage.getItem(V.STORAGE_KEY));
+            Object.assign(current, { seriesMetadata:newSeriesEvidence, notes, watched:6, currentEpisode:6,
+                poster:"https://s4.anilist.co/file/cover/example.jpg" });
+            run.localStorage.setItem(V.STORAGE_KEY, JSON.stringify([current]));
+            return [finished()];
+        }
+    });
+    const history = run.localStorage.getItem(V.HISTORY_KEY);
+    await run.api.syncAnimeMetadata(true);
+    const [saved] = JSON.parse(run.localStorage.getItem(V.STORAGE_KEY));
+    assert.equal(run.trace.errors.length, 0);
+    assert.equal(saved.category, "backlog");
+    assert.equal(saved.finishedAiringEvidence, true);
+    assert.equal(saved.notes, notes);
+    assert.equal(saved.watched, 6);
+    assert.equal(saved.currentEpisode, 6);
+    assert.equal(saved.poster, "https://s4.anilist.co/file/cover/example.jpg");
+    assert.deepEqual(saved.seriesMetadata, newSeriesEvidence);
+    assert.equal(run.localStorage.getItem(V.HISTORY_KEY), history);
+});
+
+test("a concurrent category, airing schedule or identity confirmation still wins over the earlier fetch", async () => {
+    for (const [fields, expectedStatus, verify] of [
+        [{ categorySource:"manual", categoryManuallyEdited:true }, "FINISHED",
+            saved => assert.equal(saved.categoryManuallyEdited, true)],
+        [{ nextAiringAt:seconds("2027-03-01T12:00:00Z"), nextEpisode:13 }, "FINISHED",
+            saved => assert.equal(saved.finishedAiringEvidence, false)],
+        [{ identityConfirmedAt:at }, "RELEASING",
+            saved => assert.equal(saved.identityConfirmedAt, at)]
+    ]) {
+        const run = runtime([watching()], {
+            request:async () => {
+                const [current] = JSON.parse(run.localStorage.getItem(V.STORAGE_KEY));
+                run.localStorage.setItem(V.STORAGE_KEY, JSON.stringify([{ ...current, ...fields }]));
+                return [finished()];
+            }
+        });
+        await run.api.syncAnimeMetadata(true);
+        const [saved] = JSON.parse(run.localStorage.getItem(V.STORAGE_KEY));
+        assert.equal(run.trace.errors.length, 0);
+        assert.equal(saved.category, "watching");
+        assert.equal(saved.status, expectedStatus);
+        verify(saved);
+    }
+});
+
+test("past exact completion is available for the legacy shelf while manual category and tracking fields stay intact", () => {
+    const now = "2026-12-09T10:30:00.000Z";
+    const { api } = runtime([], { now });
+    const stored = watching(9101, {
+        status:"FINISHED", endDate:{ year:2026, month:10, day:31 }, releasedEpisodes:12, lastMetadataSync:at,
+        finishedAiringEvidence:true, categorySource:undefined, categoryManuallyEdited:undefined
+    });
+    const snapshot = copy(stored);
+    assert.equal(api.hasStoredAiringCompletion(stored), true);
+    assert.equal(api.getMainAnimeDisplayCategory(stored), "backlog");
+    assert.deepEqual(copy(stored), snapshot);
+    assert.equal(api.getMainAnimeDisplayCategory({ ...stored, categorySource:"manual" }), "watching");
+    assert.equal(api.getMainAnimeDisplayCategory({ ...stored, finishedAiringEvidence:undefined }), "watching");
+    assert.equal(api.getMainAnimeDisplayCategory({ ...stored, status:"RELEASING" }), "watching");
+    const rebound = { ...stored, anilistId:9102, sourceId:9102, identityConfirmedAt:"2026-12-08T11:00:00.000Z" };
+    assert.equal(api.hasStoredAiringCompletion(rebound), false);
+    assert.equal(api.getMainAnimeDisplayCategory(rebound), "watching");
+    assert.equal(api.buildStoredAnimeMediaSnapshot(rebound).status, "UNKNOWN");
+});
+
+test("first sync after a manual AniList relink replaces the old airing observations without resetting tracking", async () => {
+    for (const offset of [0, 17000]) {
+        const oldId = 9101 + offset, newId = 9102 + offset;
+        const original = watching(oldId, { category:"waiting", status:"FINISHED", releasedEpisodes:25,
+            airedEpisode:{ episode:25, airingAt:seconds(before) }, endDate:{ year:2026, month:9, day:30 },
+            nextEpisode:26, nextAiringAt:seconds("2026-10-02T00:00:00Z"), finishedAiringEvidence:true });
+        const rebound = V.confirmAnimeAniListIdentity([original], original.id, V.animeAniListIdentitySnapshot(original), newId,
+            "2026-11-08T11:00:00.000Z", { allowRelink:true }).anime;
+        assert.equal(rebound.anilistId, newId);
+        const response = { id:newId, title:{ native:`無關的新作品 ${newId}` }, status:"NOT_YET_RELEASED", format:"TV",
+            episodes:12, startDate:{ year:2027, month:1, day:1 } };
+        const run = runtime([rebound], { request:async () => [response] });
+        const history = run.localStorage.getItem(V.HISTORY_KEY);
+        assert.equal(run.api.buildStoredAnimeMediaSnapshot(rebound).status, "UNKNOWN");
+        await run.api.syncAnimeMetadata(true);
+        assert.equal(run.trace.errors.length, 0);
+        const [saved] = JSON.parse(run.localStorage.getItem(V.STORAGE_KEY));
+        assert.equal(saved.lastMetadataSync, at);
+        assert.equal(saved.releasedEpisodes, 0);
+        for (const field of ["airedEpisode", "nextEpisode", "nextAiringAt", "endDate"]) assert.equal(saved[field], null, field);
+        assert.equal(saved.finishedAiringEvidence, false);
+        const reloaded = runtime([], { storage:run.localStorage });
+        reloaded.api.loadStoredAnime();
+        assert.equal(reloaded.api.animeList[0].category, "waiting");
+        assert.equal(reloaded.api.resolveMediaAiringState(reloaded.api.buildStoredAnimeMediaSnapshot(saved), at), "not-yet-released");
+        assertPreserved(reloaded.api.animeList[0], rebound);
+        assert.equal(run.localStorage.getItem(V.HISTORY_KEY), history);
+    }
 });
 
 test("failed main persistence cannot publish or sync an automatic finished transition", async () => {
