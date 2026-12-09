@@ -3549,9 +3549,11 @@
     function duplicateEventKey(event) {
         const title = normalizeEventTitle(event.title);
         const date = event.eventStartDate || "";
+        const end = event.eventEndDate || "";
         const place = normalizeText(event.address || event.venue || event.venueName || "");
         const url = canonicalEventUrl(event.url);
-        return { title, date, place, url };
+        const regions = arrayOf(event.locations).map(normalizeText).filter(Boolean);
+        return { title, date, end, place, url, regions, type:event.type || "" };
     }
     function differentEventUrlsAtSameEndpoint(a, b) {
         return a && b && a !== b && a.split("?")[0] === b.split("?")[0];
@@ -3561,8 +3563,11 @@
         if (A.url && A.url === B.url) return true;
         // Query parameters can identify different articles on the same endpoint.
         if (differentEventUrlsAtSameEndpoint(A.url, B.url)) return false;
-        const dateGap = A.date && B.date ? Math.abs(Date.parse(A.date) - Date.parse(B.date)) / 86400000 : Infinity;
-        return Boolean(A.title && A.title === B.title && dateGap <= 3 && (!A.place || !B.place || A.place === B.place));
+        if (!A.date || A.date !== B.date || (A.end && B.end && A.end !== B.end)
+            || (A.type && B.type && A.type !== B.type) || (A.place && B.place && A.place !== B.place)) return false;
+        return Boolean(A.title && A.title === B.title && (
+            (A.place && A.place === B.place) || A.regions.some(region => B.regions.includes(region))
+        ));
     }
     function mergeDuplicateEvents(events, locallyEditedIds = new Set()) {
         const groups = [];

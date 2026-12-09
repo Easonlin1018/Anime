@@ -584,7 +584,7 @@ async function main() {
     const existing = await readEvents();
     const staleLiveEvents = existing.events.filter(staleStoredLiveSearchEvent);
     const activeExistingEvents = existing.events.filter(event => !staleStoredLiveSearchEvent(event));
-    const merged = mergeEventRecords(activeExistingEvents, uniqueFound);
+    const merged = mergeEventRecords(activeExistingEvents, uniqueFound, [...existing.archive, ...staleLiveEvents]);
     const activeIds = new Set(merged.events.map(event => event.id));
     const archiveMap = new Map(existing.archive.filter(event => !activeIds.has(event.id)).map(event => [event.id || event.url, event]));
     for (const event of staleLiveEvents) {

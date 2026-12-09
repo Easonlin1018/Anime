@@ -109,6 +109,12 @@ test("14. 即使標題日期相同，來源的不同活動參數不能合併", (
     assert.equal(V.mergeDuplicateEvents([reportingBoth,a,b]).length,2);
 });
 
+test("相隔兩日的同地點同名活動各自顯示", () => {
+    const event = { id:"first", title:"春季動畫展", eventStartDate:"2027-06-01", venue:"展示館", url:"https://news.example/opening" };
+    const other = { ...event, id:"second", eventStartDate:"2027-06-03", url:"https://publisher.example/occurrence" };
+    assert.deepEqual(V.mergeDuplicateEvents([event,other]).map(row => row.id), ["first","second"]);
+});
+
 test("15. 同一真實網址忽略追蹤與錨點，維持有意義的參數", () => {
     const first = { id:"first", url:"https://NEWS.example/detail.php?year=2027&article=17&UTM_SOURCE=news#event" };
     const second = { id:"second", url:"https://news.example/detail.php?article=17&fbclid=promo&year=2027" };

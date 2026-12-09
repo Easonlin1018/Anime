@@ -6,7 +6,7 @@ function articleKey(value) {
     if (!value) return "";
     try {
         const url = new URL(value);
-        if (!["https:", "http:"].includes(url.protocol)) return "";
+        if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return "";
         for (const name of [...url.searchParams.keys()]) {
             if (/^(?:utm_.+|fbclid|gclid|dclid|msclkid)$/i.test(name)) url.searchParams.delete(name);
         }
@@ -18,7 +18,9 @@ function articleKey(value) {
 function sameEvent(left, right) {
     if (left.id && left.id === right.id) return true;
     const url = articleKey(left.url);
-    if (url && url === articleKey(right.url)) return true;
+    const otherUrl = articleKey(right.url);
+    if (url && url === otherUrl) return true;
+    if (url && otherUrl && url.split("?")[0] === otherUrl.split("?")[0]) return false;
     if (!left.type || left.type !== right.type || !left.eventStartDate || left.eventStartDate !== right.eventStartDate) return false;
     if (left.eventEndDate && right.eventEndDate && left.eventEndDate !== right.eventEndDate) return false;
     const leftVenue = eventText(left.venue), rightVenue = eventText(right.venue);
@@ -57,7 +59,7 @@ function combineEvent(previous, current) {
     return result;
 }
 
-export function mergeEventRecords(existing, found) {
+export function mergeEventRecords(existing, found, archive = []) {
     const events = existing.slice();
     let added = 0;
     for (const event of found) {
@@ -69,11 +71,20 @@ export function mergeEventRecords(existing, found) {
         // match also lets the original source correct an existing date.
         const exactId = matches.find(index => events[index].id && events[index].id === event.id);
         const target = exactId ?? (matches.length === 1 ? matches[0] : undefined);
-        if (target === undefined) {
+        if (target !== undefined) {
+            events[target] = combineEvent(events[target], event);
+            continue;
+        }
+        const historicalMatches = matches.length ? [] : archive.filter(previous => sameEvent(previous, event));
+        const previous = historicalMatches.find(row => row.id && row.id === event.id)
+            ?? (historicalMatches.length === 1 ? historicalMatches[0] : undefined);
+        if (previous) {
+            const revived = combineEvent(previous, event);
+            delete revived.archivedAt;
+            events.push({ ...revived, eventStatus:event.eventStatus });
+        } else {
             events.push(event);
             added++;
-        } else {
-            events[target] = combineEvent(events[target], event);
         }
     }
     return { events, added };

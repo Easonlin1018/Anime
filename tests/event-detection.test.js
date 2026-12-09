@@ -57,11 +57,18 @@ test("keep different physical occurrences and preserve the existing event ID whe
     assert.equal(events[0].eventEndDate, "2027-02-02");
     const tracked = { ...second, id:"tracking-copy", url:second.url + "&utm_source=news#article" };
     assert.deepEqual(mergeEventRecords([second], [tracked]).events.map(row => row.id), ["gnn-2"]);
+    const separateArticle = { ...first, id:"gnn-4", url:"https://gnn.gamer.com.tw/detail.php?sn=4" };
+    assert.deepEqual(mergeEventRecords([first], [separateArticle]).events.map(row => row.id), ["gnn-1","gnn-4"]);
+    const revived = mergeEventRecords([], [mirror], [{ ...first, eventStatus:"expired", archivedAt:"2026-12-08" }]);
+    assert.deepEqual(revived.events.map(row => row.id), ["gnn-1"]);
+    assert.equal(revived.events[0].archivedAt, undefined);
+    assert.equal(revived.added, 0);
 });
 
 test("a Taiwan audience does not turn a foreign venue into a Taiwan activity", async () => {
     const { eventLocationEvidence } = await updaterModule;
     assert.deepEqual(eventLocationEvidence("特展東京站開幕，台灣粉絲可赴日參觀"), { locations:[], foreignOnly:true, hasTaiwan:false });
+    assert.deepEqual(eventLocationEvidence("台灣粉絲期待星海主題展", "這次實體場唯一地點為日本東京新宿，台灣沒有開設場次。"), { locations:[], foreignOnly:true, hasTaiwan:false });
     assert.deepEqual(eventLocationEvidence("台北京站限定快閃店"), { locations:["台北"], foreignOnly:false, hasTaiwan:true });
     assert.deepEqual(eventLocationEvidence("日本動畫台灣站特展"), { locations:[], foreignOnly:false, hasTaiwan:true });
 });

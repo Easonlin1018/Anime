@@ -145,6 +145,10 @@ const foreignLocationWords = [
     "japan", "tokyo", "osaka", "kyoto",
     "seoul", "hong kong", "singapore"
 ];
+const foreignVenue = new RegExp(
+    "(?:[在於]|(?:地點|會場|場地|場館)\\s*(?:[:：]|在|為|位於)\\s*)(?:" + foreignLocationWords.join("|") + ")",
+    "iu"
+);
 
 const onlineOnlyWords = [
     "線上活動", "遊戲內活動", "登入活動", "登入獎勵",
@@ -398,7 +402,8 @@ export function eventLocationEvidence(primary, body = "") {
     const locations = primaryLocations.length ? primaryLocations : detectLocations(body.slice(0, 1800));
     const corpus = `${primary} ${body.slice(0, 1800)}`;
     const domesticVenue = /(?:來[台臺]|[在於赴到抵][台臺]灣|[台臺]灣(?:站|場|首站|巡迴|會場)|[台臺]灣.{0,8}(?:登場|開展|舉辦|舉行)|全[台臺]|北中南)/u.test(corpus);
-    const foreignOnly = includesAny(primary, foreignLocationWords) && !locations.length && !domesticVenue;
+    const foreignOnly = (includesAny(primary, foreignLocationWords) || foreignVenue.test(corpus))
+        && !locations.length && !domesticVenue;
     return { locations, foreignOnly, hasTaiwan:!foreignOnly && (locations.length > 0 || includesAny(corpus, taiwanWords)) };
 }
 
@@ -1098,7 +1103,7 @@ function reparseStoredDates(event) {
 }
 
 export function reconcileEventCatalog(existing, freshEvents, today, now) {
-    const merged = mergeEventRecords(existing.events.map(reparseStoredDates), freshEvents);
+    const merged = mergeEventRecords(existing.events.map(reparseStoredDates), freshEvents, existing.archive);
     const active = [], expired = [];
     for (const row of merged.events) {
         const status = determineEventStatus({
