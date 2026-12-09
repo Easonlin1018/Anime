@@ -1,6 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
+import { extractEventDates } from "./event-dates.mjs";
+import { mergeEventRecords } from "./event-records.mjs";
+import { eventLocationEvidence } from "./update-events.mjs";
 
 const ROOT = process.cwd();
 const EVENTS_FILE = path.join(ROOT, "events.json");
@@ -24,19 +27,6 @@ const EVENT_TERMS = [
     "特展", "原畫展", "簽名會", "見面會", "舞台活動", "攤位", "主題店",
     "期間限定店", "聯名活動", "合作活動", "主題咖啡", "咖啡廳", "應援活動",
     "pop-up", "popup", "exhibition", "festival", "event"
-];
-
-const TAIWAN_TERMS = [
-    "台灣", "臺灣", "台北", "臺北", "新北", "桃園", "新竹", "台中", "臺中",
-    "彰化", "嘉義", "台南", "臺南", "高雄", "花蓮", "世貿", "華山", "松菸",
-    "三創", "南港", "臺中國際展覽館", "台中國際展覽館"
-];
-
-const CITY_ALIASES = [
-    ["台北", ["台北", "臺北"]], ["新北", ["新北"]], ["桃園", ["桃園"]],
-    ["新竹", ["新竹"]], ["台中", ["台中", "臺中"]], ["彰化", ["彰化"]],
-    ["嘉義", ["嘉義"]], ["台南", ["台南", "臺南"]], ["高雄", ["高雄"]],
-    ["花蓮", ["花蓮"]]
 ];
 
 const VENUES = [
@@ -346,68 +336,9 @@ function containsAny(text, terms) {
     return terms.some(term => lower.includes(String(term).toLowerCase()));
 }
 
-function formatDateKey(year, month, day) {
-    const y = Number(year), m = Number(month), d = Number(day);
-    if (!y || m < 1 || m > 12 || d < 1 || d > 31) return null;
-    const date = new Date(Date.UTC(y, m - 1, d));
-    if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
-    return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-}
-
-function inferYear(month, day, publishedAt) {
-    const published = safeDate(publishedAt) || new Date();
-    let year = published.getUTCFullYear();
-    const candidate = new Date(Date.UTC(year, Number(month) - 1, Number(day)));
-    if (candidate.getTime() < published.getTime() - 150 * 86400000) year += 1;
-    return year;
-}
-
 function extractDates(text, publishedAt) {
-    const source = String(text || "").replace(/[～〜]/g, "~");
-    let match;
-
-    match = source.match(/(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日?\s*(?:至|到|~|－|-)\s*(?:(20\d{2})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*日?/);
-    if (match) return {
-        start: formatDateKey(match[1], match[2], match[3]),
-        end: formatDateKey(match[4] || match[1], match[5], match[6]),
-        source: match[0]
-    };
-
-    match = source.match(/(\d{1,2})\s*[\/.]\s*(\d{1,2})\s*(?:至|到|~|－|-)\s*(\d{1,2})\s*[\/.]\s*(\d{1,2})/);
-    if (match) {
-        const y1 = inferYear(match[1], match[2], publishedAt);
-        let y2 = y1;
-        if (Number(match[3]) < Number(match[1])) y2 += 1;
-        return { start: formatDateKey(y1, match[1], match[2]), end: formatDateKey(y2, match[3], match[4]), source: match[0] };
-    }
-
-    match = source.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日?\s*(?:至|到|~|－|-)\s*(?:(\d{1,2})\s*月\s*)?(\d{1,2})\s*日/);
-    if (match) {
-        const endMonth = match[3] || match[1];
-        const y1 = inferYear(match[1], match[2], publishedAt);
-        let y2 = y1;
-        if (Number(endMonth) < Number(match[1])) y2 += 1;
-        return { start: formatDateKey(y1, match[1], match[2]), end: formatDateKey(y2, endMonth, match[4]), source: match[0] };
-    }
-
-    match = source.match(/(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
-    if (match) return { start: formatDateKey(match[1], match[2], match[3]), end: null, source: match[0] };
-
-    match = source.match(/(?:^|\D)(\d{1,2})\s*[\/.]\s*(\d{1,2})(?:\D|$)/);
-    if (match) {
-        const year = inferYear(match[1], match[2], publishedAt);
-        return { start: formatDateKey(year, match[1], match[2]), end: null, source: match[0].trim() };
-    }
-
-    return { start: null, end: null, source: "" };
-}
-
-function extractLocations(text) {
-    const result = [];
-    for (const [canonical, aliases] of CITY_ALIASES) {
-        if (aliases.some(alias => String(text).includes(alias))) result.push(canonical);
-    }
-    return [...new Set(result)];
+    const { startDate, endDate, dateSource, dateConfidence } = extractEventDates(text, publishedAt);
+    return { start:startDate, end:endDate, source:dateSource, confidence:dateConfidence };
 }
 
 function extractVenue(text) {
@@ -530,13 +461,12 @@ function evaluateCandidate(item, aliases, article) {
     if (!matches.length) return null;
     if (!containsAny(corpus, EVENT_TERMS)) return null;
 
-    const hasTaiwan = containsAny(corpus, TAIWAN_TERMS);
+    const { hasTaiwan, locations } = eventLocationEvidence([item.title, item.description].filter(Boolean).join(" "), article?.text);
     if (!hasTaiwan) return null;
 
     const dates = extractDates(corpus, item.publishedAt);
     const recency = candidateRecency(item, dates, corpus);
     if (!recency.keep) return null;
-    const locations = extractLocations(corpus);
     const venue = extractVenue(corpus);
     const fullArticle = Boolean(article?.text && article.text.length > 500);
     let score = 45;
@@ -571,7 +501,7 @@ function evaluateCandidate(item, aliases, article) {
         eventStartDate: dates.start,
         eventEndDate: dates.end,
         eventStatus: eventStatus(dates.start, dates.end, item.publishedAt, corpus),
-        dateConfidence: dates.start || dates.end ? "medium" : "unknown",
+        dateConfidence: dates.confidence,
         dateSource: dates.source,
         verification: fullArticle
             ? "即時搜尋已讀取文章內容並確認作品名稱；日期與地點仍請以主辦方公告為準。"
@@ -585,31 +515,6 @@ function evaluateCandidate(item, aliases, article) {
     };
 }
 
-function mergeEvents(existing, found) {
-    const byKey = new Map();
-    const keyFor = event => event.url || `${normalize(event.title)}|${event.eventStartDate || ""}`;
-    for (const event of existing) byKey.set(keyFor(event), event);
-    let added = 0;
-    for (const event of found) {
-        const key = keyFor(event);
-        const previous = byKey.get(key);
-        if (previous) {
-            byKey.set(key, {
-                ...previous,
-                ...event,
-                id: previous.id || event.id,
-                discoveredAt: previous.discoveredAt || event.discoveredAt,
-                workTitles: [...new Set([...(previous.workTitles || []), ...(event.workTitles || [])])],
-                matchedAliases: [...new Set([...(previous.matchedAliases || []), ...(event.matchedAliases || [])])]
-            });
-        } else {
-            byKey.set(key, event);
-            added++;
-        }
-    }
-    return { events: [...byKey.values()], added };
-}
-
 async function readEvents() {
     try {
         const raw = JSON.parse(await fs.readFile(EVENTS_FILE, "utf8"));
@@ -618,7 +523,8 @@ async function readEvents() {
             events: Array.isArray(raw?.events) ? raw.events : [],
             archive: Array.isArray(raw?.archive) ? raw.archive : []
         };
-    } catch {
+    } catch (error) {
+        if (error.code !== "ENOENT") throw error;
         return { meta: {}, events: [], archive: [] };
     }
 }
@@ -672,15 +578,19 @@ async function main() {
         await delay(ARTICLE_DELAY_MS + Math.floor(Math.random() * 220));
     }
 
-    const uniqueFound = [...new Map(found.map(event => [event.url || `${normalize(event.title)}|${event.eventStartDate || ""}`, event])).values()]
+    const uniqueFound = mergeEventRecords([], found).events
         .sort((a, b) => (b.confidenceScore || 0) - (a.confidenceScore || 0));
 
     const existing = await readEvents();
     const staleLiveEvents = existing.events.filter(staleStoredLiveSearchEvent);
     const activeExistingEvents = existing.events.filter(event => !staleStoredLiveSearchEvent(event));
-    const merged = mergeEvents(activeExistingEvents, uniqueFound);
-    const archiveMap = new Map((existing.archive || []).map(event => [event.id || event.url, event]));
+    const merged = mergeEventRecords(activeExistingEvents, uniqueFound, [...existing.archive, ...staleLiveEvents]);
+    const mergedById = new Map(merged.events.map(event => [event.id, event]));
+    const confirmedResults = [...new Set(merged.resolvedIds)].map(id => mergedById.get(id));
+    const activeIds = new Set(merged.events.map(event => event.id));
+    const archiveMap = new Map(existing.archive.filter(event => !activeIds.has(event.id)).map(event => [event.id || event.url, event]));
     for (const event of staleLiveEvents) {
+        if (activeIds.has(event.id)) continue;
         archiveMap.set(event.id || event.url, { ...event, eventStatus:"expired", archivedAt:new Date().toISOString() });
     }
     const completedAt = new Date().toISOString();
@@ -690,7 +600,7 @@ async function main() {
             ...existing.meta,
             liveSearchUpdatedAt: completedAt,
             liveSearchQuery: QUERY,
-            liveSearchResultCount: uniqueFound.length,
+            liveSearchResultCount: confirmedResults.length,
             liveSearchAddedCount: merged.added,
             liveSearchStaleRemovedCount: staleLiveEvents.length
         },
@@ -713,18 +623,18 @@ async function main() {
         rssItemsFound: deduped.length,
         candidateArticles: prelim.length,
         articleFetchesAttempted: Math.min(prelim.length, MAX_ARTICLE_FETCHES),
-        events: uniqueFound,
+        events: confirmedResults,
         addedToEventsJson: merged.added,
         staleLiveEventsRemoved: staleLiveEvents.length,
         errors: errors.slice(0, 20),
         startedAt,
         completedAt,
-        message: uniqueFound.length
-            ? `已即時找到 ${uniqueFound.length} 個明確提及作品的活動。`
+        message: confirmedResults.length
+            ? `已即時找到 ${confirmedResults.length} 個明確提及作品的活動。`
             : `已即時搜尋 ${aliases.length} 個作品名稱與 ${searchQueries.length} 個活動來源，但沒有找到明確提及作品的活動。`
     });
 
-    console.log(JSON.stringify({ query: QUERY, aliases: aliases.length, sources: searchQueries.length, events: uniqueFound.length, added: merged.added, staleRemoved: staleLiveEvents.length }, null, 2));
+    console.log(JSON.stringify({ query: QUERY, aliases: aliases.length, sources: searchQueries.length, events: confirmedResults.length, added: merged.added, staleRemoved: staleLiveEvents.length }, null, 2));
 }
 
 main().catch(async error => {

@@ -218,6 +218,82 @@ test("series, every category, sorting, search, local import and offline reopen a
         await report(info, "collection-audit", evidence);
     });
 
+test("event cards and search keep separate source articles and retain edited event identities",
+    async ({ page, context }, info) => {
+        const first = { id:"synthetic-exhibit", title:"北樓動畫展", url:"https://news.example/detail.php?article=111" };
+        const second = { id:"synthetic-signing", title:"南樓簽名會", url:"https://news.example/detail.php?article=112" };
+        const tracked = { ...second, id:"synthetic-tracked", url:second.url+"&utm_source=feed" };
+        const preferencesKey = "anime_event_prefs_v10";
+        const overridesKey = "anime_event_overrides_v10";
+        const corrected = "南樓簽名會（已修正）";
+        const rows = [first,tracked,second].map(event => ({ ...event, type:"展覽", eventStatus:"date-unknown", locations:["台北"] }));
+        const preview = buildPreview();
+        preview.files["/Anime/events.json"].body = Buffer.from(JSON.stringify({
+            meta:{ fetchStatus:"success", updatedAt:"2026-12-08T10:54:47Z" },
+            events:rows,
+            archive:[]
+        }));
+        const server = createServer((request,response) => {
+            const url = new URL(request.url,"http://127.0.0.1");
+            if (url.pathname === "/Anime/events.json") url.search = "";
+            const {status,headers,body} = respond(preview,request.method,url);
+            if (url.pathname === `/Anime/releases/${preview.release}/index.html`) {
+                headers["Content-Security-Policy"] = headers["Content-Security-Policy"].replace("connect-src 'none'","connect-src 'self'");
+            }
+            response.writeHead(status,headers).end(body);
+        });
+        server.listen(0,"127.0.0.1");
+        try {
+            await once(server,"listening");
+            const origin = `http://127.0.0.1:${server.address().port}`;
+            await context.addInitScript(({ origin, itemId, preferencesKey, overridesKey, corrected }) => {
+                if (location.origin !== origin || localStorage.getItem(preferencesKey)) return;
+                localStorage.setItem(preferencesKey,JSON.stringify({ [itemId]:{ state:"want", dismissed:false } }));
+                localStorage.setItem(overridesKey,JSON.stringify({ [itemId]:{ title:corrected } }));
+            },{ origin,itemId:second.id,preferencesKey,overridesKey,corrected });
+            await page.goto(origin,{waitUntil:"domcontentloaded"});
+            await page.locator("#prepare").click();
+            await expect(page.locator("#status")).toContainText("離線資源已就緒",{timeout:55_000});
+            await page.locator("#open-app").click();
+            await appReady(page,preview.release);
+            await page.locator(nav("events")).click();
+            const cards = page.locator("#event-list .event-card");
+            await expect(cards).toHaveCount(2);
+            await expect(cards.filter({ hasText:first.title })).toBeVisible();
+            await expect(cards.filter({ hasText:corrected })).toBeVisible();
+            await page.locator("#event-keyword").fill(second.title);
+            await expect(cards).toHaveCount(1);
+            await expect(cards.first()).toContainText(corrected);
+            await page.locator("#event-keyword").clear();
+            await page.locator('#event-tabs [data-tab="want"]').click();
+            await expect(cards).toHaveCount(1);
+            await expect(cards.first()).toContainText(corrected);
+            const state = await page.evaluate(({ incoming, preferencesKey, overridesKey }) => {
+                const added = mergeLiveSearchEvents([{ ...incoming, id:"from-live-search", url:incoming.url+"&fbclid=track" }]);
+                return { added, rows:eventList.map(event=>event.id), prefs:JSON.parse(localStorage.getItem(preferencesKey)),
+                    overrides:JSON.parse(localStorage.getItem(overridesKey)) };
+            },{ incoming:second,preferencesKey,overridesKey });
+            expect(state).toEqual({
+                added:0, rows:[first.id,tracked.id,second.id],
+                prefs:{ [second.id]:{ state:"want", dismissed:false } }, overrides:{ [second.id]:{ title:corrected } }
+            });
+            const refreshed = await page.evaluate(({ incoming, conflict }) => {
+                eventArchive.push({ ...incoming, eventStatus:"expired" });
+                const added = mergeLiveSearchEvents([{
+                    ...incoming, url:"https://syndication.example/events/corrected", alternateSourceUrls:[incoming.url],
+                    eventStartDate:"2027-02-06", eventStatus:"upcoming"
+                }]);
+                mergeLiveSearchEvents([{ ...incoming, url:conflict.url, eventStartDate:"2027-01-05" }]);
+                return { added, rows:eventList.filter(row => row.id === incoming.id).map(row => row.eventStartDate),
+                    archived:eventArchive.some(row => row.id === incoming.id) };
+            },{ incoming:second,conflict:first });
+            expect(refreshed).toEqual({ added:0, rows:["2027-02-06"], archived:false });
+            await report(info,"event-source-identity",state);
+        } finally {
+            await new Promise(resolve => server.close(resolve));
+        }
+    });
+
 test("a fresh direct app visit shows the read-only gate without an unhandled rejection",
     async ({ page, request, browser }, info) => {
         const release = await releaseFromPreview(request, browser, info.project.name, info);
