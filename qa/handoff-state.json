@@ -5,9 +5,10 @@
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
   "checkpointDate": "2026-12-09",
   "verifiedCandidate": {
-    "release": "series-storage-integration-17",
-    "sha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
-    "testSha": "08b28d11c0922cfc9eb74db3bf8f3cc7272b610b",
+    "release": "series-storage-integration-18",
+    "sha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
+    "testSha": "41dbb290a0089efe2d75529998abd6bc8fe3d99a",
+    "homeScreenTestSha": "26f8b978ada84086ae01c617b947d64c27789bc3",
     "webPassed": true,
     "simulatorSafariPassed": true,
     "simulatorHomeScreenPassed": true
@@ -65,10 +66,12 @@
     "completedAcceptance": [
       "Independent WebKit synthetic replay on the exact candidate, with v17 and initial v18 as work creation controls.",
       "Focused Node suites passed 73/73. Immutable resources and core blob verified.",
-      "Node 643/643, Playwright 48/48, upgrade 26/26, quota guard/read-write checks, and settings/rollback 10/10."
+      "Node 643/643, Playwright 48/48, upgrade 26/26, quota guard/read-write checks, and settings/rollback 10/10.",
+      "Sentinel checked simulator harness-only differences at 41dbb29; the v18 shell remains byte-identical. Candidate Safari and Home Screen passed on the same product revision."
     ],
     "pendingIssues": [
-      "Simulator Safari and Home Screen are tracked under nextProductCandidate.verification. Physical iPhone acceptance for v18 is pending."
+      "Public Pages verification follows the merge.",
+      "Physical iPhone acceptance for v18 is pending."
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -350,10 +353,10 @@
   "nextProductCandidate": {
     "release": "series-storage-integration-18",
     "sha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
-    "testSha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
+    "testSha": "41dbb290a0089efe2d75529998abd6bc8fe3d99a",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/18",
     "baseSha": "49c0208fae523f61c7abaedd405110ab213b5e25",
-    "status": "draft-local-acceptance-passed-cloud-verification-pending",
+    "status": "simulator-verified-release-approved",
     "verification": {
       "node": {
         "passed": 643,
@@ -387,19 +390,34 @@
         "url": "https://github.com/Easonlin1018/Anime/actions/runs/48312333248"
       },
       "simulatorSafari": {
-        "result": "in-progress",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48312333341"
+        "result": "passed",
+        "testSha": "41dbb290a0089efe2d75529998abd6bc8fe3d99a",
+        "productSha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
+        "checks": 8,
+        "device": "iPhone 17",
+        "runtime": "iOS 26.5",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48317572300/job/148351018726",
+        "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/48317572300/artifacts/16293851430",
+        "scope": "Search fixture enters via a DOM input event on the visible field. The run covers search results and storage in MobileSafari; it does not exercise native Unicode key entry.",
+        "earlierAttempts": "https://github.com/Easonlin1018/Anime/actions/runs/48312333341"
       },
       "simulatorHomeScreen": {
-        "result": "in-progress",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48312333191"
+        "result": "passed",
+        "testSha": "26f8b978ada84086ae01c617b947d64c27789bc3",
+        "productSha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
+        "device": "iPhone 17",
+        "runtime": "iOS 26.2",
+        "xcode": "26.3 (arm64)",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48316535211/job/148347359549",
+        "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/48316535211/artifacts/16293611768",
+        "scope": "Real install using the manifest name, standalone launch, offline relaunch after origin shutdown and visible export control.",
+        "earlierAttempts": "https://github.com/Easonlin1018/Anime/actions/runs/48312333191"
       },
-      "production": "v17",
+      "production": "GitHub Pages must verify the resulting merge; last verified prior release was v17.",
       "physicalIPhone": "pending"
     },
     "pending": [
-      "Both iPhone Simulator workflows",
-      "Version-specific authorization before merging or deploying the draft",
+      "Confirm GitHub Pages deployment and the public shell for PR #18",
       "Physical iPhone acceptance for v18"
     ]
   },
@@ -825,8 +843,8 @@
   "approval": {
     "date": "2026-12-09",
     "source": "maintainer",
-    "pullRequest": 17,
-    "candidateSha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
+    "pullRequest": 18,
+    "candidateSha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
     "status": "conditions-met",
     "mergeInto": "main",
     "productionGitHubPagesUpdate": true,
@@ -1234,5 +1252,23 @@
       "artifacts/v18-visual/Anime-Scout-v18-eac6c9d-fresh-result.txt",
       "artifacts/v18-visual/Anime-Scout-v18-eac6c9d-04c-manga-filter-notice.png"
     ]
+  },
+  "previousV17VerifiedCandidate": {
+    "release": "series-storage-integration-17",
+    "sha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
+    "testSha": "08b28d11c0922cfc9eb74db3bf8f3cc7272b610b",
+    "webPassed": true,
+    "simulatorSafariPassed": true,
+    "simulatorHomeScreenPassed": true
+  },
+  "previousV17Approval": {
+    "date": "2026-12-09",
+    "source": "maintainer",
+    "pullRequest": 17,
+    "candidateSha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
+    "status": "conditions-met",
+    "mergeInto": "main",
+    "productionGitHubPagesUpdate": true,
+    "condition": "iPhone Simulator Safari and Home Screen acceptance pass."
   }
 }

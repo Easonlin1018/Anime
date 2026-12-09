@@ -10,6 +10,8 @@
 - 本機 Node 643／643、四種瀏覽器 Playwright 48／48、Service Worker 升級 26／26，近容量上限、原始欄位、雙分頁與離線重開通過。瀏覽器獨立複核也通過桌面、390 和 320 px 視窗，以及作品卡片重新渲染後的鍵盤焦點回復。驗收狀態與證據索引見 [交接狀態](qa/handoff-state.json)。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48312333248) · [Safari](https://github.com/Easonlin1018/Anime/actions/runs/48312333341) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48312333191)
 - Sentinel 沿用 `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`，通過精確候選的獨立 WebKit 審查及 73 項針對性測試。重測有篩選時新增漫畫、作者與筆記、逐次閱讀歷史、同名刪除標記及既有分組與來源規則。設定和備份 10／10，包含 v7 回滾。
 
+- 搜尋驗收在 iPhone 17／iOS 26.5 的 Safari 通過 8／8。自動測試從搜尋欄送入固定文字，避開模擬器原生鍵盤卡住的情況。主畫面在 iPhone 17／iOS 26.2 確認以預設名稱安裝、獨立模式及伺服器關閉後離線重開。兩份報告皆驗證產品 `eac6c9d76b47e11179e018f7e1e6d3ef818273bd`，測試程式的提交分別為 `41dbb29`、`26f8b97`。維護者已批准通過後合併並更新正式站。[Safari 報告](https://github.com/Easonlin1018/Anime/actions/runs/48317572300/artifacts/16293851430) · [主畫面報告](https://github.com/Easonlin1018/Anime/actions/runs/48316535211/artifacts/16293611768)
+
 ## 2026-12-09 v17 手機收藏與詳情
 
 [PR #17](https://github.com/Easonlin1018/Anime/pull/17) 的產品提交為 `411e6f4d960074c66dab8ec1c1a45e9c70cc7779`。驗收提交 `08b28d11c0922cfc9eb74db3bf8f3cc7272b610b` 只再變更瀏覽器驗收操作。升級前的 v16 發布提交為 `65ea1909e66ed88655b944c66de1212d91649083`。
