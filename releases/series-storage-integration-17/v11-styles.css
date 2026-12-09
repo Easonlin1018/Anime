@@ -33,6 +33,22 @@
 .v11-modal-head button { width:auto; margin:0; }
 .v11-detail-grid { display:grid; grid-template-columns:180px 1fr; gap:16px; }
 .v11-poster { width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:10px; background:#0f172a; }
+#v11-detail-modal .v11-modal-panel { width:min(600px,100%); height:auto; max-height:90vh; max-height:90dvh; padding:0; overscroll-behavior:contain; }
+#v11-detail-modal .v11-modal-head { position:sticky; top:0; z-index:1; padding:8px 14px; background:#1e293b; border-bottom:1px solid #475569; }
+#v11-detail-modal .v11-modal-head h2 { margin:0; font-size:1.1rem; overflow-wrap:anywhere; }
+#v11-detail-modal .v11-modal-head button { flex:none; min-height:44px; }
+#v11-detail-body { padding:12px 14px max(14px,env(safe-area-inset-bottom)); }
+#v11-detail-form .v11-detail-grid { grid-template-columns:64px minmax(0,1fr); gap:12px; align-items:center; }
+#v11-detail-form .v11-poster { display:block; }
+.v11-detail-progress-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:6px 0 0; }
+.v11-detail-progress-actions button { min-height:44px; padding-inline:4px; }
+.v11-detail-progress-actions [data-open-anime-review] { grid-column:1 / -1; justify-self:start; padding-inline:10px; }
+#v11-detail-form #v11-theme-section .theme-details { margin:12px 0; }
+.v11-detail-section { margin:7px 0 0; padding:0 9px; border:1px solid #334155; border-radius:8px; overflow-wrap:anywhere; }
+.v11-detail-section summary { cursor:pointer; padding:10px 0; }
+.v11-detail-section[open] { padding-bottom:8px; }
+.v11-detail-section ul { padding-inline-start:1.3rem; }
+#v11-detail-save-status { color:#fca5a5; }
 .v11-calendar-head { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 .v11-calendar-head button,.v11-calendar-head select { width:auto; margin:0; }
 .v11-month { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; margin-top:10px; }
@@ -84,4 +100,5 @@
 @media(max-width:768px){.v11-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.v11-stats-grid{grid-template-columns:1fr}}
 @media(max-width:760px){.v11-nav{position:static}.v11-detail-grid{grid-template-columns:1fr}.v11-poster{max-width:180px;margin:auto}.v11-month{grid-template-columns:1fr}.v11-day{min-height:auto}.v11-modal{padding:0}.v11-modal-panel{max-height:100vh;height:100%;border-radius:0}.v11-nav button{flex:1 1 calc(33% - 7px)}.cross-media-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.cross-media-tabs button{flex:1 1 calc(33% - 7px)}.manga-progress-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.manga-progress-actions button{width:100%}}
+@media(max-width:760px){#v11-detail-modal{align-items:end} #v11-detail-modal .v11-modal-panel{border-radius:14px 14px 0 0}}
 @media(max-width:420px){.cross-media-filters{grid-template-columns:1fr}.cross-media-tabs button{flex:1 1 100%}.manga-progress-actions{grid-template-columns:1fr}}

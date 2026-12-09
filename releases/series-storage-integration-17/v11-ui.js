@@ -215,7 +215,7 @@ window.animeUiReady = (async function () {
         return window.runAnimeStorageWrite(() => updateProgressLocked(id, delta), { hydrate:false });
     };
     function updateProgressLocked(id, delta, durableCommit = null) {
-        let result, storedList, isReview, wasCompleted;
+        let result, storedList, previous, isReview, wasCompleted;
         let pending;
         const startup = window.__ANIME_STARTUP_STORAGE__;
         const startupDeferred = startup?.persisted === false;
@@ -251,6 +251,7 @@ window.animeUiReady = (async function () {
             if (V.getAnimeAniListIdentity(stored) !== V.getAnimeAniListIdentity(memory)
                 || stored.category !== memory.category
                 || (!V.getAnimeAniListIdentity(stored) && stored.title !== memory.title)) throw Error("作品的狀態已變更");
+            previous = stored;
             isReview = stored.category === "review";
             wasCompleted = stored.category === "completed";
             const persistChanges = (writes, originalList) => {
@@ -269,6 +270,7 @@ window.animeUiReady = (async function () {
             next[memoryIndex] = { ...next[memoryIndex], ...result.anime };
             animeList = next;
             watchHistory = result.history;
+            refreshAnimeDetailProgress(result.anime, previous);
             if (startupDeferred && startup) {
                 startup.persisted = false;
                 startup.originalList = JSON.parse(JSON.stringify(result.list));
@@ -534,6 +536,8 @@ window.animeUiReady = (async function () {
         if (statisticsButton) return statisticsButton.dataset.statAction === "reset" ? resetWatchStatistics() : restoreLastWatchStatisticsReset();
         const progressButton = event.target.closest("[data-progress-action]");
         if (progressButton) { event.preventDefault(); event.stopPropagation(); return updateProgress(progressButton.dataset.animeId, progressButton.dataset.progressAction === "increment" ? 1 : -1); }
+        const reviewButton = event.target.closest("[data-open-anime-review]");
+        if (reviewButton) { event.preventDefault(); event.stopPropagation(); return editAnimeReview(reviewButton.dataset.openAnimeReview); }
         const themesButton = event.target.closest("[data-open-themes]");
         if (themesButton) { event.preventDefault(); event.stopPropagation(); return openAnimeDetail(themesButton.dataset.openThemes, true); }
         const detailButton = event.target.closest("[data-open-detail]");
@@ -965,9 +969,10 @@ window.animeUiReady = (async function () {
         const suggestions = new Set(V.getAnimeSeriesSuggestions(rows, localId).map(row => String(row.id)));
         const ordered = rows.filter(row => String(row.id) !== String(localId) && !row.deletedAt && row.category !== "_deleted")
             .sort((a, b) => Number(suggestions.has(String(b.id))) - Number(suggestions.has(String(a.id))) || V.compareAnimeSeriesRelease(a, b));
-        const panel = document.createElement("fieldset");
+        const panel = document.createElement("details");
+        panel.className = "v11-detail-section";
         panel.setAttribute("data-v11-series-membership", "");
-        panel.innerHTML = '<legend>系列歸屬</legend><p class="tiny-note">可確認建議，或選擇收藏中的另一部作品加入其系列。這個操作只調整分組顯示。</p><label>系列選擇<select data-v11-series-target></select></label><button type="button" data-v11-series-save>儲存系列歸屬</button><p role="status"></p>';
+        panel.innerHTML = '<summary>系列歸屬</summary><p class="tiny-note">可確認建議，或選擇收藏中的另一部作品加入其系列。這個操作只調整分組顯示。</p><label>系列選擇<select data-v11-series-target></select></label><button type="button" data-v11-series-save>儲存系列歸屬</button><p role="status"></p>';
         const select = panel.querySelector("select"), button = panel.querySelector("button");
         const status = panel.querySelector("[role='status']");
         const add = (label, value) => select.add(new Option(label, value));
@@ -1004,7 +1009,7 @@ window.animeUiReady = (async function () {
             } catch (error) { status.textContent = error.message || "系列歸屬尚未儲存。"; }
             finally { button.disabled = select.disabled = false; }
         });
-        form.querySelector("#v11-theme-section").before(panel);
+        form.querySelector("[data-v11-detail-links]")?.append(panel);
     }
 
     function showAnimeSeriesReview(form, localId) {
@@ -1015,10 +1020,11 @@ window.animeUiReady = (async function () {
         const { item, review, token } = preview;
         const { metadata, manualTitle, dateConflict, formatConflict } = review;
         const displayDate = value => [value?.year, value?.month, value?.day].filter(Boolean).join("／") || "未記錄";
-        const container = document.createElement("fieldset");
+        const container = document.createElement("details");
+        container.className = "v11-detail-section";
         const canApply = !manualTitle || dateConflict || formatConflict;
-        container.innerHTML = `<legend>核對 AniList 名稱與日期</legend><p>原紀錄 ${escapeHtml(item.title)} · ${escapeHtml(displayDate(item.startDate?.year ? item.startDate : { year:item.year }))} · ${escapeHtml(item.format || "未記錄")}</p><p>AniList #${escapeHtml(metadata.id)}　${escapeHtml(metadata.title)} · ${escapeHtml(displayDate(metadata.startDate))} · ${escapeHtml(metadata.format || "未記錄")}</p><p class="tiny-note">${manualTitle ? "人工修改的標題會保留。" : "請核對是否為同一部作品，再套用名稱、首播日期或形式的修正。"} 若是不同作品，請保留原紀錄。</p>${canApply ? '<button type="button" data-v11-apply-series-metadata>確認是同一作品並修正</button>' : ""}<p role="status"></p>`;
-        form.querySelector("#v11-theme-section").before(container);
+        container.innerHTML = `<summary>核對 AniList 名稱與日期</summary><p>原紀錄 ${escapeHtml(item.title)} · ${escapeHtml(displayDate(item.startDate?.year ? item.startDate : { year:item.year }))} · ${escapeHtml(item.format || "未記錄")}</p><p>AniList #${escapeHtml(metadata.id)}　${escapeHtml(metadata.title)} · ${escapeHtml(displayDate(metadata.startDate))} · ${escapeHtml(metadata.format || "未記錄")}</p><p class="tiny-note">${manualTitle ? "人工修改的標題會保留。" : "請核對是否為同一部作品，再套用名稱、首播日期或形式的修正。"} 若是不同作品，請保留原紀錄。</p>${canApply ? '<button type="button" data-v11-apply-series-metadata>確認是同一作品並修正</button>' : ""}<p role="status"></p>`;
+        form.querySelector("[data-v11-detail-links]")?.append(container);
         const button = container.querySelector("[data-v11-apply-series-metadata]");
         if (!button) return;
         const status = container.querySelector("[role='status']");
@@ -1029,8 +1035,9 @@ window.animeUiReady = (async function () {
                 if (!result) return;
                 const session = detailEditSessions.get(form);
                 if (session?.storedRecord && sameAnimeDetailData(result.before, session.storedRecord)) {
-                    for (const field of ["title", "year", "aliases"]) {
+                    for (const field of ["title", "aliases"]) {
                         const control = form.elements.namedItem(field);
+                        if (!control || !session.values.has(field)) continue;
                         const value = field === "aliases" ? (result.after.aliases || []).join("、") : String(result.after[field] ?? "");
                         if (control.value === session.values.get(field)) control.value = value;
                         session.values.set(field, value);
@@ -1051,30 +1058,79 @@ window.animeUiReady = (async function () {
         });
     }
 
+    function animeDetailProgressText(item) {
+        const progress = V.getNormalAnimeProgress(item);
+        const review = item.category === "review";
+        const watched = review ? Number(item.reviewWatched) || 0 : progress.current;
+        return `${review ? "複習" : "觀看"}進度 ${watched} / ${progress.total ?? "?"} 集`;
+    }
+
+    function animeDetailHistory(id) {
+        const entries = watchHistory.filter(row => String(row.animeId) === String(id)).slice(-20).reverse();
+        return entries.length ? `<ul>${entries.map(row => `<li>${escapeHtml(row.at)}｜${row.delta>0?"+":""}${escapeHtml(row.delta)} 集</li>`).join("")}</ul>` : "尚無紀錄";
+    }
+
+    function refreshAnimeDetailProgress(item, previous) {
+        const form = document.getElementById("v11-detail-form");
+        if (form?.dataset.id !== String(item.id) || document.getElementById("v11-detail-modal")?.hidden !== false) return;
+        const progress = form.querySelector("[data-v11-detail-progress]");
+        if (progress) progress.textContent = animeDetailProgressText(item);
+        const history = form.querySelector("[data-v11-detail-history]");
+        if (history) history.innerHTML = animeDetailHistory(item.id);
+        const session = detailEditSessions.get(form);
+        if (session?.storedRecord && sameAnimeDetailData(previous, session.storedRecord)) session.storedRecord = JSON.stringify(item);
+    }
+
     function openAnimeDetail(id, expandThemes = false) {
         const matches = animeList.filter(x => String(x.id) === String(id) && !x.deletedAt && x.category !== "_deleted");
         if (matches.length !== 1) return;
         const item = matches[0];
-        const history = watchHistory.filter(x => String(x.animeId) === String(item.id)).slice(-20).reverse();
-        const collapseAniList = V.hasUniqueConfirmedAnimeAniListId(animeList, item) || V.getStoredAniListPosterUrls(item).length;
-        const identityControl = `<details data-v11-anilist-identity${collapseAniList ? "" : " open"}><summary>AniList 封面與作品 ID</summary><p class="tiny-note">輸入 AniList 作品 ID 可恢復封面或更正連結。</p><label>AniList ID <input inputmode="numeric" autocomplete="off" type="text"></label><button type="button" data-v11-anilist-apply>套用 AniList 資料</button><p role="status"></p></details>`;
+        const shortId = escapeHtml(item.id);
+        const aliases = Array.isArray(item.aliases) ? item.aliases.join("、") : item.aliases || "";
+        const related = [...eventList, ...eventArchive].filter(event => matchingAnime(event).some(match => String(match.id) === String(item.id)));
+        const activities = related.length ? `<details class="v11-detail-section"><summary>相關活動</summary><ul>${related.map(event=>`<li>${escapeHtml(event.title)}</li>`).join("")}</ul></details>` : "";
         document.getElementById("v11-detail-title").textContent = V.getAnimeTitlePresentation(item).title;
-        const relatedEvents = [...eventList, ...eventArchive].filter(event => matchingAnime(event).some(match => String(match.id) === String(item.id)));
-        document.getElementById("v11-detail-body").innerHTML = `<form id="v11-detail-form" data-id="${escapeHtml(item.id)}"><div class="v11-detail-grid"><div>${renderAnimePoster(item, true)}</div><div><label>正式名稱<input name="title" value="${escapeHtml(item.title)}"></label><label>別名<input name="aliases" value="${escapeHtml(Array.isArray(item.aliases) ? item.aliases.join("、") : typeof item.aliases === "string" ? item.aliases : "")}"></label><label>劇情簡介<textarea name="synopsis">${escapeHtml(item.synopsis)}</textarea></label></div></div><div class="v11-filter-grid"><label>分類<select name="category">${animeCategoryOptions(item.category)}</select></label><label>目前集數<input name="currentEpisode" type="number" value="${item.currentEpisode}"></label><label>總集數<input name="totalEpisodes" type="number" value="${escapeHtml(item.totalEpisodes || "")}"></label><label>平台<input name="platform" value="${escapeHtml(item.platform)}"></label><label>標籤<input name="tags" value="${escapeHtml(Array.isArray(item.tags) ? item.tags.join("、") : typeof item.tags === "string" ? item.tags : "")}"></label><label>年份<input name="year" type="number" value="${escapeHtml(item.year || "")}"></label><label>季度<input name="season" value="${escapeHtml(item.season)}"></label><label>評分<input name="rating" type="number" min="0" max="10" step=".1" value="${escapeHtml(item.rating ?? "")}"></label><label>播出星期<input name="broadcastDay" value="${escapeHtml(item.broadcastDay)}"></label><label>播出時間<input name="broadcastTime" type="time" value="${escapeHtml(item.broadcastTime)}"></label><label>下一集時間<input name="nextEpisodeAt" type="datetime-local" value="${item.nextEpisodeAt ? escapeHtml(item.nextEpisodeAt.slice(0,16)) : ""}"></label><label>下一季日期<input name="nextSeasonDate" type="date" value="${escapeHtml(item.nextSeasonDate || "")}"></label><label><input name="reminderEnabled" type="checkbox" ${item.reminderEnabled?"checked":""}> 啟用提醒</label></div><label>筆記<textarea name="notes">${escapeHtml(item.notes)}</textarea></label><p id="v11-detail-save-status" role="alert" tabindex="-1" hidden class="tiny-note" style="color:#fca5a5"></p><div class="v11-toolbar"><button type="button" data-progress-action="decrement" data-anime-id="${escapeHtml(item.id)}">減少 1 集</button><button type="button" data-progress-action="increment" data-anime-id="${escapeHtml(item.id)}">增加 1 集</button><button type="submit">儲存詳細資料</button></div><div class="tiny-note">建立：${escapeHtml(item.createdAt)}｜最近觀看：${escapeHtml(item.lastWatchedAt || "尚無")}</div>${identityControl}<div id="v11-theme-section"></div><h3>相關活動</h3><div>${relatedEvents.map(x=>escapeHtml(x.title)).join("、")||"目前沒有相關活動"}</div><h3>觀看歷史</h3><div>${history.map(x=>`<div>${escapeHtml(x.at)}｜${x.delta>0?"+":""}${x.delta} 集</div>`).join("")||"尚無紀錄"}</div></form>`;
+        const body = document.getElementById("v11-detail-body");
+        body.innerHTML = `
+            <form id="v11-detail-form" data-id="${shortId}">
+                <div class="v11-detail-grid">
+                    <div>${renderAnimePoster(item, true)}</div>
+                    <div>
+                        <strong data-v11-detail-progress aria-live="polite">${escapeHtml(animeDetailProgressText(item))}</strong>
+                        <div class="v11-toolbar v11-detail-progress-actions">
+                            <button type="button" data-progress-action="decrement" data-anime-id="${shortId}">減少 1 集</button>
+                            <button type="button" data-progress-action="increment" data-anime-id="${shortId}">增加 1 集</button>
+                            <button type="button" class="btn-review" data-open-anime-review="${shortId}">評分筆記</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="v11-theme-section"></div>
+                <details class="v11-detail-section">
+                    <summary>名稱與別名</summary>
+                    <label>正式名稱<input name="title" value="${escapeHtml(item.title)}"></label>
+                    <label>別名<input name="aliases" value="${escapeHtml(aliases)}"></label>
+                    <p id="v11-detail-save-status" role="alert" tabindex="-1" hidden class="tiny-note"></p>
+                    <button type="submit">儲存名稱與別名</button>
+                </details>
+                <div data-v11-detail-links>
+                    <details class="v11-detail-section" data-v11-anilist-identity>
+                        <summary>AniList 封面與作品 ID</summary>
+                        <p class="tiny-note">輸入 AniList 作品 ID 可恢復封面或更正連結。</p>
+                        <label>AniList ID <input inputmode="numeric" autocomplete="off" type="text"></label>
+                        <button type="button" data-v11-anilist-apply>套用 AniList 資料</button>
+                        <p role="status"></p>
+                    </details>
+                </div>
+                <details class="v11-detail-section" data-v11-detail-other-media hidden>
+                    <summary>其他媒體</summary>
+                    <div data-v11-detail-media-content></div>
+                </details>
+                <details class="v11-detail-section"><summary>觀看歷史</summary><div data-v11-detail-history>${animeDetailHistory(item.id)}</div></details>
+                ${activities}
+            </form>`;
         const form = document.getElementById("v11-detail-form");
         const identityPanel = form.querySelector("[data-v11-anilist-identity]");
         if (identityPanel) wireAnimeAniListIdentity(identityPanel, item.id, item, form);
-        if (item.category === "review") {
-            form.elements.namedItem("currentEpisode").readOnly = true;
-            form.elements.namedItem("totalEpisodes").readOnly = true;
-            form.elements.namedItem("category").disabled = true;
-        }
-        const correctionNote = document.createElement("p");
-        correctionNote.className = "tiny-note";
-        correctionNote.textContent = item.category === "review"
-            ? "複習進度請使用增減按鈕；詳細資料不變更正常觀看進度與分類。"
-            : "直接編輯集數為校正進度，不會新增觀看歷史；記錄一次觀看請使用增減按鈕。";
-        form.querySelector(".v11-toolbar").before(correctionNote);
         let storedRecord = null;
         try {
             const rows = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
@@ -1088,7 +1144,14 @@ window.animeUiReady = (async function () {
         document.getElementById("v11-detail-modal").hidden = false;
         themeSongsApi()?.renderForAnime(item, document.getElementById("v11-theme-section"));
         if (expandThemes) themeSongsApi()?.expand(document.getElementById("v11-theme-section"));
-        window.CrossMediaTracker?.enhanceAnimeDetail?.(item, document.getElementById("v11-detail-body"));
+        const mediaContent = form.querySelector("[data-v11-detail-media-content]");
+        if (mediaContent) {
+            window.CrossMediaTracker?.enhanceAnimeDetail?.(item, mediaContent);
+            mediaContent.parentElement.hidden = !mediaContent.childElementCount;
+        }
+        const modal = document.getElementById("v11-detail-modal");
+        const panel = modal.querySelector(".v11-modal-panel");
+        if (panel) panel.scrollTop = 0;
     }
     function saveDetail(event) {
         event.preventDefault();
@@ -1115,48 +1178,20 @@ window.animeUiReady = (async function () {
             memoryIndex = memoryIndices[0];
             if (!sameAnimeDetailData(stored, session.storedRecord) || V.getAnimeAniListIdentity(stored) !== session.identity) throw Error("作品已更新，請重新開啟詳細資料後再試");
             const data = new FormData(form);
-            const changed = key => (data.get(key) ?? null) !== (session.values.get(key) ?? null);
-            const changes = {};
-            for (const key of ["currentEpisode", "totalEpisodes"]) if (changed(key)) changes[key] = data.get(key);
-            if (changed("category") && stored.category !== "review") { changes.category = data.get("category"); changes.categoryExplicitlyChanged = true; }
-            const correction = V.correctAnimeDetailProgress(stored, changes);
-            if (["invalid-progress", "invalid-category", "deleted", "invalid-record"].includes(correction.reason)) throw Error("集數或分類無效，尚未儲存");
-            updated = { ...correction.anime };
-            // Patch only fields the user edited; defaults shown in the form must
-            // not normalize legacy records, timestamps, or another device's data.
-            for (const key of ["title", "platform", "synopsis", "season", "broadcastDay", "broadcastTime", "notes"]) {
-                if (changed(key)) updated[key] = String(data.get(key) || "").trim();
-            }
+            const changed = key => session.values.has(key) && data.get(key) !== null && data.get(key) !== session.values.get(key);
+            updated = { ...stored };
             if (changed("title")) {
+                updated.title = String(data.get("title")).trim();
                 if (!updated.title) throw Error("請填寫作品名稱");
-                updated.displayTitle = updated.title; updated.titleSource = "manual"; updated.titleManuallyEdited = true;
+                updated.displayTitle = updated.title;
+                updated.titleSource = "manual";
+                updated.titleManuallyEdited = true;
             }
-            for (const key of ["aliases", "tags"]) if (changed(key)) updated[key] = String(data.get(key) || "").split(/[、,，]/).map(x => x.trim()).filter(Boolean);
-            for (const key of ["year", "rating"]) if (changed(key)) {
-                const raw = data.get(key), value = raw === "" ? null : Number(raw);
-                if (value !== null && (!Number.isFinite(value) || (key === "rating" && (value < 0 || value > 10)))) throw Error("年份或評分無效");
-                updated[key] = value;
-            }
-            const totalChanged = changed("totalEpisodes") && stored.category !== "review";
-            if (totalChanged || changed("year")) {
-                updated.metadataManuallyEdited = { ...stored.metadataManuallyEdited };
-                if (totalChanged) updated.metadataManuallyEdited.totalEpisodes = true;
-                if (changed("year")) updated.metadataManuallyEdited.year = true;
-            }
-            if (changed("nextEpisodeAt")) {
-                const raw = data.get("nextEpisodeAt"), date = raw ? new Date(raw) : null;
-                if (date && !Number.isFinite(date.getTime())) throw Error("下一集時間無效");
-                updated.nextEpisodeAt = date ? date.toISOString() : null;
-            }
-            if (changed("nextSeasonDate")) updated.nextSeasonDate = data.get("nextSeasonDate") || null;
-            if (changed("reminderEnabled")) updated.reminderEnabled = data.get("reminderEnabled") === "on";
-            if (changed("notes")) updated.note = updated.notes;
-            if (changed("platform")) updated.customPlatform = updated.platform;
+            if (changed("aliases")) updated.aliases = String(data.get("aliases")).split(/[、,，]/).map(value => value.trim()).filter(Boolean);
             if (JSON.stringify(updated) === JSON.stringify(stored)) { showToast("詳細資料沒有變更"); return false; }
             updated.updatedAt = new Date(Math.max(Date.now(), (Date.parse(stored.updatedAt) || 0) + 1)).toISOString();
             nextList = storedList.slice(); nextList[index] = updated;
             if (typeof commitAnimeStartupChanges !== "function") throw Error("安全儲存尚未就緒");
-            // Progress correction never creates a watch event.
             try { commitAnimeStartupChanges([{ key:STORAGE_KEY, value:JSON.stringify(nextList) }], storedList); }
             finally { if (startupDeferred && startup) startup.persisted = false; }
         } catch (error) {
