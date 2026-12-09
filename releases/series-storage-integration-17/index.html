@@ -4233,8 +4233,15 @@ function saveAnimeSeriesMembership(localId, stamp, anchorId, anchorStamp) {
 }
 
 function editAnimeReview(id) {
-    const before = findActiveAnimeForWrite(id);
-    if (!before) return;
+    const pick = list => {
+        const matches = list.filter(item => String(item.id) === String(id));
+        const record = matches[0];
+        return matches.length === 1 && !record.deletedAt && record.category !== "_deleted" ? record : null;
+    };
+    let before;
+    try { before = pick(readMetadataSyncSnapshot().list); }
+    catch (error) { showToast(`無法讀取評分筆記：${escapeHtml(error.message)}`); return; }
+    if (!before) return false;
     const ratingInput = prompt("評分 0～10（留空可清除）", before.rating ?? "");
     if (ratingInput === null) return;
     const previousNote = before.notes ?? before.note ?? "";
@@ -4244,12 +4251,30 @@ function editAnimeReview(id) {
     if (rating !== null && (!Number.isFinite(rating) || rating < 0 || rating > 10)) return showToast("請輸入 0 到 10 的評分。");
     if (rating === (before.rating ?? null) && note === previousNote) return;
     return runAnimeStorageWrite(() => {
-        const anime = findActiveAnimeForWrite(id, before, ["rating", "note", "notes"]);
-        anime.rating = rating;
-        if (note !== previousNote) anime.notes = anime.note = note.trim();
-        anime.updatedAt = new Date().toISOString();
-        saveAndRender();
-    });
+        const { list } = readMetadataSyncSnapshot();
+        const current = pick(list);
+        const fields = ["createdAt", "addedAt", "trackingLifecycleResetAt", "rating", "note", "notes"];
+        if (!current || AnimeTrackerV11.animeAniListIdentitySnapshot(current) !== AnimeTrackerV11.animeAniListIdentitySnapshot(before)
+            || fields.some(key => JSON.stringify(current[key]) !== JSON.stringify(before[key]))) {
+            throw Error("這部作品的評分筆記已變更，請重新開啟作品後再試。");
+        }
+        const startup = window.__ANIME_STARTUP_STORAGE__;
+        const startupDeferred = startup?.persisted === false;
+        const updatedAt = new Date(Math.max(Date.now(), (Date.parse(current.updatedAt) || 0) + 1)).toISOString();
+        const next = { ...current, rating, updatedAt };
+        if (note !== previousNote) next.notes = next.note = note.trim();
+        const nextList = list.map(row => row === current ? next : row);
+        try { commitAnimeStartupChanges([{ key:STORAGE_KEY, value:JSON.stringify(nextList) }], list); }
+        finally { if (startupDeferred) startup.persisted = false; }
+        if (startupDeferred) startup.originalList = JSON.parse(JSON.stringify(nextList));
+        animeList = startupAnimeView(nextList);
+        window.refreshAnimeDetailProgress?.(next, current);
+        renderList();
+        window.refreshV11?.();
+        window.requestAnimeAutoSync?.({ persistedOnly:true });
+        showToast("評分筆記已儲存");
+        return true;
+    }, { hydrate:false });
 }
 
 function setLiveSearchStatus(message, type = "running") {
@@ -4493,9 +4518,11 @@ async function searchEventsByWork(title = null, animeId = null, mediaContext = n
     }
 
     try {
-        const selectedAnime = animeId === null
-            ? animeList.find(anime => normalizeMatchText(anime.title) === normalizeMatchText(keyword)) || null
-            : animeList.find(anime => String(anime.id) === String(animeId)) || null;
+        const normalizedKeyword = normalizeMatchText(keyword);
+        const matches = animeList.filter(anime => !anime.deletedAt && anime.category !== "_deleted" && (animeId === null
+            ? normalizeMatchText(anime.title) === normalizedKeyword
+            : String(anime.id) === String(animeId)));
+        const selectedAnime = matches.length === 1 ? matches[0] : null;
         const selectedTarget = mediaContext || selectedAnime;
         activeWorkSearch = {
             query:keyword,
@@ -5889,7 +5916,7 @@ window.animeStorageReady = startAnimeStorage();
 </script>
 <script src="sync-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="releases/series-storage-integration-17/v11-ui.js" integrity="sha256-YXKfKY9mptQkNej9IWUyr1IC1LItl76xd6UGOW0UZYU=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-17/v11-ui.js" integrity="sha256-KhIE8LU/xUHuVR2fUv3y0s81xF4tDGHv4TfnxvewVB0=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="spotify-config.js"></script>
 <script src="releases/series-storage-integration-17/spotify-themes.js" integrity="sha256-AtqHHZRVIJ1zLmZxT5w1CbEuEOeTrhokOZPF31Hi6hA=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-17/cross-media.js" integrity="sha256-Q3F2UlCNRLFtaxksScgqzt01MLrXHyv2EVMt/PEn6gE=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>

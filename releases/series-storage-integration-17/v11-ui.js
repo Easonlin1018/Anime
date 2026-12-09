@@ -544,7 +544,7 @@ window.animeUiReady = (async function () {
         if (detailButton) { event.preventDefault(); event.stopPropagation(); return openAnimeDetail(detailButton.dataset.openDetail, false); }
         if (event.target.id === "anime-list-clear") { const input=document.getElementById("anime-list-search"); if(input)input.value=""; animeListQuery=""; renderList(); }
         const close = event.target.closest("[data-close-modal]"); if (close) return closeV11Modals();
-        const card = event.target.closest(".anime-item[data-anime-id]"); if (card && !event.target.closest("button,input,a,select,textarea")) return openAnimeDetail(card.dataset.animeId);
+        const card = event.target.closest(".anime-item[data-anime-id]"); if (card && !event.target.closest("button,input,a,select,textarea,.anime-card-more")) return openAnimeDetail(card.dataset.animeId);
         if (event.target.matches("[data-batch-toggle]")) { state.batchMode = !state.batchMode; if (!state.batchMode) state.selected.clear(); renderList(); }
         if (event.target.matches("[data-select-visible]")) selectVisibleMainAnime();
         if (event.target.matches("[data-select-all]")) selectVisibleMainAnime();
@@ -1072,7 +1072,7 @@ window.animeUiReady = (async function () {
 
     function refreshAnimeDetailProgress(item, previous) {
         const form = document.getElementById("v11-detail-form");
-        if (form?.dataset.id !== String(item.id) || document.getElementById("v11-detail-modal")?.hidden !== false) return;
+        if (form?.dataset?.id !== String(item.id) || document.getElementById("v11-detail-modal")?.hidden !== false) return;
         const progress = form.querySelector("[data-v11-detail-progress]");
         if (progress) progress.textContent = animeDetailProgressText(item);
         const history = form.querySelector("[data-v11-detail-history]");
@@ -1658,6 +1658,7 @@ window.animeUiReady = (async function () {
     window.openAnimeDetail = openAnimeDetail;
     window.refreshV11 = refreshV11;
     window.refreshAnimeDetailPoster = refreshAnimeDetailPoster;
+    window.refreshAnimeDetailProgress = refreshAnimeDetailProgress;
     if (window.getAnimeStartupStoredItem) refreshLocalSettings();
     addShell(); renderList(); refreshV11();
     document.documentElement.dataset.animeUiRelease = "series-storage-integration-17";

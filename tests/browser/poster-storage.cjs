@@ -156,12 +156,22 @@ async function twoTabs(context) {
             assert.deepEqual(request.variables.ids.sort(), [60101,60102,60103]);
             await b.evaluate(() => openAnimeDetail("fixture-60101"));
             const form = b.locator("#v11-detail-form");
-            await form.locator('[name="totalEpisodes"]').fill("17");
-            await form.locator('[name="year"]').fill("2019");
-            await form.locator('[name="notes"]').fill("Synthetic second-tab note");
-            await form.locator('[name="category"]').selectOption("backlog");
-            await form.locator('button[type="submit"]').click();
-            await b.waitForFunction(key => JSON.parse(localStorage.getItem(key))[0].totalEpisodes === 17, V.STORAGE_KEY);
+            const responses = ["8.5", "Synthetic second-tab note"];
+            const respond = dialog => dialog.accept(responses.shift());
+            b.on("dialog", respond);
+            try {
+                await form.locator("[data-open-anime-review]").click();
+                await b.locator("#toast-msg").filter({hasText:"評分筆記已儲存"}).waitFor();
+            } finally { b.off("dialog", respond); }
+            await b.getByRole("button", { name:"關閉詳細資料" }).click();
+            // Simulate an already-open older client writing airing fields that v17 no longer edits.
+            await b.evaluate(() => withAnimeStorageWrite(() => {
+                const rows = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                const row = rows.find(item => item.id === "fixture-60101");
+                Object.assign(row, { episodes:17, totalEpisodes:17, year:2019, category:"backlog",
+                    categorySource:"manual", categoryManuallyEdited:true, metadataManuallyEdited:{year:true,totalEpisodes:true} });
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+            }, { hydrate:false }));
             assert.equal(await b.evaluate(() => updateProgress("fixture-60101", 1)), true);
             await b.evaluate(() => withAnimeStorageWrite(() => {
                 const rows = JSON.parse(localStorage.getItem(STORAGE_KEY));
