@@ -523,8 +523,11 @@ test("theme lookup falls back by exact season ID and saves the OP and ED for off
         }, { anime, rowsKey });
         await openApp(page, release);
         const button = page.locator('[data-open-themes="browser-theme-fixture"]');
-        await page.locator(".anime-card-more").filter({ has:button }).locator("summary").click();
-        await button.click();
+        const openThemes = async () => {
+            await page.locator(".anime-card-more").filter({ has:button }).locator("summary").click();
+            await button.click();
+        };
+        await openThemes();
         const titles = page.locator("#v11-theme-section .theme-song-title");
         await expect(titles).toHaveText(["Correct Opening", "Correct Ending"]);
         await expect(page.locator("#v11-theme-section .theme-status")).toHaveText("已載入 2 首主題曲");
@@ -537,7 +540,7 @@ test("theme lookup falls back by exact season ID and saves the OP and ED for off
         await context.setOffline(true);
         await page.reload({ waitUntil:"domcontentloaded" });
         await appReady(page, release);
-        await button.click();
+        await openThemes();
         await expect(titles).toHaveText(["Correct Opening", "Correct Ending"]);
         await expect(page.locator("#v11-theme-section .theme-status")).toContainText("目前離線");
         await report(info, "theme-provider-fallback", { request:body, selectedVersion:anime.anilistId, savedSongs:await titles.allTextContents(), offline:true });
