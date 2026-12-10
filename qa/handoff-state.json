@@ -66,7 +66,7 @@
       "Live Wikidata Edge test added Frieren and saved chapter 1 without changing its anime progress."
     ],
     "pendingIssues": [
-      "iPhone Simulator Safari and Home Screen reports for v19.",
+      "v19 manga-specific iPhone Simulator Safari interaction is pending the clean-preview runner. The original eight checks and Home Screen have passed on the same product.",
       "Physical iPhone and isolated v19 deployment remain pending."
     ],
     "previousV12Review": {
@@ -445,13 +445,13 @@
         "physicalSimulator": "not-run"
       },
       "iosSafari": {
-        "status": "retry-in-clean-preview",
+        "status": "queued",
         "previousAttempt": {
           "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756",
           "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756/artifacts/16413376792",
           "cause": "WebDriver /url timed out after the preview rendered, before the manga feature test ran."
         },
-        "url": null,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48565735432",
         "secondAttempt": {
           "url": "https://github.com/Easonlin1018/Anime/actions/runs/48562373272",
           "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48562373272/artifacts/16414926274",
@@ -459,7 +459,8 @@
           "passed": 8,
           "total": 9,
           "cause": "Transport timed out while opening the Data tab after the 400-record offline-reopen test. Screenshot shows the iOS text magnifier. The manga path had not started."
-        }
+        },
+        "replay": "The exact clean-origin helper passes with mobile WebKit, including native adapter touch interactions, a single read-history entry, and unchanged anime and history."
       },
       "iosHomeScreen": {
         "status": "passed",
@@ -469,7 +470,7 @@
         "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48560318886/artifacts/16414195645",
         "test": "testInstallOpenAndReopenWithoutOrigin",
         "standaloneAndOffline": true,
-        "duplicateRun": "https://github.com/Easonlin1018/Anime/actions/runs/48562373252"
+        "duplicateRun": "https://github.com/Easonlin1018/Anime/actions/runs/48565735812"
       },
       "webCloud": {
         "status": "passed",
@@ -491,14 +492,17 @@
         "node": {
           "passed": 659,
           "total": 659
-        }
+        },
+        "latestRun": "https://github.com/Easonlin1018/Anime/actions/runs/48565735378/attempts/2",
+        "latestRunStatus": "passed",
+        "latestRunAttempt1": "The Chromium touch cold-preview case saw the preview worker waiting during startup; exact-revision rerun passed all tests."
       },
       "physicalIPhone": "not-run",
       "isolatedDeployment": "not-deployed"
     },
     "sourcePolicy": "Wikidata only for new lookup. Requires a uniquely identified anime and explicit, typed adaptation evidence. Coverage depends on source data. Offline, unsupported data or ambiguous evidence retain manual entry.",
     "previousTestSha": "33adc2c8e88238b869c2230d06d07aa11cd73e32",
-    "testSha": "b56cc8ce09b952c290cd59bc14a2afaf0bd49ae9"
+    "testSha": "16da4eac9ba48c4787a162d48616d5cdf8b3b485"
   },
   "openDefects": [],
   "hostedBaseline": {
@@ -609,8 +613,8 @@
   ],
   "gates": {
     "workflowResults": "https://github.com/Easonlin1018/Anime/pull/20/checks",
-    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/48562373474",
-    "latestVerifiedWebSha": "b56cc8ce09b952c290cd59bc14a2afaf0bd49ae9",
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/48565735378/attempts/2",
+    "latestVerifiedWebSha": "16da4eac9ba48c4787a162d48616d5cdf8b3b485",
     "latestVerifiedWebResult": "Both Web CI jobs passed with the exact v19 product; browser 60/60 and Service Worker 27/27.",
     "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
     "latestVerifiedIsolatedRelease": "series-storage-integration-12",
@@ -638,7 +642,7 @@
     "latestHomeScreenJob": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/job/147500377475",
     "previousV10HomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858",
     "previousV10HomeScreenResult": "Exact 35cb1a4 launched Safari, but Prepare left the fixture at its untouched initial status. The new single retry in 4a09432 has yet to run in the candidate.",
-    "currentSimulatorSafariRun": null,
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/48565735432",
     "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/48560318886"
   },
   "historicalEvidence": {
