@@ -263,15 +263,13 @@ async function chooseImport(safari, contents) {
     `,contents);
 }
 
-async function importBackup(safari, source = backup, capacityTest = false) {
+async function importBackup(safari, source = backup, fixtureMergeReason = "") {
     await chooseImport(safari,JSON.stringify(source));
     await waitFor("import preview",() => safari.js("return !document.querySelector('#v11-import-modal').hidden;"));
     assert.match(await safari.text("#v11-import-preview"),/版本：11/u);
     const merge = '[data-import-mode="merge"]';
-    if (capacityTest) {
-        // Native taps already exercise this control with the smaller fixture.
-        // Avoid iOS text-selection stalls while the full import preview is displayed.
-        await safari.domClick(merge,"capacity import after trusted import controls were exercised");
+    if (fixtureMergeReason) {
+        await safari.domClick(merge,fixtureMergeReason);
     } else {
         await safari.click(merge);
     }
@@ -333,7 +331,10 @@ function startServer(preview) {
         },
         async stop() {
             if (!server) return;
-            await new Promise((resolve,reject) => server.close(error => error ? reject(error) : resolve()));
+            await new Promise((resolve,reject) => {
+                server.close(error => error ? reject(error) : resolve());
+                server.closeAllConnections();
+            });
             server = undefined;
         }
     };
@@ -343,7 +344,7 @@ async function acceptMangaSource(safari) {
     const animeId = "sim-frieren-source";
     const mangaId = "Q98642652";
     const createdAt = "2026-10-04T00:00:00.000Z";
-    await safari.click(nav("data"));
+    await safari.domClick(nav("data"),"open the fixture import without invoking native text selection");
     await importBackup(safari,{
         schemaVersion:11,
         anime_list_v8_8:[{
@@ -351,7 +352,7 @@ async function acceptMangaSource(safari) {
             category:"watching", categorySource:"manual", categoryManuallyEdited:true,
             watched:3, currentEpisode:3, episodes:28, createdAt, updatedAt:createdAt
         }]
-    },true);
+    },"seed the manga fixture without invoking the native file preview gesture");
 
     // Replay the actual Wikidata claims without changing preview network policy.
     await safari.js(`
@@ -461,6 +462,17 @@ async function acceptMangaSource(safari) {
     };
 }
 
+async function acceptMangaInCleanPreview(safari, preview) {
+    const server = startServer(preview);
+    const port = await server.listen();
+    try {
+        await openPreview(safari,"http://127.0.0.1:" + port,preview.revision,preview.release);
+        return await acceptMangaSource(safari);
+    } finally {
+        await server.stop();
+    }
+}
+
 async function acceptLocal(safari, preview, server) {
     const port = await server.listen();
     const origin = "http://127.0.0.1:" + port;
@@ -556,7 +568,7 @@ async function acceptLocal(safari, preview, server) {
         const before = updated;
         const fixture = capacityFixture(before);
         await safari.click(nav("data"));
-        await importBackup(safari,fixture,true);
+        await importBackup(safari,fixture,"avoid iOS text selection on the full capacity import preview");
         updated = await storage(safari);
         const rows = JSON.parse(updated.raw);
         const history = JSON.parse(updated.history);
@@ -597,10 +609,6 @@ async function acceptLocal(safari, preview, server) {
         assert.deepEqual(await storage(safari),updated);
         return { simulatedOutage:"loopback HTTP origin stopped for the offline navigation" };
     });
-
-    if (release === "series-storage-integration-19") {
-        await check("v19 source manga suggestion, one-click add and independent reading history",() => acceptMangaSource(safari));
-    }
 }
 
 async function startSafariDriver() {
@@ -727,6 +735,10 @@ async function main() {
             await session.safari.command("/timeouts","POST",{script:35_000,pageLoad:25_000});
         });
         if (preview) {
+            if (preview.release === "series-storage-integration-19") {
+                await check("v19 source manga suggestion, one-click add and independent reading history",() =>
+                    acceptMangaInCleanPreview(session.safari,preview));
+            }
             await acceptLocal(session.safari,preview,server);
         } else {
             await check("Separately deployed v7 HTTPS preview and matching shell integrity",async () => {

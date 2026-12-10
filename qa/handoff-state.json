@@ -378,7 +378,7 @@
     "sha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
     "baseSha": "b7487635a2804100baa7e7b967b9a7154a1260dc",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/20",
-    "status": "draft-awaiting-ios-simulator",
+    "status": "draft-web-and-home-screen-verified-awaiting-safari",
     "verification": {
       "node": {
         "passed": 659,
@@ -413,7 +413,24 @@
         ],
         "oneClick": true,
         "readingChapter": 1,
-        "originalAnimationProgress": 0
+        "originalAnimationProgress": 0,
+        "controls": [
+          {
+            "anilistId": 170942,
+            "title": "青春之箱",
+            "wikidataId": "Q106447820"
+          },
+          {
+            "anilistId": 20954,
+            "title": "聲之形",
+            "wikidataId": "Q11611205"
+          },
+          {
+            "anilistId": 11757,
+            "title": "刀劍神域",
+            "mangaCandidates": 0
+          }
+        ]
       },
       "nativeSharedCore": {
         "nativeBase": "08fc8c97c083f03bb57ea4dac4e2b4fef26f6b57",
@@ -428,31 +445,60 @@
         "physicalSimulator": "not-run"
       },
       "iosSafari": {
-        "status": "retry-pending",
+        "status": "retry-in-clean-preview",
         "previousAttempt": {
           "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756",
           "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756/artifacts/16413376792",
           "cause": "WebDriver /url timed out after the preview rendered, before the manga feature test ran."
+        },
+        "url": null,
+        "secondAttempt": {
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/48562373272",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48562373272/artifacts/16414926274",
+          "productSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+          "passed": 8,
+          "total": 9,
+          "cause": "Transport timed out while opening the Data tab after the 400-record offline-reopen test. Screenshot shows the iOS text magnifier. The manga path had not started."
         }
       },
       "iosHomeScreen": {
-        "status": "pending",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318886"
+        "status": "passed",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318886",
+        "checkoutSha": "33adc2c8e88238b869c2230d06d07aa11cd73e32",
+        "productSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48560318886/artifacts/16414195645",
+        "test": "testInstallOpenAndReopenWithoutOrigin",
+        "standaloneAndOffline": true,
+        "duplicateRun": "https://github.com/Easonlin1018/Anime/actions/runs/48562373252"
       },
       "webCloud": {
-        "status": "retry-pending",
+        "status": "passed",
         "previousAttempt": {
           "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318898",
           "passedBrowserCases": 59,
           "totalBrowserCases": 60,
           "cause": "Timed out in test HTTP server cleanup after successful offline assertions."
+        },
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48562373474",
+        "browser": {
+          "passed": 60,
+          "total": 60
+        },
+        "upgrade": {
+          "passed": 27,
+          "total": 27
+        },
+        "node": {
+          "passed": 659,
+          "total": 659
         }
       },
       "physicalIPhone": "not-run",
       "isolatedDeployment": "not-deployed"
     },
     "sourcePolicy": "Wikidata only for new lookup. Requires a uniquely identified anime and explicit, typed adaptation evidence. Coverage depends on source data. Offline, unsupported data or ambiguous evidence retain manual entry.",
-    "previousTestSha": "33adc2c8e88238b869c2230d06d07aa11cd73e32"
+    "previousTestSha": "33adc2c8e88238b869c2230d06d07aa11cd73e32",
+    "testSha": "b56cc8ce09b952c290cd59bc14a2afaf0bd49ae9"
   },
   "openDefects": [],
   "hostedBaseline": {
@@ -563,9 +609,9 @@
   ],
   "gates": {
     "workflowResults": "https://github.com/Easonlin1018/Anime/pull/20/checks",
-    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/48070524506",
-    "latestVerifiedWebSha": "ae90f7967a2fff8d6c85503401f8676ac4b59da5",
-    "latestVerifiedWebResult": "Both v13 Web CI jobs passed on the product-equivalent release harness.",
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/48562373474",
+    "latestVerifiedWebSha": "b56cc8ce09b952c290cd59bc14a2afaf0bd49ae9",
+    "latestVerifiedWebResult": "Both Web CI jobs passed with the exact v19 product; browser 60/60 and Service Worker 27/27.",
     "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
     "latestVerifiedIsolatedRelease": "series-storage-integration-12",
     "simulatorSafariBaselineRun": "https://github.com/Easonlin1018/Anime/actions/runs/47626367242",
@@ -592,7 +638,7 @@
     "latestHomeScreenJob": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/job/147500377475",
     "previousV10HomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858",
     "previousV10HomeScreenResult": "Exact 35cb1a4 launched Safari, but Prepare left the fixture at its untouched initial status. The new single retry in 4a09432 has yet to run in the candidate.",
-    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756",
+    "currentSimulatorSafariRun": null,
     "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/48560318886"
   },
   "historicalEvidence": {

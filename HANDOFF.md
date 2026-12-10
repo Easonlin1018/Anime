@@ -10,6 +10,7 @@
 - 本機 Node 659／659、四種瀏覽器設定 60／60、Service Worker 升級 27／27。容量上限、匯入、匯出、離線重開與回滾驗收通過。既有原生基準 `08fc8c97` 使用同一核心打包，Node 4／4 及 Chromium／WebKit 橋接測試通過。
 - Palette `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d` 實作建議面板。Scout `01a25af0-d43a-74a3-8d40-c074640489ff` 在 320 px 視窗確認首屏可加入、可返回原動畫、無橫向溢出，以及離線保留手動入口。來源衝突修正維持相同畫面與寫入操作。
 - Web CI 首輪 59／60，私有預覽的離線案例在所有畫面驗證後卡在伺服器關閉。測試清理會主動關閉連線，本機四種設定各重跑 3 次全數通過。MobileSafari 首輪在驗收頁已繪製後回報 WebDriver 導覽逾時，漫畫案例尚未開始。重測改用 DOM 載入就緒與一次冷啟動導覽重試，維持原有離線資源、互動與資料比對。[Web 首輪](https://github.com/Easonlin1018/Anime/actions/runs/48560318898) · [Safari 首輪](https://github.com/Easonlin1018/Anime/actions/runs/48560318756/artifacts/16413376792)
+- Web CI 重跑全數通過。iPhone 17／iOS 26.2 主畫面完成安裝、獨立模式及關閉站台後的離線重開。MobileSafari 26.5 的同一產品通過原有 8 項驗收，新增案例在 400 部作品的頁面切換觸發 iOS 文字放大鏡時逾時。新版讓漫畫案例先在乾淨的測試來源執行，原有容量、離線及資料比對仍照常執行。[Web](https://github.com/Easonlin1018/Anime/actions/runs/48562373474) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48560318886/artifacts/16414195645) · [Safari 8 項結果](https://github.com/Easonlin1018/Anime/actions/runs/48562373272/artifacts/16414926274)
 - 模擬器 Safari 與主畫面結果、實機驗收與隔離部署狀態見 [交接狀態](qa/handoff-state.json)。
 
 ## 2026-12-09 v18 網站美術與使用者體驗
