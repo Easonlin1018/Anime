@@ -78,6 +78,52 @@ test("missing, ambiguous and conflicting source identity leave no usable manga s
     assert.deepEqual(await resolver(claims).lookup("154587"),[]);
 });
 
+test("conflicting manga IDs suppress the candidate without dropping the deduplication evidence", async () => {
+    for (const [animeId, mangaId, alternateId] of [["701258","601192","601193"],["800911","894022","894023"]]) {
+        const claims = sources(animeId);
+        const primary = statement("P8731",mangaId);
+        const alternate = statement("P8731",alternateId);
+        claims[manga].claims.P8731 = [primary,{...alternate,rank:"deprecated"}];
+        const [candidate] = await resolver(claims).lookup(animeId);
+        assert.equal(candidate.anilistMangaId,mangaId);
+        claims[manga].claims.P8731[1] = alternate;
+        assert.deepEqual(await resolver(claims).lookup(animeId),[]);
+        claims[manga].claims.P8731[1] = {rank:"normal",mainsnak:{snaktype:"somevalue"}};
+        assert.deepEqual(await resolver(claims).lookup(animeId),[]);
+    }
+});
+
+test("a single indexed item must unambiguously identify the animation and its type", async () => {
+    const claims = sources();
+    const alternate = statement("P8729","701258");
+    claims[season].claims.P8729.push(alternate);
+    assert.deepEqual(await resolver(claims).lookup("154587"),[]);
+    claims[season].claims.P8729[1] = {...alternate,rank:"deprecated"};
+    assert.equal((await resolver(claims).lookup("154587")).length,1);
+    for (const id of [season,series]) {
+        claims[id].claims.P31.push(statement("P31",item("Q104213567")));
+        assert.deepEqual(await resolver(claims).lookup("154587"),[]);
+        claims[id].claims.P31.pop();
+    }
+});
+
+test("explicit unknown or absent adaptation evidence takes precedence over inferred season inheritance", async () => {
+    for (const snaktype of ["novalue","somevalue"]) {
+        const claims = sources();
+        const blank = {rank:"normal",mainsnak:{property:"P144",snaktype}};
+        claims[season].claims.P144 = [blank];
+        let {lookup,calls} = resolver(claims);
+        assert.deepEqual(await lookup("154587"),[]);
+        assert.deepEqual(calls.slice(1).map(call => call.get("ids")),[season]);
+        claims[season].claims.P144 = [{...blank,rank:"deprecated"}];
+        assert.equal((await resolver(claims).lookup("154587")).length,1);
+        claims[series].claims.P144.push(blank);
+        ({lookup,calls} = resolver(claims));
+        assert.deepEqual(await lookup("154587"),[]);
+        assert.deepEqual(calls.slice(1).map(call => call.get("ids")),[season,series]);
+    }
+});
+
 test("direct source evidence supersedes the parent and a light novel is not mistaken for manga", async () => {
     const claims = sources();
     const novel = "Q27863";

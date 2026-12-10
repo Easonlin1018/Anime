@@ -3246,8 +3246,10 @@
         const endpoint = "https://www.wikidata.org/w/api.php";
         const languages = ["zh-tw","zh-hant","zh","ja","en"];
         const mangaTypes = new Set(["Q8274","Q21198342","Q21202185","Q562214","Q74262765","Q754669","Q137637896","Q7978994"]);
-        const incompatibleMangaTypes = new Set(["Q747381","Q104213567","Q1667921","Q100269041","Q63952888","Q20650540"]);
         const animeTypes = new Set(["Q63952888","Q100269041","Q20650540","Q220898","Q1047299","Q11086742","Q117209498"]);
+        const proseTypes = ["Q747381","Q104213567","Q1667921"];
+        const incompatibleMangaTypes = new Set([...animeTypes,...proseTypes,"Q196600"]);
+        const incompatibleAnimeTypes = new Set([...mangaTypes,...proseTypes,"Q196600"]);
         const requestLifetime = 8000;
         const cacheLifetime = 5 * 60_000;
         const cache = new Map();
@@ -3255,10 +3257,26 @@
         let retryAfter = 0;
 
         const qid = value => typeof value === "string" && /^Q[1-9]\d*$/u.test(value);
-        const liveClaims = (entity, property) => arrayOf(entity?.claims?.[property])
-            .filter(statement => statement?.rank !== "deprecated" && statement?.mainsnak?.snaktype === "value");
+        const activeClaims = (entity, property) => arrayOf(entity?.claims?.[property])
+            .filter(statement => statement?.rank !== "deprecated");
+        const liveClaims = (entity, property) => activeClaims(entity,property)
+            .filter(statement => statement?.mainsnak?.snaktype === "value");
         const values = (entity, property) => liveClaims(entity, property).map(statement => statement.mainsnak.datavalue?.value);
         const items = (entity, property) => [...new Set(values(entity, property).map(value => value?.id).filter(qid))];
+        const assignedItems = (entity, property) => [...new Set(activeClaims(entity,property).map(claim =>
+            claim?.mainsnak?.snaktype === "value" ? claim.mainsnak.datavalue?.value?.id : undefined))];
+
+        function mediaIdClaims(entity, property) {
+            const assignments = activeClaims(entity,property).map(claim =>
+                claim?.mainsnak?.snaktype === "value" ? normalizeAniListMediaId(claim.mainsnak.datavalue?.value) : "");
+            return [...new Set(assignments)];
+        }
+
+        function verifiedAnimeTypes(entity) {
+            const types = items(entity,"P31");
+            if (!types.some(type => animeTypes.has(type)) || types.some(type => incompatibleAnimeTypes.has(type))) return [];
+            return types;
+        }
 
         async function query(parameters, signal) {
             if (Date.now() < retryAfter) throw Error("Wikidata temporarily rate limited");
@@ -3322,7 +3340,8 @@
             if (!titles.length) return null;
             const aliases = languages.flatMap(language => arrayOf(entity.aliases?.[language]).map(item => item?.value))
                 .filter(value => typeof value === "string" && value.trim());
-            const mangaIds = [...new Set(values(entity,"P8731").map(normalizeAniListMediaId).filter(Boolean))];
+            const mangaIds = mediaIdClaims(entity,"P8731");
+            if (mangaIds.length > 1 || mangaIds.includes("")) return null;
             const chapters = countMetadata(entity,new Set(["Q53460949"]));
             const volumes = countMetadata(entity,new Set(["Q1238720","Q125632018","Q137923898","Q137923899"]));
             return {
@@ -3346,24 +3365,27 @@
                     action:"query", list:"search", srnamespace:"0", srsearch:"haswbstatement:P8729=" + animeId, srlimit:"5"
                 }, signal);
                 if (!Array.isArray(data.query?.search)) throw Error("Wikidata did not return search results");
-                const ids = [...new Set(data.query.search.map(hit => hit.title).filter(qid))];
-                if (ids.length !== 1) return [];
+                const ids = data.query.search.map(hit => hit?.title);
+                if (ids.length !== 1 || !qid(ids[0]) || data.continue || Number(data.query.searchinfo?.totalhits) > 1) return [];
                 const [anime] = await loadEntities(ids, signal);
-                if (!anime || !values(anime,"P8729").map(normalizeAniListMediaId).includes(animeId)) return [];
-                const types = items(anime,"P31");
-                if (!types.some(type => animeTypes.has(type))) return [];
+                const sourceIdentity = mediaIdClaims(anime,"P8729");
+                if (sourceIdentity.length !== 1 || sourceIdentity[0] !== animeId) return [];
+                const types = verifiedAnimeTypes(anime);
+                if (!types.length) return [];
                 let evidence = anime;
                 // A season can inherit its sole parent anime series' explicit source.
                 // An explicit alternate source on the season always takes priority.
-                if (!liveClaims(anime,"P144").length && types.includes("Q100269041")) {
-                    const seriesIds = items(anime,"P179");
-                    if (seriesIds.length !== 1 || seriesIds[0] === anime.id) return [];
+                if (!activeClaims(anime,"P144").length && types.includes("Q100269041")) {
+                    const seriesIds = assignedItems(anime,"P179");
+                    if (seriesIds.length !== 1 || !qid(seriesIds[0]) || seriesIds[0] === anime.id) return [];
                     const [series] = await loadEntities(seriesIds, signal);
-                    if (!items(series,"P31").includes("Q63952888") || items(series,"P31").includes("Q100269041")) return [];
+                    const parentTypes = verifiedAnimeTypes(series);
+                    if (!parentTypes.includes("Q63952888") || parentTypes.includes("Q100269041")) return [];
                     evidence = series;
                 }
-                const sourceIds = items(evidence,"P144").filter(id => id !== anime.id && id !== evidence.id);
-                if (!sourceIds.length || sourceIds.length > 8) return [];
+                const sourceIds = assignedItems(evidence,"P144");
+                if (!sourceIds.length || sourceIds.length > 8 ||
+                    sourceIds.some(id => !qid(id) || id === anime.id || id === evidence.id)) return [];
                 const entities = await loadEntities(sourceIds, signal);
                 return entities.map(entity => sourceManga(entity,animeId,evidence.id)).filter(Boolean);
             } finally {
