@@ -66,7 +66,7 @@
       "Live Wikidata Edge test added Frieren and saved chapter 1 without changing its anime progress."
     ],
     "pendingIssues": [
-      "v19 manga-specific iPhone Simulator Safari interaction is pending the clean-preview runner. The original eight checks and Home Screen have passed on the same product.",
+      "iPhone Safari manga progress and reading-history evidence awaiting an exact-product rerun after WebDriver pointed to the adjacent media tab.",
       "Physical iPhone and isolated v19 deployment remain pending."
     ],
     "previousV12Review": {
@@ -445,7 +445,7 @@
         "physicalSimulator": "not-run"
       },
       "iosSafari": {
-        "status": "queued",
+        "status": "repeat-with-progress-button-hit-check",
         "previousAttempt": {
           "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756",
           "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756/artifacts/16413376792",
@@ -460,7 +460,22 @@
           "total": 9,
           "cause": "Transport timed out while opening the Data tab after the 400-record offline-reopen test. Screenshot shows the iOS text magnifier. The manga path had not started."
         },
-        "replay": "The exact clean-origin helper passes with mobile WebKit, including native adapter touch interactions, a single read-history entry, and unchanged anime and history."
+        "replay": "The exact clean-origin helper passes with mobile WebKit, including native adapter touch interactions, a single read-history entry, and unchanged anime and history.",
+        "cleanPreviewAttempts": [
+          {
+            "attempt": 1,
+            "conclusion": "runner-unavailable",
+            "runId": 48565735432
+          },
+          {
+            "attempt": 2,
+            "conclusion": "progress-test-webdriver-stale-element",
+            "runId": 48565735432,
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48565735432/artifacts/16467208940",
+            "productSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+            "result": "Exact iPhone Safari loaded the clean preview, found Frieren original manga and opened the newly added manga at chapter zero. The next WebDriver gesture selected the adjacent novel tab and its old progress element became stale."
+          }
+        ]
       },
       "iosHomeScreen": {
         "status": "passed",
@@ -924,10 +939,14 @@
     "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48426811192"
   },
   "approval": {
+    "date": "2026-12-11",
+    "source": "maintainer",
     "pullRequest": 20,
     "candidateSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
-    "status": "not-requested",
-    "productionGitHubPagesUpdate": false
+    "status": "conditional",
+    "mergeInto": "main",
+    "productionGitHubPagesUpdate": true,
+    "condition": "The same v19 product passes iPhone Simulator acceptance."
   },
   "previousV13Approval": {
     "date": "2026-12-08",

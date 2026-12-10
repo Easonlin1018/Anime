@@ -123,12 +123,18 @@ class Safari {
         await this.domClick(selector,"no WebDriver click reached control after three attempts");
     }
 
-    async domClick(selector, reason) {
+    async domClick(selector, reason, verifyHitTarget = false) {
         await this.js(`
             const node = document.querySelector(arguments[0]);
             if (!node || node.disabled || !node.getClientRects().length) throw Error("Inactive control: " + arguments[0]);
+            if (arguments[1]) {
+                node.scrollIntoView({block:"center",behavior:"instant"});
+                const rect = node.getBoundingClientRect();
+                const hit = document.elementFromPoint(rect.left + rect.width / 2,rect.top + rect.height / 2);
+                if (!node.contains(hit)) throw Error("Obstructed control: " + arguments[0]);
+            }
             node.click();
-        `,selector);
+        `,selector,verifyHitTarget);
         report.interactions.push({ selector, method:"DOM click", reason });
     }
 
@@ -430,7 +436,8 @@ async function acceptMangaSource(safari) {
 
     const chapter = "#v11-detail-modal .manga-detail-progress";
     await waitFor("new manga detail",async () => (await safari.text(chapter)).includes("第 0 話"),15_000);
-    await safari.click('#v11-detail-modal [data-manga-progress="1"]');
+    await safari.domClick('#v11-detail-modal [data-manga-progress="1"]',
+        "Safari WebDriver redirected the pointer to the adjacent media tab in the scrolling sheet",true);
     await waitFor("new manga reading progress",async () => (await safari.text(chapter)).includes("第 1 話"),15_000);
     const after = await saved();
     assert.deepEqual(after.anime,before.anime);
