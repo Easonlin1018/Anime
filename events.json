@@ -3,28 +3,28 @@
     "schemaVersion": 7,
     "sourceName": "巴哈姆特 GNN＋Google News 多來源",
     "sourceUrl": "https://gnn.gamer.com.tw/rss.xml",
-    "updatedAt": "2026-12-09T11:16:47.268Z",
-    "lastSuccessfulUpdateAt": "2026-12-09T11:16:47.268Z",
+    "updatedAt": "2026-12-10T14:26:30.073Z",
+    "lastSuccessfulUpdateAt": "2026-12-10T14:26:30.073Z",
     "fetchStatus": "success",
     "fetchedRssCount": 30,
     "fetchedTagItemCount": 210,
-    "fetchedExternalItemCount": 423,
-    "uniqueNewsCount": 636,
-    "articleCandidateCount": 235,
+    "fetchedExternalItemCount": 422,
+    "uniqueNewsCount": 631,
+    "articleCandidateCount": 231,
     "articleFetchSuccessCount": 37,
     "articleFetchFailureCount": 0,
-    "matchedEventCount": 15,
-    "newEventCount": 1,
+    "matchedEventCount": 16,
+    "newEventCount": 2,
     "cachedEventCount": 47,
     "rateLimitedCount": 0,
-    "archiveCount": 5,
-    "storedEventCount": 57,
-    "expiredRemovedCount": 16,
+    "archiveCount": 6,
+    "storedEventCount": 58,
+    "expiredRemovedCount": 18,
     "recapRemovedCount": 0,
-    "undatedOldRemovedCount": 53,
+    "undatedOldRemovedCount": 47,
     "missingDateRemovedCount": 0,
     "foreignRemovedCount": 1,
-    "nonActivityRemovedCount": 144,
+    "nonActivityRemovedCount": 142,
     "sourceErrors": [],
     "note": "只保留正在進行、即將開始，或近期發布但日期待確認的台灣實體動漫活動。舊活動、已落幕文章與被相鄰文章污染的摘要會被排除。"
   },
@@ -231,6 +231,62 @@
       "lastSeenAt": "2026-10-20T04:48:13.049Z"
     },
     {
+      "id": "ext-5fb6796e41f327dd",
+      "title": "高雄夢時代動漫快閃店12/10登場！7大造景免費拍 福袋666元起",
+      "summary": "NOWnews今日新聞",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE1YTDVSdXd3RmRqZS1xaHBDaDNHUnpFQ19DanBzTTZxT25xd2NiNll5WVo3MTdkQXZfa0lEMkRLMUxWeDliekM0Ny1DVEZCTktHVHfSAVJBVV95cUxNWEw1UnV3d0ZkamUtcWhwQ2gzR1J6RUNfQ2pwc002cU9ucXdjYjZZeVlaNzE3ZEF2X2tJRDJESzFMVng5YnpDNDctQ1RGQk5LR1R3?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "高雄"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-05T03:27:16.000Z",
+      "eventStartDate": "2026-12-10",
+      "eventEndDate": null,
+      "eventStatus": "ongoing-unconfirmed",
+      "venue": "高雄夢時代",
+      "admissionType": "待確認",
+      "feeText": "666元起",
+      "workTitles": [],
+      "searchCorpus": "高雄夢時代動漫快閃店12/10登場！7大造景免費拍 福袋666元起 NOWnews今日新聞",
+      "dateConfidence": "medium",
+      "dateSource": "12/10",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-07T08:03:39.960Z",
+      "lastSeenAt": "2026-12-07T08:03:39.960Z"
+    },
+    {
+      "id": "ext-daefded44d48c51f",
+      "title": "高雄夢時代動漫快閃店12/10登場！芙莉蓮、獵人、進擊的巨人免費拍，限定禮包666元起",
+      "summary": "udn 女子漾",
+      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBvRkNneGV2WHpBdnhrZ1hpUklfWk5ReWpLMnI5ajlvWTZtNUM1U2hWVEpaTGxqalAzNEhZdDVqQjAxQ2hXUTFHU2hZMXBfZHBUMVVqemJOU0Vua2d2bXVWOHpB0gFiQVVfeXFMUG9GQ2d4ZXZYekF2eGtnWGlSSV9aTlF5aksycjlqOW9ZNm01QzVTaFZUSlpMbGpqUDM0SFl0NWpCMDFDaFdRMUdTaFkxcF9kcFQxVWp6Yk5TRW5rZ3ZtdVY4ekE?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "高雄"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-04T09:10:10.000Z",
+      "eventStartDate": "2026-12-10",
+      "eventEndDate": null,
+      "eventStatus": "ongoing-unconfirmed",
+      "venue": "高雄夢時代",
+      "admissionType": "待確認",
+      "feeText": "666元起",
+      "workTitles": [],
+      "searchCorpus": "高雄夢時代動漫快閃店12/10登場！芙莉蓮、獵人、進擊的巨人免費拍，限定禮包666元起 udn 女子漾",
+      "dateConfidence": "medium",
+      "dateSource": "12/10",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-06T07:28:15.579Z",
+      "lastSeenAt": "2026-12-06T07:28:15.579Z"
+    },
+    {
       "id": "gnn-315638",
       "title": "《Weiß Schwarz》台灣首次品牌快閃店於三創登場 集結人氣 ACG 卡牌、開卡及對戰體驗",
       "summary": "日本 Bushiroad 旗下集換式卡牌遊戲《Wei&szlig; Schwarz》（WS）今（26）日起至 12 月 9 日於台北三創生活園區一樓十二立方展演空間舉辦台灣首次品牌快閃店。現場以《BanG Dream! 夢限大 MewType》為主題打造巨型卡牌入口，除了展示多款人氣動漫及遊戲作品的卡牌外，也規劃免費開卡、新手對戰教學、集章扭蛋及限定贈品等活動。本次巴哈姆特也受",
@@ -261,39 +317,6 @@
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-11-26T08:13:55.763Z",
       "lastSeenAt": "2026-11-26T08:13:55.763Z"
-    },
-    {
-      "id": "gnn-316298",
-      "title": "angela 睽違三年台北開唱 攜手獻上滿滿「STARCHILD」經典歌曲連發",
-      "summary": "日本雙人音樂組合 angela（主唱 atsuko、吉他手 KATSU）於 12 月 7 日晚間在 Zepp New Taipei 舉辦「angela Live 2026 ~All About StarChild?!~ in Taipei」專場演唱會。這是兩人睽違三年再度於台北合體開唱，吉他手 KATSU 歷經休養後以完全健康的姿態正式重返海外舞台，開演前便在場外簽名背板上親筆寫下「我轉來矣～！」「ただいま♡（我回來了）」與「ジー",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=316298",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS",
-      "sourceTag": "",
-      "type": "舞台／演出",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-12-07T07:41:30.000Z",
-      "eventStartDate": "2026-12-07",
-      "eventEndDate": null,
-      "eventStatus": "ongoing-unconfirmed",
-      "venue": "",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "STARCHILD",
-        "angela Live 2026 ~All About StarChild?!~ in Taipei",
-        "我轉來矣～！",
-        "ただいま♡（我回來了）"
-      ],
-      "searchCorpus": "angela 睽違三年台北開唱 攜手獻上滿滿「STARCHILD」經典歌曲連發 日本雙人音樂組合 angela（主唱 atsuko、吉他手 KATSU）於 12 月 7 日晚間在 Zepp New Taipei 舉辦「angela Live 2026 ~All About StarChild?!~ in Taipei」專場演唱會。這是兩人睽違三年再度於台北合體開唱，吉他手 KATSU 歷經休養後以完全健康的姿態正式重返海外舞台，開演前便在場外簽名背板上親筆寫下「我轉來矣～！」「ただいま♡（我回來了）」與「ジー",
-      "dateConfidence": "medium",
-      "dateSource": "12 月 7 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-07T08:03:39.960Z",
-      "lastSeenAt": "2026-12-07T08:03:39.960Z"
     },
     {
       "id": "gnn-315692",
@@ -954,62 +977,6 @@
       "lastSeenAt": "2026-08-06T03:35:05.926Z"
     },
     {
-      "id": "ext-5fb6796e41f327dd",
-      "title": "高雄夢時代動漫快閃店12/10登場！7大造景免費拍 福袋666元起",
-      "summary": "NOWnews今日新聞",
-      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE1YTDVSdXd3RmRqZS1xaHBDaDNHUnpFQ19DanBzTTZxT25xd2NiNll5WVo3MTdkQXZfa0lEMkRLMUxWeDliekM0Ny1DVEZCTktHVHfSAVJBVV95cUxNWEw1UnV3d0ZkamUtcWhwQ2gzR1J6RUNfQ2pwc002cU9ucXdjYjZZeVlaNzE3ZEF2X2tJRDJESzFMVng5YnpDNDctQ1RGQk5LR1R3?oc=5",
-      "source": "Google News－官方主辦單位",
-      "discoverySource": "Google News－官方主辦單位",
-      "sourceTag": "外部來源",
-      "type": "快閃店",
-      "locations": [
-        "高雄"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-12-05T03:27:16.000Z",
-      "eventStartDate": "2026-12-10",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "高雄夢時代",
-      "admissionType": "待確認",
-      "feeText": "666元起",
-      "workTitles": [],
-      "searchCorpus": "高雄夢時代動漫快閃店12/10登場！7大造景免費拍 福袋666元起 NOWnews今日新聞",
-      "dateConfidence": "medium",
-      "dateSource": "12/10",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-07T08:03:39.960Z",
-      "lastSeenAt": "2026-12-07T08:03:39.960Z"
-    },
-    {
-      "id": "ext-daefded44d48c51f",
-      "title": "高雄夢時代動漫快閃店12/10登場！芙莉蓮、獵人、進擊的巨人免費拍，限定禮包666元起",
-      "summary": "udn 女子漾",
-      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBvRkNneGV2WHpBdnhrZ1hpUklfWk5ReWpLMnI5ajlvWTZtNUM1U2hWVEpaTGxqalAzNEhZdDVqQjAxQ2hXUTFHU2hZMXBfZHBUMVVqemJOU0Vua2d2bXVWOHpB0gFiQVVfeXFMUG9GQ2d4ZXZYekF2eGtnWGlSSV9aTlF5aksycjlqOW9ZNm01QzVTaFZUSlpMbGpqUDM0SFl0NWpCMDFDaFdRMUdTaFkxcF9kcFQxVWp6Yk5TRW5rZ3ZtdVY4ekE?oc=5",
-      "source": "Google News－官方主辦單位",
-      "discoverySource": "Google News－官方主辦單位",
-      "sourceTag": "外部來源",
-      "type": "快閃店",
-      "locations": [
-        "高雄"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-12-04T09:10:10.000Z",
-      "eventStartDate": "2026-12-10",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "高雄夢時代",
-      "admissionType": "待確認",
-      "feeText": "666元起",
-      "workTitles": [],
-      "searchCorpus": "高雄夢時代動漫快閃店12/10登場！芙莉蓮、獵人、進擊的巨人免費拍，限定禮包666元起 udn 女子漾",
-      "dateConfidence": "medium",
-      "dateSource": "12/10",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-06T07:28:15.579Z",
-      "lastSeenAt": "2026-12-06T07:28:15.579Z"
-    },
-    {
       "id": "ext-31ca80626e240920",
       "title": "台灣角川「2026偶像盛典感謝祭」松菸快閃店12/11~12/14盛大登場！",
       "summary": "Paradaily",
@@ -1037,7 +1004,7 @@
       "dateSource": "12/11~12/14",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-09T11:16:47.268Z"
+      "lastSeenAt": "2026-12-10T14:26:30.073Z"
     },
     {
       "id": "ext-4bdc12db351c0ed8",
@@ -1099,7 +1066,7 @@
       "dateSource": "12/14~1/4",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-09T11:16:47.268Z"
+      "lastSeenAt": "2026-12-10T14:26:30.073Z"
     },
     {
       "id": "ext-5d61d76774a721c9",
@@ -1129,7 +1096,67 @@
       "dateSource": "12 月 18 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-09T11:16:47.268Z"
+      "lastSeenAt": "2026-12-10T14:26:30.073Z"
+    },
+    {
+      "id": "ext-f1568bdc766534ad",
+      "title": "《宅一番》動漫主場快閃店12/18進駐華山！集結8大人氣IP打卡點 600款周邊商品開賣",
+      "summary": "玩咖Playing",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFB3TGdaY194U1JXX2FkQ0U1NXo1WFhFUXFDLVU5V2JVb29fWldEc0RLM2pvLUlBdTh2bkluRF9CeXRTb1hpcjJ5S0tjZ2FqMHFrLWc?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-10T08:35:00.000Z",
+      "eventStartDate": "2026-12-18",
+      "eventEndDate": null,
+      "eventStatus": "upcoming",
+      "venue": "華山！集結8大人氣IP打卡點 600款周",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "宅一番"
+      ],
+      "searchCorpus": "《宅一番》動漫主場快閃店12/18進駐華山！集結8大人氣IP打卡點 600款周邊商品開賣 玩咖Playing",
+      "dateConfidence": "medium",
+      "dateSource": "12/18",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-10T14:26:30.073Z",
+      "lastSeenAt": "2026-12-10T14:26:30.073Z"
+    },
+    {
+      "id": "ext-587b194a543db278",
+      "title": "宅一番「動漫主場」快閃店 12 月 18 日進駐華山！八大人氣 IP、600 款周邊一次逛",
+      "summary": "SouNova 少女星",
+      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE9IZEFqdUNQRmo4NnF1QjhmTWo5RTFyMGZFZG1XU0RaY3BNTGx3V1IyREZnN0JRVXlDQ0JnN2lMc3hqZmlmU2tXSzNCczltTEZONTdMQV9KOWpIck5UVzlfMFhZOTZ0dm9lUWtCcVdzSkxkQW51c1Nfa0pubW4?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-10T07:39:28.000Z",
+      "eventStartDate": "2026-12-18",
+      "eventEndDate": null,
+      "eventStatus": "upcoming",
+      "venue": "華山！八大人氣 IP、600 款周邊一次",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "動漫主場"
+      ],
+      "searchCorpus": "宅一番「動漫主場」快閃店 12 月 18 日進駐華山！八大人氣 IP、600 款周邊一次逛 SouNova 少女星",
+      "dateConfidence": "medium",
+      "dateSource": "12 月 18 日",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-10T14:26:30.073Z",
+      "lastSeenAt": "2026-12-10T14:26:30.073Z"
     },
     {
       "id": "ext-357be6ef64d9ab44",
@@ -1157,7 +1184,7 @@
       "dateSource": "12/25",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-11-04T06:17:08.332Z",
-      "lastSeenAt": "2026-12-09T11:16:47.268Z",
+      "lastSeenAt": "2026-12-10T14:26:30.073Z",
       "alternateSourceUrls": [
         "https://news.google.com/rss/articles/CBMiSEFVX3lxTE91dWRuaHVqTFc1RGdIVWtUVnE3T3NCZEUwa2NYU3lYQ3pxaG9zbTltMnNZd25Dd3ltRnBFY0FOUzlVQzBiQlFqcA?oc=5"
       ]
@@ -1190,7 +1217,7 @@
       "dateSource": "12/25",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-11-11T06:14:04.782Z",
-      "lastSeenAt": "2026-12-09T11:16:47.268Z",
+      "lastSeenAt": "2026-12-10T14:26:30.073Z",
       "alternateSourceUrls": [
         "https://news.google.com/rss/articles/CBMiSEFVX3lxTE1FVGVzOENJeFRvZlgzNXVsYnNLellEcHNjOUhHVGdqWVM5N0pGdnQzTUVNOEJoZXU4cnFCSGszR3VBUmJxRVIwNg?oc=5"
       ]
@@ -1506,7 +1533,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-09T11:16:47.268Z"
+      "lastSeenAt": "2026-12-10T14:26:30.073Z"
     },
     {
       "id": "ext-7528ceaeeb551aa7",
@@ -1594,7 +1621,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-09T11:16:47.268Z"
+      "lastSeenAt": "2026-12-10T14:26:30.073Z"
     },
     {
       "id": "ext-f4144be79680257a",
@@ -1686,7 +1713,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-09T11:16:47.268Z"
+      "lastSeenAt": "2026-12-10T14:26:30.073Z"
     },
     {
       "id": "gnn-315690",
@@ -1719,7 +1746,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-09T11:16:47.268Z"
+      "lastSeenAt": "2026-12-10T14:26:30.073Z"
     },
     {
       "id": "ext-5a67451f3a75d039",
@@ -1811,6 +1838,40 @@
     }
   ],
   "archive": [
+    {
+      "id": "gnn-316298",
+      "title": "angela 睽違三年台北開唱 攜手獻上滿滿「STARCHILD」經典歌曲連發",
+      "summary": "日本雙人音樂組合 angela（主唱 atsuko、吉他手 KATSU）於 12 月 7 日晚間在 Zepp New Taipei 舉辦「angela Live 2026 ~All About StarChild?!~ in Taipei」專場演唱會。這是兩人睽違三年再度於台北合體開唱，吉他手 KATSU 歷經休養後以完全健康的姿態正式重返海外舞台，開演前便在場外簽名背板上親筆寫下「我轉來矣～！」「ただいま♡（我回來了）」與「ジー",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=316298",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "舞台／演出",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-07T07:41:30.000Z",
+      "eventStartDate": "2026-12-07",
+      "eventEndDate": null,
+      "eventStatus": "expired",
+      "venue": "",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "STARCHILD",
+        "angela Live 2026 ~All About StarChild?!~ in Taipei",
+        "我轉來矣～！",
+        "ただいま♡（我回來了）"
+      ],
+      "searchCorpus": "angela 睽違三年台北開唱 攜手獻上滿滿「STARCHILD」經典歌曲連發 日本雙人音樂組合 angela（主唱 atsuko、吉他手 KATSU）於 12 月 7 日晚間在 Zepp New Taipei 舉辦「angela Live 2026 ~All About StarChild?!~ in Taipei」專場演唱會。這是兩人睽違三年再度於台北合體開唱，吉他手 KATSU 歷經休養後以完全健康的姿態正式重返海外舞台，開演前便在場外簽名背板上親筆寫下「我轉來矣～！」「ただいま♡（我回來了）」與「ジー",
+      "dateConfidence": "medium",
+      "dateSource": "12 月 7 日",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-07T08:03:39.960Z",
+      "lastSeenAt": "2026-12-07T08:03:39.960Z",
+      "archivedAt": "2026-12-10T14:26:30.073Z"
+    },
     {
       "id": "gnn-312929",
       "title": "hololive production「秋色｜倫敦旅行日記」快閃店將於高雄登場",
