@@ -69,7 +69,8 @@ jobs:
             if [[ "$recorded_sha" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$recorded_sha" "$ANIME_EXPECTED_SHA" &&
               git diff --quiet "$recorded_sha" "$ANIME_EXPECTED_SHA" -- . \
                 ':(exclude).github/workflows' ':(exclude).codex' ':(exclude)tests/ios-pwa' \
-                ':(exclude)tests/ios-simulator.cjs' ':(exclude).gitignore' ':(exclude)HANDOFF.md' ':(exclude)AGENTS.md' \
+                ':(exclude)tests/ios-simulator.cjs' ':(exclude)tests/browser/ios-simulator-safari.cjs' \
+                ':(exclude).gitignore' ':(exclude)HANDOFF.md' ':(exclude)AGENTS.md' \
                 ':(exclude)qa/handoff-state.json'; then
               preview_sha="$recorded_sha"
             fi

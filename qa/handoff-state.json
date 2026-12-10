@@ -1,9 +1,9 @@
 {
   "repository": "Easonlin1018/Anime",
-  "branch": "design/web-v18",
-  "pullRequest": 18,
+  "branch": "feat/automatic-manga-detection",
+  "pullRequest": 20,
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
-  "checkpointDate": "2026-12-09",
+  "checkpointDate": "2026-12-10",
   "verifiedCandidate": {
     "release": "series-storage-integration-18",
     "sha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
@@ -32,8 +32,8 @@
       "sessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
       "agentPath": "/root/review",
-      "lastVerifiedDate": "2026-12-09",
-      "lastAction": "Resumed the existing session and independently compared v17, initial v18 and final v18 using actual loopback WebKit and archived Git revisions.",
+      "lastVerifiedDate": "2026-12-10",
+      "lastAction": "Resumed the same session and independently replayed archived candidate blobs f0bb83a and aa06132 with two complete ID sets.",
       "statusAtCheckpoint": "available-for-follow-up"
     },
     "candidateAndDeployment": {
@@ -43,35 +43,31 @@
       "production": "productionRelease.productSha"
     },
     "latestReview": {
-      "sha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
+      "sha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "status": "passed",
-      "scope": "Manga creation with active filters, card and detail progress, notes and raw history, anime route and tombstones, key handling, and unchanged grouping, identity and theme core.",
-      "reviewedCoreBlob": "4e85e847f1a19813a9fbe5f5e05959f98f7bd6f9",
-      "reproduction": "With a nonmatching search or reading filter, create a synthetic manga and use the new result link. Record +5 from the card and +1 from detail, write author and notes, reopen, then check the work and history. Also test a same-title deleted anime and compare raw export, notes and one additional viewing record.",
-      "observedBefore": "Published v17 automatically opened the form after creating manga, while the initial v18 added it invisibly if a conflicting filter was active.",
-      "observedAfter": "Final v18 preserves the filter and exposes a focusable button for the hidden new item. +5 and +1 persist as separate history entries at chapter 6, author and notes survive reload, and the deleted record is preserved. Keyboard Escape restores the current trigger, including after search rerenders.",
+      "scope": "Trusted anime and manga identity, exact identity reuse, source types and adaptation relation precedence, old works, progress and notes, tombstones, backup, and changed core integrity.",
+      "reviewedCoreBlob": "56f1ee3fac7e1d1543aa450a577769e0867b7cc7",
+      "reproduction": "Use two disjoint pairs of AniList IDs and corresponding Wikidata IDs. Add a second live P8731 cross-ID to a manga already stored at chapter 17 and repeat with its tombstone. Repeat with conflicting P8729 and incompatible P31 and with an explicit P144 unknown/absent value.",
+      "observedBefore": "The first candidate discarded ambiguous P8731 and allowed a zero-progress duplicate beside chapter 17 or despite the tombstone. Conflicting anime identity/type and some explicit unknown source paths still yielded a candidate.",
+      "observedAfter": "The conflicting offers disappear across both ID sets. Positive controls add once or open the existing ID and preserve chapter 17, notes and deletion evidence. An expressly deprecated P144 does not prevent valid inheritance.",
       "blockingFindings": [],
       "evidence": [
-        "https://github.com/Easonlin1018/Anime/pull/18",
-        "tests/browser/integration-acceptance.spec.cjs",
-        "artifacts/v18-visual/report.json",
-        "artifacts/v18-visual/manga-webkit.jsonl",
-        "artifacts/v18-visual/anime-nav-webkit.jsonl"
-      ],
-      "nonBlockingFindings": [
-        "In Windows WebKit, a pointer click on the new-manga button followed by keyboard Escape closes the dialog, but may leave focus temporarily on the hidden close button. A keyboard-only cycle returned focus to the triggering control."
+        "https://github.com/Easonlin1018/Anime/pull/20",
+        "https://github.com/Easonlin1018/Anime/commit/aa0613264422150e4ca7ebacba25292d3b134b4c",
+        "tests/manga-wikidata.test.js",
+        "tests/manga-detection-integrity.test.js",
+        "tests/browser/manga-detection.spec.cjs"
       ]
     },
     "completedAcceptance": [
-      "Independent WebKit synthetic replay on the exact candidate, with v17 and initial v18 as work creation controls.",
-      "Focused Node suites passed 73/73. Immutable resources and core blob verified.",
-      "Node 643/643, Playwright 48/48, upgrade 26/26, quota guard/read-write checks, and settings/rollback 10/10.",
-      "Sentinel checked simulator harness-only differences at 41dbb29; the v18 shell remains byte-identical. Candidate Safari and Home Screen passed on the same product revision."
+      "Independently replayed old/new product blobs with two consistent ID sets; focused Node suites 16/16 and shell integrity passed.",
+      "Product exact Node 659/659, Playwright 60/60, upgrade 27/27 and quota recovery passed.",
+      "Live Wikidata Edge test added Frieren and saved chapter 1 without changing its anime progress."
     ],
     "pendingIssues": [
-      "Public Pages verification follows the merge.",
-      "Physical iPhone acceptance for v18 is pending."
+      "iPhone Simulator Safari and Home Screen reports for v19.",
+      "Physical iPhone and isolated v19 deployment remain pending."
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -207,7 +203,34 @@
         "tests/browser/integration-acceptance.spec.cjs",
         "tests/browser/quota-storage-recovery.cjs"
       ]
-    }
+    },
+    "previousV18Review": {
+      "sha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "status": "passed",
+      "scope": "Manga creation with active filters, card and detail progress, notes and raw history, anime route and tombstones, key handling, and unchanged grouping, identity and theme core.",
+      "reviewedCoreBlob": "4e85e847f1a19813a9fbe5f5e05959f98f7bd6f9",
+      "reproduction": "With a nonmatching search or reading filter, create a synthetic manga and use the new result link. Record +5 from the card and +1 from detail, write author and notes, reopen, then check the work and history. Also test a same-title deleted anime and compare raw export, notes and one additional viewing record.",
+      "observedBefore": "Published v17 automatically opened the form after creating manga, while the initial v18 added it invisibly if a conflicting filter was active.",
+      "observedAfter": "Final v18 preserves the filter and exposes a focusable button for the hidden new item. +5 and +1 persist as separate history entries at chapter 6, author and notes survive reload, and the deleted record is preserved. Keyboard Escape restores the current trigger, including after search rerenders.",
+      "blockingFindings": [],
+      "evidence": [
+        "https://github.com/Easonlin1018/Anime/pull/18",
+        "tests/browser/integration-acceptance.spec.cjs",
+        "artifacts/v18-visual/report.json",
+        "artifacts/v18-visual/manga-webkit.jsonl",
+        "artifacts/v18-visual/anime-nav-webkit.jsonl"
+      ],
+      "nonBlockingFindings": [
+        "In Windows WebKit, a pointer click on the new-manga button followed by keyboard Escape closes the dialog, but may leave focus temporarily on the hidden close button. A keyboard-only cycle returned focus to the triggering control."
+      ]
+    },
+    "previousV18Acceptance": [
+      "Independent WebKit synthetic replay on the exact candidate, with v17 and initial v18 as work creation controls.",
+      "Focused Node suites passed 73/73. Immutable resources and core blob verified.",
+      "Node 643/643, Playwright 48/48, upgrade 26/26, quota guard/read-write checks, and settings/rollback 10/10.",
+      "Sentinel checked simulator harness-only differences at 41dbb29; the v18 shell remains byte-identical. Candidate Safari and Home Screen passed on the same product revision."
+    ]
   },
   "previousV13Candidate": {
     "release": "series-storage-integration-13",
@@ -351,20 +374,20 @@
     ]
   },
   "nextProductCandidate": {
-    "release": "series-storage-integration-18",
-    "sha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
-    "testSha": "41dbb290a0089efe2d75529998abd6bc8fe3d99a",
-    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/18",
-    "baseSha": "49c0208fae523f61c7abaedd405110ab213b5e25",
-    "status": "simulator-verified-release-approved",
+    "release": "series-storage-integration-19",
+    "sha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+    "testSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+    "baseSha": "b7487635a2804100baa7e7b967b9a7154a1260dc",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/20",
+    "status": "draft-awaiting-ios-simulator",
     "verification": {
       "node": {
-        "passed": 643,
-        "total": 643
+        "passed": 659,
+        "total": 659
       },
       "playwright": {
-        "passed": 48,
-        "total": 48,
+        "passed": 60,
+        "total": 60,
         "profiles": [
           "chromium",
           "chromium-touch",
@@ -373,53 +396,54 @@
         ]
       },
       "serviceWorkerUpgrade": {
-        "passed": 26,
-        "total": 26,
-        "includes": "Published v17 direct upgrade"
+        "passed": 27,
+        "total": 27,
+        "includes": "Published v18 direct upgrade"
       },
       "quotaStorage": "passed",
-      "twoTabPoster": "passed",
-      "settingsBackup": {
-        "passed": 10,
-        "total": 10,
-        "rollback": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f"
+      "independentSourceReview": "passed",
+      "liveProvider": {
+        "engine": "Edge",
+        "title": "葬送的芙莉蓮",
+        "wikidataId": "Q98642652",
+        "httpStatuses": [
+          200,
+          200,
+          200,
+          200
+        ],
+        "oneClick": true,
+        "readingChapter": 1,
+        "originalAnimationProgress": 0
       },
-      "independentReview": "passed",
-      "webCI": {
-        "result": "passed",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48312333248"
+      "nativeSharedCore": {
+        "nativeBase": "08fc8c97c083f03bb57ea4dac4e2b4fef26f6b57",
+        "node": {
+          "passed": 4,
+          "total": 4
+        },
+        "browserBridge": [
+          "chromium",
+          "webkit"
+        ],
+        "physicalSimulator": "not-run"
       },
-      "simulatorSafari": {
-        "result": "passed",
-        "testSha": "41dbb290a0089efe2d75529998abd6bc8fe3d99a",
-        "productSha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
-        "checks": 8,
-        "device": "iPhone 17",
-        "runtime": "iOS 26.5",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48317572300/job/148351018726",
-        "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/48317572300/artifacts/16293851430",
-        "scope": "Search fixture enters via a DOM input event on the visible field. The run covers search results and storage in MobileSafari; it does not exercise native Unicode key entry.",
-        "earlierAttempts": "https://github.com/Easonlin1018/Anime/actions/runs/48312333341"
+      "iosSafari": {
+        "status": "pending",
+        "url": null
       },
-      "simulatorHomeScreen": {
-        "result": "passed",
-        "testSha": "26f8b978ada84086ae01c617b947d64c27789bc3",
-        "productSha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
-        "device": "iPhone 17",
-        "runtime": "iOS 26.2",
-        "xcode": "26.3 (arm64)",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48316535211/job/148347359549",
-        "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/48316535211/artifacts/16293611768",
-        "scope": "Real install using the manifest name, standalone launch, offline relaunch after origin shutdown and visible export control.",
-        "earlierAttempts": "https://github.com/Easonlin1018/Anime/actions/runs/48312333191"
+      "iosHomeScreen": {
+        "status": "pending",
+        "url": null
       },
-      "production": "GitHub Pages must verify the resulting merge; last verified prior release was v17.",
-      "physicalIPhone": "pending"
+      "webCloud": {
+        "status": "pending",
+        "url": null
+      },
+      "physicalIPhone": "not-run",
+      "isolatedDeployment": "not-deployed"
     },
-    "pending": [
-      "Confirm GitHub Pages deployment and the public shell for PR #18",
-      "Physical iPhone acceptance for v18"
-    ]
+    "sourcePolicy": "Wikidata only for new lookup. Requires a uniquely identified anime and explicit, typed adaptation evidence. Coverage depends on source data. Offline, unsupported data or ambiguous evidence retain manual entry."
   },
   "openDefects": [],
   "hostedBaseline": {
@@ -529,7 +553,7 @@
     }
   ],
   "gates": {
-    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/11/checks",
+    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/20/checks",
     "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/48070524506",
     "latestVerifiedWebSha": "ae90f7967a2fff8d6c85503401f8676ac4b59da5",
     "latestVerifiedWebResult": "Both v13 Web CI jobs passed on the product-equivalent release harness.",
@@ -552,15 +576,15 @@
     "homeScreenInstallResult": "XCTest compiled, installed the web app through Safari and tapped the new SpringBoard icon. App process foreground state was ambiguous. The next test measures the browser's standalone display mode and rediscovers the icon on relaunch.",
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/artifacts/16172954645",
     "latestHomeScreenResult": "Exact v13 product passed installed, standalone and offline relaunch after origin shutdown; pinned v7 reference also passed the workflow.",
-    "physicalIPhoneSafari": "passed-by-maintainer-report",
-    "physicalIPhoneHomeScreen": "passed-by-maintainer-report",
+    "physicalIPhoneSafari": "pending-for-v19",
+    "physicalIPhoneHomeScreen": "pending-for-v19",
     "nativeIOS": "The independent native prototype and device testing are tracked separately in Draft PR #12: https://github.com/Easonlin1018/Anime/pull/12",
-    "productionReleaseApproved": true,
+    "productionReleaseApproved": false,
     "latestHomeScreenJob": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/job/147500377475",
     "previousV10HomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858",
     "previousV10HomeScreenResult": "Exact 35cb1a4 launched Safari, but Prepare left the fixture at its untouched initial status. The new single retry in 4a09432 has yet to run in the candidate.",
-    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/48034712449",
-    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/48049002538"
+    "currentSimulatorSafariRun": null,
+    "currentSimulatorHomeScreenRun": null
   },
   "historicalEvidence": {
     "v9": {
@@ -834,21 +858,17 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-17",
-    "productSha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
-    "mergeSha": "49c0208fae523f61c7abaedd405110ab213b5e25",
+    "release": "series-storage-integration-18",
+    "productSha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
+    "mergeSha": "b7487635a2804100baa7e7b967b9a7154a1260dc",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48307489975"
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48426811192"
   },
   "approval": {
-    "date": "2026-12-09",
-    "source": "maintainer",
-    "pullRequest": 18,
-    "candidateSha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
-    "status": "conditions-met",
-    "mergeInto": "main",
-    "productionGitHubPagesUpdate": true,
-    "condition": "iPhone Simulator Safari and Home Screen acceptance pass."
+    "pullRequest": 20,
+    "candidateSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+    "status": "not-requested",
+    "productionGitHubPagesUpdate": false
   },
   "previousV13Approval": {
     "date": "2026-12-08",
@@ -1210,6 +1230,144 @@
     "agentPath": "/root/art",
     "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
     "status": "available-for-follow-up",
+    "candidateSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+    "result": "Implemented the responsive source manga panel, primary add/open action, source attribution and manual fallback. Scout independently verified the panel.",
+    "evidence": [
+      "https://github.com/Easonlin1018/Anime/pull/20",
+      "releases/series-storage-integration-19/cross-media.js"
+    ]
+  },
+  "userExperience": {
+    "name": "Scout",
+    "role": "user_experience",
+    "profile": ".codex/agents/scout.toml",
+    "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+    "agentPath": "/root/usability",
+    "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+    "status": "available-for-follow-up",
+    "checkedSha": "f0bb83a54e61506c2cf78353355496cb0f941926",
+    "applicableCandidateSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+    "environment": "390 px capture of live Frieren and 320 x 740 mobile Chromium replay",
+    "result": "Primary action visible in first screen, no horizontal overflow, focus returns to the card on close, progress survives reload and offline retry sends no request until reconnection. Layout, UI and writer blobs unchanged in the provenance fix.",
+    "evidence": [
+      "https://github.com/Easonlin1018/Anime/pull/20",
+      "tests/browser/manga-detection.spec.cjs"
+    ]
+  },
+  "previousV17VerifiedCandidate": {
+    "release": "series-storage-integration-17",
+    "sha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
+    "testSha": "08b28d11c0922cfc9eb74db3bf8f3cc7272b610b",
+    "webPassed": true,
+    "simulatorSafariPassed": true,
+    "simulatorHomeScreenPassed": true
+  },
+  "previousV17Approval": {
+    "date": "2026-12-09",
+    "source": "maintainer",
+    "pullRequest": 17,
+    "candidateSha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
+    "status": "conditions-met",
+    "mergeInto": "main",
+    "productionGitHubPagesUpdate": true,
+    "condition": "iPhone Simulator Safari and Home Screen acceptance pass."
+  },
+  "previousV18Candidate": {
+    "release": "series-storage-integration-18",
+    "sha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
+    "testSha": "41dbb290a0089efe2d75529998abd6bc8fe3d99a",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/18",
+    "baseSha": "49c0208fae523f61c7abaedd405110ab213b5e25",
+    "status": "simulator-verified-release-approved",
+    "verification": {
+      "node": {
+        "passed": 643,
+        "total": 643
+      },
+      "playwright": {
+        "passed": 48,
+        "total": 48,
+        "profiles": [
+          "chromium",
+          "chromium-touch",
+          "firefox",
+          "webkit-mobile"
+        ]
+      },
+      "serviceWorkerUpgrade": {
+        "passed": 26,
+        "total": 26,
+        "includes": "Published v17 direct upgrade"
+      },
+      "quotaStorage": "passed",
+      "twoTabPoster": "passed",
+      "settingsBackup": {
+        "passed": 10,
+        "total": 10,
+        "rollback": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f"
+      },
+      "independentReview": "passed",
+      "webCI": {
+        "result": "passed",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48312333248"
+      },
+      "simulatorSafari": {
+        "result": "passed",
+        "testSha": "41dbb290a0089efe2d75529998abd6bc8fe3d99a",
+        "productSha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
+        "checks": 8,
+        "device": "iPhone 17",
+        "runtime": "iOS 26.5",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48317572300/job/148351018726",
+        "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/48317572300/artifacts/16293851430",
+        "scope": "Search fixture enters via a DOM input event on the visible field. The run covers search results and storage in MobileSafari; it does not exercise native Unicode key entry.",
+        "earlierAttempts": "https://github.com/Easonlin1018/Anime/actions/runs/48312333341"
+      },
+      "simulatorHomeScreen": {
+        "result": "passed",
+        "testSha": "26f8b978ada84086ae01c617b947d64c27789bc3",
+        "productSha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
+        "device": "iPhone 17",
+        "runtime": "iOS 26.2",
+        "xcode": "26.3 (arm64)",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48316535211/job/148347359549",
+        "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/48316535211/artifacts/16293611768",
+        "scope": "Real install using the manifest name, standalone launch, offline relaunch after origin shutdown and visible export control.",
+        "earlierAttempts": "https://github.com/Easonlin1018/Anime/actions/runs/48312333191"
+      },
+      "production": "GitHub Pages must verify the resulting merge; last verified prior release was v17.",
+      "physicalIPhone": "pending"
+    },
+    "pending": [
+      "Confirm GitHub Pages deployment and the public shell for PR #18",
+      "Physical iPhone acceptance for v18"
+    ]
+  },
+  "previousV18Approval": {
+    "date": "2026-12-09",
+    "source": "maintainer",
+    "pullRequest": 18,
+    "candidateSha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
+    "status": "conditions-met",
+    "mergeInto": "main",
+    "productionGitHubPagesUpdate": true,
+    "condition": "iPhone Simulator Safari and Home Screen acceptance pass."
+  },
+  "previousV17ProductionRelease": {
+    "release": "series-storage-integration-17",
+    "productSha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
+    "mergeSha": "49c0208fae523f61c7abaedd405110ab213b5e25",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48307489975"
+  },
+  "previousV18VisualDesign": {
+    "name": "Palette",
+    "role": "visual_design",
+    "profile": ".codex/agents/palette.toml",
+    "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
+    "agentPath": "/root/art",
+    "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+    "status": "available-for-follow-up",
     "lastVerifiedAt": "2026-12-09T13:29:14.394Z",
     "candidateSha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
     "result": "Passed read-only review of exact candidate captures at desktop, 390 px and 320 px. Primary mobile controls 44 px high, no horizontal overflow, and detail above sticky navigation.",
@@ -1220,7 +1378,7 @@
       "artifacts/v18-visual/iphone-01-library.png"
     ]
   },
-  "userExperience": {
+  "previousV18UserExperience": {
     "name": "Scout",
     "role": "user_experience",
     "profile": ".codex/agents/scout.toml",
@@ -1252,23 +1410,5 @@
       "artifacts/v18-visual/Anime-Scout-v18-eac6c9d-fresh-result.txt",
       "artifacts/v18-visual/Anime-Scout-v18-eac6c9d-04c-manga-filter-notice.png"
     ]
-  },
-  "previousV17VerifiedCandidate": {
-    "release": "series-storage-integration-17",
-    "sha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
-    "testSha": "08b28d11c0922cfc9eb74db3bf8f3cc7272b610b",
-    "webPassed": true,
-    "simulatorSafariPassed": true,
-    "simulatorHomeScreenPassed": true
-  },
-  "previousV17Approval": {
-    "date": "2026-12-09",
-    "source": "maintainer",
-    "pullRequest": 17,
-    "candidateSha": "411e6f4d960074c66dab8ec1c1a45e9c70cc7779",
-    "status": "conditions-met",
-    "mergeInto": "main",
-    "productionGitHubPagesUpdate": true,
-    "condition": "iPhone Simulator Safari and Home Screen acceptance pass."
   }
 }

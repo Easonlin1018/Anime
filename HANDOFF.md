@@ -1,5 +1,16 @@
 # Anime Tracker 開發交接
 
+## 2026-12-10 v19 漫畫自動偵測
+
+[Draft PR #20](https://github.com/Easonlin1018/Anime/pull/20) 的產品是 `aa0613264422150e4ca7ebacba25292d3b134b4c`，由正式 v18 的 `b7487635a2804100baa7e7b967b9a7154a1260dc` 接續。正式站仍服務 v18。[正式部署](https://github.com/Easonlin1018/Anime/actions/runs/48426811192)
+
+- 動畫詳情與空的漫畫分頁可查詢 Wikidata 上明確標注的原作漫畫。可一鍵加入，或開啟已收藏的同源紀錄。同名但來源無法核實的收藏可先打開核對。無法取得證據、離線或限流時仍可手動新增，舊進度、筆記與歷史照常可用。已出版冊數若有來源日期，會與總量分開顯示。
+- 以實際 Wikidata CORS 回應在 Edge 重測《葬送的芙莉蓮》第 1 季。四次請求均為 200，可正常加入並記第 1 話，新增 1 筆閱讀歷史，動畫仍為 0 集。畫面將來源記錄的 15 冊標為 2025-12-18，總話數維持未知。[動畫系列](https://www.wikidata.org/wiki/Q115792176) · [漫畫](https://www.wikidata.org/wiki/Q98642652)
+- Sentinel 沿用 `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`。首版 `f0bb83a` 會在漫畫跨來源 ID 衝突時遺失比對證據，可能在原本第 17 話的紀錄或刪除標記旁建立新紀錄。用兩套識別碼重測，修正後皆不提供可加入候選，既有紀錄保持原值。動畫身分、作品類型或原作證據互相矛盾時也會停止建議。16 項定向測試與資源完整性檢查通過。[修正提交](https://github.com/Easonlin1018/Anime/commit/aa0613264422150e4ca7ebacba25292d3b134b4c)
+- 本機 Node 659／659、四種瀏覽器設定 60／60、Service Worker 升級 27／27。容量上限、匯入、匯出、離線重開與回滾驗收通過。既有原生基準 `08fc8c97` 使用同一核心打包，Node 4／4 及 Chromium／WebKit 橋接測試通過。
+- Palette `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d` 實作建議面板。Scout `01a25af0-d43a-74a3-8d40-c074640489ff` 在 320 px 視窗確認首屏可加入、可返回原動畫、無橫向溢出，以及離線保留手動入口。來源衝突修正維持相同畫面與寫入操作。
+- 模擬器 Safari 與主畫面結果、實機驗收與隔離部署狀態見 [交接狀態](qa/handoff-state.json)。
+
 ## 2026-12-09 v18 網站美術與使用者體驗
 
 [Draft PR #18](https://github.com/Easonlin1018/Anime/pull/18) 的 Web 候選為 `eac6c9d76b47e11179e018f7e1e6d3ef818273bd`，基準是正式 v17 的 `49c0208fae523f61c7abaedd405110ab213b5e25`。
