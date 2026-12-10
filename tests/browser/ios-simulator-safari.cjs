@@ -123,12 +123,18 @@ class Safari {
         await this.domClick(selector,"no WebDriver click reached control after three attempts");
     }
 
-    async domClick(selector, reason) {
+    async domClick(selector, reason, verifyHitTarget = false) {
         await this.js(`
             const node = document.querySelector(arguments[0]);
             if (!node || node.disabled || !node.getClientRects().length) throw Error("Inactive control: " + arguments[0]);
+            if (arguments[1]) {
+                node.scrollIntoView({block:"center",behavior:"instant"});
+                const rect = node.getBoundingClientRect();
+                const hit = document.elementFromPoint(rect.left + rect.width / 2,rect.top + rect.height / 2);
+                if (!node.contains(hit)) throw Error("Obstructed control: " + arguments[0]);
+            }
             node.click();
-        `,selector);
+        `,selector,verifyHitTarget);
         report.interactions.push({ selector, method:"DOM click", reason });
     }
 
@@ -230,7 +236,18 @@ async function appReady(safari, origin, sha, release) {
 async function openPreview(safari, origin, sha, release) {
     await verifyHttp(origin,sha,release);
     console.log("Opening " + origin + " in MobileSafari");
-    await safari.navigate(origin + "/");
+    const pageUrl = origin + "/";
+    try { await safari.navigate(pageUrl); }
+    catch (error) {
+        if (!/\/url: timeout:/u.test(error.message)) throw error;
+        // The cold document can render before Safari reports navigation done.
+        // Retry this read once before the first UI interaction.
+        report.previewNavigationRetry = error.message;
+        saveReport();
+        await safari.navigate(pageUrl);
+    }
+    await waitFor("preview document and prepare control",() => safari.js(`return location.href === arguments[0]
+        && document.readyState !== "loading" && Boolean(document.querySelector("#prepare"));`,pageUrl));
     await safari.click("#prepare");
     await waitFor("offline shell preparation",async () =>
         (await safari.text("#status")).includes("離線資源已就緒"),55_000)
@@ -252,15 +269,13 @@ async function chooseImport(safari, contents) {
     `,contents);
 }
 
-async function importBackup(safari, source = backup, capacityTest = false) {
+async function importBackup(safari, source = backup, fixtureMergeReason = "") {
     await chooseImport(safari,JSON.stringify(source));
     await waitFor("import preview",() => safari.js("return !document.querySelector('#v11-import-modal').hidden;"));
     assert.match(await safari.text("#v11-import-preview"),/版本：11/u);
     const merge = '[data-import-mode="merge"]';
-    if (capacityTest) {
-        // Native taps already exercise this control with the smaller fixture.
-        // Avoid iOS text-selection stalls while the full import preview is displayed.
-        await safari.domClick(merge,"capacity import after trusted import controls were exercised");
+    if (fixtureMergeReason) {
+        await safari.domClick(merge,fixtureMergeReason);
     } else {
         await safari.click(merge);
     }
@@ -322,10 +337,147 @@ function startServer(preview) {
         },
         async stop() {
             if (!server) return;
-            await new Promise((resolve,reject) => server.close(error => error ? reject(error) : resolve()));
+            await new Promise((resolve,reject) => {
+                server.close(error => error ? reject(error) : resolve());
+                server.closeAllConnections();
+            });
             server = undefined;
         }
     };
+}
+
+async function acceptMangaSource(safari) {
+    const animeId = "sim-frieren-source";
+    const mangaId = "Q98642652";
+    const createdAt = "2026-10-04T00:00:00.000Z";
+    await safari.domClick(nav("data"),"open the fixture import without invoking native text selection");
+    await importBackup(safari,{
+        schemaVersion:11,
+        anime_list_v8_8:[{
+            id:animeId, title:"葬送的芙莉蓮", source:"anilist", sourceId:154587, anilistId:154587, format:"TV",
+            category:"watching", categorySource:"manual", categoryManuallyEdited:true,
+            watched:3, currentEpisode:3, episodes:28, createdAt, updatedAt:createdAt
+        }]
+    },"seed the manga fixture without invoking the native file preview gesture");
+
+    // Replay the actual Wikidata claims without changing preview network policy.
+    await safari.js(`
+        const fetchOriginal = window.fetch.bind(window);
+        const mangaId = arguments[0];
+        const core = window.AnimeTrackerV11;
+        const originalWatchHistory = localStorage.getItem(core.HISTORY_KEY);
+        const requests = window.simSafariMangaRequests = [];
+        const claim = value => ({
+            rank:"normal",
+            mainsnak:{ snaktype:"value", datavalue:{ value:value[0] === "Q" ? { id:value } : value } }
+        });
+        const entity = (id, label, fields) => ({
+            id, labels:{ "zh-tw":{ value:label } },
+            claims:Object.fromEntries(Object.entries(fields).map(([key,value]) => [key,[claim(value)]]))
+        });
+        const entities = {
+            Q130377145:entity("Q130377145","葬送的芙莉蓮第一季",{ P31:"Q100269041", P8729:"154587", P179:"Q115792176" }),
+            Q115792176:entity("Q115792176","葬送的芙莉蓮",{ P31:"Q63952888", P144:mangaId }),
+            [mangaId]:entity(mangaId,"葬送的芙莉蓮",{ P31:"Q21198342", P8731:"118586" })
+        };
+        window.fetch = async (request, options) => {
+            const url = new URL(request instanceof Request ? request.url : String(request),location.href);
+            if (url.origin !== "https://www.wikidata.org" || url.pathname !== "/w/api.php") return fetchOriginal(request,options);
+            const parameters = url.searchParams;
+            if (parameters.get("action") === "query" && parameters.get("list") === "search"
+                && parameters.get("srsearch") === "haswbstatement:P8729=154587") {
+                requests.push("P8729=154587");
+                return Response.json({ query:{ search:[{ title:"Q130377145" }] } });
+            }
+            if (parameters.get("action") === "wbgetentities") {
+                const ids = parameters.get("ids").split("|");
+                if (ids.every(id => Object.hasOwn(entities,id))) {
+                    requests.push(...ids);
+                    return Response.json({ entities:Object.fromEntries(ids.map(id => [id,entities[id]])) });
+                }
+            }
+            throw Error("Unexpected Wikidata fixture request");
+        };
+        window.simSafariMangaStorage = animeId => {
+            const stored = key => JSON.parse(localStorage.getItem(key) || "[]");
+            const works = stored(core.WORKS_KEY);
+            const owner = works.find(work => work.mediaEntries.some(item => item.mediaType === "anime" && item.id === animeId));
+            return {
+                anime:stored(core.STORAGE_KEY).find(item => item.id === animeId),
+                manga:works.flatMap(work => work.mediaEntries.filter(item => item.mediaType === "manga" && item.sourceId === mangaId)
+                    .map(item => ({ ...item, workId:work.workId }))),
+                ownerId:owner?.workId,
+                history:stored(core.MANGA_HISTORY_KEY),
+                watchHistoryUnchanged:localStorage.getItem(core.HISTORY_KEY) === originalWatchHistory
+            };
+        };
+    `,mangaId);
+    await detectPageErrors(safari);
+    const saved = () => safari.js("return window.simSafariMangaStorage(arguments[0]);",animeId);
+    const before = await saved();
+    assert.ok(before.ownerId);
+    assert.equal(before.anime.watched,3);
+    assert.equal(before.anime.currentEpisode,3);
+    assert.equal(before.manga.length,0);
+
+    await safari.click(nav("currently-watching"));
+    await safari.click('#v11-currently-list .v11-currently-cover[data-open-detail="' + animeId + '"]');
+    const panel = '#v11-detail-modal [data-manga-suggestions][data-anime-id="' + animeId + '"]';
+    const addManga = panel + " [data-add-manga-suggestion]";
+    await waitFor("Frieren source manga suggestion",() => safari.js(`
+        const panel = document.querySelector(arguments[0]);
+        return panel?.querySelector("[data-manga-suggestion-status]")?.dataset.state === "ready"
+            && panel.querySelectorAll("[data-add-manga-suggestion]").length === 1;
+    `,panel),15_000);
+    assert.match(await safari.text(panel),/葬送的芙莉蓮/u);
+    assert.equal((await saved()).manga.length,0);
+    screenshot("06-frieren-source-manga-suggestion");
+    await safari.click(addManga);
+
+    const chapter = "#v11-detail-modal .manga-detail-progress";
+    await waitFor("new manga detail",async () => (await safari.text(chapter)).includes("第 0 話"),15_000);
+    await safari.domClick('#v11-detail-modal [data-manga-progress="1"]',
+        "Safari WebDriver redirected the pointer to the adjacent media tab in the scrolling sheet",true);
+    await waitFor("new manga reading progress",async () => (await safari.text(chapter)).includes("第 1 話"),15_000);
+    const after = await saved();
+    assert.deepEqual(after.anime,before.anime);
+    assert.equal(after.watchHistoryUnchanged,true);
+    assert.equal(after.manga.length,1);
+    const [manga] = after.manga;
+    assert.equal(manga.workId,before.ownerId);
+    assert.equal(manga.sourceProvider,"wikidata");
+    assert.equal(manga.sourceId,mangaId);
+    assert.equal(manga.anilistMangaId,"118586");
+    assert.equal(manga.currentChapter,1);
+    assert.equal(manga.readingStatus,"reading");
+    assert.equal(after.history.length,before.history.length + 1);
+    assert.deepEqual(after.history.slice(0,-1),before.history);
+    const lastRead = after.history.at(-1);
+    assert.equal(lastRead.workId,before.ownerId);
+    assert.equal(lastRead.mediaId,manga.id);
+    assert.equal(lastRead.deltaChapters,1);
+    assert.equal(lastRead.deltaVolumes,0);
+    assert.deepEqual(await safari.js("return window.simSafariErrors;"),[]);
+    const providerRequests = await safari.js("return window.simSafariMangaRequests;");
+    assert.deepEqual(providerRequests,["P8729=154587","Q130377145","Q115792176",mangaId]);
+    screenshot("07-frieren-manga-reading-progress");
+    return {
+        providerTransport:"Recorded Wikidata statements replayed in MobileSafari, no external requests",
+        providerRequests, sourceWikidataId:manga.sourceId, sourceAniListId:manga.anilistMangaId,
+        animeEpisodeBefore:before.anime.currentEpisode, animeEpisodeAfter:after.anime.currentEpisode,
+        mangaChapter:manga.currentChapter, mangaHistoryAdded:1
+    };
+}
+
+async function acceptMangaInCleanPreview(safari, preview) {
+    const server = startServer(preview);
+    const port = await server.listen();
+    try {
+        await openPreview(safari,"http://127.0.0.1:" + port,preview.revision,preview.release);
+        return await acceptMangaSource(safari);
+    } finally {
+        await server.stop();
+    }
 }
 
 async function acceptLocal(safari, preview, server) {
@@ -423,7 +575,7 @@ async function acceptLocal(safari, preview, server) {
         const before = updated;
         const fixture = capacityFixture(before);
         await safari.click(nav("data"));
-        await importBackup(safari,fixture,true);
+        await importBackup(safari,fixture,"avoid iOS text selection on the full capacity import preview");
         updated = await storage(safari);
         const rows = JSON.parse(updated.raw);
         const history = JSON.parse(updated.history);
@@ -537,7 +689,8 @@ async function startSafari(simulator) {
     const driver = await startSafariDriver();
     try {
         const request = {capabilities:{alwaysMatch:{
-            browserName:"Safari", platformName:"iOS", "safari:useSimulator":true, "safari:deviceUDID":simulator.udid
+            browserName:"Safari", platformName:"iOS", pageLoadStrategy:"eager",
+            "safari:useSimulator":true, "safari:deviceUDID":simulator.udid
         }}};
         let created;
         try { created = await webdriver("/session","POST",request,120_000); }
@@ -589,6 +742,10 @@ async function main() {
             await session.safari.command("/timeouts","POST",{script:35_000,pageLoad:25_000});
         });
         if (preview) {
+            if (preview.release === "series-storage-integration-19") {
+                await check("v19 source manga suggestion, one-click add and independent reading history",() =>
+                    acceptMangaInCleanPreview(session.safari,preview));
+            }
             await acceptLocal(session.safari,preview,server);
         } else {
             await check("Separately deployed v7 HTTPS preview and matching shell integrity",async () => {

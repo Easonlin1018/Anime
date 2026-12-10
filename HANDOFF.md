@@ -1,5 +1,20 @@
 # Anime Tracker 開發交接
 
+## 2026-12-10 v19 漫畫自動偵測
+
+[Draft PR #20](https://github.com/Easonlin1018/Anime/pull/20) 的產品是 `aa0613264422150e4ca7ebacba25292d3b134b4c`，由正式 v18 的 `b7487635a2804100baa7e7b967b9a7154a1260dc` 接續。正式站仍服務 v18。[正式部署](https://github.com/Easonlin1018/Anime/actions/runs/48426811192)
+
+- 動畫詳情與空的漫畫分頁可查詢 Wikidata 上明確標注的原作漫畫。可一鍵加入，或開啟已收藏的同源紀錄。同名但來源無法核實的收藏可先打開核對。無法取得證據、離線或限流時仍可手動新增，舊進度、筆記與歷史照常可用。已出版冊數若有來源日期，會與總量分開顯示。
+- 以實際 Wikidata CORS 回應在 Edge 重測《葬送的芙莉蓮》第 1 季。四次請求均為 200，可正常加入並記第 1 話，新增 1 筆閱讀歷史，動畫仍為 0 集。畫面將來源記錄的 15 冊標為 2025-12-18，總話數維持未知。同一核心用即時公開資料也找到《青春之箱》及《聲之形》的漫畫，原作為輕小說的《刀劍神域》未出現漫畫建議。[芙莉蓮](https://www.wikidata.org/wiki/Q98642652) · [青春之箱](https://www.wikidata.org/wiki/Q106447820) · [聲之形](https://www.wikidata.org/wiki/Q11611205)
+- Sentinel 沿用 `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`。首版 `f0bb83a` 會在漫畫跨來源 ID 衝突時遺失比對證據，可能在原本第 17 話的紀錄或刪除標記旁建立新紀錄。用兩套識別碼重測，修正後皆不提供可加入候選，既有紀錄保持原值。動畫身分、作品類型或原作證據互相矛盾時也會停止建議。16 項定向測試與資源完整性檢查通過。[修正提交](https://github.com/Easonlin1018/Anime/commit/aa0613264422150e4ca7ebacba25292d3b134b4c)
+- 本機 Node 659／659、四種瀏覽器設定 60／60、Service Worker 升級 27／27。容量上限、匯入、匯出、離線重開與回滾驗收通過。既有原生基準 `08fc8c97` 使用同一核心打包，Node 4／4 及 Chromium／WebKit 橋接測試通過。
+- Palette `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d` 實作建議面板。Scout `01a25af0-d43a-74a3-8d40-c074640489ff` 在 320 px 視窗確認首屏可加入、可返回原動畫、無橫向溢出，以及離線保留手動入口。來源衝突修正維持相同畫面與寫入操作。
+- Web CI 首輪 59／60，私有預覽的離線案例在所有畫面驗證後卡在伺服器關閉。測試清理會主動關閉連線，本機四種設定各重跑 3 次全數通過。MobileSafari 首輪在驗收頁已繪製後回報 WebDriver 導覽逾時，漫畫案例尚未開始。重測改用 DOM 載入就緒與一次冷啟動導覽重試，維持原有離線資源、互動與資料比對。[Web 首輪](https://github.com/Easonlin1018/Anime/actions/runs/48560318898) · [Safari 首輪](https://github.com/Easonlin1018/Anime/actions/runs/48560318756/artifacts/16413376792)
+- Web CI 重跑全數通過。iPhone 17／iOS 26.2 主畫面完成安裝、獨立模式及關閉站台後的離線重開。MobileSafari 26.5 的同一產品通過原有 8 項驗收，新增案例在 400 部作品的頁面切換觸發 iOS 文字放大鏡時逾時。新版讓漫畫案例先在乾淨的測試來源執行，原有容量、離線及資料比對仍照常執行。[Web](https://github.com/Easonlin1018/Anime/actions/runs/48562373474) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48560318886/artifacts/16414195645) · [Safari 8 項結果](https://github.com/Easonlin1018/Anime/actions/runs/48562373272/artifacts/16414926274)
+- 乾淨驗收頁的漫畫案例已在手機尺寸 WebKit 走完觸控加入、+1 話與歷史比對。驗收提交 `16da4eac9ba48c4787a162d48616d5cdf8b3b485` 的 Web CI 第二次通過。[Web 最新結果](https://github.com/Easonlin1018/Anime/actions/runs/48565735378/attempts/2)
+- 2026-12-11 維護者批准 iPhone 模擬器成功後合併。首輪因 GitHub 未能分配執行機而取消。第二輪 MobileSafari 已偵測原作並加入，在「+1 話」時 WebDriver 觸發相鄰的小說分頁，回報元素參照已失效。重測使用可見按鈕的中心命中檢查與一次 DOM 點擊，沿用原動畫進度及歷史、漫畫章數和單筆新增歷史的驗收條件。[iPhone 重現工件](https://github.com/Easonlin1018/Anime/actions/runs/48565735432/artifacts/16467208940)
+- Safari 驗收提交 `083d66df97d988f60b75be8a4455f659d03f27db` 在 iPhone 17／iOS 26.5 對產品 `aa06132` 通過 9／9。《葬送的芙莉蓮》從原作建議加入後記到第 1 話，新增一筆閱讀歷史，動畫仍在第 3 集及維持原觀看歷史。同次固定 v7 線上對照下載逾時，上一輪的同一 v7 和相同對照流程通過。兩項 v19 模擬器合併條件已滿足，正式部署紀錄見 PR。[v19 Safari](https://github.com/Easonlin1018/Anime/actions/runs/48671685916/artifacts/16466988022) · [同一 v7 對照通過工件](https://github.com/Easonlin1018/Anime/actions/runs/48565735432/artifacts/16467188737) · [交接狀態](qa/handoff-state.json)
+
 ## 2026-12-09 v18 網站美術與使用者體驗
 
 [Draft PR #18](https://github.com/Easonlin1018/Anime/pull/18) 的 Web 候選為 `eac6c9d76b47e11179e018f7e1e6d3ef818273bd`，基準是正式 v17 的 `49c0208fae523f61c7abaedd405110ab213b5e25`。

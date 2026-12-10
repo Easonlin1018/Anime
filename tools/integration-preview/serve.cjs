@@ -9,9 +9,9 @@ const { buildAuditFrame } = require("./category-audit-renderer.cjs");
 const { readCategoryAuditDom } = require("./category-audit-dom.cjs");
 
 const repo = path.resolve(__dirname, "../..");
-const currentRelease = "series-storage-integration-18";
+const currentRelease = "series-storage-integration-19";
 const workAuditBaseline = "series-storage-integration-5";
-const previousReleases = ["series-storage-integration-17","series-storage-integration-16","series-storage-integration-15","series-storage-integration-14","series-storage-integration-13","series-storage-integration-12","series-storage-integration-11","series-storage-integration-10","series-storage-integration-9","series-storage-integration-8","series-storage-integration-7","series-storage-integration-6",workAuditBaseline,"series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
+const previousReleases = ["series-storage-integration-18","series-storage-integration-17","series-storage-integration-16","series-storage-integration-15","series-storage-integration-14","series-storage-integration-13","series-storage-integration-12","series-storage-integration-11","series-storage-integration-10","series-storage-integration-9","series-storage-integration-8","series-storage-integration-7","series-storage-integration-6",workAuditBaseline,"series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
 const base = "/Anime/";
 const mime = {
     ".css":"text/css; charset=utf-8",
