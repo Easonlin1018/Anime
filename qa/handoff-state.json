@@ -5,10 +5,11 @@
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
   "checkpointDate": "2026-12-10",
   "verifiedCandidate": {
-    "release": "series-storage-integration-18",
-    "sha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
-    "testSha": "41dbb290a0089efe2d75529998abd6bc8fe3d99a",
-    "homeScreenTestSha": "26f8b978ada84086ae01c617b947d64c27789bc3",
+    "release": "series-storage-integration-19",
+    "sha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+    "testSha": "16da4eac9ba48c4787a162d48616d5cdf8b3b485",
+    "safariTestSha": "083d66df97d988f60b75be8a4455f659d03f27db",
+    "homeScreenTestSha": "33adc2c8e88238b869c2230d06d07aa11cd73e32",
     "webPassed": true,
     "simulatorSafariPassed": true,
     "simulatorHomeScreenPassed": true
@@ -63,11 +64,11 @@
     "completedAcceptance": [
       "Independently replayed old/new product blobs with two consistent ID sets; focused Node suites 16/16 and shell integrity passed.",
       "Product exact Node 659/659, Playwright 60/60, upgrade 27/27 and quota recovery passed.",
-      "Live Wikidata Edge test added Frieren and saved chapter 1 without changing its anime progress."
+      "Live Wikidata Edge test added Frieren and saved chapter 1 without changing its anime progress.",
+      "Exact product aa06132 passed iPhone Simulator Safari 9/9, including manga add and reading history, and passed Home Screen installation, standalone launch and offline reopen."
     ],
     "pendingIssues": [
-      "iPhone Safari manga progress and reading-history evidence awaiting an exact-product rerun after WebDriver pointed to the adjacent media tab.",
-      "Physical iPhone and isolated v19 deployment remain pending."
+      "Physical iPhone and v19 private hosted preview have not been tested. Production deployment evidence is tracked in PR #20."
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -378,7 +379,7 @@
     "sha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
     "baseSha": "b7487635a2804100baa7e7b967b9a7154a1260dc",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/20",
-    "status": "draft-web-and-home-screen-verified-awaiting-safari",
+    "status": "simulator-verified-release-approved",
     "verification": {
       "node": {
         "passed": 659,
@@ -445,13 +446,13 @@
         "physicalSimulator": "not-run"
       },
       "iosSafari": {
-        "status": "repeat-with-progress-button-hit-check",
+        "status": "passed",
         "previousAttempt": {
           "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756",
           "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756/artifacts/16413376792",
           "cause": "WebDriver /url timed out after the preview rendered, before the manga feature test ran."
         },
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48565735432",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48671685916",
         "secondAttempt": {
           "url": "https://github.com/Easonlin1018/Anime/actions/runs/48562373272",
           "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48562373272/artifacts/16414926274",
@@ -475,7 +476,26 @@
             "productSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
             "result": "Exact iPhone Safari loaded the clean preview, found Frieren original manga and opened the newly added manga at chapter zero. The next WebDriver gesture selected the adjacent novel tab and its old progress element became stale."
           }
-        ]
+        ],
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48671685916/artifacts/16466988022",
+        "checkoutSha": "083d66df97d988f60b75be8a4455f659d03f27db",
+        "productSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+        "device": "iPhone 17",
+        "ios": "26.5",
+        "passed": 9,
+        "total": 9,
+        "manga": {
+          "title": "葬送的芙莉蓮",
+          "animeEpisodeBefore": 3,
+          "animeEpisodeAfter": 3,
+          "mangaChapter": 1,
+          "mangaHistoryAdded": 1
+        },
+        "historicalReference": {
+          "sha": "6a102a42fb0a4194acba6a6fec389c6490dd86fc",
+          "passingArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/48565735432/artifacts/16467188737",
+          "latestResult": "Archived v7 hosted offline preparation timed out; v19 candidate passed."
+        }
       },
       "iosHomeScreen": {
         "status": "passed",
@@ -517,7 +537,8 @@
     },
     "sourcePolicy": "Wikidata only for new lookup. Requires a uniquely identified anime and explicit, typed adaptation evidence. Coverage depends on source data. Offline, unsupported data or ambiguous evidence retain manual entry.",
     "previousTestSha": "33adc2c8e88238b869c2230d06d07aa11cd73e32",
-    "testSha": "16da4eac9ba48c4787a162d48616d5cdf8b3b485"
+    "testSha": "16da4eac9ba48c4787a162d48616d5cdf8b3b485",
+    "safariTestSha": "083d66df97d988f60b75be8a4455f659d03f27db"
   },
   "openDefects": [],
   "hostedBaseline": {
@@ -653,11 +674,11 @@
     "physicalIPhoneSafari": "pending-for-v19",
     "physicalIPhoneHomeScreen": "pending-for-v19",
     "nativeIOS": "The independent native prototype and device testing are tracked separately in Draft PR #12: https://github.com/Easonlin1018/Anime/pull/12",
-    "productionReleaseApproved": false,
+    "productionReleaseApproved": true,
     "latestHomeScreenJob": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/job/147500377475",
     "previousV10HomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858",
     "previousV10HomeScreenResult": "Exact 35cb1a4 launched Safari, but Prepare left the fixture at its untouched initial status. The new single retry in 4a09432 has yet to run in the candidate.",
-    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/48565735432",
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/48671685916",
     "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/48560318886"
   },
   "historicalEvidence": {
@@ -943,7 +964,7 @@
     "source": "maintainer",
     "pullRequest": 20,
     "candidateSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
-    "status": "conditional",
+    "status": "conditions-met",
     "mergeInto": "main",
     "productionGitHubPagesUpdate": true,
     "condition": "The same v19 product passes iPhone Simulator acceptance."
@@ -1488,5 +1509,14 @@
       "artifacts/v18-visual/Anime-Scout-v18-eac6c9d-fresh-result.txt",
       "artifacts/v18-visual/Anime-Scout-v18-eac6c9d-04c-manga-filter-notice.png"
     ]
+  },
+  "previousV18VerifiedCandidate": {
+    "release": "series-storage-integration-18",
+    "sha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
+    "testSha": "41dbb290a0089efe2d75529998abd6bc8fe3d99a",
+    "homeScreenTestSha": "26f8b978ada84086ae01c617b947d64c27789bc3",
+    "webPassed": true,
+    "simulatorSafariPassed": true,
+    "simulatorHomeScreenPassed": true
   }
 }
