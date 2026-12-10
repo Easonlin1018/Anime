@@ -203,7 +203,10 @@ test("offline preparation retains same-origin access to a private preview's runt
             await page.reload({ waitUntil:"domcontentloaded" });
             await appReady(page,preview.release);
         } finally {
-            await new Promise(resolve => server.close(resolve));
+            await new Promise(resolve => {
+                server.close(resolve);
+                server.closeAllConnections();
+            });
         }
     });
 

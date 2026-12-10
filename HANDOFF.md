@@ -5,10 +5,11 @@
 [Draft PR #20](https://github.com/Easonlin1018/Anime/pull/20) 的產品是 `aa0613264422150e4ca7ebacba25292d3b134b4c`，由正式 v18 的 `b7487635a2804100baa7e7b967b9a7154a1260dc` 接續。正式站仍服務 v18。[正式部署](https://github.com/Easonlin1018/Anime/actions/runs/48426811192)
 
 - 動畫詳情與空的漫畫分頁可查詢 Wikidata 上明確標注的原作漫畫。可一鍵加入，或開啟已收藏的同源紀錄。同名但來源無法核實的收藏可先打開核對。無法取得證據、離線或限流時仍可手動新增，舊進度、筆記與歷史照常可用。已出版冊數若有來源日期，會與總量分開顯示。
-- 以實際 Wikidata CORS 回應在 Edge 重測《葬送的芙莉蓮》第 1 季。四次請求均為 200，可正常加入並記第 1 話，新增 1 筆閱讀歷史，動畫仍為 0 集。畫面將來源記錄的 15 冊標為 2025-12-18，總話數維持未知。[動畫系列](https://www.wikidata.org/wiki/Q115792176) · [漫畫](https://www.wikidata.org/wiki/Q98642652)
+- 以實際 Wikidata CORS 回應在 Edge 重測《葬送的芙莉蓮》第 1 季。四次請求均為 200，可正常加入並記第 1 話，新增 1 筆閱讀歷史，動畫仍為 0 集。畫面將來源記錄的 15 冊標為 2025-12-18，總話數維持未知。同一核心用即時公開資料也找到《青春之箱》及《聲之形》的漫畫，原作為輕小說的《刀劍神域》未出現漫畫建議。[芙莉蓮](https://www.wikidata.org/wiki/Q98642652) · [青春之箱](https://www.wikidata.org/wiki/Q106447820) · [聲之形](https://www.wikidata.org/wiki/Q11611205)
 - Sentinel 沿用 `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`。首版 `f0bb83a` 會在漫畫跨來源 ID 衝突時遺失比對證據，可能在原本第 17 話的紀錄或刪除標記旁建立新紀錄。用兩套識別碼重測，修正後皆不提供可加入候選，既有紀錄保持原值。動畫身分、作品類型或原作證據互相矛盾時也會停止建議。16 項定向測試與資源完整性檢查通過。[修正提交](https://github.com/Easonlin1018/Anime/commit/aa0613264422150e4ca7ebacba25292d3b134b4c)
 - 本機 Node 659／659、四種瀏覽器設定 60／60、Service Worker 升級 27／27。容量上限、匯入、匯出、離線重開與回滾驗收通過。既有原生基準 `08fc8c97` 使用同一核心打包，Node 4／4 及 Chromium／WebKit 橋接測試通過。
 - Palette `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d` 實作建議面板。Scout `01a25af0-d43a-74a3-8d40-c074640489ff` 在 320 px 視窗確認首屏可加入、可返回原動畫、無橫向溢出，以及離線保留手動入口。來源衝突修正維持相同畫面與寫入操作。
+- Web CI 首輪 59／60，私有預覽的離線案例在所有畫面驗證後卡在伺服器關閉。測試清理會主動關閉連線，本機四種設定各重跑 3 次全數通過。MobileSafari 首輪在驗收頁已繪製後回報 WebDriver 導覽逾時，漫畫案例尚未開始。重測改用 DOM 載入就緒與一次冷啟動導覽重試，維持原有離線資源、互動與資料比對。[Web 首輪](https://github.com/Easonlin1018/Anime/actions/runs/48560318898) · [Safari 首輪](https://github.com/Easonlin1018/Anime/actions/runs/48560318756/artifacts/16413376792)
 - 模擬器 Safari 與主畫面結果、實機驗收與隔離部署狀態見 [交接狀態](qa/handoff-state.json)。
 
 ## 2026-12-09 v18 網站美術與使用者體驗

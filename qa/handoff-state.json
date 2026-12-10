@@ -376,7 +376,6 @@
   "nextProductCandidate": {
     "release": "series-storage-integration-19",
     "sha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
-    "testSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
     "baseSha": "b7487635a2804100baa7e7b967b9a7154a1260dc",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/20",
     "status": "draft-awaiting-ios-simulator",
@@ -429,21 +428,31 @@
         "physicalSimulator": "not-run"
       },
       "iosSafari": {
-        "status": "pending",
-        "url": null
+        "status": "retry-pending",
+        "previousAttempt": {
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756/artifacts/16413376792",
+          "cause": "WebDriver /url timed out after the preview rendered, before the manga feature test ran."
+        }
       },
       "iosHomeScreen": {
         "status": "pending",
-        "url": null
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318886"
       },
       "webCloud": {
-        "status": "pending",
-        "url": null
+        "status": "retry-pending",
+        "previousAttempt": {
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318898",
+          "passedBrowserCases": 59,
+          "totalBrowserCases": 60,
+          "cause": "Timed out in test HTTP server cleanup after successful offline assertions."
+        }
       },
       "physicalIPhone": "not-run",
       "isolatedDeployment": "not-deployed"
     },
-    "sourcePolicy": "Wikidata only for new lookup. Requires a uniquely identified anime and explicit, typed adaptation evidence. Coverage depends on source data. Offline, unsupported data or ambiguous evidence retain manual entry."
+    "sourcePolicy": "Wikidata only for new lookup. Requires a uniquely identified anime and explicit, typed adaptation evidence. Coverage depends on source data. Offline, unsupported data or ambiguous evidence retain manual entry.",
+    "previousTestSha": "33adc2c8e88238b869c2230d06d07aa11cd73e32"
   },
   "openDefects": [],
   "hostedBaseline": {
@@ -583,8 +592,8 @@
     "latestHomeScreenJob": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/job/147500377475",
     "previousV10HomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858",
     "previousV10HomeScreenResult": "Exact 35cb1a4 launched Safari, but Prepare left the fixture at its untouched initial status. The new single retry in 4a09432 has yet to run in the candidate.",
-    "currentSimulatorSafariRun": null,
-    "currentSimulatorHomeScreenRun": null
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/48560318886"
   },
   "historicalEvidence": {
     "v9": {

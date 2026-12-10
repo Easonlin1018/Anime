@@ -230,7 +230,18 @@ async function appReady(safari, origin, sha, release) {
 async function openPreview(safari, origin, sha, release) {
     await verifyHttp(origin,sha,release);
     console.log("Opening " + origin + " in MobileSafari");
-    await safari.navigate(origin + "/");
+    const pageUrl = origin + "/";
+    try { await safari.navigate(pageUrl); }
+    catch (error) {
+        if (!/\/url: timeout:/u.test(error.message)) throw error;
+        // The cold document can render before Safari reports navigation done.
+        // Retry this read once before the first UI interaction.
+        report.previewNavigationRetry = error.message;
+        saveReport();
+        await safari.navigate(pageUrl);
+    }
+    await waitFor("preview document and prepare control",() => safari.js(`return location.href === arguments[0]
+        && document.readyState !== "loading" && Boolean(document.querySelector("#prepare"));`,pageUrl));
     await safari.click("#prepare");
     await waitFor("offline shell preparation",async () =>
         (await safari.text("#status")).includes("離線資源已就緒"),55_000)
@@ -663,7 +674,8 @@ async function startSafari(simulator) {
     const driver = await startSafariDriver();
     try {
         const request = {capabilities:{alwaysMatch:{
-            browserName:"Safari", platformName:"iOS", "safari:useSimulator":true, "safari:deviceUDID":simulator.udid
+            browserName:"Safari", platformName:"iOS", pageLoadStrategy:"eager",
+            "safari:useSimulator":true, "safari:deviceUDID":simulator.udid
         }}};
         let created;
         try { created = await webdriver("/session","POST",request,120_000); }

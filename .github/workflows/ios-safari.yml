@@ -51,6 +51,7 @@ jobs:
             git merge-base --is-ancestor "$recorded_sha" "$ANIME_EXPECTED_SHA" &&
             git diff --quiet "$recorded_sha" "$ANIME_EXPECTED_SHA" -- . \
               ':(exclude).github/workflows/ios-safari.yml' ':(exclude)tests/browser/ios-simulator-safari.cjs' \
+              ':(exclude).github/workflows/ios-pwa-home-screen.yml' ':(exclude)tests/browser/integration-acceptance.spec.cjs' \
               ':(exclude)tests/ios-pwa' ':(exclude)HANDOFF.md' ':(exclude)qa/handoff-state.json'; then
             preview_worktree="$RUNNER_TEMP/anime-safari-product"
             git worktree add --detach "$preview_worktree" "$recorded_sha"

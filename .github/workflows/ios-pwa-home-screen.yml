@@ -70,6 +70,7 @@ jobs:
               git diff --quiet "$recorded_sha" "$ANIME_EXPECTED_SHA" -- . \
                 ':(exclude).github/workflows' ':(exclude).codex' ':(exclude)tests/ios-pwa' \
                 ':(exclude)tests/ios-simulator.cjs' ':(exclude)tests/browser/ios-simulator-safari.cjs' \
+                ':(exclude)tests/browser/integration-acceptance.spec.cjs' \
                 ':(exclude).gitignore' ':(exclude)HANDOFF.md' ':(exclude)AGENTS.md' \
                 ':(exclude)qa/handoff-state.json'; then
               preview_sha="$recorded_sha"
