@@ -507,6 +507,7 @@ test("manga can be added, read, and edited without opening a long form for progr
         await openApp(page, release);
         await page.getByRole("button", { name:"漫畫", exact:true }).click();
         const title = "合成漫畫・遠方書店";
+        await page.locator("#cross-media-manual summary").click();
         await page.getByRole("textbox", { name:"新增作品名稱" }).fill(title);
         await page.getByRole("button", { name:"新增作品" }).click();
         const modal = page.locator("#v11-detail-modal");

@@ -346,12 +346,12 @@ function startServer(preview) {
     };
 }
 
-async function acceptMangaSource(safari) {
+async function acceptMangaSource(safari, catalog = false) {
     const animeId = "sim-frieren-source";
     const mangaId = "Q98642652";
     const createdAt = "2026-10-04T00:00:00.000Z";
-    await safari.domClick(nav("data"),"open the fixture import without invoking native text selection");
-    await importBackup(safari,{
+    if (!catalog) await safari.domClick(nav("data"),"open the fixture import without invoking native text selection");
+    if (!catalog) await importBackup(safari,{
         schemaVersion:11,
         anime_list_v8_8:[{
             id:animeId, title:"葬送的芙莉蓮", source:"anilist", sourceId:154587, anilistId:154587, format:"TV",
@@ -384,6 +384,10 @@ async function acceptMangaSource(safari) {
             const url = new URL(request instanceof Request ? request.url : String(request),location.href);
             if (url.origin !== "https://www.wikidata.org" || url.pathname !== "/w/api.php") return fetchOriginal(request,options);
             const parameters = url.searchParams;
+            if (parameters.get("action") === "wbsearchentities" && parameters.get("search") === "葬送的芙莉蓮") {
+                requests.push("title=葬送的芙莉蓮");
+                return Response.json({search:[{id:"Q130377145"},{id:mangaId}]});
+            }
             if (parameters.get("action") === "query" && parameters.get("list") === "search"
                 && parameters.get("srsearch") === "haswbstatement:P8729=154587") {
                 requests.push("P8729=154587");
@@ -404,6 +408,7 @@ async function acceptMangaSource(safari) {
             const owner = works.find(work => work.mediaEntries.some(item => item.mediaType === "anime" && item.id === animeId));
             return {
                 anime:stored(core.STORAGE_KEY).find(item => item.id === animeId),
+                animeCount:stored(core.STORAGE_KEY).length,
                 manga:works.flatMap(work => work.mediaEntries.filter(item => item.mediaType === "manga" && item.sourceId === mangaId)
                     .map(item => ({ ...item, workId:work.workId }))),
                 ownerId:owner?.workId,
@@ -415,24 +420,45 @@ async function acceptMangaSource(safari) {
     await detectPageErrors(safari);
     const saved = () => safari.js("return window.simSafariMangaStorage(arguments[0]);",animeId);
     const before = await saved();
-    assert.ok(before.ownerId);
-    assert.equal(before.anime.watched,3);
-    assert.equal(before.anime.currentEpisode,3);
+    if (catalog) assert.equal(before.animeCount,0);
+    else {
+        assert.ok(before.ownerId);
+        assert.equal(before.anime.watched,3);
+        assert.equal(before.anime.currentEpisode,3);
+    }
     assert.equal(before.manga.length,0);
 
-    await safari.click(nav("currently-watching"));
-    await safari.click('#v11-currently-list .v11-currently-cover[data-open-detail="' + animeId + '"]');
-    const panel = '#v11-detail-modal [data-manga-suggestions][data-anime-id="' + animeId + '"]';
-    const addManga = panel + " [data-add-manga-suggestion]";
-    await waitFor("Frieren source manga suggestion",() => safari.js(`
+    let panel, addManga;
+    if (catalog) {
+        await safari.domClick(nav("manga"),"open Manga without invoking native text selection",true);
+        await safari.js(`
+            const input = document.querySelector("#manga-catalog-form [name=title]");
+            input.value = "葬送的芙莉蓮";
+            input.dispatchEvent(new Event("input",{bubbles:true}));
+        `);
+        await safari.domClick("#manga-catalog-form [type=submit]","submit the manga title without the simulator keyboard",true);
+        panel = "#manga-catalog-results";
+        addManga = panel + " [data-catalog-manga]";
+        await waitFor("typed manga title result",() => safari.js(`
+            return document.querySelectorAll(arguments[0]).length === 1
+                && document.querySelector(arguments[0]).textContent === "加入收藏";
+        `,addManga),15_000);
+    } else {
+        await safari.click(nav("currently-watching"));
+        await safari.click('#v11-currently-list .v11-currently-cover[data-open-detail="' + animeId + '"]');
+        panel = '#v11-detail-modal [data-manga-suggestions][data-anime-id="' + animeId + '"]';
+        addManga = panel + " [data-add-manga-suggestion]";
+        await waitFor("Frieren source manga suggestion",() => safari.js(`
         const panel = document.querySelector(arguments[0]);
         return panel?.querySelector("[data-manga-suggestion-status]")?.dataset.state === "ready"
             && panel.querySelectorAll("[data-add-manga-suggestion]").length === 1;
-    `,panel),15_000);
+        `,panel),15_000);
+    }
     assert.match(await safari.text(panel),/葬送的芙莉蓮/u);
     assert.equal((await saved()).manga.length,0);
     screenshot("06-frieren-source-manga-suggestion");
-    await safari.click(addManga);
+    if (catalog) await safari.domClick(addManga,"use the visible Manga search result",true);
+    else await safari.click(addManga);
 
     const chapter = "#v11-detail-modal .manga-detail-progress";
     await waitFor("new manga detail",async () => (await safari.text(chapter)).includes("第 0 話"),15_000);
@@ -441,10 +467,11 @@ async function acceptMangaSource(safari) {
     await waitFor("new manga reading progress",async () => (await safari.text(chapter)).includes("第 1 話"),15_000);
     const after = await saved();
     assert.deepEqual(after.anime,before.anime);
+    assert.equal(after.animeCount,before.animeCount);
     assert.equal(after.watchHistoryUnchanged,true);
     assert.equal(after.manga.length,1);
     const [manga] = after.manga;
-    assert.equal(manga.workId,before.ownerId);
+    if (!catalog) assert.equal(manga.workId,before.ownerId);
     assert.equal(manga.sourceProvider,"wikidata");
     assert.equal(manga.sourceId,mangaId);
     assert.equal(manga.anilistMangaId,"118586");
@@ -453,18 +480,21 @@ async function acceptMangaSource(safari) {
     assert.equal(after.history.length,before.history.length + 1);
     assert.deepEqual(after.history.slice(0,-1),before.history);
     const lastRead = after.history.at(-1);
-    assert.equal(lastRead.workId,before.ownerId);
+    assert.equal(lastRead.workId,manga.workId);
     assert.equal(lastRead.mediaId,manga.id);
     assert.equal(lastRead.deltaChapters,1);
     assert.equal(lastRead.deltaVolumes,0);
     assert.deepEqual(await safari.js("return window.simSafariErrors;"),[]);
     const providerRequests = await safari.js("return window.simSafariMangaRequests;");
-    assert.deepEqual(providerRequests,["P8729=154587","Q130377145","Q115792176",mangaId]);
+    if (catalog) {
+        assert.ok(providerRequests.includes("title=葬送的芙莉蓮") && providerRequests.includes(mangaId));
+        assert.equal(await safari.text(addManga),"查看收藏");
+    } else assert.deepEqual(providerRequests,["P8729=154587","Q130377145","Q115792176",mangaId]);
     screenshot("07-frieren-manga-reading-progress");
     return {
         providerTransport:"Recorded Wikidata statements replayed in MobileSafari, no external requests",
         providerRequests, sourceWikidataId:manga.sourceId, sourceAniListId:manga.anilistMangaId,
-        animeEpisodeBefore:before.anime.currentEpisode, animeEpisodeAfter:after.anime.currentEpisode,
+        animeCount:after.animeCount, animeEpisodeBefore:before.anime?.currentEpisode, animeEpisodeAfter:after.anime?.currentEpisode,
         mangaChapter:manga.currentChapter, mangaHistoryAdded:1
     };
 }
@@ -474,7 +504,7 @@ async function acceptMangaInCleanPreview(safari, preview) {
     const port = await server.listen();
     try {
         await openPreview(safari,"http://127.0.0.1:" + port,preview.revision,preview.release);
-        return await acceptMangaSource(safari);
+        return await acceptMangaSource(safari,preview.release === "series-storage-integration-20");
     } finally {
         await server.stop();
     }
@@ -742,8 +772,11 @@ async function main() {
             await session.safari.command("/timeouts","POST",{script:35_000,pageLoad:25_000});
         });
         if (preview) {
-            if (preview.release === "series-storage-integration-19") {
-                await check("v19 source manga suggestion, one-click add and independent reading history",() =>
+            if (["series-storage-integration-19","series-storage-integration-20"].includes(preview.release)) {
+                const label = preview.release.endsWith("-20")
+                    ? "v20 standalone manga title search, one-click add and reading history"
+                    : "v19 source manga suggestion, one-click add and independent reading history";
+                await check(label,() =>
                     acceptMangaInCleanPreview(session.safari,preview));
             }
             await acceptLocal(session.safari,preview,server);
