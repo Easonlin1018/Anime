@@ -346,9 +346,11 @@ function startServer(preview) {
     };
 }
 
-async function acceptMangaSource(safari, catalog = false) {
+async function acceptMangaSource(safari, release) {
+    const aniListCatalog = release === "series-storage-integration-21";
+    const catalog = aniListCatalog || release === "series-storage-integration-20";
     const animeId = "sim-frieren-source";
-    const mangaId = "Q98642652";
+    const mangaId = aniListCatalog ? "118586" : "Q98642652";
     const createdAt = "2026-10-04T00:00:00.000Z";
     if (!catalog) await safari.domClick(nav("data"),"open the fixture import without invoking native text selection");
     if (!catalog) await importBackup(safari,{
@@ -360,10 +362,11 @@ async function acceptMangaSource(safari, catalog = false) {
         }]
     },"seed the manga fixture without invoking the native file preview gesture");
 
-    // Replay the actual Wikidata claims without changing preview network policy.
+    // Replay provider records without changing the isolated preview network policy.
     await safari.js(`
         const fetchOriginal = window.fetch.bind(window);
         const mangaId = arguments[0];
+        const wikidataId = "Q98642652";
         const core = window.AnimeTrackerV11;
         const originalWatchHistory = localStorage.getItem(core.HISTORY_KEY);
         const requests = window.simSafariMangaRequests = [];
@@ -377,16 +380,31 @@ async function acceptMangaSource(safari, catalog = false) {
         });
         const entities = {
             Q130377145:entity("Q130377145","葬送的芙莉蓮第一季",{ P31:"Q100269041", P8729:"154587", P179:"Q115792176" }),
-            Q115792176:entity("Q115792176","葬送的芙莉蓮",{ P31:"Q63952888", P144:mangaId }),
-            [mangaId]:entity(mangaId,"葬送的芙莉蓮",{ P31:"Q21198342", P8731:"118586" })
+            Q115792176:entity("Q115792176","葬送的芙莉蓮",{ P31:"Q63952888", P144:wikidataId }),
+            [wikidataId]:entity(wikidataId,"葬送的芙莉蓮",{ P31:"Q21198342", P8731:"118586" })
         };
         window.fetch = async (request, options) => {
             const url = new URL(request instanceof Request ? request.url : String(request),location.href);
+            if (url.origin === "https://graphql.anilist.co" && mangaId === "118586") {
+                const body = JSON.parse(options.body);
+                if (options.method !== "POST" || !Object.values(body.variables).includes("葬送的芙莉蓮")) {
+                    throw Error("Unexpected AniList manga title request");
+                }
+                requests.push("anilist-title=葬送的芙莉蓮");
+                return Response.json({data:{Page:{media:[{
+                    id:118586,type:"MANGA",format:"MANGA",status:"RELEASING",isAdult:false,
+                    title:{native:"葬送のフリーレン",romaji:"Sousou no Frieren",english:"Frieren: Beyond Journey's End"},
+                    synonyms:["葬送的芙莉蓮"],siteUrl:"https://anilist.co/manga/118586/Sousou-no-Frieren/",
+                    chapters:null,volumes:null,startDate:{year:2020,month:4,day:28},
+                    coverImage:{medium:"https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/118586.jpg"},
+                    staff:{edges:[{role:"Story",node:{name:{full:"Kanehito Yamada",native:"山田鐘人"}}}]}
+                }]}}});
+            }
             if (url.origin !== "https://www.wikidata.org" || url.pathname !== "/w/api.php") return fetchOriginal(request,options);
             const parameters = url.searchParams;
             if (parameters.get("action") === "wbsearchentities" && parameters.get("search") === "葬送的芙莉蓮") {
                 requests.push("title=葬送的芙莉蓮");
-                return Response.json({search:[{id:"Q130377145"},{id:mangaId}]});
+                return Response.json({search:[{id:"Q130377145"},{id:wikidataId}]});
             }
             if (parameters.get("action") === "query" && parameters.get("list") === "search"
                 && parameters.get("srsearch") === "haswbstatement:P8729=154587") {
@@ -472,11 +490,16 @@ async function acceptMangaSource(safari, catalog = false) {
     assert.equal(after.manga.length,1);
     const [manga] = after.manga;
     if (!catalog) assert.equal(manga.workId,before.ownerId);
-    assert.equal(manga.sourceProvider,"wikidata");
+    assert.equal(manga.sourceProvider,aniListCatalog ? "anilist" : "wikidata");
     assert.equal(manga.sourceId,mangaId);
     assert.equal(manga.anilistMangaId,"118586");
     assert.equal(manga.currentChapter,1);
     assert.equal(manga.readingStatus,"reading");
+    if (aniListCatalog) {
+        assert.equal(manga.author,"山田鐘人");
+        assert.equal(manga.status,"releasing");
+        assert.match(manga.coverUrl,/^https:\/\/s4\.anilist\.co\//u);
+    }
     assert.equal(after.history.length,before.history.length + 1);
     assert.deepEqual(after.history.slice(0,-1),before.history);
     const lastRead = after.history.at(-1);
@@ -487,13 +510,14 @@ async function acceptMangaSource(safari, catalog = false) {
     assert.deepEqual(await safari.js("return window.simSafariErrors;"),[]);
     const providerRequests = await safari.js("return window.simSafariMangaRequests;");
     if (catalog) {
-        assert.ok(providerRequests.includes("title=葬送的芙莉蓮") && providerRequests.includes(mangaId));
+        if (aniListCatalog) assert.deepEqual(providerRequests,["anilist-title=葬送的芙莉蓮"]);
+        else assert.ok(providerRequests.includes("title=葬送的芙莉蓮") && providerRequests.includes(mangaId));
         assert.equal(await safari.text(addManga),"查看收藏");
     } else assert.deepEqual(providerRequests,["P8729=154587","Q130377145","Q115792176",mangaId]);
     screenshot("07-frieren-manga-reading-progress");
     return {
-        providerTransport:"Recorded Wikidata statements replayed in MobileSafari, no external requests",
-        providerRequests, sourceWikidataId:manga.sourceId, sourceAniListId:manga.anilistMangaId,
+        providerTransport:`Recorded ${aniListCatalog ? "AniList" : "Wikidata"} response replayed in MobileSafari`,
+        providerRequests, sourceProvider:manga.sourceProvider, sourceId:manga.sourceId, sourceAniListId:manga.anilistMangaId,
         animeCount:after.animeCount, animeEpisodeBefore:before.anime?.currentEpisode, animeEpisodeAfter:after.anime?.currentEpisode,
         mangaChapter:manga.currentChapter, mangaHistoryAdded:1
     };
@@ -504,7 +528,7 @@ async function acceptMangaInCleanPreview(safari, preview) {
     const port = await server.listen();
     try {
         await openPreview(safari,"http://127.0.0.1:" + port,preview.revision,preview.release);
-        return await acceptMangaSource(safari,preview.release === "series-storage-integration-20");
+        return await acceptMangaSource(safari,preview.release);
     } finally {
         await server.stop();
     }
@@ -772,10 +796,10 @@ async function main() {
             await session.safari.command("/timeouts","POST",{script:35_000,pageLoad:25_000});
         });
         if (preview) {
-            if (["series-storage-integration-19","series-storage-integration-20"].includes(preview.release)) {
-                const label = preview.release.endsWith("-20")
-                    ? "v20 standalone manga title search, one-click add and reading history"
-                    : "v19 source manga suggestion, one-click add and independent reading history";
+            if (["series-storage-integration-19","series-storage-integration-20","series-storage-integration-21"].includes(preview.release)) {
+                const label = preview.release.endsWith("-19")
+                    ? "v19 source manga suggestion, one-click add and independent reading history"
+                    : "Standalone manga title search, one-click add and reading history";
                 await check(label,() =>
                     acceptMangaInCleanPreview(session.safari,preview));
             }
