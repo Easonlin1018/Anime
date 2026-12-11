@@ -1,9 +1,9 @@
 {
   "repository": "Easonlin1018/Anime",
-  "branch": "feat/automatic-manga-detection",
-  "pullRequest": 20,
+  "branch": "feat/manga-title-search",
+  "pullRequest": 21,
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
-  "checkpointDate": "2026-12-10",
+  "checkpointDate": "2026-12-11",
   "verifiedCandidate": {
     "release": "series-storage-integration-19",
     "sha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
@@ -33,8 +33,8 @@
       "sessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
       "agentPath": "/root/review",
-      "lastVerifiedDate": "2026-12-10",
-      "lastAction": "Resumed the same session and independently replayed archived candidate blobs f0bb83a and aa06132 with two complete ID sets.",
+      "lastVerifiedDate": "2026-12-11",
+      "lastAction": "Reused existing session for independent v20 exact Git blob differential against official v19.",
       "statusAtCheckpoint": "available-for-follow-up"
     },
     "candidateAndDeployment": {
@@ -44,31 +44,28 @@
       "production": "productionRelease.productSha"
     },
     "latestReview": {
-      "sha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+      "sha": "c3ff695140e78cefb3e1a9790111788798c2e30d",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "status": "passed",
-      "scope": "Trusted anime and manga identity, exact identity reuse, source types and adaptation relation precedence, old works, progress and notes, tombstones, backup, and changed core integrity.",
-      "reviewedCoreBlob": "56f1ee3fac7e1d1543aa450a577769e0867b7cc7",
-      "reproduction": "Use two disjoint pairs of AniList IDs and corresponding Wikidata IDs. Add a second live P8731 cross-ID to a manga already stored at chapter 17 and repeat with its tombstone. Repeat with conflicting P8729 and incompatible P31 and with an explicit P144 unknown/absent value.",
-      "observedBefore": "The first candidate discarded ambiguous P8731 and allowed a zero-progress duplicate beside chapter 17 or despite the tombstone. Conflicting anime identity/type and some explicit unknown source paths still yielded a candidate.",
-      "observedAfter": "The conflicting offers disappear across both ID sets. Positive controls add once or open the existing ID and preserve chapter 17, notes and deletion evidence. An expressly deprecated P144 does not prevent valid inheritance.",
+      "reviewedCoreBlob": "e597c66f0bdf7b037da92184bcd54a6d9a93444c",
+      "scope": "Standalone manga title search, typed provider IDs, guarded add, unchanged relations, progress and old backups.",
+      "reproduction": "Replay two complete ID sets across v19 and v20 including same title distinct source IDs, blocked SOURCE/SEARCH crossover, older local chapter 12 and tombstone.",
+      "observedAfter": "Both releases preserve the trusted relation controls. Both directions of the backup preserve local IDs, reading progress, notes, rating, history and deletion evidence.",
       "blockingFindings": [],
       "evidence": [
-        "https://github.com/Easonlin1018/Anime/pull/20",
-        "https://github.com/Easonlin1018/Anime/commit/aa0613264422150e4ca7ebacba25292d3b134b4c",
-        "tests/manga-wikidata.test.js",
-        "tests/manga-detection-integrity.test.js",
-        "tests/browser/manga-detection.spec.cjs"
+        "https://github.com/Easonlin1018/Anime/pull/21",
+        "tests/manga-title-search.test.js",
+        "tests/browser/manga-title-search.spec.cjs"
       ]
     },
     "completedAcceptance": [
-      "Independently replayed old/new product blobs with two consistent ID sets; focused Node suites 16/16 and shell integrity passed.",
-      "Product exact Node 659/659, Playwright 60/60, upgrade 27/27 and quota recovery passed.",
-      "Live Wikidata Edge test added Frieren and saved chapter 1 without changing its anime progress.",
-      "Exact product aa06132 passed iPhone Simulator Safari 9/9, including manga add and reading history, and passed Home Screen installation, standalone launch and offline reopen."
+      "Exact v20 25/25 focused independently, same-release resource hashes verified.",
+      "Standalone manga title search with live public data wrote one manga and one reading event without creating an anime.",
+      "v19 to v20 upgrade and reciprocal backup smoke passed."
     ],
     "pendingIssues": [
-      "Physical iPhone and v19 private hosted preview have not been tested. Production deployment evidence is tracked in PR #20."
+      "iPhone Simulator Safari and Home Screen results for v20.",
+      "Physical iPhone and production v20 authorization pending."
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -231,6 +228,30 @@
       "Focused Node suites passed 73/73. Immutable resources and core blob verified.",
       "Node 643/643, Playwright 48/48, upgrade 26/26, quota guard/read-write checks, and settings/rollback 10/10.",
       "Sentinel checked simulator harness-only differences at 41dbb29; the v18 shell remains byte-identical. Candidate Safari and Home Screen passed on the same product revision."
+    ],
+    "previousV19Review": {
+      "sha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "status": "passed",
+      "scope": "Trusted anime and manga identity, exact identity reuse, source types and adaptation relation precedence, old works, progress and notes, tombstones, backup, and changed core integrity.",
+      "reviewedCoreBlob": "56f1ee3fac7e1d1543aa450a577769e0867b7cc7",
+      "reproduction": "Use two disjoint pairs of AniList IDs and corresponding Wikidata IDs. Add a second live P8731 cross-ID to a manga already stored at chapter 17 and repeat with its tombstone. Repeat with conflicting P8729 and incompatible P31 and with an explicit P144 unknown/absent value.",
+      "observedBefore": "The first candidate discarded ambiguous P8731 and allowed a zero-progress duplicate beside chapter 17 or despite the tombstone. Conflicting anime identity/type and some explicit unknown source paths still yielded a candidate.",
+      "observedAfter": "The conflicting offers disappear across both ID sets. Positive controls add once or open the existing ID and preserve chapter 17, notes and deletion evidence. An expressly deprecated P144 does not prevent valid inheritance.",
+      "blockingFindings": [],
+      "evidence": [
+        "https://github.com/Easonlin1018/Anime/pull/20",
+        "https://github.com/Easonlin1018/Anime/commit/aa0613264422150e4ca7ebacba25292d3b134b4c",
+        "tests/manga-wikidata.test.js",
+        "tests/manga-detection-integrity.test.js",
+        "tests/browser/manga-detection.spec.cjs"
+      ]
+    },
+    "previousV19Acceptance": [
+      "Independently replayed old/new product blobs with two consistent ID sets; focused Node suites 16/16 and shell integrity passed.",
+      "Product exact Node 659/659, Playwright 60/60, upgrade 27/27 and quota recovery passed.",
+      "Live Wikidata Edge test added Frieren and saved chapter 1 without changing its anime progress.",
+      "Exact product aa06132 passed iPhone Simulator Safari 9/9, including manga add and reading history, and passed Home Screen installation, standalone launch and offline reopen."
     ]
   },
   "previousV13Candidate": {
@@ -375,66 +396,38 @@
     ]
   },
   "nextProductCandidate": {
-    "release": "series-storage-integration-19",
-    "sha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
-    "baseSha": "b7487635a2804100baa7e7b967b9a7154a1260dc",
-    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/20",
-    "status": "simulator-verified-release-approved",
+    "release": "series-storage-integration-20",
+    "sha": "c3ff695140e78cefb3e1a9790111788798c2e30d",
+    "baseSha": "dbb1fb2e531663dd89ba670d655e98425a3ebfb8",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/21",
+    "status": "draft-awaiting-platform-ci",
     "verification": {
       "node": {
-        "passed": 659,
-        "total": 659
+        "passed": 667,
+        "total": 667
       },
-      "playwright": {
-        "passed": 60,
-        "total": 60,
-        "profiles": [
-          "chromium",
-          "chromium-touch",
-          "firefox",
-          "webkit-mobile"
-        ]
+      "browserTitleSearch": {
+        "passed": 8,
+        "total": 8
       },
-      "serviceWorkerUpgrade": {
-        "passed": 27,
-        "total": 27,
-        "includes": "Published v18 direct upgrade"
+      "upgrade": {
+        "passed": 28,
+        "total": 28
       },
-      "quotaStorage": "passed",
-      "independentSourceReview": "passed",
-      "liveProvider": {
-        "engine": "Edge",
-        "title": "葬送的芙莉蓮",
-        "wikidataId": "Q98642652",
-        "httpStatuses": [
-          200,
-          200,
-          200,
-          200
-        ],
-        "oneClick": true,
-        "readingChapter": 1,
-        "originalAnimationProgress": 0,
-        "controls": [
-          {
-            "anilistId": 170942,
-            "title": "青春之箱",
-            "wikidataId": "Q106447820"
-          },
-          {
-            "anilistId": 20954,
-            "title": "聲之形",
-            "wikidataId": "Q11611205"
-          },
-          {
-            "anilistId": 11757,
-            "title": "刀劍神域",
-            "mangaCandidates": 0
-          }
-        ]
+      "webCloud": {
+        "status": "retry-pending",
+        "firstRun": "https://github.com/Easonlin1018/Anime/actions/runs/48755098017"
+      },
+      "iosSafari": {
+        "status": "running",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48755097827",
+        "localWebKitHarness": "passed"
+      },
+      "iosHomeScreen": {
+        "status": "running",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48755097799"
       },
       "nativeSharedCore": {
-        "nativeBase": "08fc8c97c083f03bb57ea4dac4e2b4fef26f6b57",
         "node": {
           "passed": 4,
           "total": 4
@@ -442,103 +435,25 @@
         "browserBridge": [
           "chromium",
           "webkit"
-        ],
-        "physicalSimulator": "not-run"
+        ]
       },
-      "iosSafari": {
-        "status": "passed",
-        "previousAttempt": {
-          "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756",
-          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756/artifacts/16413376792",
-          "cause": "WebDriver /url timed out after the preview rendered, before the manga feature test ran."
-        },
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48671685916",
-        "secondAttempt": {
-          "url": "https://github.com/Easonlin1018/Anime/actions/runs/48562373272",
-          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48562373272/artifacts/16414926274",
-          "productSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
-          "passed": 8,
-          "total": 9,
-          "cause": "Transport timed out while opening the Data tab after the 400-record offline-reopen test. Screenshot shows the iOS text magnifier. The manga path had not started."
-        },
-        "replay": "The exact clean-origin helper passes with mobile WebKit, including native adapter touch interactions, a single read-history entry, and unchanged anime and history.",
-        "cleanPreviewAttempts": [
-          {
-            "attempt": 1,
-            "conclusion": "runner-unavailable",
-            "runId": 48565735432
-          },
-          {
-            "attempt": 2,
-            "conclusion": "progress-test-webdriver-stale-element",
-            "runId": 48565735432,
-            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48565735432/artifacts/16467208940",
-            "productSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
-            "result": "Exact iPhone Safari loaded the clean preview, found Frieren original manga and opened the newly added manga at chapter zero. The next WebDriver gesture selected the adjacent novel tab and its old progress element became stale."
-          }
-        ],
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48671685916/artifacts/16466988022",
-        "checkoutSha": "083d66df97d988f60b75be8a4455f659d03f27db",
-        "productSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
-        "device": "iPhone 17",
-        "ios": "26.5",
-        "passed": 9,
-        "total": 9,
-        "manga": {
-          "title": "葬送的芙莉蓮",
-          "animeEpisodeBefore": 3,
-          "animeEpisodeAfter": 3,
-          "mangaChapter": 1,
-          "mangaHistoryAdded": 1
-        },
-        "historicalReference": {
-          "sha": "6a102a42fb0a4194acba6a6fec389c6490dd86fc",
-          "passingArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/48565735432/artifacts/16467188737",
-          "latestResult": "Archived v7 hosted offline preparation timed out; v19 candidate passed."
-        }
-      },
-      "iosHomeScreen": {
-        "status": "passed",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318886",
-        "checkoutSha": "33adc2c8e88238b869c2230d06d07aa11cd73e32",
-        "productSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48560318886/artifacts/16414195645",
-        "test": "testInstallOpenAndReopenWithoutOrigin",
-        "standaloneAndOffline": true,
-        "duplicateRun": "https://github.com/Easonlin1018/Anime/actions/runs/48565735812"
-      },
-      "webCloud": {
-        "status": "passed",
-        "previousAttempt": {
-          "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318898",
-          "passedBrowserCases": 59,
-          "totalBrowserCases": 60,
-          "cause": "Timed out in test HTTP server cleanup after successful offline assertions."
-        },
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48562373474",
-        "browser": {
-          "passed": 60,
-          "total": 60
-        },
-        "upgrade": {
-          "passed": 27,
-          "total": 27
-        },
-        "node": {
-          "passed": 659,
-          "total": 659
-        },
-        "latestRun": "https://github.com/Easonlin1018/Anime/actions/runs/48565735378/attempts/2",
-        "latestRunStatus": "passed",
-        "latestRunAttempt1": "The Chromium touch cold-preview case saw the preview worker waiting during startup; exact-revision rerun passed all tests."
+      "live": {
+        "work": "葬送的芙莉蓮",
+        "sourceId": "Q98642652",
+        "author": "山田鐘人",
+        "year": 2020,
+        "recordedVolumes": 15,
+        "animeCount": 0,
+        "mangaCount": 1,
+        "chapter": 1,
+        "mangaHistoryAdded": 1
       },
       "physicalIPhone": "not-run",
-      "isolatedDeployment": "not-deployed"
-    },
-    "sourcePolicy": "Wikidata only for new lookup. Requires a uniquely identified anime and explicit, typed adaptation evidence. Coverage depends on source data. Offline, unsupported data or ambiguous evidence retain manual entry.",
-    "previousTestSha": "33adc2c8e88238b869c2230d06d07aa11cd73e32",
-    "testSha": "16da4eac9ba48c4787a162d48616d5cdf8b3b485",
-    "safariTestSha": "083d66df97d988f60b75be8a4455f659d03f27db"
+      "browser": {
+        "passed": 68,
+        "total": 68
+      }
+    }
   },
   "openDefects": [],
   "hostedBaseline": {
@@ -648,7 +563,7 @@
     }
   ],
   "gates": {
-    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/20/checks",
+    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/21/checks",
     "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/48565735378/attempts/2",
     "latestVerifiedWebSha": "16da4eac9ba48c4787a162d48616d5cdf8b3b485",
     "latestVerifiedWebResult": "Both Web CI jobs passed with the exact v19 product; browser 60/60 and Service Worker 27/27.",
@@ -674,12 +589,12 @@
     "physicalIPhoneSafari": "pending-for-v19",
     "physicalIPhoneHomeScreen": "pending-for-v19",
     "nativeIOS": "The independent native prototype and device testing are tracked separately in Draft PR #12: https://github.com/Easonlin1018/Anime/pull/12",
-    "productionReleaseApproved": true,
+    "productionReleaseApproved": false,
     "latestHomeScreenJob": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/job/147500377475",
     "previousV10HomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858",
     "previousV10HomeScreenResult": "Exact 35cb1a4 launched Safari, but Prepare left the fixture at its untouched initial status. The new single retry in 4a09432 has yet to run in the candidate.",
-    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/48671685916",
-    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/48560318886"
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/48755097827",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/48755097799"
   },
   "historicalEvidence": {
     "v9": {
@@ -953,21 +868,17 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-18",
-    "productSha": "eac6c9d76b47e11179e018f7e1e6d3ef818273bd",
-    "mergeSha": "b7487635a2804100baa7e7b967b9a7154a1260dc",
+    "release": "series-storage-integration-19",
+    "productSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+    "mergeSha": "dbb1fb2e531663dd89ba670d655e98425a3ebfb8",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48426811192"
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48673019817"
   },
   "approval": {
-    "date": "2026-12-11",
-    "source": "maintainer",
-    "pullRequest": 20,
-    "candidateSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
-    "status": "conditions-met",
-    "mergeInto": "main",
-    "productionGitHubPagesUpdate": true,
-    "condition": "The same v19 product passes iPhone Simulator acceptance."
+    "pullRequest": 21,
+    "candidateSha": "c3ff695140e78cefb3e1a9790111788798c2e30d",
+    "status": "not-requested",
+    "productionGitHubPagesUpdate": false
   },
   "previousV13Approval": {
     "date": "2026-12-08",
@@ -1344,13 +1255,13 @@
     "agentPath": "/root/usability",
     "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
     "status": "available-for-follow-up",
-    "checkedSha": "f0bb83a54e61506c2cf78353355496cb0f941926",
-    "applicableCandidateSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
-    "environment": "390 px capture of live Frieren and 320 x 740 mobile Chromium replay",
-    "result": "Primary action visible in first screen, no horizontal overflow, focus returns to the card on close, progress survives reload and offline retry sends no request until reconnection. Layout, UI and writer blobs unchanged in the provenance fix.",
+    "checkedSha": "c3ff695140e78cefb3e1a9790111788798c2e30d",
+    "applicableCandidateSha": "c3ff695140e78cefb3e1a9790111788798c2e30d",
+    "environment": "320 and 390 px Chromium touch, keyboard and touch",
+    "result": "First-screen title search, reachable one-click add, no horizontal overflow, distinct local collection filter and no duplicate from View.",
     "evidence": [
-      "https://github.com/Easonlin1018/Anime/pull/20",
-      "tests/browser/manga-detection.spec.cjs"
+      "https://github.com/Easonlin1018/Anime/pull/21",
+      "tests/browser/manga-title-search.spec.cjs"
     ]
   },
   "previousV17VerifiedCandidate": {
@@ -1518,5 +1429,181 @@
     "webPassed": true,
     "simulatorSafariPassed": true,
     "simulatorHomeScreenPassed": true
+  },
+  "previousV19Candidate": {
+    "release": "series-storage-integration-19",
+    "sha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+    "baseSha": "b7487635a2804100baa7e7b967b9a7154a1260dc",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/20",
+    "status": "simulator-verified-release-approved",
+    "verification": {
+      "node": {
+        "passed": 659,
+        "total": 659
+      },
+      "playwright": {
+        "passed": 60,
+        "total": 60,
+        "profiles": [
+          "chromium",
+          "chromium-touch",
+          "firefox",
+          "webkit-mobile"
+        ]
+      },
+      "serviceWorkerUpgrade": {
+        "passed": 27,
+        "total": 27,
+        "includes": "Published v18 direct upgrade"
+      },
+      "quotaStorage": "passed",
+      "independentSourceReview": "passed",
+      "liveProvider": {
+        "engine": "Edge",
+        "title": "葬送的芙莉蓮",
+        "wikidataId": "Q98642652",
+        "httpStatuses": [
+          200,
+          200,
+          200,
+          200
+        ],
+        "oneClick": true,
+        "readingChapter": 1,
+        "originalAnimationProgress": 0,
+        "controls": [
+          {
+            "anilistId": 170942,
+            "title": "青春之箱",
+            "wikidataId": "Q106447820"
+          },
+          {
+            "anilistId": 20954,
+            "title": "聲之形",
+            "wikidataId": "Q11611205"
+          },
+          {
+            "anilistId": 11757,
+            "title": "刀劍神域",
+            "mangaCandidates": 0
+          }
+        ]
+      },
+      "nativeSharedCore": {
+        "nativeBase": "08fc8c97c083f03bb57ea4dac4e2b4fef26f6b57",
+        "node": {
+          "passed": 4,
+          "total": 4
+        },
+        "browserBridge": [
+          "chromium",
+          "webkit"
+        ],
+        "physicalSimulator": "not-run"
+      },
+      "iosSafari": {
+        "status": "passed",
+        "previousAttempt": {
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48560318756/artifacts/16413376792",
+          "cause": "WebDriver /url timed out after the preview rendered, before the manga feature test ran."
+        },
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48671685916",
+        "secondAttempt": {
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/48562373272",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48562373272/artifacts/16414926274",
+          "productSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+          "passed": 8,
+          "total": 9,
+          "cause": "Transport timed out while opening the Data tab after the 400-record offline-reopen test. Screenshot shows the iOS text magnifier. The manga path had not started."
+        },
+        "replay": "The exact clean-origin helper passes with mobile WebKit, including native adapter touch interactions, a single read-history entry, and unchanged anime and history.",
+        "cleanPreviewAttempts": [
+          {
+            "attempt": 1,
+            "conclusion": "runner-unavailable",
+            "runId": 48565735432
+          },
+          {
+            "attempt": 2,
+            "conclusion": "progress-test-webdriver-stale-element",
+            "runId": 48565735432,
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48565735432/artifacts/16467208940",
+            "productSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+            "result": "Exact iPhone Safari loaded the clean preview, found Frieren original manga and opened the newly added manga at chapter zero. The next WebDriver gesture selected the adjacent novel tab and its old progress element became stale."
+          }
+        ],
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48671685916/artifacts/16466988022",
+        "checkoutSha": "083d66df97d988f60b75be8a4455f659d03f27db",
+        "productSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+        "device": "iPhone 17",
+        "ios": "26.5",
+        "passed": 9,
+        "total": 9,
+        "manga": {
+          "title": "葬送的芙莉蓮",
+          "animeEpisodeBefore": 3,
+          "animeEpisodeAfter": 3,
+          "mangaChapter": 1,
+          "mangaHistoryAdded": 1
+        },
+        "historicalReference": {
+          "sha": "6a102a42fb0a4194acba6a6fec389c6490dd86fc",
+          "passingArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/48565735432/artifacts/16467188737",
+          "latestResult": "Archived v7 hosted offline preparation timed out; v19 candidate passed."
+        }
+      },
+      "iosHomeScreen": {
+        "status": "passed",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318886",
+        "checkoutSha": "33adc2c8e88238b869c2230d06d07aa11cd73e32",
+        "productSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48560318886/artifacts/16414195645",
+        "test": "testInstallOpenAndReopenWithoutOrigin",
+        "standaloneAndOffline": true,
+        "duplicateRun": "https://github.com/Easonlin1018/Anime/actions/runs/48565735812"
+      },
+      "webCloud": {
+        "status": "passed",
+        "previousAttempt": {
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/48560318898",
+          "passedBrowserCases": 59,
+          "totalBrowserCases": 60,
+          "cause": "Timed out in test HTTP server cleanup after successful offline assertions."
+        },
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48562373474",
+        "browser": {
+          "passed": 60,
+          "total": 60
+        },
+        "upgrade": {
+          "passed": 27,
+          "total": 27
+        },
+        "node": {
+          "passed": 659,
+          "total": 659
+        },
+        "latestRun": "https://github.com/Easonlin1018/Anime/actions/runs/48565735378/attempts/2",
+        "latestRunStatus": "passed",
+        "latestRunAttempt1": "The Chromium touch cold-preview case saw the preview worker waiting during startup; exact-revision rerun passed all tests."
+      },
+      "physicalIPhone": "not-run",
+      "isolatedDeployment": "not-deployed"
+    },
+    "sourcePolicy": "Wikidata only for new lookup. Requires a uniquely identified anime and explicit, typed adaptation evidence. Coverage depends on source data. Offline, unsupported data or ambiguous evidence retain manual entry.",
+    "previousTestSha": "33adc2c8e88238b869c2230d06d07aa11cd73e32",
+    "testSha": "16da4eac9ba48c4787a162d48616d5cdf8b3b485",
+    "safariTestSha": "083d66df97d988f60b75be8a4455f659d03f27db"
+  },
+  "previousV19Approval": {
+    "date": "2026-12-11",
+    "source": "maintainer",
+    "pullRequest": 20,
+    "candidateSha": "aa0613264422150e4ca7ebacba25292d3b134b4c",
+    "status": "conditions-met",
+    "mergeInto": "main",
+    "productionGitHubPagesUpdate": true,
+    "condition": "The same v19 product passes iPhone Simulator acceptance."
   }
 }

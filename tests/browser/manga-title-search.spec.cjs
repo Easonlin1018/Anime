@@ -175,4 +175,3 @@ test("a superseded title search cannot replace newer results and offline search 
     await expect(page.locator("#cross-media-add")).toBeVisible();
     expect(await snapshot(page)).toEqual({ anime:[],works:[],history:[] });
 });
-

@@ -1,8 +1,17 @@
 # Anime Tracker 開發交接
 
+## 2026-12-11 v20 漫畫名稱搜尋與收藏
+
+[Draft PR #21](https://github.com/Easonlin1018/Anime/pull/21) 的產品為 `c3ff695140e78cefb3e1a9790111788798c2e30d`，從正式 v19 `dbb1fb2e531663dd89ba670d655e98425a3ebfb8` 接續。
+
+- 漫畫分頁可直接搜尋作品名並按「加入收藏」。搜尋從 Wikidata 核對漫畫類型及識別碼，帶入來源可提供的名稱、別名、作者、年份和話冊資料。搜尋我的漫畫收藏仍是本機篩選。只有來源可確認時才顯示總量，資料不足時保留未知。
+- 用 Edge 連到真實 Wikidata，從空收藏輸入《葬送的芙莉蓮》，取得作者山田鐘人、2020 年及有日期的 15 冊紀錄。成功加入後記第 1 話，只有一筆閱讀歷史，動畫收藏仍為空。[來源](https://www.wikidata.org/wiki/Q98642652)
+- Sentinel 沿用 `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 通過相同 SHA 的獨立審查與 25 項定向測試。兩組一致換 ID、不同來源的同名漫畫、同源舊紀錄和刪除標記皆通過。v19→v20 與 v20→v19 備份保留作品 ID、筆記、閱讀進度及歷史。
+- Scout 在 320 和 390 px 確認可從首屏搜尋及按加入，且再查可開原紀錄。Node 667／667、Service Worker 升級 28／28、本機手機 WebKit 的 iOS 驗收腳本相容性，以及既有原生基準共用核心的 Node 4／4 與 Chromium／WebKit 橋接測試通過。各平台驗收、批准及部署狀態見 [交接狀態](qa/handoff-state.json)。
+
 ## 2026-12-10 v19 漫畫自動偵測
 
-[Draft PR #20](https://github.com/Easonlin1018/Anime/pull/20) 的產品是 `aa0613264422150e4ca7ebacba25292d3b134b4c`，由正式 v18 的 `b7487635a2804100baa7e7b967b9a7154a1260dc` 接續。正式站仍服務 v18。[正式部署](https://github.com/Easonlin1018/Anime/actions/runs/48426811192)
+[PR #20](https://github.com/Easonlin1018/Anime/pull/20) 的產品是 `aa0613264422150e4ca7ebacba25292d3b134b4c`，由正式 v18 的 `b7487635a2804100baa7e7b967b9a7154a1260dc` 接續。v19 已合併並由 `dbb1fb2e531663dd89ba670d655e98425a3ebfb8` 發布。[正式部署](https://github.com/Easonlin1018/Anime/actions/runs/48673019817)
 
 - 動畫詳情與空的漫畫分頁可查詢 Wikidata 上明確標注的原作漫畫。可一鍵加入，或開啟已收藏的同源紀錄。同名但來源無法核實的收藏可先打開核對。無法取得證據、離線或限流時仍可手動新增，舊進度、筆記與歷史照常可用。已出版冊數若有來源日期，會與總量分開顯示。
 - 以實際 Wikidata CORS 回應在 Edge 重測《葬送的芙莉蓮》第 1 季。四次請求均為 200，可正常加入並記第 1 話，新增 1 筆閱讀歷史，動畫仍為 0 集。畫面將來源記錄的 15 冊標為 2025-12-18，總話數維持未知。同一核心用即時公開資料也找到《青春之箱》及《聲之形》的漫畫，原作為輕小說的《刀劍神域》未出現漫畫建議。[芙莉蓮](https://www.wikidata.org/wiki/Q98642652) · [青春之箱](https://www.wikidata.org/wiki/Q106447820) · [聲之形](https://www.wikidata.org/wiki/Q11611205)
