@@ -1,5 +1,18 @@
 # Anime Tracker 開發交接
 
+## 2026-12-11 v21 漫畫搜尋優先使用 AniList
+
+[Draft PR #22](https://github.com/Easonlin1018/Anime/pull/22) 的產品為 `611de9ba6bbecde4c47d9b56050745203f79570c`，基準為正式 v20 `38f4f470f91bd1611c14e1650612e9bf6b78f1e4`。
+
+- 漫畫分頁可輸入作品名稱，從 AniList 的漫畫結果選取並帶入封面、作者、年份、狀態及已知完結話冊數。搜尋沒有確切命中或服務暫時不可用時用 Wikidata 補查。動畫詳情的原作偵測繼續使用原有可核對的關聯。
+- 同一組五個真實繁中片名，兩個來源各五個都把正確作品排第一。AniList 記有《怪獸8號》129 話、16 冊。本機 Edge 驗收連線成功，確認封面真正載入、加入後記第 1 話，並保持動畫收藏為空。《進擊的巨人》兩源話數為 141 與 139，新版提示來源不同，話數保留未知並可正常記進度。[怪獸8號](https://anilist.co/manga/120760/) · [講談社本篇話數](https://kodansha.us/series/the-best-of-attack-on-titan-in-color/)
+- Sentinel `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 在首版 `b8a1c15a543b7a61c992fb737b6792f1d6f6a409` 重現舊收藏改名後新增副本、刪除標記漏擋，以及原作建議可能重複新增。新版以同一個 AniList 漫畫 ID 核對 Wikidata P8731，再使用核對到的 QID 找回既有紀錄。只有同名、沒有共同 ID 時顯示待核對。四種瀏覽器設定的定向測試 24／24 通過，包含舊收藏第 12 話、筆記與歷史，以及舊刪除標記，寫入前後的資料逐欄相同。
+- 最終 SHA 通過 Sentinel 獨立複核，定向 34／34。新舊版本往返備份保留作品 ID、進度、評分、筆記、歷史及來源證據。v21 的「尚未出版」在 v20 重存後會顯示為「未知」。
+- Node 677／677、瀏覽器 84／84、Service Worker 升級 29／29 及版本完整性通過。既有原生程式 `08fc8c97` 打包同一份共享核心，原生 JavaScript 測試 4／4、Chromium 和 WebKit 模擬原生儲存橋接 2／2。iPhone Simulator 的 Safari 與主畫面由同一候選提交各自執行。[Safari](https://github.com/Easonlin1018/Anime/actions/runs/48805617249) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48805617306) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48805617310)
+- Palette 沿用 `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d`，重現 320 px 手機詳情中的長作者名會溢出。最終候選讓文字可換行，320 和 390 px WebKit、1280 px Chromium 都通過。
+- Scout 沿用 `01a25af0-d43a-74a3-8d40-c074640489ff`，在 320 px 手機畫面看見第一屏搜尋與加入。搜尋《怪獸8號》、加入並點「+1 話」後，回到收藏卡片顯示第 1／129 話，頁面沒有橫向溢出。
+- 正式站目前是 v20。本次維護者准許先實作 AniList 漫畫搜尋，v21 正式發布另待確認。[正式 v20 部署](https://github.com/Easonlin1018/Anime/actions/runs/48778111816) · [交接狀態](qa/handoff-state.json)
+
 ## 2026-12-11 v20 漫畫名稱搜尋與收藏
 
 [Draft PR #21](https://github.com/Easonlin1018/Anime/pull/21) 的產品為 `c3ff695140e78cefb3e1a9790111788798c2e30d`，從正式 v19 `dbb1fb2e531663dd89ba670d655e98425a3ebfb8` 接續。
