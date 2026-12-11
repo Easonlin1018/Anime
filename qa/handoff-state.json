@@ -64,7 +64,7 @@
       "v19 to v20 upgrade and reciprocal backup smoke passed."
     ],
     "pendingIssues": [
-      "iPhone Simulator Safari and Home Screen results for v20.",
+      "Full MobileSafari regression and Home Screen retest for v20. New standalone manga case already passed in MobileSafari.",
       "Physical iPhone and production v20 authorization pending."
     ],
     "previousV12Review": {
@@ -415,20 +415,33 @@
         "total": 28
       },
       "webCloud": {
-        "status": "passed-main-browser-suite-and-local-regressions",
+        "status": "passed",
         "firstRun": "https://github.com/Easonlin1018/Anime/actions/runs/48755098017",
         "previousRun": "https://github.com/Easonlin1018/Anime/actions/runs/48755572239",
-        "cause": "Two-tab poster harness needed to expand the manual-entry disclosure."
+        "cause": "Two-tab poster harness needed to expand the manual-entry disclosure.",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48756696333",
+        "testSha": "6f2a008aaf4a2c16bf4f30728e791171c5ae1338"
       },
       "iosSafari": {
-        "status": "retry-after-webdriver-startup-failure",
+        "status": "manga-passed-regression-retrying",
         "url": "https://github.com/Easonlin1018/Anime/actions/runs/48755097827",
         "localWebKitHarness": "passed",
-        "firstArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/48755097827/artifacts/16507515886"
+        "firstArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/48755097827/artifacts/16507515886",
+        "titleSearch": {
+          "passed": true,
+          "device": "iPhone 17",
+          "ios": "26.5",
+          "animeCount": 0,
+          "mangaChapter": 1,
+          "historyAdded": 1
+        },
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48755097827/artifacts/16507073965",
+        "remaining": "Timed out in the remote driver when leaving the focused search field in the pre-existing invalid JSON/duplicate import case."
       },
       "iosHomeScreen": {
-        "status": "running",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48755097799"
+        "status": "retrying-standalone-cache-attestation",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48755097799",
+        "firstArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/48755097799/artifacts/16506856964"
       },
       "nativeSharedCore": {
         "node": {
@@ -456,7 +469,7 @@
         "passed": 68,
         "total": 68
       },
-      "posterStorage": "passed-local"
+      "posterStorage": "passed"
     }
   },
   "openDefects": [],
@@ -568,8 +581,8 @@
   ],
   "gates": {
     "workflowResults": "https://github.com/Easonlin1018/Anime/pull/21/checks",
-    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/48565735378/attempts/2",
-    "latestVerifiedWebSha": "16da4eac9ba48c4787a162d48616d5cdf8b3b485",
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/48756696333",
+    "latestVerifiedWebSha": "6f2a008aaf4a2c16bf4f30728e791171c5ae1338",
     "latestVerifiedWebResult": "Both Web CI jobs passed with the exact v19 product; browser 60/60 and Service Worker 27/27.",
     "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
     "latestVerifiedIsolatedRelease": "series-storage-integration-12",

@@ -576,7 +576,7 @@ async function acceptLocal(safari, preview, server) {
                 .map(card => card.dataset.animeId);
         `);
         assert.deepEqual(matches,["category-audit-f-2"]);
-        await safari.click(nav("data"));
+        await safari.domClick(nav("data"),"leave the focused search field without invoking native text selection",true);
         await chooseImport(safari,"{invalid JSON");
         await waitFor("invalid JSON toast",async () => (await safari.text("#toast-msg")).includes("匯入失敗"));
         assert.deepEqual(await storage(safari),original);
