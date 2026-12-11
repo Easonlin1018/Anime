@@ -415,13 +415,16 @@
         "total": 28
       },
       "webCloud": {
-        "status": "retry-pending",
-        "firstRun": "https://github.com/Easonlin1018/Anime/actions/runs/48755098017"
+        "status": "passed-main-browser-suite-and-local-regressions",
+        "firstRun": "https://github.com/Easonlin1018/Anime/actions/runs/48755098017",
+        "previousRun": "https://github.com/Easonlin1018/Anime/actions/runs/48755572239",
+        "cause": "Two-tab poster harness needed to expand the manual-entry disclosure."
       },
       "iosSafari": {
-        "status": "running",
+        "status": "retry-after-webdriver-startup-failure",
         "url": "https://github.com/Easonlin1018/Anime/actions/runs/48755097827",
-        "localWebKitHarness": "passed"
+        "localWebKitHarness": "passed",
+        "firstArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/48755097827/artifacts/16507515886"
       },
       "iosHomeScreen": {
         "status": "running",
@@ -452,7 +455,8 @@
       "browser": {
         "passed": 68,
         "total": 68
-      }
+      },
+      "posterStorage": "passed-local"
     }
   },
   "openDefects": [],

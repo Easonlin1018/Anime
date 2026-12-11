@@ -182,6 +182,7 @@ async function twoTabs(context) {
             b.once("dialog", dialog => dialog.accept());
             await b.evaluate(() => deleteAnime("fixture-60103"));
             await b.locator('[data-v11-page="manga"]').click();
+            await b.locator("#cross-media-manual summary").click();
             const add = b.locator("#cross-media-add");
             await add.locator('[name="mediaType"]').selectOption("anime");
             await add.locator('[name="title"]').fill("Synthetic concurrently added anime");
