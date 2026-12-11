@@ -9,6 +9,7 @@
 - Sentinel 沿用 `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 通過相同 SHA 的獨立審查與 25 項定向測試。兩組一致換 ID、不同來源的同名漫畫、同源舊紀錄和刪除標記皆通過。v19→v20 與 v20→v19 備份保留作品 ID、筆記、閱讀進度及歷史。
 - Scout 在 320 和 390 px 確認可從首屏搜尋及按加入，且再查可開原紀錄。Node 667／667、Service Worker 升級 28／28、本機手機 WebKit 的 iOS 驗收腳本相容性，以及既有原生基準共用核心的 Node 4／4 與 Chromium／WebKit 橋接測試通過。各平台驗收、批准及部署狀態見 [交接狀態](qa/handoff-state.json)。
 - 雲端四種瀏覽器 68／68，既有的容量、離線、雙分頁與備份回歸通過。iPhone 17／iOS 26.5 的獨立漫畫搜尋案例已通過，從空收藏查到原作並加入，進度記第 1 話、只新增一筆歷史，動畫收藏仍為空。後續原有的無效／重複備份案例在離開搜尋欄時遇到 WebDriver 逾時，已改用同一個可見頁面按鈕並安排重測。[Web](https://github.com/Easonlin1018/Anime/actions/runs/48756696333) · [iPhone 工件](https://github.com/Easonlin1018/Anime/actions/runs/48755097827/artifacts/16507073965)
+- 維護者於 2026-12-11 批准 Safari 與主畫面同時通過後合併與發布。iPhone 17／iOS 26.5 的 Safari 完整重測通過 9／9。iPhone 17／iOS 26.2 的主畫面在同一份 v20 通過安裝、獨立模式及關閉來源後離線重開。兩輪的固定 v7 對照也通過。正式部署紀錄見 PR 說明。[Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/48758106908/artifacts/16509990475) · [主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/48755097799/artifacts/16510340150)
 
 ## 2026-12-10 v19 漫畫自動偵測
 
