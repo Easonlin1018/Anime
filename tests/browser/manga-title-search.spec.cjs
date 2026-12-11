@@ -274,6 +274,12 @@ test("an exact AniList manga is added with its cover, author and supported total
         mediaType:"manga",sourceProvider:"anilist",anilistMangaId:kaiju.anilistId,coverUrl:kaijuCover,
         title:kaiju.title,totalChapters:129,totalVolumes:16,status:"finished",currentChapter:0
     });
+    await page.setViewportSize({ width:320,height:720 });
+    const summary = detail.locator(".manga-detail-summary");
+    await summary.locator(".tiny-note").evaluate(note => {
+        note.textContent = "LongUninterruptedMangaAuthorName".repeat(3) + " · 2020 · AniList";
+    });
+    await expect.poll(() => summary.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
 });
 
 test("a conflicting chapter total stays unknown without blocking Manga progress", async ({page,context}) => {

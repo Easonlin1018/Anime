@@ -734,3 +734,4 @@ button:active { filter: brightness(.9); }
 .manga-catalog-row button { flex: none; width: auto; }
 .manga-catalog-cover { flex: none; object-fit: cover; border-radius: 4px; }
 .manga-detail-summary { display: flex; gap: 10px; align-items: center; }
+.manga-detail-summary > div { min-width: 0; overflow-wrap: anywhere; }
