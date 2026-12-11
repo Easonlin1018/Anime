@@ -332,3 +332,60 @@ test("AniList and Wikidata fallback open the original v20 manga without altering
         expect(saved.history).toEqual(history);
     }
 });
+
+test("a verified catalog match reopens a historical Wikidata ID and preserves a deleted Manga", async ({page,context},info) => {
+    const activeTitle = "防衛隊舊藏";
+    const deletedTitle = "城牆舊藏";
+    const deletedAt = new Date().toISOString();
+    const active = {
+        id:"qa-q-only-kaiju",mediaType:"manga",title:activeTitle,sourceProvider:"wikidata",
+        sourceId:kaiju.id,sourceUrl:"https://www.wikidata.org/wiki/" + kaiju.id,
+        currentChapter:12,readingStatus:"reading",notes:"舊收藏的第十二話筆記",createdAt:time
+    };
+    const removed = {
+        id:"qa-q-only-titan",mediaType:"manga",title:deletedTitle,sourceProvider:"wikidata",
+        sourceId:titan.id,sourceUrl:"https://www.wikidata.org/wiki/" + titan.id,deletedAt,createdAt:time
+    };
+    const workId = "qa-q-only-active";
+    const history = [{ id:"qa-q-only-reading",workId,mediaId:active.id,deltaChapters:12,deltaVolumes:0,timestamp:time }];
+    await startCatalog(page,context,{ aniMode:"live-fixture",history,works:[
+        { workId,title:activeTitle,createdAt:time,updatedAt:time,mediaEntries:[active] },
+        { workId:"qa-q-only-deleted",title:deletedTitle,createdAt:time,updatedAt:time,mediaEntries:[removed] }
+    ] });
+
+    const form = await openCatalog(page);
+    const before = await snapshot(page);
+    expect(before.works).toHaveLength(2);
+    expect(before.history).toEqual(history);
+    for (const [index,provider] of [kaiju,titan].entries()) {
+        const historical = before.works[index].mediaEntries[0];
+        expect(historical.sourceId).toBe(provider.id);
+        expect(historical.anilistMangaId).toBeUndefined();
+        expect([historical.title,...historical.aliases]).not.toContain(provider.title);
+    }
+
+    const results = page.locator("#manga-catalog-results");
+    await search(form,kaiju.title);
+    await expect(results.locator("article")).toHaveCount(1);
+    await expect(results).toContainText("AniList");
+    await expect(results.getByRole("button",{ name:"查看收藏 " + kaiju.title })).toBeVisible();
+    await results.getByRole("button",{ name:"查看收藏 " + kaiju.title }).click();
+    const detail = page.getByRole("dialog",{ name:activeTitle });
+    await expect(detail.locator(".manga-detail-progress")).toContainText("第 12 話");
+    await expect(detail.locator("textarea[name=notes]")).toHaveValue(active.notes);
+    if (info.project.name === "webkit-mobile") {
+        await info.attach("historical-wikidata-manga",{ body:await page.screenshot(),contentType:"image/png" });
+    }
+    expect(await snapshot(page)).toEqual(before);
+    await detail.getByRole("button",{ name:"關閉詳細資料" }).click();
+
+    await search(form,titan.title);
+    await expect(results.locator("article")).toHaveCount(1);
+    await expect(results).toContainText("AniList");
+    await expect(results).toContainText("這部作品曾刪除");
+    await expect(results.locator("[data-catalog-manga]")).toHaveCount(0);
+    if (info.project.name === "webkit-mobile") {
+        await info.attach("deleted-wikidata-manga",{ body:await page.screenshot(),contentType:"image/png" });
+    }
+    expect(await snapshot(page)).toEqual(before);
+});

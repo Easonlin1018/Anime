@@ -126,16 +126,17 @@
         } catch { return ""; }
     }
 
-    function reconcileMangaTotals(candidates, wikidata) {
+    function reconcileMangaCatalog(candidates, wikidata) {
         return candidates.map(candidate => {
             const id = V.normalizeAniListMediaId(candidate.sourceId);
             const matches = wikidata.filter(item => id && V.normalizeAniListMediaId(item.anilistMangaId) === id);
             if (matches.length !== 1) return candidate;
             const [existing] = matches;
+            const linked = V.withWikidataMangaIdentity(candidate,existing);
             const chapterCountDisputed = Boolean(candidate.totalChapters && existing.totalChapters && candidate.totalChapters !== existing.totalChapters);
             const volumeCountDisputed = Boolean(candidate.totalVolumes && existing.totalVolumes && candidate.totalVolumes !== existing.totalVolumes);
-            if (!chapterCountDisputed && !volumeCountDisputed) return candidate;
-            return { ...candidate, chapterCountDisputed, volumeCountDisputed,
+            if (!chapterCountDisputed && !volumeCountDisputed) return linked;
+            return { ...linked, chapterCountDisputed, volumeCountDisputed,
                 totalChapters:chapterCountDisputed ? null : candidate.totalChapters,
                 totalVolumes:volumeCountDisputed ? null : candidate.totalVolumes };
         });
@@ -149,13 +150,15 @@
             return [];
         });
         const exactAniList = anilist.some(matchesTitle);
-        if (exactAniList && !anilist.some(item => item.totalChapters || item.totalVolumes)) return anilist;
+        const hasUnlinkedWikidataManga = works.some(work => work.mediaEntries.some(entry =>
+            entry.mediaType === "manga" && entry.sourceProvider === "wikidata" && !V.normalizeAniListMediaId(entry.anilistMangaId)));
+        if (exactAniList && !hasUnlinkedWikidataManga && !anilist.some(item => item.totalChapters || item.totalVolumes)) return anilist;
         const wikidata = await V.searchWikidataManga(title,{signal}).catch(error => {
             if (!anilist.length || signal.aborted) throw error;
             return [];
         });
         if (!anilist.length || (!exactAniList && wikidata.some(matchesTitle))) return wikidata;
-        return reconcileMangaTotals(anilist,wikidata);
+        return reconcileMangaCatalog(anilist,wikidata);
     }
 
     async function searchMangaCatalog(event) {

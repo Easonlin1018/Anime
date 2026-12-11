@@ -3128,7 +3128,26 @@
             else conflict = true;
             if (providers.has("wikidata") && !wikidata.size) conflict = true;
         }
+        if (providers.has("anilist") && hasWikidataMangaAnnotation(entry)) {
+            const key = mangaWikidataId(entry.wikidataMangaId);
+            const id = normalizeAniListMediaId(sourceId);
+            const reference = wikidataMangaReference(entry.wikidataMangaEvidence,id);
+            if (key) wikidata.add(key);
+            if (reference) wikidata.add(reference);
+            if (!key || key !== reference || explicit !== "anilist" || !aniListMangaFormats.has(entry.sourceFormat)
+                || normalizeAniListMediaId(crossId) !== id || entry.sourceUrl !== canonicalAniListMangaUrl(id)) conflict = true;
+        }
         return { wikidata, anilist, conflict:conflict || wikidata.size > 1 || anilist.size > 1 };
+    }
+
+    function hasWikidataMangaAnnotation(candidate) {
+        return hasAniListIdentityValue(candidate.wikidataMangaId) || hasAniListIdentityValue(candidate.wikidataMangaEvidence);
+    }
+
+    function wikidataMangaReference(evidence, anilist) {
+        if (!anilist || evidence?.sourceProvider !== "wikidata" || evidence.relationType !== "SEARCH") return "";
+        const locator = verifiedMangaCandidate(evidence);
+        return locator?.anilist === anilist ? locator.wikidata : "";
     }
 
     function verifiedMangaCandidate(candidate) {
@@ -3141,12 +3160,29 @@
             const anilist = normalizeAniListMediaId(candidate.sourceId);
             if (!standalone || !aniListMangaFormats.has(candidate.sourceFormat) || !anilist || String(candidate.sourceId) !== anilist
                 || candidate.sourceUrl !== canonicalAniListMangaUrl(anilist) || (crossId && crossId !== anilist)) return null;
-            return { wikidata:"", anilist };
+            let wikidata = "";
+            if (hasWikidataMangaAnnotation(candidate)) {
+                wikidata = wikidataMangaReference(candidate.wikidataMangaEvidence,anilist);
+                if (!wikidata || wikidata !== candidate.wikidataMangaId) return null;
+            }
+            return { wikidata, anilist };
         }
         const wikidata = mangaWikidataId(candidate.sourceId);
         if (candidate.sourceProvider !== "wikidata" || (!related && !standalone) || !wikidata
-            || candidate.sourceUrl !== "https://www.wikidata.org/wiki/" + wikidata) return null;
+            || candidate.sourceUrl !== "https://www.wikidata.org/wiki/" + wikidata || hasWikidataMangaAnnotation(candidate)) return null;
         return { wikidata, anilist:crossId };
+    }
+
+    function withWikidataMangaIdentity(candidate, evidence) {
+        if (candidate?.sourceProvider !== "anilist") return candidate;
+        const locator = verifiedMangaCandidate(candidate);
+        if (!locator) return candidate;
+        const wikidata = wikidataMangaReference(evidence,locator.anilist);
+        if (!wikidata || (locator.wikidata && locator.wikidata !== wikidata)) return candidate;
+        const {mediaType,sourceProvider,sourceId,sourceUrl,relationType,title} = evidence;
+        return { ...candidate, wikidataMangaId:wikidata, wikidataMangaEvidence:{
+            mediaType,sourceProvider,sourceId,sourceUrl,relationType,title, anilistMangaId:locator.anilist
+        } };
     }
 
     function findMangaCandidate(works, candidate) {
@@ -3155,9 +3191,9 @@
         const matches = [];
         const sameName = [];
         const standalone = candidate.relationType === "SEARCH";
-        const nameKey = standalone ? mangaCatalogTitleKey : normalizeText;
-        const providerNames = new Set([candidate.title,...(standalone ? arrayOf(candidate.aliases) : [])]
-            .filter(value => typeof value === "string").map(nameKey).filter(Boolean));
+        const providerNames = new Set([candidate.title,...arrayOf(candidate.aliases)]
+            .filter(value => typeof value === "string").map(mangaCatalogTitleKey).filter(Boolean));
+        const sourceTitle = normalizeText(candidate.title);
         for (const work of arrayOf(works)) {
             for (const entry of arrayOf(work?.mediaEntries)) {
                 if (entry?.mediaType !== "manga") continue;
@@ -3165,9 +3201,13 @@
                 if (!claims.wikidata.has(identity.wikidata) && !claims.anilist.has(identity.anilist)) {
                     const manual = !work.deletedAt && !entry.deletedAt && !entry.sourceProvider && !entry.source
                         && !entry.dataSource && !entry.sourceUrl;
-                    const unlinkedCatalog = standalone && ((identity.wikidata && !identity.anilist && claims.anilist.size && !claims.wikidata.size)
-                        || (!identity.wikidata && identity.anilist && claims.wikidata.size && !claims.anilist.size));
-                    if ((manual || unlinkedCatalog) && providerNames.has(nameKey(entry.title))) sameName.push({ work, entry });
+                    const unlinkedCatalog = (identity.wikidata && !identity.anilist && claims.anilist.size && !claims.wikidata.size)
+                        || (!identity.wikidata && identity.anilist && claims.wikidata.size && !claims.anilist.size);
+                    const catalogNameMatches = providerNames.has(mangaCatalogTitleKey(entry.title));
+                    if ((unlinkedCatalog && catalogNameMatches)
+                        || (manual && (standalone ? catalogNameMatches : Boolean(sourceTitle) && sourceTitle === normalizeText(entry.title)))) {
+                        sameName.push({ work, entry });
+                    }
                     continue;
                 }
                 if (claims.conflict || (identity.wikidata && claims.wikidata.size && !claims.wikidata.has(identity.wikidata))
@@ -3239,13 +3279,15 @@
         const status = mangaStatus(candidate.status);
         const id = normalizeAniListMediaId(candidate.sourceId);
         const coverUrl = trustedAniListMangaCover(candidate.coverUrl);
+        const crossReference = candidate.wikidataMangaId
+            ? { wikidataMangaId:candidate.wikidataMangaId, wikidataMangaEvidence:candidate.wikidataMangaEvidence } : {};
         return {
             title:candidate.title, aliases:candidate.aliases, author:candidate.author,
             year:mangaYear(candidate.year), status,
             totalChapters:status === "finished" ? positiveMangaNumber(candidate.totalChapters) : null,
             totalVolumes:status === "finished" ? positiveMangaNumber(candidate.totalVolumes) : null,
             sourceProvider:"anilist", sourceId:id, sourceUrl:canonicalAniListMangaUrl(id), sourceFormat:candidate.sourceFormat,
-            anilistMangaId:id, ...(coverUrl ? { coverUrl } : {}), dataSource:"AniList"
+            anilistMangaId:id, ...crossReference, ...(coverUrl ? { coverUrl } : {}), dataSource:"AniList"
         };
     }
 
@@ -4407,7 +4449,7 @@
         createCompactDeleteUndo, runAnimeDeleteTransaction, restoreDeleteUndoState, isStorageQuotaError,
         normalizeMediaEntry, normalizeWork, migrateWorks, createStandaloneWork, addMediaEntry, findMangaCandidate, addDetectedManga, addSearchedManga,
         detectMangaCandidates, createWikidataMangaLookup, lookupWikidataManga, createWikidataMangaSearch, searchWikidataManga,
-        createAniListMangaSearch, searchAniListManga, mangaCatalogTitleKey,
+        createAniListMangaSearch, searchAniListManga, mangaCatalogTitleKey, withWikidataMangaIdentity,
         updateMangaProgress, commitMangaProgress, mangaUpdateInfo, adaptationProgress,
         mangaStats, searchWorks, normalizeEbookLinks, validHttpUrl, resolvePosterUrl, resolvePosterUrls,
         getStoredAniListPosterUrls, getAnimePosterCandidates, getAnimeCoverRecoveryId, getAnimeCoverRecoveryTitle,

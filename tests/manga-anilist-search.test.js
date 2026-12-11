@@ -231,3 +231,75 @@ test("different local reading histories survive import even when catalog source 
     assert.deepEqual(new Set(merged.mangaReadHistory.map(event => event.mediaId)),new Set([added.entry.id,"second-reading-id"]));
     assert.equal(V.addSearchedManga(merged.works,candidate,date).status,"conflict");
 });
+
+test("a validated live P8731 adds a second locator and reopens renamed Wikidata records and tombstones", async () => {
+    for (const [id,qid] of [[118586,"Q98642652"],[1900000222,"Q2999767622"]]) {
+        const url = `https://anilist.co/manga/${id}`;
+        const [direct] = await fixture([providerMedia({id,siteUrl:url})]).search(title);
+        const verifiedWiki = wikidataCandidate({sourceId:qid,sourceUrl:`https://www.wikidata.org/wiki/${qid}`,anilistMangaId:id});
+        const old = V.createStandaloneWork("manga",{...verifiedWiki,
+            title:"舊紀錄自訂的其他片名",anilistMangaId:undefined,currentChapter:16,notes:"保留原收藏"
+        },date);
+        assert.equal(V.findMangaCandidate([old],direct).status,"new");
+        const enriched = V.withWikidataMangaIdentity(direct,verifiedWiki);
+        assert.equal(enriched.wikidataMangaId,qid);
+        assert.equal(enriched.sourceUrl,url);
+        assert.equal(enriched.sourceProvider,"anilist");
+        assert.equal(enriched.relationType,"SEARCH");
+        const existing = V.addSearchedManga([old],enriched,date);
+        assert.equal(existing.status,"existing");
+        assert.equal(existing.entry.id,old.mediaEntries[0].id);
+        assert.equal(existing.entry.currentChapter,16);
+        assert.equal(existing.entry.notes,"保留原收藏");
+        for (const deleted of [{...old,deletedAt:date}, {...old,mediaEntries:[{...old.mediaEntries[0],deletedAt:date}]}]) {
+            const works = [deleted];
+            const rejected = V.addSearchedManga(works,enriched,date);
+            assert.equal(rejected.status,"deleted");
+            assert.strictEqual(rejected.works,works);
+        }
+        for (const invalid of [
+            {...verifiedWiki,anilistMangaId:undefined}, {...verifiedWiki,anilistMangaId:id + 1},
+            {...verifiedWiki,sourceUrl:`https://www.wikidata.org.example.invalid/wiki/${qid}`},
+            {...verifiedWiki,relationType:"SOURCE",animeSourceId:"112375"}
+        ]) {
+            assert.strictEqual(V.withWikidataMangaIdentity(direct,invalid),direct);
+            assert.equal(V.addSearchedManga([],{...direct,wikidataMangaId:qid,wikidataMangaEvidence:invalid},date).status,"unverified");
+        }
+        assert.equal(V.addSearchedManga([],{...direct,wikidataMangaId:qid},date).status,"unverified");
+    }
+});
+
+test("Wikidata SOURCE uses a stored verified cross-reference but same-name AniList records only require review", async () => {
+    for (const [mangaId,animeId,qid] of [[118586,154587,"Q98642652"],[1900000222,1900000555,"Q2999767622"]]) {
+        const [direct] = await fixture([providerMedia({id:mangaId,siteUrl:`https://anilist.co/manga/${mangaId}`})]).search(title);
+        const anime = V.createStandaloneWork("anime",{id:"anime-local",title,source:"anilist",sourceId:String(animeId),anilistId:animeId},date);
+        const wiki = wikidataCandidate({sourceId:qid,sourceUrl:`https://www.wikidata.org/wiki/${qid}`,anilistMangaId:mangaId});
+        const source = {...wiki,relationType:"SOURCE",animeSourceId:String(animeId),anilistMangaId:undefined};
+        const request = {workId:anime.workId,animeId:"anime-local",animeSourceId:String(animeId),candidate:source};
+        const catalogue = V.addSearchedManga([anime],direct,date);
+        const old = catalogue.works[1];
+        const nonEquivalent = {...old,mediaEntries:[{...old.mediaEntries[0],title:"Different Title"}]};
+        assert.equal(V.findMangaCandidate([anime,nonEquivalent],source).status,"new");
+        for (const comparison of [old, {...old,deletedAt:date}, {...old,mediaEntries:[{...old.mediaEntries[0],deletedAt:date}]}]) {
+            const works = [anime,comparison];
+            assert.equal(V.findMangaCandidate(works,source).status,"possible");
+            const result = V.addDetectedManga(works,request,date);
+            assert.equal(result.reason,"possible");
+            assert.strictEqual(result.works,works);
+        }
+        const enriched = V.withWikidataMangaIdentity(direct,wiki);
+        const saved = V.addSearchedManga([],enriched,date);
+        const backup = V.createBackup({animeList:[],works:saved.works});
+        const restored = V.importBackup({animeList:[],works:[]},JSON.stringify(backup),"replace").works[0];
+        const restoredEntry = restored.mediaEntries[0];
+        assert.equal(restoredEntry.wikidataMangaId,qid);
+        assert.equal(restoredEntry.wikidataMangaEvidence.anilistMangaId,String(mangaId));
+        assert.equal(V.findMangaCandidate([restored],source).status,"existing");
+        for (const evidence of [undefined,{...restoredEntry.wikidataMangaEvidence, anilistMangaId:String(mangaId + 1)}]) {
+            const malformed = {...restored,mediaEntries:[{...restoredEntry,wikidataMangaEvidence:evidence}]};
+            assert.equal(V.findMangaCandidate([malformed],source).status,"conflict");
+        }
+        const deleted = {...restored,mediaEntries:[{...restoredEntry,deletedAt:date}]};
+        assert.equal(V.findMangaCandidate([deleted],source).status,"deleted");
+    }
+});
