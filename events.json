@@ -3,32 +3,92 @@
     "schemaVersion": 7,
     "sourceName": "巴哈姆特 GNN＋Google News 多來源",
     "sourceUrl": "https://gnn.gamer.com.tw/rss.xml",
-    "updatedAt": "2026-12-10T14:26:30.073Z",
-    "lastSuccessfulUpdateAt": "2026-12-10T14:26:30.073Z",
+    "updatedAt": "2026-12-11T15:01:20.358Z",
+    "lastSuccessfulUpdateAt": "2026-12-11T15:01:20.358Z",
     "fetchStatus": "success",
     "fetchedRssCount": 30,
     "fetchedTagItemCount": 210,
     "fetchedExternalItemCount": 422,
     "uniqueNewsCount": 631,
     "articleCandidateCount": 231,
-    "articleFetchSuccessCount": 37,
+    "articleFetchSuccessCount": 35,
     "articleFetchFailureCount": 0,
-    "matchedEventCount": 16,
-    "newEventCount": 2,
-    "cachedEventCount": 47,
+    "matchedEventCount": 21,
+    "newEventCount": 3,
+    "cachedEventCount": 48,
     "rateLimitedCount": 0,
     "archiveCount": 6,
-    "storedEventCount": 58,
-    "expiredRemovedCount": 18,
+    "storedEventCount": 61,
+    "expiredRemovedCount": 15,
     "recapRemovedCount": 0,
     "undatedOldRemovedCount": 47,
     "missingDateRemovedCount": 0,
-    "foreignRemovedCount": 1,
-    "nonActivityRemovedCount": 142,
+    "foreignRemovedCount": 3,
+    "nonActivityRemovedCount": 137,
     "sourceErrors": [],
     "note": "只保留正在進行、即將開始，或近期發布但日期待確認的台灣實體動漫活動。舊活動、已落幕文章與被相鄰文章污染的摘要會被排除。"
   },
   "events": [
+    {
+      "id": "ext-31ca80626e240920",
+      "title": "台灣角川「2026偶像盛典感謝祭」松菸快閃店12/11~12/14盛大登場！",
+      "summary": "Paradaily",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1yRG4tbE4wZG5DSGJtdG1nbmUwOVlRVXNlam9EVlR6a0FWenRMUUswLUtYUjhsR1puT1FWWGllOG4tMDJlUDdodFRaU1RnUTI4Ri1pOURDUWdRLUltUE9GdnVpZjNkZnJDZlpzS0NrNXZVTTZjY0lGUHp0TQ?oc=5",
+      "source": "Google News－台灣動漫活動",
+      "discoverySource": "Google News－台灣動漫活動",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-27T06:26:18.000Z",
+      "eventStartDate": "2026-12-11",
+      "eventEndDate": "2026-12-14",
+      "eventStatus": "ongoing",
+      "venue": "松菸",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "2026偶像盛典感謝祭"
+      ],
+      "searchCorpus": "台灣角川「2026偶像盛典感謝祭」松菸快閃店12/11~12/14盛大登場！ Paradaily",
+      "dateConfidence": "high",
+      "dateSource": "12/11~12/14",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-12-08T10:54:47.018Z",
+      "lastSeenAt": "2026-12-11T15:01:20.358Z"
+    },
+    {
+      "id": "ext-4bdc12db351c0ed8",
+      "title": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店 12/11 起限時四日開啟應援",
+      "summary": "GNN 新聞網",
+      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9qSlVPU3BqSXdxYkQxdDVUdFZyVzlIXzVtaVFucmVvV0c3ay1hc19kRHNkcGFWaUxCeVdvWUdPNEVTcF9EVU1zbzlrWWhra2NSaUh1NXBlS0M?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-27T08:00:00.000Z",
+      "eventStartDate": "2026-12-11",
+      "eventEndDate": "2026-12-14",
+      "eventStatus": "ongoing",
+      "venue": "松菸",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "2026 偶像盛典感謝祭"
+      ],
+      "searchCorpus": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店 12/11 起限時四日開啟應援 GNN 新聞網",
+      "dateConfidence": "high",
+      "dateSource": "12/11",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-12-07T08:03:39.960Z",
+      "lastSeenAt": "2026-12-11T15:01:20.358Z"
+    },
     {
       "id": "gnn-315418",
       "title": "THE GUNDAM BASE TAIWAN 年末再度登陸高雄 12/3 起於夢時代開展",
@@ -229,6 +289,36 @@
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-10-20T04:48:13.049Z",
       "lastSeenAt": "2026-10-20T04:48:13.049Z"
+    },
+    {
+      "id": "ext-0225c62dd7a9e058",
+      "title": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店即日起開幕",
+      "summary": "GNN 新聞網",
+      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5uOENYRjVNQWFLM3pOVnFUTVhDSXZHV0hwcmFDOVZCeDhvVmhzMVZqNWRhUjJhcTlUNTVORm0wdncwb1Q0SVBlSnJCbHhQQ1E2YWlaeXU5Q3A?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－台灣動漫活動、Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-11T09:03:39.000Z",
+      "eventStartDate": "2026-12-11",
+      "eventEndDate": null,
+      "eventStatus": "ongoing-unconfirmed",
+      "venue": "松菸",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "2026 偶像盛典感謝祭"
+      ],
+      "searchCorpus": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店即日起開幕 GNN 新聞網",
+      "dateConfidence": "medium",
+      "dateSource": "即日起",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-11T15:01:20.358Z",
+      "lastSeenAt": "2026-12-11T15:01:20.358Z"
     },
     {
       "id": "ext-5fb6796e41f327dd",
@@ -977,66 +1067,6 @@
       "lastSeenAt": "2026-08-06T03:35:05.926Z"
     },
     {
-      "id": "ext-31ca80626e240920",
-      "title": "台灣角川「2026偶像盛典感謝祭」松菸快閃店12/11~12/14盛大登場！",
-      "summary": "Paradaily",
-      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1yRG4tbE4wZG5DSGJtdG1nbmUwOVlRVXNlam9EVlR6a0FWenRMUUswLUtYUjhsR1puT1FWWGllOG4tMDJlUDdodFRaU1RnUTI4Ri1pOURDUWdRLUltUE9GdnVpZjNkZnJDZlpzS0NrNXZVTTZjY0lGUHp0TQ?oc=5",
-      "source": "Google News－官方主辦單位",
-      "discoverySource": "Google News－台灣動漫活動、Google News－官方主辦單位",
-      "sourceTag": "外部來源",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-11-27T06:26:18.000Z",
-      "eventStartDate": "2026-12-11",
-      "eventEndDate": "2026-12-14",
-      "eventStatus": "upcoming",
-      "venue": "松菸",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "2026偶像盛典感謝祭"
-      ],
-      "searchCorpus": "台灣角川「2026偶像盛典感謝祭」松菸快閃店12/11~12/14盛大登場！ Paradaily",
-      "dateConfidence": "high",
-      "dateSource": "12/11~12/14",
-      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-10T14:26:30.073Z"
-    },
-    {
-      "id": "ext-4bdc12db351c0ed8",
-      "title": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店 12/11 起限時四日開啟應援",
-      "summary": "GNN 新聞網",
-      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9qSlVPU3BqSXdxYkQxdDVUdFZyVzlIXzVtaVFucmVvV0c3ay1hc19kRHNkcGFWaUxCeVdvWUdPNEVTcF9EVU1zbzlrWWhra2NSaUh1NXBlS0M?oc=5",
-      "source": "Google News－官方主辦單位",
-      "discoverySource": "Google News－官方主辦單位",
-      "sourceTag": "外部來源",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-11-27T08:00:00.000Z",
-      "eventStartDate": "2026-12-11",
-      "eventEndDate": "2026-12-14",
-      "eventStatus": "upcoming",
-      "venue": "松菸",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "2026 偶像盛典感謝祭"
-      ],
-      "searchCorpus": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店 12/11 起限時四日開啟應援 GNN 新聞網",
-      "dateConfidence": "high",
-      "dateSource": "12/11",
-      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-12-07T08:03:39.960Z",
-      "lastSeenAt": "2026-12-07T08:03:39.960Z"
-    },
-    {
       "id": "gnn-315809",
       "title": "「SEGA STORE」首度快閃登台 12/14～1/4 新光三越台北信義新天地限時開張",
       "summary": "SEGA 世雅宣布，將於 2026 年 12 月 14 日（一）至 2027 年 1 月 4 日（一）在台北信義新天地 A11 1F期間限定開設「SEGA POP-UP SHOP at 台灣新光三越」。 「SEGA STORE」於去年 7 月在澀谷 PARCO 開設日本首間店舖，今年 10 月 2 日（五）更於心齋橋 PARCO 開設 2 號店。如今，販售眾多 SEGA STORE 限定商品的「SEGA POP-UP SHOP」首度登陸台灣，即將於新光三越盛大",
@@ -1066,7 +1096,7 @@
       "dateSource": "12/14~1/4",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-10T14:26:30.073Z"
+      "lastSeenAt": "2026-12-11T15:01:20.358Z"
     },
     {
       "id": "ext-5d61d76774a721c9",
@@ -1096,7 +1126,7 @@
       "dateSource": "12 月 18 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-10T14:26:30.073Z"
+      "lastSeenAt": "2026-12-11T15:01:20.358Z"
     },
     {
       "id": "ext-f1568bdc766534ad",
@@ -1126,7 +1156,7 @@
       "dateSource": "12/18",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-12-10T14:26:30.073Z",
-      "lastSeenAt": "2026-12-10T14:26:30.073Z"
+      "lastSeenAt": "2026-12-11T15:01:20.358Z"
     },
     {
       "id": "ext-587b194a543db278",
@@ -1159,6 +1189,67 @@
       "lastSeenAt": "2026-12-10T14:26:30.073Z"
     },
     {
+      "id": "ext-950780e923c51e7e",
+      "title": "動漫迷的天堂 《宅一番》《動漫主場》快閃店12/18-4/6熱血進駐華山1914文創園區",
+      "summary": "迷的天堂 《宅一番》《動漫主場》快閃店12/18-4/6熱血進駐華山1914文創園區 蕃新聞",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE9JaUhXeXBYRVpUWUF0cFFJLV9PY01DUzVIRWlpT2tKSEhlX0lDc3BEazBTNzVPOGVNMDJhQ1o0ajIyS2xrZUMwbTdIRFYtWl92WHc?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-11T13:01:34.000Z",
+      "eventStartDate": "2026-12-18",
+      "eventEndDate": null,
+      "eventStatus": "upcoming",
+      "venue": "華山1914",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "宅一番",
+        "動漫主場"
+      ],
+      "searchCorpus": "動漫迷的天堂 《宅一番》《動漫主場》快閃店12/18-4/6熱血進駐華山1914文創園區 迷的天堂 《宅一番》《動漫主場》快閃店12/18-4/6熱血進駐華山1914文創園區 蕃新聞",
+      "dateConfidence": "medium",
+      "dateSource": "12/18",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-11T15:01:20.358Z",
+      "lastSeenAt": "2026-12-11T15:01:20.358Z"
+    },
+    {
+      "id": "ext-ff348e12a990a3ea",
+      "title": "《真珠美人魚》快閃店12/18華山登場！七位人魚公主等你來 免費入場！巨型粉紅貝殼、變身服裝、經典名場面全重現多項新品首曝光！",
+      "summary": "Paradaily",
+      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPNGdqbDIzSVdXNV9iX1N4dDl2UEtwYi1pcXlFTFpoQTRFeHlielY0Zjg2WlZFbWZjOFNIMEdNNDZvNDVoWWhocVFJckQ5Z0wydVYzTHQzbUl0QWRSRWdMcHJmVVV6ZEtmUTF1WGJ3ei15QjJnUUlFWEpJdFREZERsakQ5VUZ6MHhDZjRlQVhNNmhUTU9m?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-10T09:34:06.000Z",
+      "eventStartDate": "2026-12-18",
+      "eventEndDate": null,
+      "eventStatus": "upcoming",
+      "venue": "華山登場！七位人魚公主等你來 免費入場！",
+      "admissionType": "免費入場",
+      "feeText": "",
+      "workTitles": [
+        "真珠美人魚"
+      ],
+      "searchCorpus": "《真珠美人魚》快閃店12/18華山登場！七位人魚公主等你來 免費入場！巨型粉紅貝殼、變身服裝、經典名場面全重現多項新品首曝光！ Paradaily",
+      "dateConfidence": "medium",
+      "dateSource": "12/18",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-11T15:01:20.358Z",
+      "lastSeenAt": "2026-12-11T15:01:20.358Z"
+    },
+    {
       "id": "ext-357be6ef64d9ab44",
       "title": "膽大黨動畫展10/29中午預售 12/25華山開展規劃限定特典",
       "summary": "立報傳媒",
@@ -1184,7 +1275,7 @@
       "dateSource": "12/25",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-11-04T06:17:08.332Z",
-      "lastSeenAt": "2026-12-10T14:26:30.073Z",
+      "lastSeenAt": "2026-12-11T15:01:20.358Z",
       "alternateSourceUrls": [
         "https://news.google.com/rss/articles/CBMiSEFVX3lxTE91dWRuaHVqTFc1RGdIVWtUVnE3T3NCZEUwa2NYU3lYQ3pxaG9zbTltMnNZd25Dd3ltRnBFY0FOUzlVQzBiQlFqcA?oc=5"
       ]
@@ -1217,7 +1308,7 @@
       "dateSource": "12/25",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-11-11T06:14:04.782Z",
-      "lastSeenAt": "2026-12-10T14:26:30.073Z",
+      "lastSeenAt": "2026-12-11T15:01:20.358Z",
       "alternateSourceUrls": [
         "https://news.google.com/rss/articles/CBMiSEFVX3lxTE1FVGVzOENJeFRvZlgzNXVsYnNLellEcHNjOUhHVGdqWVM5N0pGdnQzTUVNOEJoZXU4cnFCSGszR3VBUmJxRVIwNg?oc=5"
       ]
@@ -1533,7 +1624,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-10T14:26:30.073Z"
+      "lastSeenAt": "2026-12-11T15:01:20.358Z"
     },
     {
       "id": "ext-7528ceaeeb551aa7",
@@ -1621,7 +1712,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-10T14:26:30.073Z"
+      "lastSeenAt": "2026-12-11T15:01:20.358Z"
     },
     {
       "id": "ext-f4144be79680257a",
@@ -1713,7 +1804,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-10T14:26:30.073Z"
+      "lastSeenAt": "2026-12-11T15:01:20.358Z"
     },
     {
       "id": "gnn-315690",
