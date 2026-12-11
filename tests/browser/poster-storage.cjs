@@ -7,7 +7,7 @@ const path = require("node:path");
 const { chromium, webkit } = require(process.env.POSTER_PLAYWRIGHT || "playwright");
 
 const repo = path.resolve(process.env.POSTER_TEST_REPO || path.join(__dirname, "../.."));
-const release = "series-storage-integration-19";
+const release = "series-storage-integration-20";
 const releasePath = "releases/" + release;
 const V = require(path.join(repo, releasePath, "v11-core.js"));
 const scope = "/Anime/";
@@ -182,6 +182,7 @@ async function twoTabs(context) {
             b.once("dialog", dialog => dialog.accept());
             await b.evaluate(() => deleteAnime("fixture-60103"));
             await b.locator('[data-v11-page="manga"]').click();
+            await b.locator("#cross-media-manual summary").click();
             const add = b.locator("#cross-media-add");
             await add.locator('[name="mediaType"]').selectOption("anime");
             await add.locator('[name="title"]').fill("Synthetic concurrently added anime");

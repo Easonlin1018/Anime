@@ -507,6 +507,7 @@ test("manga can be added, read, and edited without opening a long form for progr
         await openApp(page, release);
         await page.getByRole("button", { name:"漫畫", exact:true }).click();
         const title = "合成漫畫・遠方書店";
+        await page.locator("#cross-media-manual summary").click();
         await page.getByRole("textbox", { name:"新增作品名稱" }).fill(title);
         await page.getByRole("button", { name:"新增作品" }).click();
         const modal = page.locator("#v11-detail-modal");
@@ -547,6 +548,7 @@ test("manga can be added, read, and edited without opening a long form for progr
         await expect(edit.locator("textarea[name=notes]")).toHaveValue("讀完第一話");
         await modal.getByRole("button", { name:"關閉詳細資料" }).click();
         const search = page.getByRole("searchbox", { name:"搜尋漫畫收藏" });
+        await page.locator("#cross-media-manual summary").click();
         await page.getByRole("textbox", { name:"新增作品名稱" }).fill("合成漫畫・北方雨季");
         await page.getByRole("button", { name:"新增作品" }).click();
         await expect(search).toHaveValue("合成作者");
