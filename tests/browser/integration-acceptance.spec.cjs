@@ -518,16 +518,43 @@ test("collection jumps reach distant categories and compact details preserve the
 test("manga can be added, read, and edited without opening a long form for progress",
     async ({ page, request, browser }, info) => {
         const release = await releaseFromPreview(request, browser, info.project.name, info);
+        await page.addInitScript(() => {
+            if (location.pathname !== "/Anime/") return;
+            const browserFetch = window.fetch.bind(window);
+            window.fetch = (input,options) => {
+                const { origin, pathname } = new URL(input?.url || input,location.href);
+                if (origin === "https://graphql.anilist.co") {
+                    return Promise.resolve(Response.json({data:{Page:{media:[],pageInfo:{hasNextPage:false}}}}));
+                }
+                if (origin === "https://www.wikidata.org" && pathname === "/w/api.php") {
+                    return Promise.resolve(Response.json({search:[],success:1}));
+                }
+                return browserFetch(input,options);
+            };
+        });
         await openApp(page, release);
         await page.getByRole("button", { name:"漫畫", exact:true }).click();
+        const catalog = page.locator("#manga-catalog");
+        const form = catalog.locator("#manga-catalog-form");
+        const catalogTitle = form.locator('[name="title"]');
+        const addManualManga = async title => {
+            if (!await form.isVisible()) await catalog.locator(":scope > summary").click();
+            await catalogTitle.fill(title);
+            await form.getByRole("button",{name:"搜尋漫畫",exact:true}).click();
+            await catalog.getByRole("button",{name:"改用手動新增",exact:true}).click();
+            const manual = catalog.locator("#manga-catalog-manual-form");
+            await expect(manual.getByRole("textbox",{name:"新增漫畫名稱",exact:true})).toHaveValue(title);
+            await manual.getByRole("button",{name:"加入收藏",exact:true}).click();
+            await expect(form).toBeHidden();
+            await expect(catalogTitle).toHaveValue("");
+        };
         const title = "合成漫畫・遠方書店";
-        await page.locator("#cross-media-manual summary").click();
-        await page.getByRole("textbox", { name:"新增作品名稱" }).fill(title);
-        await page.getByRole("button", { name:"新增作品" }).click();
+        await expect(page.locator("#cross-media-manual, #cross-media-add")).toHaveCount(0);
+        await addManualManga(title);
         const modal = page.locator("#v11-detail-modal");
         const openDetail = page.getByRole("button", { name:title, exact:true });
         const card = page.locator(".manga-card").filter({ has:openDetail });
-        await expect(openDetail).toBeVisible();
+        await expect(openDetail).toBeFocused();
         await expect(modal).toBeHidden();
         await card.getByRole("button", { name:"+1 話", exact:true }).click();
         await expect(card.locator(".manga-card-progress")).toHaveText(/第 1 話/);
@@ -562,9 +589,7 @@ test("manga can be added, read, and edited without opening a long form for progr
         await expect(edit.locator("textarea[name=notes]")).toHaveValue("讀完第一話");
         await modal.getByRole("button", { name:"關閉詳細資料" }).click();
         const search = page.getByRole("searchbox", { name:"搜尋漫畫收藏" });
-        await page.locator("#cross-media-manual summary").click();
-        await page.getByRole("textbox", { name:"新增作品名稱" }).fill("合成漫畫・北方雨季");
-        await page.getByRole("button", { name:"新增作品" }).click();
+        await addManualManga("合成漫畫・北方雨季");
         await expect(search).toHaveValue("合成作者");
         await expect(modal).toBeHidden();
         await page.getByRole("button", { name:"查看新作品" }).click();

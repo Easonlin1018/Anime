@@ -33,14 +33,8 @@ final class HomeScreenTests: XCTestCase {
         print("ANIME_QA_BROWSER \(browserShell.label)")
         attach("01-Safari-isolated-preview")
 
-        try openShareSheet(in: safari)
-
-        let addToHome = label(containing: "Add to Home Screen", in: safari)
-        for _ in 0..<4 where !addToHome.isHittable {
-            let sheet = safari.sheets.firstMatch
-            (sheet.exists ? sheet : safari).swipeUp()
-        }
-        try XCTUnwrap(addToHome.isHittable ? addToHome : nil, safari.debugDescription).tap()
+        let addToHome = try addToHomeScreenAction(in: safari)
+        addToHome.tap()
 
         let openAsWebApp = safari.switches["Open as Web App"].firstMatch
         if !openAsWebApp.waitForExistence(timeout: 35), addToHome.isHittable {
@@ -208,6 +202,43 @@ final class HomeScreenTests: XCTestCase {
     @MainActor
     private func safariMoreButton(in app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "MoreMenuButton", "More")).firstMatch
+    }
+
+    @MainActor
+    private func addToHomeScreenAction(in safari: XCUIApplication) throws -> XCUIElement {
+        let action = label(containing: "Add to Home Screen", in: safari)
+        let remote = safari.otherElements["ShareSheet.RemoteContainerView"].firstMatch
+        let popover = safari.popovers.firstMatch
+        let sheet = safari.sheets.firstMatch
+
+        for attempt in 0..<2 {
+            try openShareSheet(in: safari)
+            if action.waitForExistence(timeout: 5), action.isHittable { return action }
+            _ = remote.waitForExistence(timeout: 5)
+
+            // iPhone Safari can present Share as a popover instead of an AX sheet.
+            for _ in 0..<4 {
+                if action.exists && action.isHittable { return action }
+                if popover.exists { popover.swipeUp() }
+                else if sheet.exists { sheet.swipeUp() }
+                else { break }
+            }
+            if action.exists && action.isHittable { return action }
+
+            // Reopen once only when the native remote view never exposed any actions.
+            let dismiss = safari.otherElements["PopoverDismissRegion"].firstMatch
+            guard attempt == 0, !action.exists, remote.exists, popover.exists, dismiss.exists else { break }
+            let content = [XCUIElement.ElementType.button, .cell, .staticText]
+                .contains { remote.descendants(matching: $0).firstMatch.exists }
+            let window = safari.frame
+            let panel = popover.frame
+            guard !content, !panel.isEmpty, panel.minY > window.minY else { break }
+            attach("01-Safari-share-empty-before-reopen")
+            safari.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: window.width / 2, dy: (panel.minY - window.minY) / 2)).tap()
+            guard popover.waitForNonExistence(timeout: 5) else { break }
+        }
+        return try XCTUnwrap(action.isHittable ? action : nil, safari.debugDescription)
     }
 
     @MainActor

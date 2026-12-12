@@ -23,6 +23,18 @@ test("9. 已知總話數不可超過", () => { const work=V.createStandaloneWork
 test("10. 閱讀歷史正確記錄", () => { const result=V.updateMangaProgress([mangaOnly],"manga-1",5,1,"2026-07-16T10:00:00Z");assert.deepEqual([result.historyRecord.workId,result.historyRecord.mediaId,result.historyRecord.deltaChapters,result.historyRecord.deltaVolumes,result.historyRecord.timestamp],[mangaOnly.workId,"manga-1",5,1,"2026-07-16T10:00:00.000Z"]); });
 test("11. 漫畫更新提醒可辨識今天與未閱讀", () => { const info=V.mangaUpdateInfo({...mangaOnly.mediaEntries[0],nextChapterAt:"2026-07-16T08:00:00Z",lastReadAt:"2026-07-15T08:00:00Z"},new Date("2026-07-16T12:00:00Z"));assert.equal(info.today,true);assert.equal(info.unread,true); });
 test("12. 無可靠時間時不亂推算", () => { const info=V.mangaUpdateInfo(mangaOnly.mediaEntries[0]);assert.equal(info.known,false);assert.equal(info.label,"更新時間未知，需人工設定");assert.equal(info.nextChapterAt,undefined); });
+test("legacy manga chapter dates remain unknown when imported values are invalid", () => {
+    const entry = mangaOnly.mediaEntries[0];
+    const now = new Date("2026-12-12T13:00:00Z");
+    for (const value of ["未公布", "not a timestamp", "2032-02-31T10:00:00Z", "2032-05-09", "2032-05-09T24:00:00Z", true, {}]) {
+        assert.equal(V.mangaUpdateInfo({...entry,nextChapterAt:value},now).known,false);
+        const migrated = V.normalizeMediaEntry({...entry,lastChapterAt:value,nextChapterAt:value},"manga");
+        assert.equal(migrated.lastChapterAt,null);
+        assert.equal(migrated.nextChapterAt,null);
+    }
+    const published = V.normalizeMediaEntry({...entry,nextChapterAt:"2027-04-27T21:00:00+08:00"},"manga");
+    assert.equal(published.nextChapterAt,"2027-04-27T13:00:00.000Z");
+});
 test("13. 動畫改編進度未知時不估算", () => { const result=V.adaptationProgress({...mangaOnly.mediaEntries[0],currentChapter:150});assert.equal(result.confirmed,false);assert.equal(result.message,"改編進度尚未確認");assert.equal(result.remainingChapters,null); });
 test("14. 漫畫活動仍使用嚴格完整名稱配對", () => { const manga={id:"m1",workId:"w1",mediaType:"manga",title:"藍色漫畫",aliases:["Blue Manga"]};const bad=V.matchEventToAnime({title:"作者簽名會",summary:"藍色漫畫新刊"},manga);const good=V.matchEventToAnime({title:"《藍色漫畫》作者簽名會",publisherSource:true},manga);assert.equal(bad.matched,false);assert.equal(good.matched,true);assert.ok(good.score>=80); });
 test("15. 電子書網址只接受 http／https", () => { const links=V.normalizeEbookLinks([{platform:"Kobo",url:"https://example.com/book"},{platform:"Kindle",url:"javascript:alert(1)"},{platform:"其他",url:"file:///tmp/book"}]);assert.equal(links.length,1);assert.equal(links[0].platform,"Kobo"); });
@@ -37,4 +49,4 @@ test("23. 動畫改編差距只使用人工確認資料", () => { const result=V
 test("24. 人工漫畫關聯不被較新自動資料覆蓋", () => { const local=V.normalizeWork({workId:"locked",title:"作品",mediaEntries:[{id:"m",mediaType:"manga",title:"人工選擇",sourceId:"1",relationLocked:true,updatedAt:"2026-01-01"}]});const remote=V.normalizeWork({workId:"locked",title:"作品",mediaEntries:[{id:"m",mediaType:"manga",title:"自動覆蓋",sourceId:"1",relationLocked:false,updatedAt:"2026-12-01"}]});assert.equal(V.mergeWorks([local],[remote])[0].mediaEntries[0].title,"人工選擇"); });
 test("25. 人工 media／work 排除仍優先於活動標題", () => { const manga={id:"m1",workId:"w1",mediaType:"manga",title:"藍色漫畫"};assert.equal(V.matchEventToAnime({title:"藍色漫畫 原畫展"},manga,{excludeMediaIds:["m1"]}).matched,false);assert.equal(V.matchEventToAnime({title:"藍色漫畫 原畫展"},manga,{excludeWorkIds:["w1"]}).matched,false); });
 
-if(!process.exitCode)console.log(`\nManga/cross-media tests passed: ${passed}/25`);
+if(!process.exitCode)console.log(`\nManga/cross-media tests passed: ${passed}/26`);

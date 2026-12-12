@@ -1,5 +1,15 @@
 # Anime Tracker 開發交接
 
+## 2026-12-12 v24 漫畫搜尋、收藏與下一話
+
+[PR #27](https://github.com/Easonlin1018/Anime/pull/27) 的產品提交為 `b06f93bc99d9844862da92144ff4e82a36f8aa76`。
+
+- 漫畫的新增入口集中在「搜尋並加入漫畫」。搜尋無結果、離線或服務不可用時，手動備援在原位帶入書名。加入、補來源及恢復後聚焦下方收藏卡，直接記閱讀進度。篩選藏住卡片時可保留篩選查看詳情，或明確選「顯示於收藏」。
+- 出版話數仍由 MangaBaka 提供。AniList 和 MangaBaka 的現有資料沒有可靠的下一話排程。卡片顯示有效的自訂未來時間，未確認的連載日期維持未知。保存別的欄位時保留原始排程，台北時區重開不漂移。Wikidata 未核對且舊收藏從另一分頁出現時，須重新搜尋，避免為改名過的作品建立副本。[AniList 欄位](https://docs.anilist.co/reference/object/media) · [MangaBaka 資料欄位](https://mangabaka.org/developers/dumps)
+- 同一 SHA 的 Sentinel `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 通過 27 項定向測試，兩組 ID 的跨分頁防重複與無效日期回歸通過。Scout `01a25af0-d43a-74a3-8d40-c074640489ff` 於 320 和 390 px 通過新增、備援、篩選和日期。用 AniList 與 Wikidata 真實資料搜尋《怪獸8號》，從卡片直接記第 1 話。Palette 另檢查了相同版面資源的兩個手機寬度。[Sentinel](https://github.com/Easonlin1018/Anime/pull/27#sentinel) · [Scout](https://github.com/Easonlin1018/Anime/pull/27#scout)
+- Node 691／691、瀏覽器 120／120、Service Worker 升級 33／33。原生基準 `08fc8c97` 打包同一核心，原生 JavaScript 4／4，Chromium 和 WebKit 模擬原生橋接 2／2。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48968361709)
+- iPhone Simulator Safari 9／9，含直接加入並聚焦收藏卡、不開詳情、已出 147 話、第 1 話及一筆歷史。主畫面首輪 Safari 啟動逾時，第二輪成功冷開但原生分享面板未載入操作，修復驗收工具後用完全相同的 v24 產品通過安裝、獨立開啟及離線重開。實體 iPhone 待驗。[Safari](https://github.com/Easonlin1018/Anime/actions/runs/48968361687/artifacts/16614757375) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48970839591/artifacts/16615801048)
+
 ## 2026-12-12 v23 第一次開啟網站
 
 [PR #25](https://github.com/Easonlin1018/Anime/pull/25) 的產品提交是 `37488fcf98784c3e8a677810ef8ff848eccdf5ae`。

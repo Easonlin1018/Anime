@@ -132,7 +132,11 @@ async function answerConfirmation(page, button, accept) {
 test("a failed catalog lookup offers manual manga creation even when the collection is filtered", async ({page,context}) => {
     const manualName = "找不到的測試漫畫";
     await prepare(page,context,{unavailable:true});
-    await page.locator("#cross-media-search").fill("不相符的收藏搜尋");
+    const search = page.locator("#cross-media-search");
+    const readingStatus = page.getByRole("combobox",{name:"閱讀狀態",exact:true});
+    await search.fill("不相符的收藏搜尋");
+    await page.getByText("篩選漫畫與其他媒體",{exact:true}).click();
+    await readingStatus.selectOption("completed");
     await queryCatalog(page,manualName);
 
     const fallback = page.getByRole("button",{name:"改用手動新增",exact:true});
@@ -142,21 +146,25 @@ test("a failed catalog lookup offers manual manga creation even when the collect
     expect(rect.x + rect.width).toBeLessThanOrEqual(320);
     await fallback.click();
 
-    const form = page.locator("#cross-media-add");
+    const form = page.locator("#manga-catalog #manga-catalog-manual-form");
     await expect(form).toBeVisible();
-    await expect(form.locator('[name="mediaType"]')).toHaveValue("manga");
-    await expect(form.locator('[name="title"]')).toHaveValue(manualName);
-    await form.getByRole("button",{name:"新增作品",exact:true}).click();
+    await expect(form.getByRole("textbox",{name:"新增漫畫名稱",exact:true})).toHaveValue(manualName);
+    await expect(page.locator("#cross-media-manual, #cross-media-add")).toHaveCount(0);
+    await form.getByRole("button",{name:"加入收藏",exact:true}).click();
 
-    const detail = mangaDetail(page,manualName);
-    const openAdded = page.getByRole("button",{name:"查看新作品",exact:true});
     const added = collectionTitle(page,manualName);
-    await expect(detail.or(openAdded).or(added).first()).toBeVisible();
-    if (!await detail.isVisible()) {
-        if (await openAdded.isVisible()) await openAdded.click();
-        else await added.click();
-    }
-    await expect(detail.locator(".manga-detail-progress")).toContainText("第 0 話");
+    await expect(page.locator("#manga-catalog-form")).toBeHidden();
+    await expect(page.locator('#manga-catalog-form [name="title"]')).toHaveValue("");
+    await expect(page.locator("#v11-detail-modal")).toBeHidden();
+    await expect(added).toHaveCount(0);
+    await expect(search).toHaveValue("不相符的收藏搜尋");
+    await expect(readingStatus).toHaveValue("completed");
+    await expect(page.getByRole("button",{name:"查看新作品",exact:true})).toBeVisible();
+    await page.getByRole("button",{name:"顯示於收藏",exact:true}).click();
+    await expect(search).toHaveValue("");
+    await expect(readingStatus).toHaveValue("");
+    await expect(added).toBeFocused();
+    await expect(page.locator("#v11-detail-modal")).toBeHidden();
     const state = await snapshot(page);
     expect(state.works).toHaveLength(1);
     expect(state.works[0].mediaEntries).toHaveLength(1);
@@ -169,7 +177,10 @@ test("linking, deleting and restoring a same-name manual manga preserve its orig
     const baseline = await snapshot(page);
     await queryCatalog(page,title);
     const results = catalogResults(page);
-    await expect(results.getByRole("button",{name:"核對同名收藏 " + title,exact:true})).toBeVisible();
+    const detail = mangaDetail(page,title);
+    await results.getByRole("button",{name:"核對同名收藏 " + title,exact:true}).click();
+    await expect(detail.locator(".manga-detail-progress")).toContainText("第 12 話");
+    await detail.getByRole("button",{name:"關閉詳細資料"}).click();
     const link = results.getByRole("button",{name:"加入來源 " + title,exact:true});
     await answerConfirmation(page,link,true);
 
@@ -185,8 +196,12 @@ test("linking, deleting and restoring a same-name manual manga preserve its orig
     expect(linked.anime).toEqual(baseline.anime);
     expect(linked.history).toEqual(baseline.history);
 
-    const detail = mangaDetail(page,title);
-    if (!await detail.isVisible()) await collectionTitle(page,title).click();
+    const cardTitle = collectionTitle(page,title);
+    await expect(cardTitle).toBeFocused();
+    await expect(page.locator("#manga-catalog-form")).toBeHidden();
+    await expect(page.locator('#manga-catalog-form [name="title"]')).toHaveValue("");
+    await expect(page.locator("#v11-detail-modal")).toBeHidden();
+    await cardTitle.click();
     await expect(detail.locator(".manga-detail-progress")).toContainText("第 12 話");
     await expect(detail.locator('textarea[name="notes"]')).toHaveValue(notes);
     await detail.getByRole("button",{name:"關閉詳細資料"}).click();
@@ -219,6 +234,10 @@ test("linking, deleting and restoring a same-name manual manga preserve its orig
     const restore = results.getByRole("button",{name:"恢復收藏 " + title,exact:true});
     await restore.click();
     await expect.poll(async () => Boolean(linkedMedia(await snapshot(page),mangaId)?.deletedAt)).toBe(false);
+    await expect(cardTitle).toBeFocused();
+    await expect(page.locator("#manga-catalog-form")).toBeHidden();
+    await expect(page.locator('#manga-catalog-form [name="title"]')).toHaveValue("");
+    await expect(page.locator("#v11-detail-modal")).toBeHidden();
 
     stored = await snapshot(page);
     expect(stored.works).toHaveLength(1);

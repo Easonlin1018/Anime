@@ -182,6 +182,53 @@ test("ongoing AniList manga show published chapters in the card and detail witho
     expect(await snapshot(second)).toEqual(baseline);
 });
 
+test.describe("Manga scheduling in Taipei", () => {
+    test.use({timezoneId:"Asia/Taipei"});
+
+    test("only a future custom date is shown and editing a wall-clock date preserves the instant", async ({page,context}) => {
+        const lastChapterAt = "2026-10-04T19:35:00.000Z";
+        const nextChapterAt = "2032-06-14T17:35:00.000Z";
+        const updatedNextChapterAt = "2032-06-14T19:15:00.000Z";
+        await page.clock.setSystemTime(new Date("2026-12-12T00:00:00.000Z"));
+        const { release,calls } = await startPreview(page,context,[
+            makeWork(onePiece,{fromAniList:false,lastChapterAt,nextChapterAt}),
+            makeWork(frieren,{fromAniList:false,nextChapterAt:"2026-11-10T00:00:00.000Z"}),
+            makeWork(manual,{fromAniList:false})
+        ],{});
+        await openManga(page);
+        const custom = card(page,onePiece).locator(".manga-card-next");
+        await expect(custom).toContainText("自訂");
+        await expect(custom.locator("time")).toBeVisible();
+        await expect(custom.locator("time")).toHaveAttribute("datetime",nextChapterAt);
+        for (const manga of [frieren,manual]) {
+            const unknown = card(page,manga).locator(".manga-card-next");
+            await expect(unknown).toHaveText("下一話時間未確認");
+            await expect(unknown.locator("time")).toHaveCount(0);
+        }
+
+        await card(page,onePiece).getByRole("button",{name:onePiece.title,exact:true}).click();
+        const detail = page.getByRole("dialog",{name:onePiece.title,exact:true});
+        await detail.getByText("編輯漫畫資料",{exact:true}).click();
+        const previous = detail.locator('input[name="lastChapterAt"]');
+        const next = detail.locator('input[name="nextChapterAt"]');
+        await expect(previous).toHaveValue("2026-10-05T03:35");
+        await expect(next).toHaveValue("2032-06-15T01:35");
+        await next.fill("2032-06-15T03:15");
+        await detail.getByRole("button",{name:"儲存漫畫資料",exact:true}).click();
+        await expect.poll(async () => JSON.parse((await snapshot(page)).works)
+            .find(work => work.workId === "work-" + onePiece.id).mediaEntries[0])
+            .toMatchObject({lastChapterAt,nextChapterAt:updatedNextChapterAt});
+
+        await reopenManga(page,release);
+        await expect(custom.locator("time")).toHaveAttribute("datetime",updatedNextChapterAt);
+        await card(page,onePiece).getByRole("button",{name:onePiece.title,exact:true}).click();
+        await detail.getByText("編輯漫畫資料",{exact:true}).click();
+        await expect(previous).toHaveValue("2026-10-05T03:35");
+        await expect(next).toHaveValue("2032-06-15T03:15");
+        expect(calls).toEqual([]);
+    });
+});
+
 test("refreshes a stale published count and preserves the last good value after outage and offline reopen", async ({page,context}) => {
     const started = Date.now();
     await page.clock.setSystemTime(started);
