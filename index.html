@@ -98,19 +98,24 @@
             if (registration.active || !registration.installing) {
                 void registration.update().catch(() => {});
             }
-            while (!signal.aborted && registration.active?.state !== "activated") {
-                if (!registration.installing && !registration.waiting && !registration.active) {
+            let audited;
+            while (!signal.aborted) {
+                const active = registration.active;
+                if (active?.state === "activated" && active !== audited) {
+                    audited = active;
+                    const audit = await auditWorker(active).catch(() => null);
+                    if (audit?.release === startupRelease) {
+                        if (audit.verified === true && audit.cacheVersion === "anime-tracker-v11-" + startupRelease) return;
+                        throw new Error("網站資源下載未完成，請確認連線後再試。");
+                    }
+                }
+                if (registration.waiting && workers.controller) {
+                    throw new Error("新版已準備。請關閉本站分頁與主畫面 App，再重新開啟。");
+                }
+                if (!registration.installing && !registration.waiting && !active) {
                     throw new Error("網站資源下載未完成，請確認連線後再試。");
                 }
                 await new Promise(resolve => setTimeout(resolve,150));
-            }
-            if (signal.aborted) return;
-            const audit = await auditWorker(registration.active);
-            if (audit?.release !== startupRelease) {
-                throw new Error("正在等待新版啟用。請關閉本站其他分頁與主畫面 App，再重新開啟。");
-            }
-            if (audit.error || !audit.assets?.length || audit.assets.some(asset => asset.sha256 !== asset.expectedSha256)) {
-                throw new Error("網站資源下載未完成，請確認連線後再試。");
             }
         }
 

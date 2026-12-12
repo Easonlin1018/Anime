@@ -60,7 +60,7 @@ function runtime(options = {}) {
         async match() { trace.globalMatches++; throw Error("A worker must not read another cache namespace"); }
     };
     const context = vm.createContext({
-        URL, Request, Response, Promise, DOMException, TextEncoder, crypto:webcrypto, caches, fetch, console:{ warn:() => {} },
+        URL, Request, Response, Headers, Promise, DOMException, TextDecoder, TextEncoder, crypto:webcrypto, caches, fetch, console:{ warn:() => {} },
         self:{ location:{ href:base + "sw.js?v=currently-watching-1", origin:new URL(base).origin },
             addEventListener:(name, handler) => listeners.set(name, handler),
             skipWaiting:async () => { trace.skips++; },
@@ -130,6 +130,7 @@ test("the active Worker attests exact cache bytes and exposes a mixed payload wi
     const original = await readReport();
     assert.equal(original.release, RELEASE);
     assert.equal(original.cacheVersion, VERSION);
+    assert.equal(original.verified, true);
     assert.equal(original.assets.length, run.config.shellFiles.length);
     for (const asset of original.assets) {
         assert.equal(asset.sha256, asset.expectedSha256);
@@ -139,10 +140,25 @@ test("the active Worker attests exact cache bytes and exposes a mixed payload wi
     }
     const downloads = run.trace.requests.length;
     run.seed(run.shells()[0], release + "v11-ui.js", "/* stale audit test */", {"Content-Type":"text/javascript"});
-    const changed = (await readReport()).assets.find(asset => asset.file === "v11-ui.js");
+    const afterMutation = await readReport();
+    assert.equal(afterMutation.verified, false);
+    const changed = afterMutation.assets.find(asset => asset.file === "v11-ui.js");
     assert.notEqual(changed.sha256, changed.expectedSha256);
     assert.equal(run.trace.requests.length, downloads);
     assert.deepEqual(run.storedUserData, run.originalUserData);
+});
+
+test("a UTF-8 BOM and CRLF transfer are cached as the exact SRI-verified shell bytes", async () => {
+    const run = runtime({ bodyOverride:url => url.startsWith(absolute(release))
+        ? "\uFEFF" + shellText(releaseFile(url)).replace(/\n/g, "\r\n") : undefined });
+    await run.dispatch("install");
+    let audit;
+    await run.dispatch("message", {
+        data:{type:"GET_ACTIVE_SHELL_AUDIT"}, ports:[{postMessage(report) { audit = report; }}]
+    });
+    assert.equal(audit.verified,true);
+    const response = (await run.fetch(release + "v11-core.js")).response;
+    assert.equal(Buffer.from(await response.arrayBuffer()).toString("utf8"),shellText("v11-core.js"));
 });
 
 test("an original-query worker installs the verified release without replacing live legacy documents", async () => {

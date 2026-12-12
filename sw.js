@@ -12,7 +12,7 @@ const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
-    "index.html": "5380f8889ef4d98d2021bae3b85b7ae85fecbe92896f65c3d4fe7b3dab8b2caa",
+    "index.html": "894d7ec15af0256924215e6d1f20334e184d1c7142d3758876fcd9dedf9f21d3",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "d3ca21025c447b5b3251404cddac989bab0a6781d498a755bb5942ca87e99479",
     "v11-ui.js": "0148622760fdc07d4fc42a26471202dd9414b3f133f781e50765d6bcc68170a3",
@@ -41,11 +41,17 @@ async function fetchShellAsset(file) {
     if (response.status !== 200 || response.redirected || !hasExpectedType(file, response)) {
         throw new Error(`Shell asset unavailable: ${file}`);
     }
-    const text = (await response.clone().text()).replace(/\r\n/g, "\n");
+    const received = new TextDecoder("utf-8", { ignoreBOM:true, fatal:true }).decode(await response.clone().arrayBuffer());
+    const text = received.replace(/^\uFEFF/u, "").replace(/\r\n/g, "\n");
     const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
     const actual = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
     if (actual !== SHELL_HASHES[file]) throw new Error(`Shell release mismatch: ${file}`);
-    return [url, response];
+    if (text === received) return [url, response];
+
+    // Cache the verified bytes so the served response and script SRI also match.
+    const headers = new Headers(response.headers);
+    for (const name of ["content-encoding", "content-length", "etag", "content-md5", "digest"]) headers.delete(name);
+    return [url, new Response(text, { status:response.status, headers })];
 }
 
 async function findCompleteRelease() {
@@ -125,7 +131,8 @@ async function getActiveShellAudit() {
             sha256:digest ? Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,"0")).join("") : null
         };
     }));
-    return { release:SHELL_RELEASE, cacheVersion:CACHE_VERSION, cacheNames:await caches.keys(), assets };
+    const verified = assets.every(asset => asset.sha256 === asset.expectedSha256);
+    return { release:SHELL_RELEASE, cacheVersion:CACHE_VERSION, verified, cacheNames:await caches.keys(), assets };
 }
 
 self.addEventListener("message", event => {

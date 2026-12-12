@@ -10,10 +10,9 @@
             document.documentElement.hidden = true;
             location.replace(new URL("../../", location.href));
         }
-        if (navigator.serviceWorker?.controller) {
-            try { sessionStorage.removeItem("anime_tracker_startup_navigation"); }
-            catch { /* Starting the app does not depend on session storage. */ }
-        }
+        try {
+            if (navigator.serviceWorker?.controller) sessionStorage.removeItem("anime_tracker_startup_navigation");
+        } catch { /* Sandboxed previews and restricted storage may block access. */ }
     </script>
     <meta name="theme-color" content="#101426">
     <link rel="manifest" href="manifest.webmanifest">
