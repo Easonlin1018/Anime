@@ -285,3 +285,7 @@ node tools/integration-preview/serve.cjs 43277
 Node 695 項、瀏覽器 136 項、Service Worker 升級 33 項及另外的 v24 → v25 斷線升級均通過。共用核心封裝雜湊相符，Native Node 4 項通過。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48974009914)
 
 iPhone 模擬器 Safari 9 項通過，含羅馬字搜尋取得繁中名稱、保存原名及記錄第 1 話。主畫面安裝、獨立開啟及離線重開通過。實體 iPhone 仍待獨立驗收。[Safari 產物](https://github.com/Easonlin1018/Anime/actions/runs/48974009908/artifacts/16616757919) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48974009916)
+
+### 正式發布
+
+v25 已合併至 main 並發布。產品 `7a7a2010e9585287813755ebb22e96d138fb34a0`，發布提交 `ee30d6b556e26a8e512d66385c0f587c528eb134`。正式站十二項資源與 Git 完全相符。以真實 AniList、Wikidata 及 Google 翻譯驗證《葬送的芙莉蓮》和「夜光獵犬」，加入後各記第 1 話，離線重開後仍顯示繁中並保留閱讀紀錄。[正式站](https://easonlin1018.github.io/Anime/) · [GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/48975376487)
