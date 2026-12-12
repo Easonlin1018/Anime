@@ -5,12 +5,47 @@ const { appReady } = require("./series-category-audit.cjs");
 
 const frieren = { id:"Q98642652", title:"葬送的芙莉蓮", anilistId:"118586", malId:"126287" };
 const blueBox = { id:"Q106447820", title:"青春之箱" };
+
+const kaiju = { id:"Q103888159", title:"怪獸8號", anilistId:"120760", malId:"127907" };
+const titan = { id:"Q586025", title:"進擊的巨人", anilistId:"53390", malId:"23390" };
+const kaijuCover = "https://s4.anilist.co/file/anilistcdn/media/manga/cover/small/bx120760-MtXvMgujLBpe.jpg";
+const titanCover = "https://s4.anilist.co/file/anilistcdn/media/manga/cover/small/bx53390-1RsuABC34P9D.jpg";
+const time = "2026-10-04T12:00:00.000Z";
+
+const staff = (role,full,native) => ({ role, node:{ name:{full,native} } });
+const kaijuMedia = {
+    id:120760,idMal:127907,type:"MANGA",format:"MANGA",status:"FINISHED",chapters:129,volumes:16,isAdult:false,
+    title:{native:"怪獣８号",english:"Kaiju No.8",romaji:"Kaijuu 8-gou"},synonyms:["怪兽8号","怪獸8號"],
+    siteUrl:"https://anilist.co/manga/120760/Kaijuu-8gou/",startDate:{year:2020,month:7,day:3},
+    coverImage:{medium:kaijuCover,large:kaijuCover},staff:{edges:[
+        staff("Story & Art","Naoya Matsumoto","松本直也"), staff("Assistant (Firearm Design)","Mantohihi Binta",null)
+    ]}
+};
+const titanMedia = {
+    id:53390,idMal:23390,type:"MANGA",format:"MANGA",status:"FINISHED",chapters:141,volumes:34,isAdult:false,
+    title:{native:"進撃の巨人",english:"Attack on Titan",romaji:"Shingeki no Kyojin"},synonyms:[titan.title],
+    siteUrl:"https://anilist.co/manga/53390/Shingeki-no-Kyojin/",startDate:{year:2009,month:9,day:9},
+    coverImage:{medium:titanCover,large:titanCover},staff:{edges:[
+        staff("Assistant","Tatsuya Endou","遠藤達哉"), staff("Story & Art","Hajime Isayama","諫山創")
+    ]}
+};
+const kaijuSpinoff = {
+    ...kaijuMedia,id:177806,idMal:null,format:"MANGA",title:{native:"怪獣８号 RELAX",english:"Kaiju No. 8: Relax"},
+    synonyms:["怪獸8號 RELAX"],siteUrl:"https://anilist.co/manga/177806/"
+};
+const kaijuSearch = [
+    { ...kaijuMedia,id:160159,format:"NOVEL",siteUrl:"https://anilist.co/manga/160159/" },
+    { ...kaijuMedia,id:153288,type:"ANIME",format:"TV",siteUrl:"https://anilist.co/anime/153288/" },
+    kaijuMedia
+];
+
 const sameTitleAnime = "Q115792176";
 const syntheticNovel = "Q900000501";
 
 const value = value => ({ rank:"normal", mainsnak:{ snaktype:"value", datavalue:{ value } } });
 const item = id => value({ id, "entity-type":"item", "numeric-id":Number(id.slice(1)) });
 const date = at => value({ time:at, precision:11, calendarmodel:"http://www.wikidata.org/entity/Q1985727" });
+const quantity = (count,unit) => value({ amount:"+" + count,unit:"http://www.wikidata.org/entity/" + unit });
 const entity = (id, names, claims = {}) => ({
     id, type:"item", labels:Object.fromEntries(Object.entries(names).map(([language,name]) => [language,{ language,value:name }])),
     aliases:{}, claims
@@ -29,26 +64,60 @@ const entities = Object.fromEntries([
     entity(blueBox.id,{ "zh-hant":blueBox.title, ja:"アオのハコ", en:"Blue Box" },{
         P31:[item("Q21198342")], P8731:[value("132182")], P4087:[value("135545")], P50:[item("Q100454750")]
     }),
-    entity("Q100454750",{ "zh-hant":"三浦糀", ja:"三浦糀", en:"Kōji Miura" })
+    entity("Q100454750",{ "zh-hant":"三浦糀", ja:"三浦糀", en:"Kōji Miura" }),
+
+    entity(kaiju.id,{ "zh-tw":kaiju.title,ja:"怪獣８号",en:"Kaiju No. 8" },{
+        P31:[item("Q21198342")], P8731:[value(kaiju.anilistId)], P4087:[value(kaiju.malId)], P50:[item("Q11531207")]
+    }),
+    entity("Q11531207",{ "zh-tw":"松本直也",ja:"松本直也" }),
+    entity(titan.id,{ "zh-tw":titan.title,ja:"進撃の巨人",en:"Attack on Titan" },{
+        P31:[item("Q21198342")], P8731:[value(titan.anilistId)], P4087:[value(titan.malId)], P50:[item("Q3782468")],
+        P582:[date("+2021-04-09T00:00:00Z")], P2635:[quantity(34,"Q125632018"),quantity(139,"Q53460949")]
+    }),
+    entity("Q3782468",{ "zh-tw":"諫山創",ja:"諫山創" }),
 ].map(item => [item.id,item]));
 
 // Only the first three entities share a title. The novel deliberately represents unrelated search noise.
-const entriesByTitle = { [frieren.title]:[frieren.id,sameTitleAnime,syntheticNovel], [blueBox.title]:[blueBox.id] };
+const entriesByTitle = { [frieren.title]:[frieren.id,sameTitleAnime,syntheticNovel], [blueBox.title]:[blueBox.id], [kaiju.title]:[kaiju.id], [titan.title]:[titan.id], "怪獸":[kaiju.id] };
+const wikiByAniListId = { [kaiju.anilistId]:kaiju.id, [titan.anilistId]:titan.id };
+const aniFixtures = { [kaiju.title]:kaijuSearch, [titan.title]:[titanMedia], "怪獸":[kaijuSpinoff] };
 
-async function startCatalog(page, context, heldTitle = "") {
+async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", works = [], history = [] } = {}) {
     page.setDefaultTimeout(15000);
-    await context.addInitScript(({ entities, entriesByTitle, heldTitle }) => {
+    await context.addInitScript(({ entities, entriesByTitle, heldTitle, aniMode, works, history, wikiByAniListId, aniFixtures, kaijuSpinoff }) => {
         if (location.pathname !== "/Anime/") return;
+        if (localStorage.getItem("anime_tracker_works_v1") === null && works.length) {
+            localStorage.setItem("anime_tracker_works_v1",JSON.stringify(works));
+            localStorage.setItem("manga_read_history_v1",JSON.stringify(history));
+        }
         const original = window.fetch.bind(window);
-        const fixture = { calls:[], pending:false, released:false, aborted:false };
+        const fixture = { calls:[], pending:false, released:false, aborted:false, aniMode };
         window.mangaCatalogFixture = fixture;
         window.fetch = async (input, options) => {
             const url = new URL(input instanceof Request ? input.url : String(input),location.href);
+
+            if (url.origin === "https://graphql.anilist.co" && url.pathname === "/") {
+                const payload = JSON.parse(options?.body || await input.clone().text());
+                const title = [payload.variables?.search,payload.variables?.title,payload.variables?.query]
+                    .find(query => typeof query === "string") || Object.values(payload.variables || {}).find(query => typeof query === "string");
+                fixture.calls.push({ action:"anilist",query:title,mode:fixture.aniMode });
+                if (fixture.aniMode === "blocked") throw new TypeError("Failed to fetch");
+                if (fixture.aniMode === "limited") return Response.json({ errors:[{ message:"Too Many Requests" }] },
+                    { status:429,headers:{ "Retry-After":"2" } });
+                const media = fixture.aniMode === "live-fixture" ? aniFixtures[title] || []
+                    : fixture.aniMode === "partial" ? [kaijuSpinoff] : [];
+                return Response.json({ data:{ Page:{ media } } });
+            }
             if (url.origin !== "https://www.wikidata.org" || url.pathname !== "/w/api.php") return original(input,options);
             const action = url.searchParams.get("action");
             const query = url.searchParams.get("search");
             const ids = url.searchParams.get("ids")?.split("|");
             fixture.calls.push({ action,query,ids });
+            if (action === "query") {
+                const id = url.searchParams.get("srsearch")?.match(/^haswbstatement:P8731=(\d+)$/u)?.[1];
+                const title = wikiByAniListId[id];
+                return Response.json({ query:{ searchinfo:{ totalhits:title ? 1 : 0 },search:title ? [{title}] : [] } });
+            }
             if (action === "wbsearchentities") {
                 if (query === heldTitle) {
                     fixture.pending = true;
@@ -65,7 +134,7 @@ async function startCatalog(page, context, heldTitle = "") {
             }
             throw Error("Unexpected Wikidata manga catalog request");
         };
-    },{ entities,entriesByTitle,heldTitle });
+    },{ entities,entriesByTitle,heldTitle,aniMode,works,history,wikiByAniListId,aniFixtures,kaijuSpinoff });
 
     const preview = await page.goto("/",{waitUntil:"domcontentloaded"});
     expect(preview?.ok()).toBe(true);
@@ -149,7 +218,7 @@ test("title search adds only the typed manga and reopens its existing reading pr
 });
 
 test("a superseded title search cannot replace newer results and offline search offers manual entry",async ({page,context}) => {
-    await startCatalog(page,context,frieren.title);
+    await startCatalog(page,context,{heldTitle:frieren.title});
     const form = await openCatalog(page);
     await search(form,frieren.title);
     await page.waitForFunction(() => window.mangaCatalogFixture.pending);
@@ -174,4 +243,155 @@ test("a superseded title search cannot replace newer results and offline search 
     await page.locator("#cross-media-manual > summary").click();
     await expect(page.locator("#cross-media-add")).toBeVisible();
     expect(await snapshot(page)).toEqual({ anime:[],works:[],history:[] });
+});
+
+test("an exact AniList manga is added with its cover, author and supported totals",async ({page,context}) => {
+    await startCatalog(page,context,{ aniMode:"live-fixture" });
+    const form = await openCatalog(page);
+    const results = page.locator("#manga-catalog-results");
+    await search(form,"怪獸");
+    await expect(results.locator("[data-catalog-manga]")).toHaveAccessibleName(/加入收藏 .*RELAX/u);
+    await search(form,kaiju.title);
+    await expect(results.locator("article")).toHaveCount(1);
+    await expect(results.locator("img")).toHaveAttribute("src",kaijuCover);
+    await expect(results).toContainText(/松本直也|Naoya Matsumoto/u);
+    await expect(results).not.toContainText("Mantohihi Binta");
+    await expect(results).toContainText("全 129 話");
+    await expect(results).toContainText("全 16 冊");
+    await expect(results.locator("[data-catalog-manga]")).toHaveAccessibleName("加入收藏 " + kaiju.title);
+
+    const calls = await page.evaluate(() => window.mangaCatalogFixture.calls);
+    expect(calls.filter(call => call.query === kaiju.title)[0]).toMatchObject({ action:"anilist" });
+    expect(calls.some(call => call.action === "wbsearchentities" && call.query === kaiju.title)).toBe(true);
+    await results.locator("[data-catalog-manga]").click();
+    const detail = page.getByRole("dialog",{ name:kaiju.title });
+    await expect(detail.locator(".manga-detail-progress")).toContainText("第 0 話");
+    const saved = await snapshot(page);
+    expect(saved.anime).toEqual([]);
+    expect(saved.works).toHaveLength(1);
+    expect(saved.works[0].mediaEntries).toHaveLength(1);
+    expect(saved.works[0].mediaEntries[0]).toMatchObject({
+        mediaType:"manga",sourceProvider:"anilist",anilistMangaId:kaiju.anilistId,coverUrl:kaijuCover,
+        title:kaiju.title,totalChapters:129,totalVolumes:16,status:"finished",currentChapter:0
+    });
+    await page.setViewportSize({ width:320,height:720 });
+    const summary = detail.locator(".manga-detail-summary");
+    await summary.locator(".tiny-note").evaluate(note => {
+        note.textContent = "LongUninterruptedMangaAuthorName".repeat(3) + " · 2020 · AniList";
+    });
+    await expect.poll(() => summary.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
+});
+
+test("a conflicting chapter total stays unknown without blocking Manga progress", async ({page,context}) => {
+    await startCatalog(page,context,{ aniMode:"live-fixture" });
+    await search(await openCatalog(page),titan.title);
+    const results = page.locator("#manga-catalog-results");
+    await expect(results).toContainText("來源話數不同");
+    await expect(results).not.toContainText("來源冊數不同");
+    await expect(results).toContainText("全 34 冊");
+    await expect(results.locator("img")).toHaveAttribute("src",titanCover);
+    await results.locator("[data-catalog-manga]").click();
+    const detail = page.getByRole("dialog",{ name:titan.title });
+    await detail.locator('[data-manga-progress="1"]').click();
+    await expect(detail.locator(".manga-detail-progress")).toContainText("第 1 話");
+    const saved = await snapshot(page);
+    expect(saved.works).toHaveLength(1);
+    expect(saved.works[0].mediaEntries[0]).toMatchObject({
+        sourceProvider:"anilist",anilistMangaId:titan.anilistId,coverUrl:titanCover,totalChapters:null,totalVolumes:34,currentChapter:1
+    });
+    expect(saved.history).toHaveLength(1);
+    expect(saved.history[0]).toMatchObject({ mediaId:saved.works[0].mediaEntries[0].id,deltaChapters:1 });
+});
+
+test("AniList and Wikidata fallback open the original v20 manga without altering reading data", async ({page,context}) => {
+    const mediaId = "qa-v20-manga";
+    const workId = "qa-v20-work";
+    const history = [{ id:"qa-v20-history",workId,mediaId,deltaChapters:6,deltaVolumes:0,timestamp:time }];
+    const protectedEntry = {
+        id:mediaId,mediaType:"manga",title:kaiju.title,sourceId:kaiju.id,sourceProvider:"wikidata",
+        sourceUrl:"https://www.wikidata.org/wiki/" + kaiju.id,anilistMangaId:kaiju.anilistId,
+        currentChapter:6,currentVolume:2,notes:"保留原來的閱讀筆記",readingStatus:"reading",createdAt:time
+    };
+    const release = await startCatalog(page,context,{ aniMode:"live-fixture",history,works:[
+        { workId,title:kaiju.title,createdAt:time,updatedAt:time,mediaEntries:[protectedEntry] }
+    ] });
+    const modes = ["live-fixture","blocked","limited","partial"];
+    for (const mode of modes) {
+        if (mode !== "live-fixture") {
+            await page.reload({waitUntil:"domcontentloaded"});
+            await appReady(page,release);
+            await page.evaluate(mode => { window.mangaCatalogFixture.aniMode = mode; },mode);
+        }
+        await search(await openCatalog(page),kaiju.title);
+        const result = page.locator("#manga-catalog-results [data-catalog-manga]");
+        await expect(result).toHaveAccessibleName("查看收藏 " + kaiju.title);
+        const calls = await page.evaluate(() => window.mangaCatalogFixture.calls);
+        expect(calls[0]).toMatchObject({ action:"anilist",mode,query:kaiju.title });
+        if (mode !== "live-fixture") expect(calls.some(call => call.action === "wbsearchentities")).toBe(true);
+        await result.click();
+        const detail = page.getByRole("dialog",{ name:kaiju.title });
+        await expect(detail.locator(".manga-detail-progress")).toContainText("第 6 話");
+        const saved = await snapshot(page);
+        expect(saved.anime).toEqual([]);
+        expect(saved.works).toHaveLength(1);
+        expect(saved.works[0]).toMatchObject({ workId,mediaEntries:[protectedEntry] });
+        expect(saved.history).toEqual(history);
+    }
+});
+
+test("a verified catalog match reopens a historical Wikidata ID and preserves a deleted Manga", async ({page,context},info) => {
+    const activeTitle = "防衛隊舊藏";
+    const deletedTitle = "城牆舊藏";
+    const deletedAt = new Date().toISOString();
+    const active = {
+        id:"qa-q-only-kaiju",mediaType:"manga",title:activeTitle,sourceProvider:"wikidata",
+        sourceId:kaiju.id,sourceUrl:"https://www.wikidata.org/wiki/" + kaiju.id,
+        currentChapter:12,readingStatus:"reading",notes:"舊收藏的第十二話筆記",createdAt:time
+    };
+    const removed = {
+        id:"qa-q-only-titan",mediaType:"manga",title:deletedTitle,sourceProvider:"wikidata",
+        sourceId:titan.id,sourceUrl:"https://www.wikidata.org/wiki/" + titan.id,deletedAt,createdAt:time
+    };
+    const workId = "qa-q-only-active";
+    const history = [{ id:"qa-q-only-reading",workId,mediaId:active.id,deltaChapters:12,deltaVolumes:0,timestamp:time }];
+    await startCatalog(page,context,{ aniMode:"live-fixture",history,works:[
+        { workId,title:activeTitle,createdAt:time,updatedAt:time,mediaEntries:[active] },
+        { workId:"qa-q-only-deleted",title:deletedTitle,createdAt:time,updatedAt:time,mediaEntries:[removed] }
+    ] });
+
+    const form = await openCatalog(page);
+    const before = await snapshot(page);
+    expect(before.works).toHaveLength(2);
+    expect(before.history).toEqual(history);
+    for (const [index,provider] of [kaiju,titan].entries()) {
+        const historical = before.works[index].mediaEntries[0];
+        expect(historical.sourceId).toBe(provider.id);
+        expect(historical.anilistMangaId).toBeUndefined();
+        expect([historical.title,...historical.aliases]).not.toContain(provider.title);
+    }
+
+    const results = page.locator("#manga-catalog-results");
+    await search(form,kaiju.title);
+    await expect(results.locator("article")).toHaveCount(1);
+    await expect(results).toContainText("AniList");
+    await expect(results.getByRole("button",{ name:"查看收藏 " + kaiju.title })).toBeVisible();
+    await results.getByRole("button",{ name:"查看收藏 " + kaiju.title }).click();
+    const detail = page.getByRole("dialog",{ name:activeTitle });
+    await expect(detail.locator(".manga-detail-progress")).toContainText("第 12 話");
+    await expect(detail.locator("textarea[name=notes]")).toHaveValue(active.notes);
+    if (info.project.name === "webkit-mobile") {
+        await info.attach("historical-wikidata-manga",{ body:await page.screenshot(),contentType:"image/png" });
+    }
+    expect(await snapshot(page)).toEqual(before);
+    await detail.getByRole("button",{ name:"關閉詳細資料" }).click();
+
+    await search(form,titan.title);
+    await expect(results.locator("article")).toHaveCount(1);
+    await expect(results).toContainText("AniList");
+    await expect(results).toContainText("這部作品曾刪除");
+    await expect(results.locator("[data-catalog-manga]")).toHaveCount(0);
+    if (info.project.name === "webkit-mobile") {
+        await info.attach("deleted-wikidata-manga",{ body:await page.screenshot(),contentType:"image/png" });
+    }
+    expect(await snapshot(page)).toEqual(before);
 });
