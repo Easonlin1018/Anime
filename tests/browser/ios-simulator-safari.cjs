@@ -1,11 +1,12 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { execFileSync, spawn } = require("node:child_process");
-const { mkdirSync, openSync, closeSync, writeFileSync } = require("node:fs");
+const { execFile, execFileSync, spawn } = require("node:child_process");
+const { mkdirSync, openSync, closeSync, readFileSync, renameSync, rmSync, writeFileSync } = require("node:fs");
 const { createServer } = require("node:http");
 const path = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
+const { promisify } = require("node:util");
 const previewWorktree = process.env.ANIME_SAFARI_PREVIEW_WORKTREE || path.resolve(__dirname,"../..");
 const { buildPreview, respond } = require(path.resolve(previewWorktree,"tools/integration-preview/serve.cjs"));
 const { backup, expected, groups } = require("./fixtures/series-category-audit.cjs");
@@ -18,7 +19,8 @@ const driverOrigin = "http://127.0.0.1:4444";
 const target = process.env.ANIME_SAFARI_TARGET ?? "candidate";
 const evidencePath = target === "hosted-v7" ? "test-results/ios-safari-hosted-v7" : "test-results/ios-safari";
 const evidence = path.resolve(process.env.ANIME_SAFARI_RESULTS || evidencePath);
-const report = { target, status:"failed", checks:[], interactions:[] };
+const report = { target, status:"failed", checks:[], interactions:[], screenshots:[] };
+const execFileAsync = promisify(execFile);
 const nav = page => `nav [data-v11-page="${page}"]`;
 const progress = "#v11-currently-list [data-progress-action=increment][data-anime-id=category-audit-b-2]";
 const watchedId = "category-audit-b-2";
@@ -69,8 +71,8 @@ async function webdriver(command, method = "GET", body, timeout = 60_000) {
 class Safari {
     constructor(id) { this.id = id; }
 
-    command(command, method, body) {
-        return webdriver(`/session/${this.id}${command}`,method,body);
+    command(command, method, body, timeout) {
+        return webdriver(`/session/${this.id}${command}`,method,body,timeout);
     }
 
     navigate(url) { return this.command("/url","POST",{url}); }
@@ -178,8 +180,44 @@ async function iphoneSimulator() {
     throw Error("No available iOS Simulator named " + deviceName);
 }
 
-function screenshot(label) {
-    run("xcrun",["simctl","io",report.simulator.udid,"screenshot",path.join(evidence,label + ".png")]);
+function assertScreenshotPng(bytes) {
+    assert.ok(bytes.subarray(0,8).equals(Buffer.from("89504e470d0a1a0a","hex")) &&
+        bytes.subarray(-12).equals(Buffer.from("0000000049454e44ae426082","hex")), "Expected a complete screenshot PNG");
+}
+
+async function screenshot(safari, label) {
+    const output = path.join(evidence,label + ".png");
+    const pending = path.join(evidence,label + ".pending.png");
+    const capture = { label, errors:[] };
+    report.screenshots.push(capture);
+    let nativeError;
+    try {
+        await execFileAsync("xcrun",["simctl","io",report.simulator.udid,"screenshot",pending],{
+            timeout:8_000, killSignal:"SIGKILL"
+        });
+        assertScreenshotPng(readFileSync(pending));
+        renameSync(pending,output);
+        capture.transport = "simctl";
+        return;
+    } catch (error) {
+        nativeError = error;
+        capture.errors.push({ transport:"simctl", message:error.killed ? "Screenshot terminated (8 second limit)" : error.message });
+        console.warn(`${label}: simctl capture failed: ${capture.errors[0].message}`);
+    } finally {
+        rmSync(pending,{force:true});
+    }
+    if (!safari) throw nativeError;
+    try {
+        const encoded = await safari.command("/screenshot","GET",undefined,15_000);
+        assert.equal(typeof encoded,"string","Expected a base64 WebDriver screenshot");
+        const bytes = Buffer.from(encoded,"base64");
+        assertScreenshotPng(bytes);
+        writeFileSync(output,bytes);
+        capture.transport = "WebDriver viewport";
+    } catch (error) {
+        capture.errors.push({ transport:"WebDriver viewport", message:error.message });
+        throw new Error(`${label}: WebDriver screenshot after simctl capture failure: ${error.message}`,{cause:error});
+    }
 }
 
 async function check(name, operation) {
@@ -237,17 +275,32 @@ async function openPreview(safari, origin, sha, release) {
     await verifyHttp(origin,sha,release);
     console.log("Opening " + origin + " in MobileSafari");
     const pageUrl = origin + "/";
-    try { await safari.navigate(pageUrl); }
-    catch (error) {
-        if (!/\/url: timeout:/u.test(error.message)) throw error;
-        // The cold document can render before Safari reports navigation done.
-        // Retry this read once before the first UI interaction.
-        report.previewNavigationRetry = error.message;
-        saveReport();
-        await safari.navigate(pageUrl);
+    const readyScript = `
+        const prepare = document.querySelector("#prepare");
+        return location.href === arguments[0] && document.readyState !== "loading"
+            && !!prepare?.getClientRects().length && getComputedStyle(prepare).visibility === "visible";
+    `;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+            await safari.navigate(pageUrl);
+            break;
+        } catch (error) {
+            if (!/\/url: timeout:/u.test(error.message)) throw error;
+            // MobileSafari can render the initializer before confirming navigation to WebDriver.
+            report.previewNavigationRetry ??= error.message;
+            const recovery = { pageUrl, attempt, error:error.message };
+            (report.previewNavigationTimeouts ??= []).push(recovery);
+            try {
+                recovery.pageReady = await safari.command("/execute/sync","POST",{script:readyScript,args:[pageUrl]},8_000);
+            } catch (probeError) {
+                recovery.probeError = probeError.message;
+            }
+            saveReport();
+            if (recovery.pageReady) break;
+            if (attempt === 2) throw error;
+        }
     }
-    await waitFor("preview document and prepare control",() => safari.js(`return location.href === arguments[0]
-        && document.readyState !== "loading" && Boolean(document.querySelector("#prepare"));`,pageUrl));
+    await waitFor("preview document and prepare control",() => safari.js(readyScript,pageUrl));
     await safari.click("#prepare");
     await waitFor("offline shell preparation",async () =>
         (await safari.text("#status")).includes("離線資源已就緒"),55_000)
@@ -347,10 +400,12 @@ function startServer(preview) {
 }
 
 async function acceptMangaSource(safari, release) {
-    const aniListCatalog = release === "series-storage-integration-21";
+    const chapterUpdates = release === "series-storage-integration-22";
+    const aniListCatalog = chapterUpdates || release === "series-storage-integration-21";
     const catalog = aniListCatalog || release === "series-storage-integration-20";
     const animeId = "sim-frieren-source";
     const mangaId = aniListCatalog ? "118586" : "Q98642652";
+    const mangaBakaUrl = chapterUpdates ? "https://api.mangabaka.org/v1/source/anilist/118586" : null;
     const createdAt = "2026-10-04T00:00:00.000Z";
     if (!catalog) await safari.domClick(nav("data"),"open the fixture import without invoking native text selection");
     if (!catalog) await importBackup(safari,{
@@ -366,10 +421,12 @@ async function acceptMangaSource(safari, release) {
     await safari.js(`
         const fetchOriginal = window.fetch.bind(window);
         const mangaId = arguments[0];
+        const mangaBakaUrl = arguments[1];
         const wikidataId = "Q98642652";
         const core = window.AnimeTrackerV11;
         const originalWatchHistory = localStorage.getItem(core.HISTORY_KEY);
         const requests = window.simSafariMangaRequests = [];
+        const chapterRequests = window.simSafariChapterRequests = [];
         const claim = value => ({
             rank:"normal",
             mainsnak:{ snaktype:"value", datavalue:{ value:value[0] === "Q" ? { id:value } : value } }
@@ -385,6 +442,14 @@ async function acceptMangaSource(safari, release) {
         };
         window.fetch = async (request, options) => {
             const url = new URL(request instanceof Request ? request.url : String(request),location.href);
+            if (mangaBakaUrl && url.origin === "https://api.mangabaka.org") {
+                const method = options?.method ?? (request instanceof Request ? request.method : "GET");
+                chapterRequests.push(method + " " + url.href);
+                if (method !== "GET" || url.href !== mangaBakaUrl) throw Error("Unexpected MangaBaka chapter request");
+                return Response.json({status:200,data:{series:[{
+                    id:1995,type:"manga",status:"hiatus",total_chapters:"147",source:{anilist:{id:118586}}
+                }]}});
+            }
             if (url.origin === "https://graphql.anilist.co" && mangaId === "118586") {
                 const body = JSON.parse(options.body);
                 if (options.method !== "POST" || !Object.values(body.variables).includes("葬送的芙莉蓮")) {
@@ -434,7 +499,7 @@ async function acceptMangaSource(safari, release) {
                 watchHistoryUnchanged:localStorage.getItem(core.HISTORY_KEY) === originalWatchHistory
             };
         };
-    `,mangaId);
+    `,mangaId,mangaBakaUrl);
     await detectPageErrors(safari);
     const saved = () => safari.js("return window.simSafariMangaStorage(arguments[0]);",animeId);
     const before = await saved();
@@ -474,12 +539,16 @@ async function acceptMangaSource(safari, release) {
     }
     assert.match(await safari.text(panel),/葬送的芙莉蓮/u);
     assert.equal((await saved()).manga.length,0);
-    screenshot("06-frieren-source-manga-suggestion");
+    await screenshot(safari,"06-frieren-source-manga-suggestion");
     if (catalog) await safari.domClick(addManga,"use the visible Manga search result",true);
     else await safari.click(addManga);
 
     const chapter = "#v11-detail-modal .manga-detail-progress";
     await waitFor("new manga detail",async () => (await safari.text(chapter)).includes("第 0 話"),15_000);
+    if (chapterUpdates) await waitFor("automatic MangaBaka chapter count",() => safari.js(`
+        const published = document.querySelector("#v11-detail-modal .manga-card-published");
+        return !!published?.getClientRects().length && published.innerText.includes("已出 147 話");
+    `),15_000);
     await safari.domClick('#v11-detail-modal [data-manga-progress="1"]',
         "Safari WebDriver redirected the pointer to the adjacent media tab in the scrolling sheet",true);
     await waitFor("new manga reading progress",async () => (await safari.text(chapter)).includes("第 1 話"),15_000);
@@ -509,17 +578,23 @@ async function acceptMangaSource(safari, release) {
     assert.equal(lastRead.deltaVolumes,0);
     assert.deepEqual(await safari.js("return window.simSafariErrors;"),[]);
     const providerRequests = await safari.js("return window.simSafariMangaRequests;");
+    let chapterRequests;
+    if (chapterUpdates) {
+        chapterRequests = await safari.js("return window.simSafariChapterRequests;");
+        assert.deepEqual(chapterRequests,["GET " + mangaBakaUrl]);
+    }
     if (catalog) {
         if (aniListCatalog) assert.deepEqual(providerRequests,["anilist-title=葬送的芙莉蓮"]);
         else assert.ok(providerRequests.includes("title=葬送的芙莉蓮") && providerRequests.includes(mangaId));
         assert.equal(await safari.text(addManga),"查看收藏");
     } else assert.deepEqual(providerRequests,["P8729=154587","Q130377145","Q115792176",mangaId]);
-    screenshot("07-frieren-manga-reading-progress");
+    await screenshot(safari,"07-frieren-manga-reading-progress");
     return {
         providerTransport:`Recorded ${aniListCatalog ? "AniList" : "Wikidata"} response replayed in MobileSafari`,
         providerRequests, sourceProvider:manga.sourceProvider, sourceId:manga.sourceId, sourceAniListId:manga.anilistMangaId,
         animeCount:after.animeCount, animeEpisodeBefore:before.anime?.currentEpisode, animeEpisodeAfter:after.anime?.currentEpisode,
-        mangaChapter:manga.currentChapter, mangaHistoryAdded:1
+        mangaChapter:manga.currentChapter, mangaHistoryAdded:1,
+        ...(chapterUpdates ? { chapterRequests, publishedChapters:147 } : {})
     };
 }
 
@@ -549,7 +624,7 @@ async function acceptLocal(safari, preview, server) {
         assert.ok(view.touch > 0);
         assert.ok(view.width <= 440, JSON.stringify(view));
         assert.ok(view.scrollWidth <= view.width + 1, JSON.stringify(view));
-        screenshot("01-first-launch");
+        await screenshot(safari,"01-first-launch");
         return { ...view, cache:verified.cacheVersion, verifiedFiles:verified.assets.length };
     });
 
@@ -587,7 +662,7 @@ async function acceptLocal(safari, preview, server) {
                 .map(card => card.dataset.animeId);
         `);
         assert.deepEqual(visible.sort(),expected.filter(row => row.expected === "waiting").map(row => row.id).sort());
-        screenshot("02-imported-cards");
+        await screenshot(safari,"02-imported-cards");
         return { records:rows.length, history:JSON.parse(original.history).length, groups:groupKeys.length,
             visibleWaitingCards:visible.length, indexedDbRestorePoints:original.keys.length };
     });
@@ -622,7 +697,7 @@ async function acceptLocal(safari, preview, server) {
         });
         assert.equal(JSON.parse(updated.history).length,backup.watchHistory.length + 1);
         assert.deepEqual(await safari.js("return window.simSafariErrors;"),[]);
-        screenshot("03-progress");
+        await screenshot(safari,"03-progress");
     });
 
     await check("400 active records, 4,000 history entries and 3 retained IndexedDB restore points",async () => {
@@ -662,7 +737,7 @@ async function acceptLocal(safari, preview, server) {
         await safari.navigate(origin + appPath);
         await appReady(safari,origin,revision,release);
         assert.deepEqual(await storage(safari),updated);
-        screenshot("04-offline-reopen");
+        await screenshot(safari,"04-offline-reopen");
         await server.listen(port);
         await verifyHttp(origin,revision,release);
         await safari.navigate(origin + appPath);
@@ -796,7 +871,7 @@ async function main() {
             await session.safari.command("/timeouts","POST",{script:35_000,pageLoad:25_000});
         });
         if (preview) {
-            if (["series-storage-integration-19","series-storage-integration-20","series-storage-integration-21"].includes(preview.release)) {
+            if (["series-storage-integration-19","series-storage-integration-20","series-storage-integration-21","series-storage-integration-22"].includes(preview.release)) {
                 const label = preview.release.endsWith("-19")
                     ? "v19 source manga suggestion, one-click add and independent reading history"
                     : "Standalone manga title search, one-click add and reading history";
@@ -807,13 +882,13 @@ async function main() {
         } else {
             await check("Separately deployed v7 HTTPS preview and matching shell integrity",async () => {
                 const deployed = await openPreview(session.safari,hosted,hostedV7,hostedRelease);
-                screenshot("05-hosted-v7");
+                await screenshot(session.safari,"05-hosted-v7");
                 return { sha:deployed.revision, release:deployed.shell, cache:deployed.cacheVersion };
             });
         }
         report.status = "passed";
     } catch (error) {
-        try { screenshot("failure"); } catch { /* Simulator may have failed before boot. */ }
+        try { await screenshot(session?.safari,"failure"); } catch { /* Failure capture is best-effort. */ }
         throw error;
     } finally {
         if (session) {

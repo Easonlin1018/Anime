@@ -1,15 +1,15 @@
 {
   "repository": "Easonlin1018/Anime",
-  "branch": "feat/anilist-manga-search",
-  "pullRequest": 22,
+  "branch": "feat/manga-chapter-updates",
+  "pullRequest": 23,
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
   "checkpointDate": "2026-12-12",
   "verifiedCandidate": {
-    "release": "series-storage-integration-21",
-    "sha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-    "testSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-    "safariTestSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-    "homeScreenTestSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "release": "series-storage-integration-22",
+    "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+    "testSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+    "safariTestSha": "06f8a2f88c506dc191f9e67da55e62f32039e094",
+    "homeScreenTestSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
     "webPassed": true,
     "simulatorSafariPassed": true,
     "simulatorHomeScreenPassed": true
@@ -33,8 +33,8 @@
       "sessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
       "agentPath": "/root/review",
-      "lastVerifiedDate": "2026-12-11",
-      "lastAction": "Reused for v21 exact independent identity review and narrow final CSS scope check.",
+      "lastVerifiedDate": "2026-12-12",
+      "lastAction": "Reused for exact v22 published-count and manga-library integrity reviews.",
       "statusAtCheckpoint": "available-for-follow-up"
     },
     "candidateAndDeployment": {
@@ -44,32 +44,31 @@
       "production": "productionRelease.productSha"
     },
     "latestReview": {
-      "sha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+      "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "status": "passed",
-      "logicTestSha": "35aaf0110bd1506f1615aec1c814150c85367420",
-      "reviewedCoreBlob": "5e048eca450e6389169d1749bea9477c04581513",
-      "reviewedCrossMediaBlob": "6d7ecd814d5e51233b09a91636279f2e7d27f543",
-      "scope": "AniList standalone manga search, typed cross-provider IDs, revised add and tombstone guards, exact association, legacy and restore.",
-      "reproduction": "Two equivalent ID sets reproduced a chapter-zero duplicate alongside renamed Q-only records and tombstones in the original candidate. Q-only SOURCE against a same-name AniList manga also allowed a duplicate.",
-      "observedAfter": "Same canonical Q opens prior chapter 12 without writes, an exact tombstone blocks add, SOURCE without link becomes possible, and false or conflicting claims do not resolve. Paired reference, original IDs, progress and exact history survive a v20 JSON round trip. Exact logic core and cross-media match the final CSS-only product.",
+      "reviewedCoreBlob": "580f5823eb4d9192955c9cb224d1ac9f9ace45fd",
+      "reviewedCrossMediaBlob": "e3434182c8725c3fe8ee87919849c3fafe08bbb3",
+      "scope": "Explicit SEARCH source attachment, versioned manga deletion and restore, backup/cloud merge, stale editors and separate chapter cache.",
+      "reproduction": "Two independent ID sets: a timestamp-newer stale active row could lose a valid restore marker or stale editing could overwrite deleted notes.",
+      "observedAfter": "Prior tombstones cannot reverse a newer explicit restore; genuinely newer deletion still wins. Stale edits, source-mismatched restore and expired restore tokens cannot write. Existing manga notes, history, siblings and reading progress are preserved.",
       "blockingFindings": [],
       "evidence": [
-        "https://github.com/Easonlin1018/Anime/pull/22",
-        "tests/manga-anilist-search.test.js",
-        "tests/browser/manga-title-search.spec.cjs",
-        "35aaf0110bd1506f1615aec1c814150c85367420",
-        "611de9ba6bbecde4c47d9b56050745203f79570c"
+        "https://github.com/Easonlin1018/Anime/pull/23",
+        "5cf9e53f2ca4372bdaafa95d4db4082928d1c2b8",
+        "5ccc4941b298fd384a40c51fe2ee71c496edd430",
+        "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "tests/manga-library-actions.test.js",
+        "tests/browser/manga-library-actions.spec.cjs"
       ]
     },
     "completedAcceptance": [
-      "Independent 34/34 targeted tests at the exact logic revision; unchanged data blobs in final candidate.",
-      "Indirect reverse compatibility preserves original work and media IDs, progress, rating, notes, history and tombstones.",
-      "iPhone Simulator Safari 9/9 and Home Screen installation, standalone opening and offline reopening passed on the same verified v21 assets."
+      "Separate 5cf9e53 review passed two status/identity replacements, late cross-tab response, original storage bytes and low-quota write after an isolated chapter cache.",
+      "Final 804dd94 independent library acceptance reproduced and cleared stale edit and restore lineage concerns with both rewritten ID sets and merge directions (23/23 focused).",
+      "iPhone Simulator Safari 9/9 and Home Screen installation, standalone opening and offline reopening passed on the same verified v22 assets."
     ],
     "pendingIssues": [
-      "Rewriting a v21 backup in v20 downgrades the new not-yet-released status to unknown. Identity and reading history still survive.",
-      "Physical iPhone v21 has not been tested.",
+      "Physical iPhone v22 has not been tested.",
       "Verify GitHub Pages after merge."
     ],
     "previousV12Review": {
@@ -289,6 +288,25 @@
       "status": "fixed",
       "resolvedBy": "35aaf0110bd1506f1615aec1c814150c85367420",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923"
+    },
+    "previousV21Review": {
+      "sha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "status": "passed",
+      "logicTestSha": "35aaf0110bd1506f1615aec1c814150c85367420",
+      "reviewedCoreBlob": "5e048eca450e6389169d1749bea9477c04581513",
+      "reviewedCrossMediaBlob": "6d7ecd814d5e51233b09a91636279f2e7d27f543",
+      "scope": "AniList standalone manga search, typed cross-provider IDs, revised add and tombstone guards, exact association, legacy and restore.",
+      "reproduction": "Two equivalent ID sets reproduced a chapter-zero duplicate alongside renamed Q-only records and tombstones in the original candidate. Q-only SOURCE against a same-name AniList manga also allowed a duplicate.",
+      "observedAfter": "Same canonical Q opens prior chapter 12 without writes, an exact tombstone blocks add, SOURCE without link becomes possible, and false or conflicting claims do not resolve. Paired reference, original IDs, progress and exact history survive a v20 JSON round trip. Exact logic core and cross-media match the final CSS-only product.",
+      "blockingFindings": [],
+      "evidence": [
+        "https://github.com/Easonlin1018/Anime/pull/22",
+        "tests/manga-anilist-search.test.js",
+        "tests/browser/manga-title-search.spec.cjs",
+        "35aaf0110bd1506f1615aec1c814150c85367420",
+        "611de9ba6bbecde4c47d9b56050745203f79570c"
+      ]
     }
   },
   "previousV13Candidate": {
@@ -433,72 +451,79 @@
     ]
   },
   "nextProductCandidate": {
-    "release": "series-storage-integration-21",
-    "sha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-    "baseSha": "38f4f470f91bd1611c14e1650612e9bf6b78f1e4",
-    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/22",
+    "release": "series-storage-integration-22",
+    "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+    "baseSha": "eec30258f53eb2605ad117b94a8e178020ca94e9",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/23",
     "status": "simulator-verified-release-approved",
     "verification": {
       "node": {
-        "passed": 677,
-        "total": 677
+        "passed": 690,
+        "total": 690
       },
       "browser": {
-        "passed": 84,
-        "total": 84
-      },
-      "targetedBrowser": {
-        "passed": 24,
-        "total": 24,
-        "profiles": [
-          "desktop Chromium",
-          "touch Chromium",
-          "Firefox",
-          "mobile WebKit"
-        ]
+        "passed": 108,
+        "total": 108
       },
       "serviceWorkerUpgrade": {
-        "passed": 29,
-        "total": 29
+        "passed": 30,
+        "total": 30
       },
-      "liveLookup": {
+      "browserLibraryActions": {
+        "passed": 12,
+        "total": 12
+      },
+      "browserPublishedCounts": {
+        "passed": 12,
+        "total": 12
+      },
+      "shellIntegrity": "passed",
+      "livePublishedCounts": {
         "status": "passed",
-        "sha": "35aaf0110bd1506f1615aec1c814150c85367420",
-        "provider": "AniList",
-        "typedId": "120760",
-        "coverLoaded": true,
-        "author": "松本直也",
-        "totalChapters": 129,
-        "totalVolumes": 16,
-        "savedReadingChapter": 1,
-        "readingEvents": 1,
-        "untouchedAnimeCount": 0,
-        "sameRuntimeLogic": true,
-        "evidence": "Live sources reached using exact preview assets on a loopback origin with test-only allowlisted network access."
+        "sha": "5cf9e53f2ca4372bdaafa95d4db4082928d1c2b8",
+        "provider": "MangaBaka",
+        "observations": [
+          {
+            "anilistId": "30013",
+            "publishedChapters": 1201
+          },
+          {
+            "wikidataId": "Q98642652",
+            "anilistId": "118586",
+            "publishedChapters": 147
+          }
+        ]
+      },
+      "liveLibraryActions": {
+        "status": "passed",
+        "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "anilistId": "118586",
+        "sameOriginalRecord": true,
+        "readingChapter": 1,
+        "historyPreserved": true
       },
       "nativeCompatibility": {
         "status": "passed",
-        "sharedCoreBlob": "5e048eca450e6389169d1749bea9477c04581513",
-        "webBuildSha": "35aaf0110bd1506f1615aec1c814150c85367420",
+        "webBuildSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "sharedCoreBlob": "580f5823eb4d9192955c9cb224d1ac9f9ace45fd",
         "nativeBaseSha": "08fc8c97c083f03bb57ea4dac4e2b4fef26f6b57",
         "nativeNode": "4/4",
         "mockBrowserBridge": "2/2",
         "physicalIos": "not-run"
       },
-      "shellIntegrity": "passed",
       "webCloud": {
         "status": "passed",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48805617310",
-        "sha": "611de9ba6bbecde4c47d9b56050745203f79570c"
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48910058994",
+        "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3"
       },
       "iosSafari": {
         "status": "passed",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48805617249",
-        "sha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48805617249/artifacts/16586695536",
-        "productSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-        "checkoutSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-        "previewRevision": "611de9ba6bbecde4c47d9b56050745203f79570c",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48912373002",
+        "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48912373002/artifacts/16590380463",
+        "productSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "checkoutSha": "06f8a2f88c506dc191f9e67da55e62f32039e094",
+        "previewRevision": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
         "passed": 9,
         "total": 9,
         "device": "iPhone 17",
@@ -513,17 +538,31 @@
           "sourceAniListId": "118586",
           "animeCount": 0,
           "mangaChapter": 1,
-          "mangaHistoryAdded": 1
-        }
+          "mangaHistoryAdded": 1,
+          "chapterRequests": [
+            "GET https://api.mangabaka.org/v1/source/anilist/118586"
+          ],
+          "publishedChapters": 147
+        },
+        "earlierAttempts": [
+          {
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48910059031/artifacts/16587543300",
+            "issue": "WebDriver timed out navigating before the app opened."
+          },
+          {
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48910059031/artifacts/16587294456",
+            "issue": "simctl timed out capturing the picture after the manga assertions."
+          }
+        ]
       },
       "iosHomeScreen": {
         "status": "passed",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48805617306",
-        "sha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48805617306/artifacts/16585372726",
-        "productSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-        "checkoutSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-        "previewRevision": "611de9ba6bbecde4c47d9b56050745203f79570c",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48910059016",
+        "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48910059016/artifacts/16588887447",
+        "productSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "checkoutSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "previewRevision": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
         "device": "iPhone 17",
         "ios": "26.2",
         "installed": true,
@@ -532,11 +571,11 @@
       }
     },
     "pendingAcceptance": [
-      "Physical iPhone v21 has not been tested.",
+      "Physical iPhone v22 has not been tested.",
       "Verify GitHub Pages after merge."
     ],
-    "safariTestSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-    "homeScreenTestSha": "611de9ba6bbecde4c47d9b56050745203f79570c"
+    "safariTestSha": "06f8a2f88c506dc191f9e67da55e62f32039e094",
+    "homeScreenTestSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3"
   },
   "openDefects": [],
   "hostedBaseline": {
@@ -669,15 +708,15 @@
     "homeScreenInstallResult": "XCTest compiled, installed the web app through Safari and tapped the new SpringBoard icon. App process foreground state was ambiguous. The next test measures the browser's standalone display mode and rediscovers the icon on relaunch.",
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/artifacts/16172954645",
     "latestHomeScreenResult": "Exact v13 product passed installed, standalone and offline relaunch after origin shutdown; pinned v7 reference also passed the workflow.",
-    "physicalIPhoneSafari": "pending-for-v21",
-    "physicalIPhoneHomeScreen": "pending-for-v21",
+    "physicalIPhoneSafari": "pending-for-v22",
+    "physicalIPhoneHomeScreen": "pending-for-v22",
     "nativeIOS": "The independent native prototype and device testing are tracked separately in Draft PR #12: https://github.com/Easonlin1018/Anime/pull/12",
     "productionReleaseApproved": true,
     "latestHomeScreenJob": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/job/147500377475",
     "previousV10HomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858",
     "previousV10HomeScreenResult": "Exact 35cb1a4 launched Safari, but Prepare left the fixture at its untouched initial status. The new single retry in 4a09432 has yet to run in the candidate.",
-    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/48805617249",
-    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/48805617306"
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/48912373002",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/48910059016"
   },
   "historicalEvidence": {
     "v9": {
@@ -951,21 +990,21 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-20",
-    "productSha": "c3ff695140e78cefb3e1a9790111788798c2e30d",
-    "mergeSha": "38f4f470f91bd1611c14e1650612e9bf6b78f1e4",
+    "release": "series-storage-integration-21",
+    "productSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "mergeSha": "eec30258f53eb2605ad117b94a8e178020ca94e9",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48778111816"
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48905264471"
   },
   "approval": {
     "date": "2026-12-12",
     "source": "maintainer",
-    "pullRequest": 22,
-    "candidateSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "pullRequest": 23,
+    "candidateSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
     "status": "conditions-met",
     "mergeInto": "main",
     "productionGitHubPagesUpdate": true,
-    "condition": "Safari and Home Screen iPhone Simulator acceptance pass for the same v21 product."
+    "condition": "Safari and Home Screen iPhone Simulator acceptance pass for the same v22 product."
   },
   "previousV13Approval": {
     "date": "2026-12-08",
@@ -1327,12 +1366,13 @@
     "agentPath": "/root/art",
     "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
     "status": "passed",
-    "candidateSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-    "result": "Reused Palette. In mobile WebKit the long author detail summary overflowed the 320 px panel on first review. Final 320 and 390 px WebKit and 1280 px Chromium pass after wrapping. Search controls remain readable and at least 44 px.",
+    "candidateSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+    "result": "Palette passed 320/390 px exact interaction on 5ccc494. Final one-line action padding and 44px minimum for removal address measured touch targets. No new layout or navigation.",
     "evidence": [
       "https://github.com/Easonlin1018/Anime/pull/20",
       "releases/series-storage-integration-19/cross-media.js"
-    ]
+    ],
+    "checkedSha": "5ccc4941b298fd384a40c51fe2ee71c496edd430"
   },
   "userExperience": {
     "name": "Scout",
@@ -1341,11 +1381,11 @@
     "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
     "agentPath": "/root/usability",
     "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
-    "status": "passed",
-    "checkedSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-    "applicableCandidateSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "status": "baseline-reviewed",
+    "checkedSha": "eec30258f53eb2605ad117b94a8e178020ca94e9",
+    "applicableCandidateSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
     "environment": "320 × 740 touch Chromium; visual verification of the 390 px live search",
-    "result": "Reused Scout. From an empty collection, the Manga search and result Add actions were reachable on the first screen. Added the selected manga, recorded chapter 1, and returned to the card showing 1/129. No width overflow.",
+    "result": "Scout reproduced offline and failed-search manual-re-entry friction at 320 px; subsequent exact automated checks covered prefilled manual fallback and controls.",
     "evidence": [
       "https://github.com/Easonlin1018/Anime/pull/22",
       "tests/browser/manga-title-search.spec.cjs"
@@ -1852,6 +1892,171 @@
     "testSha": "6f2a008aaf4a2c16bf4f30728e791171c5ae1338",
     "safariTestSha": "1f76dca7f39ab53944e59d75994384a3baaf90f5",
     "homeScreenTestSha": "c3ff695140e78cefb3e1a9790111788798c2e30d",
+    "webPassed": true,
+    "simulatorSafariPassed": true,
+    "simulatorHomeScreenPassed": true
+  },
+  "previousV21Candidate": {
+    "release": "series-storage-integration-21",
+    "sha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "baseSha": "38f4f470f91bd1611c14e1650612e9bf6b78f1e4",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/22",
+    "status": "simulator-verified-release-approved",
+    "verification": {
+      "node": {
+        "passed": 677,
+        "total": 677
+      },
+      "browser": {
+        "passed": 84,
+        "total": 84
+      },
+      "targetedBrowser": {
+        "passed": 24,
+        "total": 24,
+        "profiles": [
+          "desktop Chromium",
+          "touch Chromium",
+          "Firefox",
+          "mobile WebKit"
+        ]
+      },
+      "serviceWorkerUpgrade": {
+        "passed": 29,
+        "total": 29
+      },
+      "liveLookup": {
+        "status": "passed",
+        "sha": "35aaf0110bd1506f1615aec1c814150c85367420",
+        "provider": "AniList",
+        "typedId": "120760",
+        "coverLoaded": true,
+        "author": "松本直也",
+        "totalChapters": 129,
+        "totalVolumes": 16,
+        "savedReadingChapter": 1,
+        "readingEvents": 1,
+        "untouchedAnimeCount": 0,
+        "sameRuntimeLogic": true,
+        "evidence": "Live sources reached using exact preview assets on a loopback origin with test-only allowlisted network access."
+      },
+      "nativeCompatibility": {
+        "status": "passed",
+        "sharedCoreBlob": "5e048eca450e6389169d1749bea9477c04581513",
+        "webBuildSha": "35aaf0110bd1506f1615aec1c814150c85367420",
+        "nativeBaseSha": "08fc8c97c083f03bb57ea4dac4e2b4fef26f6b57",
+        "nativeNode": "4/4",
+        "mockBrowserBridge": "2/2",
+        "physicalIos": "not-run"
+      },
+      "shellIntegrity": "passed",
+      "webCloud": {
+        "status": "passed",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48805617310",
+        "sha": "611de9ba6bbecde4c47d9b56050745203f79570c"
+      },
+      "iosSafari": {
+        "status": "passed",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48805617249",
+        "sha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48805617249/artifacts/16586695536",
+        "productSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+        "checkoutSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+        "previewRevision": "611de9ba6bbecde4c47d9b56050745203f79570c",
+        "passed": 9,
+        "total": 9,
+        "device": "iPhone 17",
+        "ios": "26.5",
+        "manga": {
+          "providerTransport": "Recorded AniList response replayed in MobileSafari",
+          "providerRequests": [
+            "anilist-title=葬送的芙莉蓮"
+          ],
+          "sourceProvider": "anilist",
+          "sourceId": "118586",
+          "sourceAniListId": "118586",
+          "animeCount": 0,
+          "mangaChapter": 1,
+          "mangaHistoryAdded": 1
+        }
+      },
+      "iosHomeScreen": {
+        "status": "passed",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48805617306",
+        "sha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48805617306/artifacts/16585372726",
+        "productSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+        "checkoutSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+        "previewRevision": "611de9ba6bbecde4c47d9b56050745203f79570c",
+        "device": "iPhone 17",
+        "ios": "26.2",
+        "installed": true,
+        "standalone": true,
+        "offlineReopen": true
+      }
+    },
+    "pendingAcceptance": [
+      "Physical iPhone v21 has not been tested.",
+      "Verify GitHub Pages after merge."
+    ],
+    "safariTestSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "homeScreenTestSha": "611de9ba6bbecde4c47d9b56050745203f79570c"
+  },
+  "previousV21Approval": {
+    "date": "2026-12-12",
+    "source": "maintainer",
+    "pullRequest": 22,
+    "candidateSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "status": "conditions-met",
+    "mergeInto": "main",
+    "productionGitHubPagesUpdate": true,
+    "condition": "Safari and Home Screen iPhone Simulator acceptance pass for the same v21 product."
+  },
+  "previousV20Production": {
+    "release": "series-storage-integration-20",
+    "productSha": "c3ff695140e78cefb3e1a9790111788798c2e30d",
+    "mergeSha": "38f4f470f91bd1611c14e1650612e9bf6b78f1e4",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48778111816"
+  },
+  "previousV21VisualDesign": {
+    "name": "Palette",
+    "role": "visual_design",
+    "profile": ".codex/agents/palette.toml",
+    "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
+    "agentPath": "/root/art",
+    "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+    "status": "passed",
+    "candidateSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "result": "Reused Palette. In mobile WebKit the long author detail summary overflowed the 320 px panel on first review. Final 320 and 390 px WebKit and 1280 px Chromium pass after wrapping. Search controls remain readable and at least 44 px.",
+    "evidence": [
+      "https://github.com/Easonlin1018/Anime/pull/20",
+      "releases/series-storage-integration-19/cross-media.js"
+    ]
+  },
+  "previousV21UserExperience": {
+    "name": "Scout",
+    "role": "user_experience",
+    "profile": ".codex/agents/scout.toml",
+    "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+    "agentPath": "/root/usability",
+    "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+    "status": "passed",
+    "checkedSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "applicableCandidateSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "environment": "320 × 740 touch Chromium; visual verification of the 390 px live search",
+    "result": "Reused Scout. From an empty collection, the Manga search and result Add actions were reachable on the first screen. Added the selected manga, recorded chapter 1, and returned to the card showing 1/129. No width overflow.",
+    "evidence": [
+      "https://github.com/Easonlin1018/Anime/pull/22",
+      "tests/browser/manga-title-search.spec.cjs"
+    ]
+  },
+  "previousV21VerifiedCandidate": {
+    "release": "series-storage-integration-21",
+    "sha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "testSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "safariTestSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "homeScreenTestSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
     "webPassed": true,
     "simulatorSafariPassed": true,
     "simulatorHomeScreenPassed": true

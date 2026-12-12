@@ -153,7 +153,8 @@ function runtime(localStorage) {
         return nodes.get(id);
     };
     const context = vm.createContext({
-        window:{ AnimeTrackerV11:V }, AnimeTrackerV11:V, localStorage, Date:Clock, Blob, URL:BrowserURL,
+        window:{ AnimeTrackerV11:V, addEventListener:() => {} }, AnimeTrackerV11:V, localStorage, Date:Clock, Blob, URL:BrowserURL,
+        navigator:{ onLine:false },
         animeList:[], animeListQuery:"", animeListSort:"watching-first", animeSyncing:false,
         STORAGE_KEY:V.STORAGE_KEY, OLD_KEYS:["anime_list_v8_7"], ANIME_SYNC_KEY:"anime_metadata_sync_v10_1",
         EVENT_OVERRIDES_KEY:EVENT_KEY, EVENT_ANIME_OVERRIDES_KEY:EVENT_ANIME_KEY, EVENT_MATCH_DEBUG:false,
@@ -165,7 +166,7 @@ function runtime(localStorage) {
             addEventListener:(type, handler, capture) => trace.handlers.push({ type, handler, capture }),
             createElement:() => ({ click:() => trace.exportClicks++ }) },
         console:{ warn:(...args) => trace.warnings.push(args), error:(...args) => trace.errors.push(args), info:() => {} },
-        setTimeout:fn => { timers.push(fn); return timers.length; }, clearTimeout:() => {},
+        setTimeout:fn => { timers.push(fn); return timers.length; }, clearTimeout:() => {}, setInterval:() => 0,
         refreshV11:() => trace.refreshes++, handleSync:() => {}, formatEventDate:value => value
     });
     vm.runInContext(production, context, { filename:"production-startup-storage.js" });

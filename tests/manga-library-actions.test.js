@@ -1,0 +1,240 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+const V = require(require("./release-path.cjs")("v11-core.js"));
+
+const created = "2026-12-01T01:00:00.000Z";
+const deleted = "2026-12-12T01:00:00.000Z";
+const restored = "2026-12-12T03:00:00.000Z";
+const title = "葬送的芙莉蓮";
+const coverUrl = "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/b118586.jpg";
+const mangaId = "book-local";
+const workId = "work-local";
+const target = { workId, mediaId:mangaId };
+
+const candidate = changes => ({
+    mediaType:"manga", title, aliases:["葬送のフリーレン"], sourceProvider:"anilist", sourceId:"118586",
+    sourceUrl:"https://anilist.co/manga/118586", sourceFormat:"MANGA", anilistMangaId:"118586",
+    dataSource:"AniList", relationType:"SEARCH", status:"finished", totalChapters:147, totalVolumes:15,
+    author:"山田鐘人", year:2020, coverUrl, ...changes
+});
+
+function library(manga = {}) {
+    const work = V.normalizeWork({workId,title,updatedAt:created,mediaEntries:[
+        { id:"anime",mediaType:"anime",title,source:"anilist",sourceId:"154587",anilistId:154587,category:"watching",currentEpisode:5 },
+        { id:mangaId,mediaType:"manga",title,notes:"留下的閱讀筆記",rating:9,readingStatus:"reading",currentChapter:15,currentVolume:2,
+            totalChapters:35,totalVolumes:6,manuallyLinked:true,relationLocked:true,...manga },
+        { id:"novel",mediaType:"novel",title:"外傳小說",currentVolume:1 }
+    ]},created);
+    return [work,V.createStandaloneWork("manga",{id:"other-book",workId:"other-work",title:"其他漫畫"},created)];
+}
+
+function history() {
+    return [{ id:"reading-history",workId,mediaId:mangaId,deltaChapters:3,deltaVolumes:1,timestamp:created }];
+}
+
+const mangaFrom = works => works.find(work => work.workId === workId)?.mediaEntries.find(entry => entry.id === mangaId);
+
+test("deletion marks only the exact manga entry and preserves all manual data and sibling media", () => {
+    const works = library();
+    const unchanged = JSON.stringify(works);
+    const result = V.deleteMangaEntry(works,target,deleted);
+    assert.equal(result.found,true);
+    assert.equal(result.changed,true);
+    assert.equal(JSON.stringify(works),unchanged);
+    assert.strictEqual(result.works[1],works[1]);
+    assert.equal(result.works[0].deletedAt,undefined);
+    assert.equal(result.works[0].updatedAt,deleted);
+    assert.strictEqual(result.works[0].mediaEntries[0],works[0].mediaEntries[0]);
+    assert.strictEqual(result.works[0].mediaEntries[2],works[0].mediaEntries[2]);
+    assert.deepEqual(mangaFrom(result.works),{
+        ...mangaFrom(works),deletedAt:deleted,mangaRestoredFromDeletedAt:null,mangaRestoredAt:null,updatedAt:deleted
+    });
+    assert.equal(V.updateMangaProgress(result.works,mangaId,1,0,restored).found,false);
+    assert.deepEqual(V.deleteMangaEntry(result.works,target,restored),{works:result.works,found:true,changed:false});
+});
+
+test("deletion or restoration reject missing, moved, duplicate and cross-media local IDs", () => {
+    const works = library();
+    const examples = [
+        [works,{ ...target,workId:"different-work" }], [works,{...target,mediaId:"novel"}], [works,null],
+        [[...works,{...works[0],mediaEntries:[]}],target],
+        [[...works,{...works[1],workId:"conflicting-work",mediaEntries:[{...works[0].mediaEntries[2],id:mangaId}]}],target],
+        [[{...works[0],deletedAt:deleted},works[1]],target],
+        [[{...works[0],mediaEntries:mangaFrom(works)}],target]
+    ];
+    for (const [collection,selection] of examples) {
+        for (const apply of [V.deleteMangaEntry,V.restoreDeletedMangaEntry]) {
+            const result = apply(collection,selection,restored);
+            assert.equal(result.found,false);
+            assert.equal(result.changed,false);
+            assert.strictEqual(result.works,collection);
+        }
+    }
+    assert.deepEqual(V.deleteMangaEntry(works,target,"not valid"),{works,found:true,changed:false});
+});
+
+test("restoration requires the exact current deletion token and original catalog data and IDs", () => {
+    const works = library(candidate({relationType:""}));
+    const removed = V.deleteMangaEntry(works,target,deleted);
+    assert.equal(V.findMangaCandidate(removed.works,candidate()).status,"deleted");
+    assert.equal(V.addSearchedManga(removed.works,candidate(),restored).status,"deleted");
+    assert.equal(V.restoreDeletedMangaEntry(removed.works,target,restored).changed,false);
+    assert.equal(V.restoreDeletedMangaEntry(removed.works,{...target,deletedAt:created},restored).changed,false);
+    const result = V.restoreDeletedMangaEntry(removed.works,{...target,deletedAt:deleted},deleted);
+    const manga = mangaFrom(result.works);
+    assert.equal(result.changed,true);
+    assert.equal(manga.id,mangaId);
+    assert.equal(manga.sourceId,"118586");
+    assert.equal(manga.deletedAt,null);
+    assert.equal(manga.mangaRestoredFromDeletedAt,deleted);
+    assert.ok(manga.updatedAt > deleted);
+    assert.equal(manga.mangaRestoredAt,manga.updatedAt);
+    const removedAgain = V.deleteMangaEntry(result.works,target,deleted).works;
+    assert.notEqual(mangaFrom(removedAgain).deletedAt,deleted);
+    assert.equal(V.restoreDeletedMangaEntry(removedAgain,{...target,deletedAt:deleted},restored).changed,false);
+    assert.equal(V.findMangaCandidate(removedAgain,candidate()).status,"deleted");
+});
+
+test("older merged backups and cloud replicas cannot revive a deleted manga; exact undo sync retains its ID and history", () => {
+    const live = library();
+    const tombstone = V.deleteMangaEntry(live,target,deleted).works;
+    const active = V.restoreDeletedMangaEntry(tombstone,{...target,deletedAt:deleted},restored).works;
+    const staleEntries = live[0].mediaEntries.map(entry => entry.id === mangaId
+        ? {...entry,deletedAt:null,updatedAt:restored,currentChapter:2} : entry);
+    const stale = [{...live[0],mediaEntries:staleEntries},live[1]];
+    const payload = works => ({animeList:[],works,mangaReadHistory:history()});
+    for (const [current,incoming] of [[tombstone,stale],[stale,tombstone]]) {
+        const mergedBackups = V.importBackup(payload(current),JSON.stringify(V.createBackup(payload(incoming))),"merge");
+        const mergedCloud = V.mergeCloudPayload(payload(current),payload(incoming));
+        for (const result of [mergedBackups,mergedCloud]) {
+            assert.equal(mangaFrom(result.works).deletedAt,deleted);
+            assert.equal(mangaFrom(result.works).currentChapter,15);
+            assert.deepEqual(result.mangaReadHistory,history());
+        }
+    }
+    for (const [current,incoming] of [[tombstone,active],[active,tombstone]]) {
+        const result = V.mergeCloudPayload(payload(current),payload(incoming));
+        assert.equal(mangaFrom(result.works).deletedAt,null);
+        assert.equal(mangaFrom(result.works).id,mangaId);
+        assert.deepEqual(result.mangaReadHistory,history());
+    }
+    const staleOwner = [{...stale[0],workId:"old-work-owner"}];
+    const movedMerge = V.mergeCloudPayload(payload(tombstone),payload(staleOwner));
+    assert.equal(movedMerge.works.flatMap(work => work.mediaEntries).filter(entry => entry.id === mangaId).length,1);
+    assert.equal(mangaFrom(movedMerge.works).deletedAt,deleted);
+});
+
+test("active replicas retain valid undo evidence independently of the newer reading metadata", () => {
+    const live = library();
+    const tombstone = V.deleteMangaEntry(live,target,deleted).works;
+    const undone = V.restoreDeletedMangaEntry(tombstone,{...target,deletedAt:deleted},restored).works;
+    const newer = "2026-12-12T04:00:00.000Z";
+    const stale = [{...live[0],mediaEntries:live[0].mediaEntries.map(entry => entry.id === mangaId
+        ? {...entry,currentChapter:22,notes:"更新過的閱讀筆記",updatedAt:newer} : entry)},live[1]];
+
+    for (const [local,remote] of [[stale,undone],[undone,stale]]) {
+        const merged = V.mergeWorks(local,remote);
+        const manga = mangaFrom(merged);
+        assert.equal(manga.mangaRestoredFromDeletedAt,deleted);
+        assert.equal(manga.currentChapter,22);
+        assert.equal(manga.notes,"更新過的閱讀筆記");
+        assert.equal(manga.updatedAt,newer);
+        assert.equal(manga.mangaRestoredAt,restored);
+        for (const [current,incoming] of [[merged,tombstone],[tombstone,merged]]) {
+            const replayed = V.mergeWorks(current,incoming);
+            assert.equal(mangaFrom(replayed).deletedAt,null);
+            assert.equal(mangaFrom(replayed).currentChapter,22);
+        }
+    }
+});
+
+test("only valid restore epochs can beat replayed tombstones for the same manga", () => {
+    const live = library();
+    const firstTombstone = V.deleteMangaEntry(live,target,deleted).works;
+    const firstUndo = V.restoreDeletedMangaEntry(firstTombstone,{...target,deletedAt:deleted},restored).works;
+    const secondDeletion = "2026-12-13T01:00:00.000Z";
+    const secondRestoration = "2026-12-13T02:00:00.000Z";
+    const latest = "2026-12-14T01:00:00.000Z";
+    const secondTombstone = V.deleteMangaEntry(firstUndo,target,secondDeletion).works;
+    const secondUndo = V.restoreDeletedMangaEntry(secondTombstone,{...target,deletedAt:secondDeletion},secondRestoration).works;
+    const withManga = (works, fields) => [{...works[0],mediaEntries:works[0].mediaEntries.map(entry => entry.id === mangaId
+        ? {...entry,...fields} : entry)},works[1]];
+    const laterReading = withManga(firstUndo,{currentChapter:28,updatedAt:latest});
+
+    for (const [local,remote] of [[laterReading,secondUndo],[secondUndo,laterReading]]) {
+        const merged = V.mergeWorks(local,remote);
+        assert.equal(mangaFrom(merged).mangaRestoredFromDeletedAt,secondDeletion);
+        assert.equal(mangaFrom(merged).currentChapter,28);
+        assert.equal(mangaFrom(V.mergeWorks(merged,firstTombstone)).deletedAt,null);
+        assert.equal(mangaFrom(V.mergeWorks(secondTombstone,merged)).deletedAt,null);
+        const thirdTombstone = V.deleteMangaEntry(secondUndo,target,latest).works;
+        assert.equal(mangaFrom(V.mergeWorks(merged,thirdTombstone)).deletedAt,latest);
+    }
+
+    const invalid = withManga(live,{mangaRestoredFromDeletedAt:deleted,updatedAt:created});
+    const unmarkedNew = withManga(live,{updatedAt:latest});
+    for (const [local,remote] of [[invalid,unmarkedNew],[unmarkedNew,invalid]]) {
+        const merged = V.mergeWorks(local,remote);
+        assert.ok(!mangaFrom(merged).mangaRestoredFromDeletedAt);
+        assert.equal(mangaFrom(V.mergeWorks(merged,firstTombstone)).deletedAt,deleted);
+    }
+    const invalidExplicit = withManga(live,{mangaRestoredFromDeletedAt:deleted,mangaRestoredAt:"invalid",updatedAt:latest});
+    assert.equal(mangaFrom(V.mergeWorks(invalidExplicit,firstTombstone)).deletedAt,deleted);
+    const legacyUndo = withManga(firstUndo,{updatedAt:restored});
+    delete mangaFrom(legacyUndo).mangaRestoredAt;
+    assert.equal(mangaFrom(V.mergeWorks(unmarkedNew,legacyUndo)).mangaRestoredAt,restored);
+    const skewed = V.updateMangaProgress(firstUndo,mangaId,1,0,created).works;
+    assert.equal(mangaFrom(skewed).updatedAt,created);
+    const replay = V.mergeWorks(firstTombstone,skewed);
+    assert.equal(mangaFrom(replay).deletedAt,null);
+    assert.equal(mangaFrom(replay).mangaRestoredAt,restored);
+});
+
+test("manual confirmation attaches verified catalog identity to the original work and keeps existing reading data", () => {
+    const manual = library({author:"人工作者",year:1998,coverUrl:"https://cdn.example.com/manual.jpg",aliases:["我自己的別名"]});
+    const selection = {...target,candidate:candidate()};
+    assert.equal(V.addSearchedManga(manual,candidate(),restored).status,"possible");
+    const linked = V.linkSearchedMangaToManualEntry(manual,selection,restored);
+    assert.equal(linked.found,true);
+    assert.equal(linked.changed,true);
+    assert.strictEqual(linked.works[1],manual[1]);
+    assert.deepEqual(mangaFrom(linked.works),{
+        ...mangaFrom(manual), sourceFormat:"MANGA", sourceProvider:"anilist", sourceId:"118586",
+        sourceUrl:"https://anilist.co/manga/118586", anilistMangaId:"118586", dataSource:"AniList",
+        aliases:[title,"我自己的別名","葬送のフリーレン"],updatedAt:restored
+    });
+    assert.equal(V.findMangaCandidate(linked.works,candidate()).status,"existing");
+    assert.equal(V.linkSearchedMangaToManualEntry(linked.works,selection,restored).changed,false);
+    const result = V.importBackup({animeList:[],works:[]},V.createBackup({animeList:[],works:linked.works,mangaReadHistory:history()}),"replace");
+    assert.equal(V.findMangaCandidate(result.works,candidate()).mediaId,mangaId);
+    assert.deepEqual(result.mangaReadHistory,history());
+});
+
+test("manual catalog association fails closed on stale, source-bearing, duplicate and unverified entries", () => {
+    const lookup = candidate();
+    const manual = library();
+    const sibling = [manual[0],V.createStandaloneWork("manga",{id:"same-name",title},created)];
+    const exact = V.createStandaloneWork("manga",{...lookup,id:"another-catalog-id",deletedAt:deleted},created);
+    const tests = [
+        [manual,{...target,candidate:candidate({sourceFormat:"NOVEL"})}],
+        [manual,{...target,candidate:candidate({relationType:"SOURCE",animeSourceId:"154587"})}],
+        [library({deletedAt:deleted}),{...target,candidate:lookup}],
+        [library({sourceId:"118586"}),{...target,candidate:lookup}],
+        [library({anilistMangaId:"118586"}),{...target,candidate:lookup}],
+        [library({title:"另一部漫畫",aliases:[title]}),{...target,candidate:lookup}],
+        [sibling,{...target,candidate:lookup}],
+        [[...manual,exact],{...target,candidate:lookup}]
+    ];
+    for (const [works,selection] of tests) {
+        const result = V.linkSearchedMangaToManualEntry(works,selection,restored);
+        assert.equal(result.changed,false);
+        assert.strictEqual(result.works,works);
+    }
+    const result = V.linkSearchedMangaToManualEntry(manual,{...target,candidate:lookup},restored);
+    assert.equal(mangaFrom(result.works).author,"山田鐘人");
+    assert.equal(mangaFrom(result.works).year,2020);
+    assert.equal(mangaFrom(result.works).coverUrl,coverUrl);
+    assert.equal(mangaFrom(result.works).totalChapters,35);
+});

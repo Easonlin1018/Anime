@@ -1,5 +1,18 @@
 # Anime Tracker 開發交接
 
+## 2026-12-12 v22 漫畫已出版話數與收藏操作
+
+[Draft PR #23](https://github.com/Easonlin1018/Anime/pull/23) 的產品候選為 `804dd9458ab8023a5ba5c259bb1e2249ad25cae3`，延續正式 v21 合併提交 `eec30258f53eb2605ad117b94a8e178020ca94e9`。
+
+- 開啟網站、返回前景或恢復連線時，符合條件的收藏會分批更新。已核對的 AniList 漫畫識別碼直接查詢 MangaBaka。只有 Wikidata QID 的早期收藏先核對唯一的漫畫 P8731。手動收藏缺少識別證據時維持未知，已完結作品沿用收藏總話數。畫面把「已出」與閱讀進度分開，詳情顯示來源、授權與查詢日。話數是 MangaBaka 收錄的出版量，資料更新時間依來源而異。[識別碼查找文件](https://mangabaka.org/developers/guides/map-your-ids) · [資料授權](https://mangabaka.org/about/data-license)
+- Edge 用實際來源查到《航海王》1201 話及《葬送的芙莉蓮》147 話。兩筆測試收藏保留原先第 1199 話及第 140 話、筆記、評分和閱讀歷史。《航海王》與 VIZ 列出的最新一話相符。[VIZ 最新連載](https://www.viz.com/shonenjump?locale=en)
+- 首版審查重現 Wikidata 對應變更、查無可靠資料時舊話數殘留，以及跨分頁來源已變動仍繪製舊話數。收藏接近 localStorage 容量時，選用快取也可能占用閱讀寫入的空間。新版追蹤已核對的來源 ID、以持久化的收藏驗證畫面所屬，並把話數快取移到獨立 IndexedDB。404 或來源身份歧義時移除舊值，暫時斷線或 503 保留最後一次成功值。
+- 正式 v21 在獨立 Edge 設定檔可成功搜尋和新增新作品，先前已手動建立的同名漫畫只能開啟核對詳情。新版增加明確的「加入來源」，核對成功後沿用原作品 ID、閱讀進度、筆記及歷史。查詢不可用時可用「改用手動新增」，自動帶入輸入的書名。卡片右上新增「刪除」與刪除後的復原操作，相關動畫、小說及原本的閱讀資料保留。
+- 新增與刪除使用既有寫入協調和單一收藏寫入。舊備份或未更新的分頁不能讓漫畫自動回到收藏。明確復原後保留該次復原證據，接受真正更新的刪除。跨分頁驗收確認已刪漫畫的舊編輯表單會拒絕儲存，原筆記、第 12 話進度及歷史維持原樣。Edge 用實際 AniList 與 MangaBaka 回應補上《葬送的芙莉蓮》來源、查到 147 話、刪除再恢復同一筆，仍保留第 1 話與原歷史。
+- Node 690／690、瀏覽器 108／108、Service Worker 升級 30／30。Sentinel 沿用 `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`，定向 23／23，並核對前階段話數快取審查。最終共用核心搭配原生基準 `08fc8c97` 打包，原生 Node 4／4、Chromium 與 WebKit 模擬原生儲存橋接 2／2。與本版同一提交的 iPhone 模擬器驗收及正式發布狀態見 PR。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48910058994) · [Safari 模擬器](https://github.com/Easonlin1018/Anime/actions/runs/48910059031) · [主畫面模擬器](https://github.com/Easonlin1018/Anime/actions/runs/48910059016)
+
+- 2026-12-12 維護者批准兩項 iPhone 模擬器驗收通過後合併並更新正式站。同一產品提交 `804dd94` 在 iPhone 17／iOS 26.5 Safari 通過 9／9，包含搜尋《葬送的芙莉蓮》、載入已出版 147 話、記第 1 話及一筆閱讀歷史，來源回應使用驗收錄製資料。iPhone 17／iOS 26.2 主畫面通過安裝、獨立開啟、關閉測試站後離線重開。Safari 首輪導覽逾時，第二輪截圖逾時，最終以驗收工具提交 `06f8a2f` 通過，產品資源仍為 `804dd94`。瀏覽器回歸重跑 108／108。正式部署驗證將記錄於 PR。[Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/48912373002/artifacts/16590380463) · [主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/48910059016/artifacts/16588887447) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48910058994/attempts/2)
+
 ## 2026-12-11 v21 漫畫搜尋優先使用 AniList
 
 [Draft PR #22](https://github.com/Easonlin1018/Anime/pull/22) 的產品為 `611de9ba6bbecde4c47d9b56050745203f79570c`，基準為正式 v20 `38f4f470f91bd1611c14e1650612e9bf6b78f1e4`。
