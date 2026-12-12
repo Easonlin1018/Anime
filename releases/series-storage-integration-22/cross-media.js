@@ -14,6 +14,7 @@
     let filters = {};
     let query = "";
     let catalogRequest = null;
+    let mangaDeleteUndo = null;
     const chapterCacheKey = "anime_tracker_manga_chapter_cache_v1";
     const chapterRefreshInterval = 4 * 60 * 60 * 1000;
     const chapterRetryInterval = 15 * 60 * 1000;
@@ -217,7 +218,11 @@
     function activeMediaEntries(work) { return (work?.mediaEntries || []).filter(entry => !entry.deletedAt); }
     function findWork(workId) { return works.find(work => String(work.workId) === String(workId)); }
     function findWorkByMediaId(mediaId, includeDeleted = false) { return works.find(work => (includeDeleted ? work.mediaEntries : activeMediaEntries(work)).some(entry => String(entry.id) === String(mediaId))); }
-    function findMedia(mediaId, includeDeleted = false) { const work=findWorkByMediaId(mediaId, includeDeleted); return (includeDeleted ? work?.mediaEntries : activeMediaEntries(work)).find(entry => String(entry.id) === String(mediaId)) || null; }
+    function findMedia(mediaId, includeDeleted = false) {
+        const work = findWorkByMediaId(mediaId,includeDeleted);
+        const entries = includeDeleted ? work?.mediaEntries ?? [] : activeMediaEntries(work);
+        return entries.find(entry => String(entry.id) === String(mediaId)) || null;
+    }
     function mediaTypes(work) { return new Set(activeMediaEntries(work).map(entry => entry.mediaType)); }
     function mediaBadges(work) { return ["anime","manga","novel"].filter(type => mediaTypes(work).has(type)).map(type => `<span class="v11-badge cross-media-badge" aria-label="${mediaLabels[type]}">${mediaLabels[type]}</span>`).join(""); }
 
@@ -239,6 +244,7 @@
                         <button type="submit">搜尋漫畫</button>
                     </form>
                     <div id="manga-catalog-status" class="tiny-note" role="status" hidden></div>
+                    <button type="button" id="manga-catalog-manual" class="manga-manual-fallback" hidden>改用手動新增</button>
                     <div id="manga-catalog-results" class="manga-catalog-results" hidden></div>
                 </div>
             </details>
@@ -250,6 +256,10 @@
             <details class="collection-tools"><summary class="collection-tools-title">篩選漫畫與其他媒體</summary>
                 <div class="collection-tools-body cross-media-filters"><select data-work-filter="mediaType" aria-label="媒體類型"><option value="">全部媒體</option><option value="anime">動畫</option><option value="manga">漫畫</option><option value="novel">小說</option></select><select data-work-filter="readingStatus" aria-label="閱讀狀態"><option value="">全部閱讀狀態</option>${Object.entries(readingLabels).map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select><select data-work-filter="mangaStatus" aria-label="連載狀態"><option value="">全部連載狀態</option>${Object.entries(statusLabels).map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select><label><input type="checkbox" data-work-filter="hasAnime"> 有動畫</label><label><input type="checkbox" data-work-filter="hasManga"> 有漫畫</label><label><input type="checkbox" data-work-filter="hasNovel"> 有小說</label><label><input type="checkbox" data-work-filter="reminder"> 有更新提醒</label></div>
             </details>
+            <div id="manga-library-feedback" class="manga-library-feedback" hidden>
+                <div role="status" tabindex="-1"></div>
+                <button type="button" data-undo-manga-delete hidden>復原刪除</button>
+            </div>
             <div id="cross-media-list"></div>
             <details class="collection-tools"><summary class="collection-tools-title">閱讀統計</summary><div id="cross-media-stats" class="collection-tools-body"></div></details>`;
         document.querySelector(".container")?.append(section);
@@ -260,9 +270,14 @@
         const catalogForm = section.querySelector("#manga-catalog-form");
         catalogForm.addEventListener("submit", searchMangaCatalog);
         catalogForm.addEventListener("input", clearCatalogSearch);
+        section.querySelector("#manga-catalog-manual").addEventListener("click", openManualManga);
         section.querySelector("#manga-catalog-results").addEventListener("click", event => {
             const button = event.target.closest("[data-catalog-manga]");
             if (button) void addCatalogManga(button);
+            const link = event.target.closest("[data-link-catalog-manga]");
+            if (link) void updateCatalogManga(link,"link");
+            const restore = event.target.closest("[data-restore-catalog-manga]");
+            if (restore) void updateCatalogManga(restore,"restore");
         });
         document.getElementById("cross-media-add").addEventListener("submit", createWork);
         document.getElementById("cross-media-search").addEventListener("input", event => { query=event.target.value; renderMangaPage(); });
@@ -273,10 +288,33 @@
         });
     }
 
-    function catalogMessage(message = "") {
+    function catalogMessage(message = "", offerManual = false) {
         const status = document.getElementById("manga-catalog-status");
         status.textContent = message;
         status.hidden = !message;
+        document.getElementById("manga-catalog-manual").hidden = !offerManual;
+    }
+
+    function openManualManga() {
+        const manual = document.getElementById("cross-media-manual");
+        const form = manual.querySelector("form");
+        form.elements.mediaType.value = "manga";
+        form.elements.title.value = document.getElementById("manga-catalog-form").elements.title.value.trim();
+        manual.open = true;
+        form.elements.title.focus();
+    }
+
+    function mangaLibraryMessage(message, allowUndo = false) {
+        const feedback = document.getElementById("manga-library-feedback");
+        const status = feedback.querySelector('[role="status"]');
+        status.textContent = message;
+        feedback.querySelector("[data-undo-manga-delete]").hidden = !allowUndo;
+        feedback.hidden = false;
+        status.focus();
+    }
+
+    function canLinkManualManga(match) {
+        return match.status === "possible" && V.isSourceFreeMangaEntry(findMedia(match.mediaId));
     }
 
     function clearCatalogSearch() {
@@ -302,12 +340,18 @@
             const image = mangaCover(candidate.coverUrl);
             const action = match.status === "new" ? "加入收藏" : match.status === "existing" ? "查看收藏"
                 : match.status === "possible" && match.mediaId ? "核對同名收藏" : "";
+            const link = canLinkManualManga(match);
+            const restore = match.status === "deleted" && findMedia(match.mediaId,true)?.deletedAt && !findWork(match.workId)?.deletedAt;
             const blocked = match.status === "deleted" ? "這部作品曾刪除"
                 : match.status === "possible" ? "有多筆同名收藏" : "來源有衝突，請先核對收藏";
+            const primary = action ? `<button type="button" data-catalog-manga="${index}" aria-label="${action} ${esc(candidate.title)}">${action}</button>`
+                : `<span class="tiny-note">${blocked}</span>`;
+            const extra = link ? `<button type="button" data-link-catalog-manga="${index}" aria-label="加入來源 ${esc(candidate.title)}">加入來源</button>`
+                : restore ? `<button type="button" data-restore-catalog-manga="${index}" aria-label="恢復收藏 ${esc(candidate.title)}">恢復收藏</button>` : "";
+            const detail = link ? '<div class="tiny-note">同一部漫畫可加入來源並保留原進度。</div>' : "";
             return `<article class="manga-catalog-row">${image}<div>
-                <strong>${esc(candidate.title)}</strong>${metadata ? `<div class="tiny-note">${esc(metadata)}</div>` : ""}</div>
-                ${action ? `<button type="button" data-catalog-manga="${index}" aria-label="${action} ${esc(candidate.title)}">${action}</button>`
-                    : `<span class="tiny-note">${blocked}</span>`}</article>`;
+                <strong>${esc(candidate.title)}</strong>${metadata ? `<div class="tiny-note">${esc(metadata)}</div>` : ""}${detail}</div>
+                <div class="manga-catalog-actions">${primary}${extra}</div></article>`;
         }).join("");
     }
 
@@ -360,8 +404,8 @@
         event.preventDefault();
         const title = String(new FormData(event.currentTarget).get("title") || "").trim();
         clearCatalogSearch();
-        if (!title) return;
-        if (navigator.onLine === false) return catalogMessage("目前離線，連線後可搜尋漫畫。");
+        if (!title) return catalogMessage("請輸入漫畫名稱。");
+        if (navigator.onLine === false) return catalogMessage("目前離線，可以先手動新增。",true);
         const request = { controller:new AbortController(), candidates:[] };
         catalogRequest = request;
         catalogMessage("正在搜尋漫畫…");
@@ -370,10 +414,16 @@
             if (catalogRequest !== request) return;
             syncAnime();
             renderCatalogResults();
-            catalogMessage(request.candidates.length ? "" : "找不到這個名稱。可改用別名或原文再搜尋。");
+            if (request.candidates.length) catalogMessage();
+            else catalogMessage("找不到這個名稱。可改用別名搜尋或手動新增。",true);
         } catch {
-            if (catalogRequest === request) catalogMessage("漫畫搜尋暫時無法使用，請稍後再搜尋。");
+            if (catalogRequest === request) catalogMessage("漫畫搜尋暫時無法使用，可以先手動新增。",true);
         }
+    }
+
+    function commitMangaWorks(nextWorks) {
+        commitAnimeStartupChanges([{ key:V.WORKS_KEY,value:JSON.stringify(nextWorks) }],animeList);
+        works = nextWorks;
     }
 
     async function addCatalogManga(button) {
@@ -382,12 +432,11 @@
         if (!candidate || button.disabled) return;
         button.disabled = true;
         try {
-            await window.runAnimeStorageWrite(() => {
+            const saved = await window.runAnimeStorageWrite(() => {
                 if (catalogRequest !== request || !button.isConnected || button.closest("[hidden]")) return;
                 const result = V.addSearchedManga(works,candidate);
                 if (result.added) {
-                    commitAnimeStartupChanges([{key:V.WORKS_KEY,value:JSON.stringify(result.works)}],animeList);
-                    works = result.works;
+                    commitMangaWorks(result.works);
                     renderMangaPage();
                     window.requestAnimeAutoSync?.({persistedOnly:true});
                     showToast("已加入漫畫");
@@ -398,16 +447,60 @@
                     openWorkDetail(result.workId,result.entry.id);
                 } else catalogMessage("收藏狀態已更新，請確認搜尋結果。");
             });
+            if (saved === false && catalogRequest === request) catalogMessage("漫畫尚未加入。請先確認本機儲存狀態，再試一次。");
         } finally {
             button.disabled = false;
         }
+    }
+
+    async function updateCatalogManga(button, mode) {
+        const request = catalogRequest;
+        const index = Number(mode === "link" ? button.dataset.linkCatalogManga : button.dataset.restoreCatalogManga);
+        const candidate = request?.candidates[index];
+        if (!candidate || button.disabled) return;
+        const initial = V.findMangaCandidate(works,candidate);
+        const entry = findMedia(initial.mediaId,true);
+        if (mode === "link" && (!canLinkManualManga(initial)
+            || !window.confirm(`將《${candidate.title}》的來源加入同一部舊收藏，保留原有進度及筆記嗎？`))) return;
+        button.disabled = true;
+        try {
+            const saved = await window.runAnimeStorageWrite(() => {
+                if (catalogRequest !== request || !button.isConnected || button.closest("[hidden]")) return;
+                const match = V.findMangaCandidate(works,candidate);
+                if (match.workId !== initial.workId || match.mediaId !== initial.mediaId) {
+                    renderCatalogResults();
+                    return catalogMessage("收藏狀態已更新，請重新確認。");
+                }
+                const target = {workId:match.workId,mediaId:match.mediaId};
+                const result = mode === "link"
+                    ? V.linkSearchedMangaToManualEntry(works,{...target,candidate})
+                    : match.status === "deleted" && V.restoreDeletedMangaEntry(works,{...target,deletedAt:entry?.deletedAt});
+                if (!result?.changed) {
+                    renderCatalogResults();
+                    return catalogMessage("收藏狀態已更新，請重新確認。");
+                }
+                commitMangaWorks(result.works);
+                if (mangaDeleteUndo?.workId === target.workId && mangaDeleteUndo.mediaId === target.mediaId) {
+                    mangaDeleteUndo = null;
+                    document.getElementById("manga-library-feedback").hidden = true;
+                }
+                renderMangaPage();
+                renderCatalogResults();
+                catalogMessage();
+                window.requestAnimeAutoSync?.({persistedOnly:true});
+                showToast(mode === "link" ? "來源已加入原本的收藏" : "已恢復漫畫收藏");
+                document.querySelector(`[data-catalog-manga="${index}"]`)?.focus({preventScroll:true});
+                openWorkDetail(target.workId,target.mediaId);
+            });
+            if (saved === false && catalogRequest === request) catalogMessage("收藏尚未儲存。請先確認本機儲存狀態，再試一次。");
+        } finally { button.disabled = false; }
     }
 
     function createWork(event) {
         event.preventDefault();
         const form = event.currentTarget, data = new FormData(form);
         const title=String(data.get("title") || "").trim(), mediaType=String(data.get("mediaType") || "manga");
-        if (!title) return;
+        if (!title) return showToast("請輸入作品名稱");
         return window.runAnimeStorageWrite(() => {
             const work = V.createStandaloneWork(mediaType, { title, readingStatus:mediaType === "manga" ? "planning" : undefined, manuallyLinked:true, relationLocked:true });
             saveNewMedia([...works, work], work.mediaEntries[0]);
@@ -435,8 +528,7 @@
     }
     function saveNewMedia(nextWorks, entry) {
         if (entry.mediaType !== "anime") {
-            works = nextWorks;
-            persist();
+            commitMangaWorks(V.migrateWorks(animeList,nextWorks));
             return;
         }
         const nextList = [...animeList, V.migrateAnime({ ...entry, category:"backlog" })];
@@ -464,7 +556,9 @@
             const next = update.known ? `下一話 ${esc(new Date(manga.nextChapterAt).toLocaleString("zh-TW"))}` : "";
             const readingId = esc(manga.id);
             return `<article class="v11-card manga-card">
-                <div class="cross-media-title"><button type="button" data-open-work="${workId}" data-media-id="${readingId}">${esc(manga.title)}</button>${update.unread ? '<span class="manga-update-dot" aria-label="已更新但未閱讀">新</span>' : ""}</div>
+                <div class="cross-media-title"><button type="button" data-open-work="${workId}" data-media-id="${readingId}">${esc(manga.title)}</button>${update.unread ? '<span class="manga-update-dot" aria-label="已更新但未閱讀">新</span>' : ""}
+                    <button type="button" class="manga-remove" data-delete-manga="${readingId}" data-work-id="${workId}" aria-label="刪除漫畫 ${esc(manga.title)}">刪除</button>
+                </div>
                 <div>${mediaBadges(work)}</div>
                 ${edition ? `<div>${esc(edition)}</div>` : ""}
                 <div class="manga-card-progress">閱讀進度：第 ${esc(manga.currentChapter)}${total} 話</div>
@@ -814,8 +908,48 @@
     }
     function searchMediaEvents(workId,mediaId){const work=findWork(workId),media=work?.mediaEntries.find(entry=>String(entry.id)===String(mediaId));if(!media||typeof window.searchEventsByMedia!=="function")return showToast("活動搜尋尚未載入");window.searchEventsByMedia(work,media);}
 
+    function deleteManga(button) {
+        const {workId,deleteManga:mediaId} = button.dataset;
+        const manga = findMedia(mediaId);
+        if (!manga || manga.mediaType !== "manga"
+            || !window.confirm(`要從收藏移除《${manga.title}》嗎？可復原到原本的閱讀進度。`)) return;
+        return window.runAnimeStorageWrite(() => {
+            const deletedAt = new Date().toISOString();
+            const result = V.deleteMangaEntry(works,{workId,mediaId},deletedAt);
+            if (!result.changed) return mangaLibraryMessage("這筆收藏已變動，請重新確認。");
+            commitMangaWorks(result.works);
+            mangaDeleteUndo = {workId,mediaId,deletedAt:findMedia(mediaId,true).deletedAt};
+            renderMangaPage();
+            renderCatalogResults();
+            window.requestAnimeAutoSync?.({persistedOnly:true});
+            mangaLibraryMessage(`已移除《${manga.title}》`,true);
+        });
+    }
+
+    function undoMangaDelete() {
+        const target = mangaDeleteUndo;
+        if (!target) return;
+        return window.runAnimeStorageWrite(() => {
+            if (mangaDeleteUndo !== target) return;
+            const result = V.restoreDeletedMangaEntry(works,target);
+            if (!result.changed) {
+                mangaDeleteUndo = null;
+                return mangaLibraryMessage("這筆收藏已變動，請重新確認。");
+            }
+            commitMangaWorks(result.works);
+            mangaDeleteUndo = null;
+            renderMangaPage();
+            renderCatalogResults();
+            window.requestAnimeAutoSync?.({persistedOnly:true});
+            mangaLibraryMessage("已復原漫畫收藏");
+        });
+    }
+
     function delegatedClick(event) {
         const target = event.target;
+        const remove = target.closest("[data-delete-manga]");
+        if (remove) return deleteManga(remove);
+        if (target.closest("[data-undo-manga-delete]")) return undoMangaDelete();
         const open = target.closest("[data-open-work]");
         if (open) return openWorkDetail(open.dataset.openWork, open.dataset.mediaId);
         const tab = target.closest("[data-media-tab]");

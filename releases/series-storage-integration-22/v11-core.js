@@ -3858,11 +3858,92 @@
 
     const fetchMangaChapterCount = createMangaChapterClient();
 
+    function findMangaActionTarget(works, selection) {
+        const workId = backupId(selection?.workId), mediaId = backupId(selection?.mediaId);
+        if (!workId || !mediaId || !Array.isArray(works)) return null;
+        const matchingWorks = works.filter(work => backupId(work?.workId) === workId);
+        if (matchingWorks.length !== 1 || matchingWorks[0].deletedAt || !Array.isArray(matchingWorks[0].mediaEntries)) return null;
+        const work = matchingWorks[0];
+        const matches = works.flatMap(item => arrayOf(item?.mediaEntries)).filter(entry => backupId(entry?.id) === mediaId);
+        if (matches.length !== 1 || matches[0].mediaType !== "manga" || !arrayOf(work.mediaEntries).includes(matches[0])) return null;
+        return { work, entry:matches[0] };
+    }
+
+    function mangaActionTime(entry, at) {
+        const time = at instanceof Date ? at.getTime() : savedBackupTime(at);
+        if (!Number.isFinite(time)) return "";
+        const previous = [entry.updatedAt, entry.deletedAt].map(savedBackupTime).filter(Number.isFinite);
+        const next = new Date(Math.max(time,...previous.map(timestamp => timestamp + 1)));
+        return Number.isFinite(next.getTime()) ? next.toISOString() : "";
+    }
+
+    function finishMangaAction(works, { work, entry }, patch, updatedAt) {
+        const nextEntry = { ...entry, ...patch, updatedAt };
+        const nextWork = { ...work,
+            updatedAt:savedBackupTime(work.updatedAt) > savedBackupTime(updatedAt) ? work.updatedAt : updatedAt,
+            mediaEntries:work.mediaEntries.map(item => item === entry ? nextEntry : item)
+        };
+        return { works:works.map(item => item === work ? nextWork : item), found:true, changed:true };
+    }
+
+    function deleteMangaEntry(works, selection, at = new Date().toISOString()) {
+        const target = findMangaActionTarget(works,selection);
+        if (!target) return { works, found:false, changed:false };
+        const updatedAt = mangaActionTime(target.entry,at);
+        if (!updatedAt || target.entry.deletedAt || target.entry.category === "_deleted") return { works, found:true, changed:false };
+        return finishMangaAction(works,target,{ deletedAt:updatedAt, mangaRestoredFromDeletedAt:null },updatedAt);
+    }
+
+    function restoreDeletedMangaEntry(works, selection, at = new Date().toISOString()) {
+        const target = findMangaActionTarget(works,selection);
+        if (!target) return { works, found:false, changed:false };
+        const { deletedAt } = target.entry;
+        const updatedAt = mangaActionTime(target.entry,at);
+        if (!updatedAt || !Number.isFinite(savedBackupTime(deletedAt)) || deletedAt !== selection?.deletedAt
+            || target.entry.category === "_deleted") return { works, found:true, changed:false };
+        return finishMangaAction(works,target,{ deletedAt:null, mangaRestoredFromDeletedAt:deletedAt },updatedAt);
+    }
+
+    const mangaIdentityFields = ["sourceProvider","source","dataSource","sourceUrl","sourceId","anilistMangaId",
+        "anilistId","aniListId","wikidataMangaId","wikidataMangaEvidence","evidenceUrl"];
+
+    function isSourceFreeMangaEntry(entry) {
+        return entry?.mediaType === "manga" && !entry.deletedAt && entry.category !== "_deleted"
+            && !mangaIdentityFields.some(field => hasAniListIdentityValue(entry[field]));
+    }
+
+    function linkSearchedMangaToManualEntry(works, selection, at = new Date().toISOString()) {
+        const target = findMangaActionTarget(works,selection);
+        if (!target) return { works, found:false, changed:false };
+        const { entry } = target;
+        const {candidate} = selection;
+        if (!isSourceFreeMangaEntry(entry) || candidate?.relationType !== "SEARCH") return { works, found:true, changed:false };
+        const match = findMangaCandidate(works,candidate);
+        const updatedAt = mangaActionTime(entry,at);
+        if (!updatedAt || match.status !== "possible" || match.workId !== backupId(target.work.workId)
+            || match.mediaId !== backupId(entry.id)) return { works, found:true, changed:false };
+
+        const sourceMetadata = candidate.sourceProvider === "anilist" ? savedAniListManga(candidate) : savedWikidataManga(candidate,false);
+        const patch = Object.fromEntries(mangaIdentityFields.filter(field => hasAniListIdentityValue(sourceMetadata[field]))
+            .map(field => [field,sourceMetadata[field]]));
+        if (sourceMetadata.sourceFormat) patch.sourceFormat = sourceMetadata.sourceFormat;
+        for (const field of ["author","coverUrl","year"]) {
+            if (!hasAniListIdentityValue(entry[field]) && hasAniListIdentityValue(sourceMetadata[field])) patch[field] = sourceMetadata[field];
+        }
+        patch.aliases = [...new Set([...arrayOf(entry.aliases),sourceMetadata.title,...arrayOf(sourceMetadata.aliases)])];
+        return finishMangaAction(works,target,patch,updatedAt);
+    }
+
 
     function updateMangaProgress(works, mediaId, deltaChapters = 0, deltaVolumes = 0, at = new Date().toISOString()) {
         const next = arrayOf(works).map(work => normalizeWork(work, at));
         let targetWork = null, target = null;
-        for (const work of next) { const entry = work.mediaEntries.find(item => item.mediaType === "manga" && String(item.id) === String(mediaId)); if (entry) { targetWork = work; target = entry; break; } }
+        for (const work of next) {
+            if (work.deletedAt) continue;
+            const entry = work.mediaEntries.find(item => item.mediaType === "manga" && !item.deletedAt
+                && item.category !== "_deleted" && String(item.id) === String(mediaId));
+            if (entry) { targetWork = work; target = entry; break; }
+        }
         if (!target) return { works, found:false, changed:false, reason:"not-found", media:null, historyRecord:null };
         const oldChapter = target.currentChapter, oldVolume = target.currentVolume;
         const chapterRequested = Math.max(0, oldChapter + numberOr(deltaChapters));
@@ -4120,6 +4201,20 @@
         return [...map.values()];
     }
 
+    function chooseMangaDeletionState(current, incoming) {
+        if (current.mediaType !== "manga" || incoming.mediaType !== "manga" || current.deletedAt === incoming.deletedAt) return null;
+        if (!current.deletedAt && !incoming.deletedAt) return null;
+        if (current.deletedAt && incoming.deletedAt) {
+            const left = savedBackupTime(current.deletedAt), right = savedBackupTime(incoming.deletedAt);
+            return right > left || !Number.isFinite(left) ? incoming : current;
+        }
+        const tombstone = current.deletedAt ? current : incoming;
+        const active = current.deletedAt ? incoming : current;
+        const deletionTime = savedBackupTime(tombstone.deletedAt);
+        return active.mangaRestoredFromDeletedAt === tombstone.deletedAt && savedBackupTime(active.updatedAt) > deletionTime
+            ? active : tombstone;
+    }
+
     function mergeWorks(local, incoming) {
         const map = new Map(arrayOf(local).map(work => { const normalized=normalizeWork(work); return [String(normalized.workId), normalized]; }));
         arrayOf(incoming).map(work => normalizeWork(work)).forEach(remote => {
@@ -4128,16 +4223,28 @@
             const media = new Map(current.mediaEntries.map(entry => [String(entry.id), entry]));
             remote.mediaEntries.forEach(entry => {
                 const sourceMatches = entry.mediaType === "anime" ? []
-                    : [...media.values()].filter(item => sameWorkMediaSource(entry, item));
+                    : [...media.values()].filter(item => sameWorkMediaSource(entry, item)
+                        && (entry.mediaType !== "manga" || (!entry.deletedAt && !item.deletedAt)));
                 const old = media.get(String(entry.id)) || (sourceMatches.length === 1 ? sourceMatches[0] : null);
                 if (!old) { media.set(String(entry.id), entry); return; }
+                const lifecycle = chooseMangaDeletionState(old,entry);
+                if (lifecycle) {
+                    const other = lifecycle === old ? entry : old;
+                    media.set(String(old.id), { ...other, ...lifecycle, id:old.id });
+                    return;
+                }
                 if (old.relationLocked && !entry.relationLocked) return;
                 if (Date.parse(entry.updatedAt) >= Date.parse(old.updatedAt)) media.set(String(old.id), { ...old, ...entry, id:old.id });
             });
             const newer = Date.parse(remote.updatedAt) >= Date.parse(current.updatedAt) ? remote : current;
             map.set(String(current.workId), normalizeWork({ ...current, ...newer, workId:current.workId, aliases:[...new Set([...current.aliases, ...remote.aliases])], mediaEntries:[...media.values()] }));
         });
-        return [...map.values()];
+        const works = [...map.values()];
+        const deletedIds = new Set(works.flatMap(work => work.mediaEntries.filter(entry => entry.mediaType === "manga" && entry.deletedAt)
+            .map(entry => backupId(entry.id))).filter(Boolean));
+        if (!deletedIds.size) return works;
+        return works.map(work => ({ ...work, mediaEntries:work.mediaEntries.filter(entry => entry.mediaType !== "manga" || entry.deletedAt
+            || !deletedIds.has(backupId(entry.id))) }));
     }
 
     function savedBackupTime(value) {
@@ -4537,6 +4644,7 @@
         createAniListMangaSearch, searchAniListManga, mangaCatalogTitleKey, withWikidataMangaIdentity,
         mangaChapterLookupTarget, createWikidataMangaAniListLookup, lookupWikidataMangaAniListId,
         createMangaChapterClient, fetchMangaChapterCount,
+        deleteMangaEntry, restoreDeletedMangaEntry, isSourceFreeMangaEntry, linkSearchedMangaToManualEntry,
         updateMangaProgress, commitMangaProgress, mangaUpdateInfo, adaptationProgress,
         mangaStats, searchWorks, normalizeEbookLinks, validHttpUrl, resolvePosterUrl, resolvePosterUrls,
         getStoredAniListPosterUrls, getAnimePosterCandidates, getAnimeCoverRecoveryId, getAnimeCoverRecoveryTitle,
