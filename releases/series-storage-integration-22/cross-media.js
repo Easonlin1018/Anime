@@ -220,6 +220,7 @@
     function findWorkByMediaId(mediaId, includeDeleted = false) { return works.find(work => (includeDeleted ? work.mediaEntries : activeMediaEntries(work)).some(entry => String(entry.id) === String(mediaId))); }
     function findMedia(mediaId, includeDeleted = false) {
         const work = findWorkByMediaId(mediaId,includeDeleted);
+        if (work?.deletedAt && !includeDeleted) return null;
         const entries = includeDeleted ? work?.mediaEntries ?? [] : activeMediaEntries(work);
         return entries.find(entry => String(entry.id) === String(mediaId)) || null;
     }
@@ -426,6 +427,14 @@
         works = nextWorks;
     }
 
+    function updateMangaLibraryViews() {
+        renderMangaPage();
+        renderCatalogResults();
+        if (typeof renderList === "function") renderList();
+        window.refreshV11?.();
+        window.requestAnimeAutoSync?.({persistedOnly:true});
+    }
+
     async function addCatalogManga(button) {
         const request = catalogRequest;
         const candidate = request?.candidates[Number(button.dataset.catalogManga)];
@@ -484,10 +493,8 @@
                     mangaDeleteUndo = null;
                     document.getElementById("manga-library-feedback").hidden = true;
                 }
-                renderMangaPage();
-                renderCatalogResults();
+                updateMangaLibraryViews();
                 catalogMessage();
-                window.requestAnimeAutoSync?.({persistedOnly:true});
                 showToast(mode === "link" ? "來源已加入原本的收藏" : "已恢復漫畫收藏");
                 document.querySelector(`[data-catalog-manga="${index}"]`)?.focus({preventScroll:true});
                 openWorkDetail(target.workId,target.mediaId);
@@ -856,7 +863,13 @@
     }
     function updateMangaProgressLocked(mediaId, chapters, volumes=0){const result=V.commitMangaProgress(localStorage,works,mangaHistory,mediaId,chapters,volumes);if(!result.found)return showToast("找不到漫畫資料");if(!result.changed)return showToast(result.reason==="at-total"?"已達總話數":"閱讀進度沒有變更");works=result.works;mangaHistory=result.history;persist();renderMangaPage();const work=findWorkByMediaId(mediaId);if(!document.getElementById("v11-detail-modal")?.hidden)openWorkDetail(work.workId,mediaId);}
     function saveMangaForm(form){
-        const work=findWork(form.dataset.workId),manga=work?.mediaEntries.find(entry=>String(entry.id)===String(form.dataset.mediaId));if(!manga)return;
+        const work = findWork(form.dataset.workId);
+        const manga = activeMediaEntries(work).find(entry => entry.mediaType === "manga" && entry.category !== "_deleted"
+            && String(entry.id) === form.dataset.mediaId);
+        if (!manga || work.deletedAt) {
+            renderMangaPage();
+            return showToast("這筆漫畫已刪除或變動，無法儲存。");
+        }
         const data=new FormData(form),oldChapter=manga.currentChapter,oldVolume=manga.currentVolume;
         ["title","author","publisher","serialization","status","readingStatus","notes"].forEach(key=>manga[key]=String(data.get(key)||"").trim());
         manga.aliases=String(data.get("aliases")||"").split(/[、,，]/).map(x=>x.trim()).filter(Boolean);
@@ -919,9 +932,7 @@
             if (!result.changed) return mangaLibraryMessage("這筆收藏已變動，請重新確認。");
             commitMangaWorks(result.works);
             mangaDeleteUndo = {workId,mediaId,deletedAt:findMedia(mediaId,true).deletedAt};
-            renderMangaPage();
-            renderCatalogResults();
-            window.requestAnimeAutoSync?.({persistedOnly:true});
+            updateMangaLibraryViews();
             mangaLibraryMessage(`已移除《${manga.title}》`,true);
         });
     }
@@ -938,9 +949,7 @@
             }
             commitMangaWorks(result.works);
             mangaDeleteUndo = null;
-            renderMangaPage();
-            renderCatalogResults();
-            window.requestAnimeAutoSync?.({persistedOnly:true});
+            updateMangaLibraryViews();
             mangaLibraryMessage("已復原漫畫收藏");
         });
     }

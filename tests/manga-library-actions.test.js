@@ -49,7 +49,7 @@ test("deletion marks only the exact manga entry and preserves all manual data an
     assert.strictEqual(result.works[0].mediaEntries[0],works[0].mediaEntries[0]);
     assert.strictEqual(result.works[0].mediaEntries[2],works[0].mediaEntries[2]);
     assert.deepEqual(mangaFrom(result.works),{
-        ...mangaFrom(works),deletedAt:deleted,mangaRestoredFromDeletedAt:null,updatedAt:deleted
+        ...mangaFrom(works),deletedAt:deleted,mangaRestoredFromDeletedAt:null,mangaRestoredAt:null,updatedAt:deleted
     });
     assert.equal(V.updateMangaProgress(result.works,mangaId,1,0,restored).found,false);
     assert.deepEqual(V.deleteMangaEntry(result.works,target,restored),{works:result.works,found:true,changed:false});
@@ -90,6 +90,7 @@ test("restoration requires the exact current deletion token and original catalog
     assert.equal(manga.deletedAt,null);
     assert.equal(manga.mangaRestoredFromDeletedAt,deleted);
     assert.ok(manga.updatedAt > deleted);
+    assert.equal(manga.mangaRestoredAt,manga.updatedAt);
     const removedAgain = V.deleteMangaEntry(result.works,target,deleted).works;
     assert.notEqual(mangaFrom(removedAgain).deletedAt,deleted);
     assert.equal(V.restoreDeletedMangaEntry(removedAgain,{...target,deletedAt:deleted},restored).changed,false);
@@ -123,6 +124,72 @@ test("older merged backups and cloud replicas cannot revive a deleted manga; exa
     const movedMerge = V.mergeCloudPayload(payload(tombstone),payload(staleOwner));
     assert.equal(movedMerge.works.flatMap(work => work.mediaEntries).filter(entry => entry.id === mangaId).length,1);
     assert.equal(mangaFrom(movedMerge.works).deletedAt,deleted);
+});
+
+test("active replicas retain valid undo evidence independently of the newer reading metadata", () => {
+    const live = library();
+    const tombstone = V.deleteMangaEntry(live,target,deleted).works;
+    const undone = V.restoreDeletedMangaEntry(tombstone,{...target,deletedAt:deleted},restored).works;
+    const newer = "2026-12-12T04:00:00.000Z";
+    const stale = [{...live[0],mediaEntries:live[0].mediaEntries.map(entry => entry.id === mangaId
+        ? {...entry,currentChapter:22,notes:"更新過的閱讀筆記",updatedAt:newer} : entry)},live[1]];
+
+    for (const [local,remote] of [[stale,undone],[undone,stale]]) {
+        const merged = V.mergeWorks(local,remote);
+        const manga = mangaFrom(merged);
+        assert.equal(manga.mangaRestoredFromDeletedAt,deleted);
+        assert.equal(manga.currentChapter,22);
+        assert.equal(manga.notes,"更新過的閱讀筆記");
+        assert.equal(manga.updatedAt,newer);
+        assert.equal(manga.mangaRestoredAt,restored);
+        for (const [current,incoming] of [[merged,tombstone],[tombstone,merged]]) {
+            const replayed = V.mergeWorks(current,incoming);
+            assert.equal(mangaFrom(replayed).deletedAt,null);
+            assert.equal(mangaFrom(replayed).currentChapter,22);
+        }
+    }
+});
+
+test("only valid restore epochs can beat replayed tombstones for the same manga", () => {
+    const live = library();
+    const firstTombstone = V.deleteMangaEntry(live,target,deleted).works;
+    const firstUndo = V.restoreDeletedMangaEntry(firstTombstone,{...target,deletedAt:deleted},restored).works;
+    const secondDeletion = "2026-12-13T01:00:00.000Z";
+    const secondRestoration = "2026-12-13T02:00:00.000Z";
+    const latest = "2026-12-14T01:00:00.000Z";
+    const secondTombstone = V.deleteMangaEntry(firstUndo,target,secondDeletion).works;
+    const secondUndo = V.restoreDeletedMangaEntry(secondTombstone,{...target,deletedAt:secondDeletion},secondRestoration).works;
+    const withManga = (works, fields) => [{...works[0],mediaEntries:works[0].mediaEntries.map(entry => entry.id === mangaId
+        ? {...entry,...fields} : entry)},works[1]];
+    const laterReading = withManga(firstUndo,{currentChapter:28,updatedAt:latest});
+
+    for (const [local,remote] of [[laterReading,secondUndo],[secondUndo,laterReading]]) {
+        const merged = V.mergeWorks(local,remote);
+        assert.equal(mangaFrom(merged).mangaRestoredFromDeletedAt,secondDeletion);
+        assert.equal(mangaFrom(merged).currentChapter,28);
+        assert.equal(mangaFrom(V.mergeWorks(merged,firstTombstone)).deletedAt,null);
+        assert.equal(mangaFrom(V.mergeWorks(secondTombstone,merged)).deletedAt,null);
+        const thirdTombstone = V.deleteMangaEntry(secondUndo,target,latest).works;
+        assert.equal(mangaFrom(V.mergeWorks(merged,thirdTombstone)).deletedAt,latest);
+    }
+
+    const invalid = withManga(live,{mangaRestoredFromDeletedAt:deleted,updatedAt:created});
+    const unmarkedNew = withManga(live,{updatedAt:latest});
+    for (const [local,remote] of [[invalid,unmarkedNew],[unmarkedNew,invalid]]) {
+        const merged = V.mergeWorks(local,remote);
+        assert.ok(!mangaFrom(merged).mangaRestoredFromDeletedAt);
+        assert.equal(mangaFrom(V.mergeWorks(merged,firstTombstone)).deletedAt,deleted);
+    }
+    const invalidExplicit = withManga(live,{mangaRestoredFromDeletedAt:deleted,mangaRestoredAt:"invalid",updatedAt:latest});
+    assert.equal(mangaFrom(V.mergeWorks(invalidExplicit,firstTombstone)).deletedAt,deleted);
+    const legacyUndo = withManga(firstUndo,{updatedAt:restored});
+    delete mangaFrom(legacyUndo).mangaRestoredAt;
+    assert.equal(mangaFrom(V.mergeWorks(unmarkedNew,legacyUndo)).mangaRestoredAt,restored);
+    const skewed = V.updateMangaProgress(firstUndo,mangaId,1,0,created).works;
+    assert.equal(mangaFrom(skewed).updatedAt,created);
+    const replay = V.mergeWorks(firstTombstone,skewed);
+    assert.equal(mangaFrom(replay).deletedAt,null);
+    assert.equal(mangaFrom(replay).mangaRestoredAt,restored);
 });
 
 test("manual confirmation attaches verified catalog identity to the original work and keeps existing reading data", () => {

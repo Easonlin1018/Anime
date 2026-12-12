@@ -154,6 +154,7 @@ test("ongoing AniList manga show published chapters in the card and detail witho
     await openManga(page);
     await expect(published(page,onePiece)).toContainText("已出 1201 話");
     await expect(published(page,frieren)).toContainText("已出 145 話");
+    await expect.poll(async () => (await chapterCache(page))?.entries?.["anilist:118586"]?.publishedChapters).toBe(145);
     await expect(card(page,manual)).toBeVisible();
     await expect(card(page,finished)).toBeVisible();
     await expect(card(page,deleted)).toHaveCount(0);
@@ -188,12 +189,14 @@ test("refreshes a stale published count and preserves the last good value after 
     const { release,calls,baseline } = await startPreview(page,context,[makeWork(onePiece)],replies);
     await openManga(page);
     await expect(published(page,onePiece)).toContainText("已出 1200 話");
+    await expect.poll(async () => (await chapterCache(page))?.entries?.["anilist:30013"]?.publishedChapters).toBe(1200);
 
     replies[onePiece.id] = { seriesId:377, chapters:1201 };
     await page.clock.setSystemTime(started + refreshInterval);
     await reopenManga(page,release);
     await expect(published(page,onePiece)).toContainText("已出 1201 話");
     await expect.poll(() => seenRequests(calls)).toEqual(["GET 30013","GET 30013"]);
+    await expect.poll(async () => (await chapterCache(page))?.entries?.["anilist:30013"]?.publishedChapters).toBe(1201);
 
     replies[onePiece.id] = { status:503 };
     await page.clock.setSystemTime(started + 2 * refreshInterval);
@@ -218,12 +221,15 @@ test("clears a cached published count after MangaBaka returns 404", async ({page
     const { release,calls,baseline } = await startPreview(page,context,[makeWork(onePiece)],replies);
     await openManga(page);
     await expect(published(page,onePiece)).toContainText("已出 1201 話");
+    await expect.poll(async () => (await chapterCache(page))?.entries?.["anilist:30013"]?.publishedChapters).toBe(1201);
 
     replies[onePiece.id] = { status:404 };
     await page.clock.setSystemTime(started + refreshInterval);
     await reopenManga(page,release);
     await expect.poll(() => seenRequests(calls)).toEqual(["GET 30013","GET 30013"]);
     await expect(published(page,onePiece)).toBeHidden();
+    await expect.poll(async () => (await chapterCache(page))?.entries?.["anilist:30013"])
+        .toEqual({nextCheck:expect.any(Number)});
 
     await card(page,onePiece).getByRole("button",{ name:onePiece.title,exact:true }).click();
     const detail = page.getByRole("dialog",{ name:onePiece.title });

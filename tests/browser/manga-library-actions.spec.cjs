@@ -229,3 +229,33 @@ test("linking, deleting and restoring a same-name manual manga preserve its orig
     expect(stored.anime).toEqual(baseline.anime);
     expect(stored.history).toEqual(baseline.history);
 });
+
+test("a stale manga editor cannot change a record deleted in another tab", async ({page,context}) => {
+    const release = await prepare(page,context,{library:importedLibrary()});
+    const initial = await snapshot(page);
+    await collectionTitle(page,title).click();
+    const detail = mangaDetail(page,title);
+    await detail.getByText("編輯漫畫資料",{exact:true}).click();
+    const form = detail.locator(".cross-media-manga-form");
+    await expect(form.locator('textarea[name="notes"]')).toHaveValue(notes);
+    await form.locator('textarea[name="notes"]').fill("舊分頁尚未儲存的筆記");
+    await form.locator('input[name="currentChapter"]').fill("19");
+
+    const removalTab = await context.newPage();
+    await removalTab.goto("/Anime/",{waitUntil:"domcontentloaded"});
+    await appReady(removalTab,release);
+    await openManga(removalTab);
+    const remove = removalTab.getByRole("button",{name:"刪除漫畫 " + title,exact:true});
+    await answerConfirmation(removalTab,remove,true);
+    await expect(collectionTitle(removalTab,title)).toHaveCount(0);
+    const deleted = await snapshot(removalTab);
+    expect(linkedMedia(deleted,mangaId)).toMatchObject({deletedAt:expect.any(String),currentChapter:12,notes});
+    expect(deleted.anime).toEqual(initial.anime);
+    expect(deleted.history).toEqual(initial.history);
+
+    await page.bringToFront();
+    await form.getByRole("button",{name:"儲存漫畫資料",exact:true}).click();
+    await expect(page.getByText("這筆漫畫已刪除或變動，無法儲存。",{exact:true})).toBeVisible();
+    expect(await snapshot(page)).toEqual(deleted);
+    expect(await snapshot(removalTab)).toEqual(deleted);
+});

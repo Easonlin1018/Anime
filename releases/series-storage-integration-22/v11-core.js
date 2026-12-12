@@ -3891,7 +3891,7 @@
         if (!target) return { works, found:false, changed:false };
         const updatedAt = mangaActionTime(target.entry,at);
         if (!updatedAt || target.entry.deletedAt || target.entry.category === "_deleted") return { works, found:true, changed:false };
-        return finishMangaAction(works,target,{ deletedAt:updatedAt, mangaRestoredFromDeletedAt:null },updatedAt);
+        return finishMangaAction(works,target,{ deletedAt:updatedAt, mangaRestoredFromDeletedAt:null, mangaRestoredAt:null },updatedAt);
     }
 
     function restoreDeletedMangaEntry(works, selection, at = new Date().toISOString()) {
@@ -3901,7 +3901,7 @@
         const updatedAt = mangaActionTime(target.entry,at);
         if (!updatedAt || !Number.isFinite(savedBackupTime(deletedAt)) || deletedAt !== selection?.deletedAt
             || target.entry.category === "_deleted") return { works, found:true, changed:false };
-        return finishMangaAction(works,target,{ deletedAt:null, mangaRestoredFromDeletedAt:deletedAt },updatedAt);
+        return finishMangaAction(works,target,{ deletedAt:null, mangaRestoredFromDeletedAt:deletedAt, mangaRestoredAt:updatedAt },updatedAt);
     }
 
     const mangaIdentityFields = ["sourceProvider","source","dataSource","sourceUrl","sourceId","anilistMangaId",
@@ -4201,6 +4201,25 @@
         return [...map.values()];
     }
 
+    function mangaRestoreEvidence(entry) {
+        if (entry.mediaType !== "manga" || entry.deletedAt) return null;
+        const token = entry.mangaRestoredFromDeletedAt;
+        const at = Object.hasOwn(entry,"mangaRestoredAt") ? entry.mangaRestoredAt : entry.updatedAt;
+        const deletedTime = savedBackupTime(token), restoredTime = savedBackupTime(at);
+        return restoredTime > deletedTime ? { token, at, deletedTime, restoredTime } : null;
+    }
+
+    function mergeActiveMangaRestoreEvidence(current, incoming, metadata) {
+        if (current.mediaType !== "manga" || incoming.mediaType !== "manga" || current.deletedAt || incoming.deletedAt) return metadata;
+        const [evidence] = [mangaRestoreEvidence(current),mangaRestoreEvidence(incoming)].filter(Boolean)
+            .sort((a,b) => b.deletedTime - a.deletedTime || b.restoredTime - a.restoredTime || String(a.token).localeCompare(String(b.token)));
+        if (evidence) return { ...metadata, mangaRestoredFromDeletedAt:evidence.token, mangaRestoredAt:evidence.at };
+        if (Object.hasOwn(metadata,"mangaRestoredFromDeletedAt") || Object.hasOwn(metadata,"mangaRestoredAt")) {
+            return { ...metadata, mangaRestoredFromDeletedAt:null, mangaRestoredAt:null };
+        }
+        return metadata;
+    }
+
     function chooseMangaDeletionState(current, incoming) {
         if (current.mediaType !== "manga" || incoming.mediaType !== "manga" || current.deletedAt === incoming.deletedAt) return null;
         if (!current.deletedAt && !incoming.deletedAt) return null;
@@ -4211,7 +4230,8 @@
         const tombstone = current.deletedAt ? current : incoming;
         const active = current.deletedAt ? incoming : current;
         const deletionTime = savedBackupTime(tombstone.deletedAt);
-        return active.mangaRestoredFromDeletedAt === tombstone.deletedAt && savedBackupTime(active.updatedAt) > deletionTime
+        const evidence = mangaRestoreEvidence(active);
+        return evidence && (evidence.deletedTime > deletionTime || evidence.token === tombstone.deletedAt)
             ? active : tombstone;
     }
 
@@ -4224,17 +4244,21 @@
             remote.mediaEntries.forEach(entry => {
                 const sourceMatches = entry.mediaType === "anime" ? []
                     : [...media.values()].filter(item => sameWorkMediaSource(entry, item)
-                        && (entry.mediaType !== "manga" || (!entry.deletedAt && !item.deletedAt)));
+                        && (entry.mediaType !== "manga" || (!entry.deletedAt && !item.deletedAt
+                            && !entry.mangaRestoredFromDeletedAt && !item.mangaRestoredFromDeletedAt)));
                 const old = media.get(String(entry.id)) || (sourceMatches.length === 1 ? sourceMatches[0] : null);
                 if (!old) { media.set(String(entry.id), entry); return; }
                 const lifecycle = chooseMangaDeletionState(old,entry);
                 if (lifecycle) {
                     const other = lifecycle === old ? entry : old;
-                    media.set(String(old.id), { ...other, ...lifecycle, id:old.id });
+                    const selected = { ...other, ...lifecycle, id:old.id, deletedAt:lifecycle.deletedAt ?? null };
+                    media.set(String(old.id), mergeActiveMangaRestoreEvidence(lifecycle,lifecycle,selected));
                     return;
                 }
-                if (old.relationLocked && !entry.relationLocked) return;
-                if (Date.parse(entry.updatedAt) >= Date.parse(old.updatedAt)) media.set(String(old.id), { ...old, ...entry, id:old.id });
+                const incomingMetadata = (!old.relationLocked || entry.relationLocked) && Date.parse(entry.updatedAt) >= Date.parse(old.updatedAt);
+                const selected = incomingMetadata ? { ...old, ...entry, id:old.id } : old;
+                const merged = mergeActiveMangaRestoreEvidence(old,entry,selected);
+                if (merged !== old) media.set(String(old.id),merged);
             });
             const newer = Date.parse(remote.updatedAt) >= Date.parse(current.updatedAt) ? remote : current;
             map.set(String(current.workId), normalizeWork({ ...current, ...newer, workId:current.workId, aliases:[...new Set([...current.aliases, ...remote.aliases])], mediaEntries:[...media.values()] }));
