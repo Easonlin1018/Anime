@@ -232,23 +232,60 @@ function hookContext(entries, parentId) {
   };
 }
 
+function hasEvidence(refs) {
+  return Array.isArray(refs) && refs.some(ref => typeof ref === 'string' && ref.trim());
+}
+
+function checkSentinel(handoff, candidateSha) {
+  const review = handoff.sentinel?.latestReview;
+  if (review?.sha !== candidateSha || review.status !== 'passed' ||
+      !Array.isArray(review.blockingFindings) || review.blockingFindings.length || !hasEvidence(review.evidence)) {
+    throw new Error(`Sentinel review is incomplete for ${candidateSha}`);
+  }
+  const reviewerSessionId = required(review.reviewerSessionId, 'reviewer session ID', uuid);
+  return { candidateSha, reviewerSessionId, status:review.status, evidence:review.evidence };
+}
+
+function checkRelease(handoff, candidateSha, sentinel) {
+  const scout = handoff.userExperience;
+  if (scout?.checkedSha !== candidateSha || scout.status !== 'passed' ||
+      !Array.isArray(scout.blockingFindings) || scout.blockingFindings.length || !hasEvidence(scout.evidence)) {
+    throw new Error(`Scout usability acceptance is incomplete for ${candidateSha}`);
+  }
+  const sessionId = required(scout.sessionId, 'Scout session ID', uuid);
+  if (sessionId.toLowerCase() === sentinel.reviewerSessionId.toLowerCase()) {
+    throw new Error('Sentinel and Scout must use distinct sessions');
+  }
+
+  const { iosSafari, iosHomeScreen } = handoff.nextProductCandidate.verification ?? {};
+  const acceptedArtifact = check => check?.status === 'passed' && check.previewRevision === candidateSha &&
+    check.productSha === candidateSha && typeof check.artifact === 'string' && check.artifact.trim();
+  if (!acceptedArtifact(iosSafari) || !Number.isInteger(iosSafari.total) ||
+      iosSafari.total < 1 || iosSafari.passed !== iosSafari.total) {
+    throw new Error(`iPhone Simulator Safari acceptance is incomplete for ${candidateSha}`);
+  }
+  if (!acceptedArtifact(iosHomeScreen) || iosHomeScreen.installed !== true ||
+      iosHomeScreen.standalone !== true || iosHomeScreen.offlineReopen !== true) {
+    throw new Error(`iPhone Simulator Home Screen acceptance is incomplete for ${candidateSha}`);
+  }
+  return {
+    candidateSha, status:'passed', sentinel,
+    scout:{ sessionId, evidence:scout.evidence },
+    simulator:{ safari:iosSafari.artifact, homeScreen:iosHomeScreen.artifact },
+  };
+}
+
 async function main() {
   const [command, parentId] = process.argv.slice(2);
-  if (command === 'check-review') {
+  if (command === 'check-review' || command === 'check-release') {
     const candidateSha = required(parentId, 'full candidate SHA', /^[a-f\d]{40}$/);
     const repo = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
     const handoff = JSON.parse(await readFile(join(repo, 'qa', 'handoff-state.json'), 'utf8'));
     if (handoff.nextProductCandidate?.sha !== candidateSha) {
       throw new Error('Requested SHA does not match the current product candidate in qa/handoff-state.json');
     }
-    const review = handoff.sentinel?.latestReview;
-    if (review?.sha !== candidateSha || review.status !== 'passed' ||
-        !Array.isArray(review.blockingFindings) || review.blockingFindings.length ||
-        !Array.isArray(review.evidence) || !review.evidence.some(ref => typeof ref === 'string' && ref.trim())) {
-      throw new Error(`Sentinel review is incomplete for ${candidateSha}`);
-    }
-    const reviewerSessionId = required(review.reviewerSessionId, 'reviewer session ID', uuid);
-    return { candidateSha, reviewerSessionId, status:review.status, evidence:review.evidence };
+    const sentinel = checkSentinel(handoff, candidateSha);
+    return command === 'check-review' ? sentinel : checkRelease(handoff, candidateSha, sentinel);
   }
   const commonDir = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim();
   const path = join(commonDir, 'codex-agent-registry');
@@ -270,7 +307,7 @@ async function main() {
     case 'history': return scope();
     case 'route': return route(entries, await inputJson());
     case 'hook': return hookContext(entries, (await inputJson()).session_id);
-    default: throw new Error('Use path, inspect, history, record, route, hook or check-review');
+    default: throw new Error('Use path, inspect, history, record, route, hook, check-review or check-release');
   }
 }
 
