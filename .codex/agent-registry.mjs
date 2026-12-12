@@ -4,6 +4,7 @@ import { mkdir, open, readdir, readFile, rename, stat, unlink, writeFile } from 
 import { basename, join } from 'node:path';
 
 const uuid = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
+const simulatorArtifact = /^https:\/\/github\.com\/Easonlin1018\/Anime\/actions\/runs\/\d+\/artifacts\/\d+$/i;
 const routableStatuses = new Set(['running', 'idle', 'completed', 'interrupted', 'failed']);
 const statusValues = new Set([...routableStatuses, 'unlisted', 'unavailable']);
 const eventValues = new Set(['inventory', 'dispatch', 'checkpoint']);
@@ -248,7 +249,7 @@ function checkSentinel(handoff, candidateSha) {
 
 function checkRelease(handoff, candidateSha, sentinel) {
   const scout = handoff.userExperience;
-  if (scout?.checkedSha !== candidateSha || scout.status !== 'passed' ||
+  if (scout?.checkedSha !== candidateSha || scout.role !== 'user_experience' || scout.status !== 'passed' ||
       !Array.isArray(scout.blockingFindings) || scout.blockingFindings.length || !hasEvidence(scout.evidence)) {
     throw new Error(`Scout usability acceptance is incomplete for ${candidateSha}`);
   }
@@ -259,7 +260,7 @@ function checkRelease(handoff, candidateSha, sentinel) {
 
   const { iosSafari, iosHomeScreen } = handoff.nextProductCandidate.verification ?? {};
   const acceptedArtifact = check => check?.status === 'passed' && check.previewRevision === candidateSha &&
-    check.productSha === candidateSha && typeof check.artifact === 'string' && check.artifact.trim();
+    check.productSha === candidateSha && typeof check.artifact === 'string' && simulatorArtifact.test(check.artifact);
   if (!acceptedArtifact(iosSafari) || !Number.isInteger(iosSafari.total) ||
       iosSafari.total < 1 || iosSafari.passed !== iosSafari.total) {
     throw new Error(`iPhone Simulator Safari acceptance is incomplete for ${candidateSha}`);
@@ -267,6 +268,9 @@ function checkRelease(handoff, candidateSha, sentinel) {
   if (!acceptedArtifact(iosHomeScreen) || iosHomeScreen.installed !== true ||
       iosHomeScreen.standalone !== true || iosHomeScreen.offlineReopen !== true) {
     throw new Error(`iPhone Simulator Home Screen acceptance is incomplete for ${candidateSha}`);
+  }
+  if (iosSafari.artifact.toLowerCase() === iosHomeScreen.artifact.toLowerCase()) {
+    throw new Error('Safari and Home Screen require distinct simulator artifacts');
   }
   return {
     candidateSha, status:'passed', sentinel,
@@ -285,7 +289,10 @@ async function main() {
       throw new Error('Requested SHA does not match the current product candidate in qa/handoff-state.json');
     }
     const sentinel = checkSentinel(handoff, candidateSha);
-    return command === 'check-review' ? sentinel : checkRelease(handoff, candidateSha, sentinel);
+    if (command === 'check-review') return sentinel;
+    const type = execFileSync('git', ['cat-file', '-t', candidateSha], { cwd:repo, encoding:'utf8' }).trim();
+    if (type !== 'commit') throw new Error('The current product SHA is not a Git commit');
+    return checkRelease(handoff, candidateSha, sentinel);
   }
   const commonDir = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim();
   const path = join(commonDir, 'codex-agent-registry');

@@ -18,6 +18,6 @@ node --test .codex/agent-registry.test.mjs
 
 `check-review` 要求現行產品候選有同 SHA 的 Sentinel 通過紀錄，包括實際工作階段 UUID、證據及空的阻擋項。
 
-`check-release` 另核對 `userExperience` 的 `checkedSha`、`sessionId`、`status`、`blockingFindings`、`evidence`，以及 `nextProductCandidate.verification` 中 Safari 和主畫面的通過工件。兩份工件須記錄實際執行的 `productSha` 與 `previewRevision`，兩者等於候選 SHA。Safari 所有案例須通過。主畫面紀錄須有安裝、獨立開啟和離線重開。工具檢查交接紀錄，主控仍須查閱原始驗收證據並核對合併結果的產品資源。實體 iPhone 驗收另行追蹤。
+`check-release` 另核對 Git 候選提交、`userExperience` 的通過紀錄，以及 `nextProductCandidate.verification` 中 Safari 和主畫面各自的 GitHub Actions 工件。兩份工件須記錄實際執行的 `productSha` 與 `previewRevision`，兩者等於候選 SHA。Safari 所有案例須通過。主畫面紀錄須有安裝、獨立開啟和離線重開。工具核對交接欄位，主控仍須驗證 Agent 工作階段、查閱原始工件並比對合併結果的產品資源。實體 iPhone 驗收另行追蹤。
 
 主控也可以將目前的 `list_agents` 回應以 `live` 傳入 `route`，並提供 `parentId`、`role`、`task` 及 `authorSessionId`。若需比對先前任務，傳入 `previousSessionId` 及 `previousTask`。僅在主機實際確認無法續接後提供 `unavailableReason`，採用腳本回傳的交接內容。調度由主控使用 Codex 原生協作工具完成。

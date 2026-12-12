@@ -48,16 +48,19 @@ test('Release gate requires Scout and both iPhone simulator reports for the same
   t.after(() => rm(cwd, { recursive: true, force: true }));
   execFileSync('git', ['init', '--quiet'], { cwd });
   await mkdir(join(cwd, 'qa'));
-  const candidate = 'a'.repeat(40);
+  execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--allow-empty', '-qm', 'Candidate'], { cwd });
+  const candidate = execFileSync('git', ['rev-parse', 'HEAD'], { cwd, encoding:'utf8' }).trim();
   const older = 'b'.repeat(40);
-  const artifact = { status:'passed', productSha:candidate, previewRevision:candidate, artifact:'simulator artifact' };
+  const artifact = { status:'passed', productSha:candidate, previewRevision:candidate };
+  const safariUrl = 'https://github.com/Easonlin1018/Anime/actions/runs/1/artifacts/11';
+  const homeUrl = 'https://github.com/Easonlin1018/Anime/actions/runs/2/artifacts/22';
   const handoff = {
     nextProductCandidate:{ sha:candidate, verification:{
-      iosSafari:{ ...artifact, checkoutSha:'c'.repeat(40), passed:9, total:9 },
-      iosHomeScreen:{ ...artifact, installed:true, standalone:true, offlineReopen:true },
+      iosSafari:{ ...artifact, artifact:safariUrl, checkoutSha:'c'.repeat(40), passed:9, total:9 },
+      iosHomeScreen:{ ...artifact, artifact:homeUrl, installed:true, standalone:true, offlineReopen:true },
     } },
     sentinel:{ latestReview:{ sha:candidate, status:'passed', reviewerSessionId:first, blockingFindings:[], evidence:['review'] } },
-    userExperience:{ checkedSha:candidate, status:'passed', sessionId:second, blockingFindings:[], evidence:['user tasks'] },
+    userExperience:{ role:'user_experience', checkedSha:candidate, status:'passed', sessionId:second, blockingFindings:[], evidence:['user tasks'] },
   };
   const check = async state => {
     await writeFile(join(cwd, 'qa', 'handoff-state.json'), JSON.stringify(state));
@@ -71,10 +74,13 @@ test('Release gate requires Scout and both iPhone simulator reports for the same
     [['sentinel', 'latestReview'], { status:'pending' }, /Sentinel review/],
     [['userExperience'], { status:'baseline-reviewed', checkedSha:older, applicableCandidateSha:candidate }, /Scout usability/],
     [['userExperience'], { checkedSha:older }, /Scout usability/],
+    [['userExperience'], { role:'developer' }, /Scout usability/],
     [['userExperience'], { blockingFindings:['Cannot add'] }, /Scout usability/],
     [['userExperience'], { sessionId:first }, /distinct sessions/],
     [['nextProductCandidate', 'verification', 'iosSafari'], { previewRevision:older, checkoutSha:candidate }, /Safari acceptance/],
     [['nextProductCandidate', 'verification', 'iosSafari'], { passed:8 }, /Safari acceptance/],
+    [['nextProductCandidate', 'verification', 'iosSafari'], { artifact:'placeholder' }, /Safari acceptance/],
+    [['nextProductCandidate', 'verification', 'iosSafari'], { artifact:homeUrl }, /distinct simulator artifacts/],
     [['nextProductCandidate', 'verification', 'iosHomeScreen'], { offlineReopen:false }, /Home Screen acceptance/],
   ]) {
     const state = structuredClone(handoff);
