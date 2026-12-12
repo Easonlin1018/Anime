@@ -347,3 +347,7 @@ v26 已合併至 main 並上線。產品 `4824a5baacae719b81e2d6eb0a8c27862f3be9
 Node 700 項、跨瀏覽器 164 項、離線升級 36 項均通過。第一次 Web run 的容量測試遇到 Service Worker 首次導頁切換，使用同一候選重跑後通過。原生共用核心雜湊一致，封裝相容 4 項通過。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48985232676)
 
 iPhone 模擬器 Safari 實際從漫畫卡儲存只填日期的排程及提醒，原有進度、時間戳與閱讀歷史一致。同候選通過主畫面安裝、獨立開啟、離線重開。實體 iPhone 待驗收。[Safari](https://github.com/Easonlin1018/Anime/actions/runs/48985232686) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48985232688)
+
+### 正式發布
+
+v27 已合併並上線。產品 `fe4f2596c22ab8bf97d67610ab84a8149825ee9a`，發布提交 `4af7fc42e8229e8a5acf4791ab23d0881d924ac5`，正式站十二個資源的內容與 Git 一致。以全新手機瀏覽器環境實際進入正式站，卡片可跨午夜儲存排程，手機點月曆漫畫可立即改為只填日期。離線重開可編輯提醒及增加一話，既有閱讀進度、評分、筆記與歷史保持一致。下一話日期由使用者設定。[正式站](https://easonlin1018.github.io/Anime/) · [GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/48987223209)
