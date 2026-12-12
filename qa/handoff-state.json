@@ -487,7 +487,7 @@
     "sha": "b06f93bc99d9844862da92144ff4e82a36f8aa76",
     "baseSha": "404a831652c7974fc2f76c5e83de563458f25052",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/27",
-    "status": "simulator-verified-release-approved",
+    "status": "production-verified",
     "safariTestSha": "b06f93bc99d9844862da92144ff4e82a36f8aa76",
     "homeScreenTestSha": "08967e779a1bcb8bedb3a858310bdf8ae7c64189",
     "verification": {
@@ -569,8 +569,7 @@
       }
     },
     "pendingAcceptance": [
-      "Physical iPhone v24 has not been tested.",
-      "Verify GitHub Pages deployment and cold public entry after merge."
+      "Physical iPhone v24 has not been tested."
     ]
   },
   "openDefects": [],
@@ -986,19 +985,18 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-23",
-    "productSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
-    "mergeSha": "b95e279f98d55805e71906e367a9bfcc08fc9060",
+    "release": "series-storage-integration-24",
+    "productSha": "b06f93bc99d9844862da92144ff4e82a36f8aa76",
+    "mergeSha": "7de5136ea6946c7532d94fde61062a55c295b0d1",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48923240928",
-    "publicColdEntry": {
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48971927417",
+    "publicMangaFlow": {
       "status": "passed",
-      "paths": [
-        "/Anime/",
-        "/Anime/index.html"
-      ],
-      "browser": "Edge touch 320 and 390 px",
-      "manualReload": false,
+      "source": "anilist",
+      "browser": "Edge touch, Asia/Taipei",
+      "collectionFocusedWithoutModal": true,
+      "progress": 1,
+      "customDateRoundTrip": true,
       "offlineReopen": true
     }
   },
@@ -2348,5 +2346,22 @@
       "https://github.com/Easonlin1018/Anime/pull/25#scout",
       "HANDOFF.md"
     ]
+  },
+  "previousV23ProductionRelease": {
+    "release": "series-storage-integration-23",
+    "productSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
+    "mergeSha": "b95e279f98d55805e71906e367a9bfcc08fc9060",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48923240928",
+    "publicColdEntry": {
+      "status": "passed",
+      "paths": [
+        "/Anime/",
+        "/Anime/index.html"
+      ],
+      "browser": "Edge touch 320 and 390 px",
+      "manualReload": false,
+      "offlineReopen": true
+    }
   }
 }
