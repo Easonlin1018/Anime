@@ -116,8 +116,19 @@ test("fresh isolated launch is responsive and controlled by the verified worker"
     async ({ page, request, browser, isMobile, hasTouch, browserName }, info) => {
         const release = await releaseFromPreview(request, browser, info.project.name, info);
         const errors = [];
+        const navigations = [];
         page.on("pageerror", error => errors.push(error.message));
-        await openApp(page, release);
+        page.on("response", response => {
+            if (response.request().isNavigationRequest()) {
+                navigations.push({ path:new URL(response.url()).pathname, worker:response.fromServiceWorker() });
+            }
+        });
+        const first = await page.goto("/Anime/", { waitUntil:"domcontentloaded" });
+        expect(first.ok()).toBe(true);
+        expect(await first.text()).toContain(`name="anime-startup-release" content="${release}"`);
+        await appReady(page, release);
+        await expect(page.locator("#anime-startup-storage-warning")).toBeHidden();
+        expect(navigations).toEqual([{ path:"/Anime/", worker:false }, { path:"/Anime/", worker:true }]);
 
         const anime = page.locator(nav("anime"));
         const data = page.locator(nav("data"));
@@ -146,7 +157,7 @@ test("fresh isolated launch is responsive and controlled by the verified worker"
         if (isMobile) expect(state.scrollWidth).toBeLessThanOrEqual(state.viewport + 1);
         if (hasTouch && browserName === "chromium") expect(state.touchPoints).toBeGreaterThan(0);
         expect(errors).toEqual([]);
-        await report(info, "fresh-launch", { touchInputRequested: hasTouch, ...state });
+        await report(info, "fresh-launch", { navigations, touchInputRequested: hasTouch, ...state });
         await screenshot(info, page, "fresh-launch");
     });
 

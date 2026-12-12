@@ -7,7 +7,7 @@ const path = require("node:path");
 const { chromium, webkit } = require(process.env.POSTER_PLAYWRIGHT || "playwright");
 
 const repo = path.resolve(process.env.POSTER_TEST_REPO || path.join(__dirname, "../.."));
-const release = "series-storage-integration-22";
+const release = "series-storage-integration-23";
 const releasePath = "releases/" + release;
 const V = require(path.join(repo, releasePath, "v11-core.js"));
 const scope = "/Anime/";
@@ -35,6 +35,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, origin);
     if (!url.pathname.startsWith(scope)) return reply(res, 404, "text/plain", "");
     const name = url.pathname.slice(scope.length) || "index.html";
+    if (name === "__uncontrolled") return reply(res,200,"text/html","<!doctype html><title>Older open tab</title>");
     if (name === "__anilist") {
         const chunks = [];
         for await (const chunk of req) chunks.push(chunk);
@@ -132,7 +133,8 @@ async function setup(browser, { disableLocks = false, rows = [60101,60102,60103]
         };
     }, { origin, rows, main:V.STORAGE_KEY, history:V.HISTORY_KEY, now, disableLocks });
     const legacy = await context.newPage();
-    await legacy.goto(app());
+    await legacy.goto(app() + "__uncontrolled");
+    await legacy.evaluate(() => navigator.serviceWorker.register("./sw.js"));
     await until(() => legacy.evaluate(async () =>
         (await navigator.serviceWorker.getRegistration())?.active?.state === "activated"), "initial worker activation");
     return { context, legacy };

@@ -34,11 +34,12 @@ const predecessors = new Map([
     ["series-storage-integration-18","b7487635a2804100baa7e7b967b9a7154a1260dc"],
     ["series-storage-integration-19","dbb1fb2e531663dd89ba670d655e98425a3ebfb8"],
     ["series-storage-integration-20","38f4f470f91bd1611c14e1650612e9bf6b78f1e4"],
-    ["series-storage-integration-21","eec30258f53eb2605ad117b94a8e178020ca94e9"]
+    ["series-storage-integration-21","eec30258f53eb2605ad117b94a8e178020ca94e9"],
+    ["series-storage-integration-22","76ccee5241013a0e8a1ce5416b2707a34688dc6a"]
 ]);
 const old = "currently-watching-1";
 const legacyCache = "anime-tracker-v11-" + old;
-const version = "series-storage-integration-22";
+const version = "series-storage-integration-23";
 const release = "releases/" + version + "/";
 const currentCache = "anime-tracker-v11-" + version;
 const area = "/Anime/";
@@ -63,17 +64,8 @@ const previousAssets = Object.fromEntries([...predecessors].flatMap(([version,sh
 const digest = value => createHash("sha256").update(value).digest("hex");
 const canonicalText = bytes => bytes.toString("utf8").replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n");
 const canonicalDigest = bytes => digest(canonicalText(bytes));
-function legacyIndexDigest(bytes) {
-    // These fields describe the public page to crawlers. Keep the rest of the
-    // legacy document, including all executable markup and assets, byte-checked.
-    return digest(canonicalText(bytes).replace(/<head>\n[\s\S]*?<\/head>/u, head => head
-        .replace(/^    <title>[^<>\n]*<\/title>\n/mu,"")
-        .replace(/^    <meta (?:name="(?:description|twitter:card)"|property="og:[a-z:_]+") content="[^"<>\n]*">\n/gmu,"")
-        .replace(/^    <link rel="canonical" href="[^"<>\n]*">\n/mu,"")));
-}
-for (const file of rootFiles) {
-    const compatibilityDigest = file === "index.html" ? legacyIndexDigest : canonicalDigest;
-    assert.equal(compatibilityDigest(root[file]), compatibilityDigest(legacyRoot[file]), file + " legacy compatibility");
+for (const file of rootFiles.filter(name => name !== "index.html")) {
+    assert.equal(canonicalDigest(root[file]), canonicalDigest(legacyRoot[file]), file + " legacy compatibility");
 }
 const report = {engine,legacySha,isolation:"loopback synthetic records, temp browser contexts, no external API or profiles",
     sourceSha256:Object.fromEntries([["sw.js",worker],...Object.entries(root),...Object.entries(immutable).map(([file,value])=>[release+file,value])]
@@ -100,6 +92,7 @@ const server = http.createServer((req,res) => {
     if (!url.pathname.startsWith(area)) return respond(res,404,"index.html","not the synthetic app");
     const file = url.pathname.slice(area.length) || "index.html";
     trace.push({phase,fault,file,query:url.search});
+    if (file === "__uncontrolled") return respond(res,200,"index.html","<!doctype html><title>Older open tab</title>");
     if (file === "sw.js") {
         if (phase === "next" && fault === "worker") return respond(res,503,file,"Synthetic unavailable new worker");
         const source = phase === "legacy" ? legacyWorker : previousWorkers.get(phase) || worker;
@@ -236,7 +229,7 @@ async function limitQuota(context,page) {
     await cdp.send("Storage.overrideQuotaForOrigin",{origin,quotaSize:Math.ceil(usage)+1024});
     return async () => { await cdp.send("Storage.overrideQuotaForOrigin",{origin}); await cdp.detach(); };
 }
-async function assertNetworkLegacy() {
+async function assertNetworkCompatibility() {
     const response = await fetch(app());
     assert.equal(response.status,200);
     assert.equal(canonicalDigest(Buffer.from(await response.arrayBuffer())),canonicalDigest(root["index.html"]));
@@ -251,7 +244,7 @@ async function upgrade(context,mode) {
     let removeLimit;
     try {
         if (mode === "quota") removeLimit = await limitQuota(context,page);
-        await assertNetworkLegacy();
+        await assertNetworkCompatibility();
         const start = trace.length;
         await askUpdate(page);
         await until(() => trace.slice(start).some(item => item.file === (mode==="worker" ? "sw.js" : release+"v11-core.js")),
@@ -318,9 +311,7 @@ async function repair(context) {
 async function gate(context) {
     phase = "next";
     const first = await context.newPage();
-    await first.goto(app());
-    await assertShell(first,old);
-    await until(()=>first.evaluate(()=>navigator.serviceWorker.getRegistration().then(r=>r?.active?.state==="activated")),"first worker active");
+    await first.goto(app() + "__uncontrolled");
     assert.equal(await first.evaluate(()=>!!navigator.serviceWorker.controller),false);
     const latest = await context.newPage();
     await latest.goto(app());
@@ -329,6 +320,32 @@ async function gate(context) {
     await first.close();
     await until(async()=>await safe(latest)===true,"legacy client gone and safety gate open");
     return {firstLegacyNotClaimed:true,blockedWhileUncontrolledLegacyOpen:true,unblockedAfterClose:true};
+}
+
+async function coldEntryRetry(context) {
+    phase = "next";
+    fault = "missing";
+    const page = await context.newPage();
+    const entry = app() + "index.html?view=installed#collection";
+    await page.goto(entry);
+    const retry = page.getByRole("button", {name:"重試"});
+    await retry.waitFor();
+    const before = await snapshot(page);
+    assert.equal(await page.locator(nav).count(),0,"must not render the legacy app on failure");
+    assert.equal(await page.evaluate(() => navigator.serviceWorker.controller),null);
+    assert.equal(await page.evaluate(() => sessionStorage.length),0);
+    assert.equal(before[0],JSON.stringify([record]),"failed startup left the original collection untouched");
+    fault = "";
+    await retry.click();
+    await assertShell(page,version);
+    assert.equal(page.url(),entry);
+    const after = await snapshot(page);
+    const [current] = JSON.parse(after[0]);
+    assert.equal(JSON.parse(after[0]).length,1);
+    for (const [key,value] of Object.entries(record)) assert.deepEqual(current[key],value,key);
+    assert.deepEqual(after.slice(1),before.slice(1),"history and undo survived the retry");
+    assert.equal(await safe(page),true);
+    return { bootFailureVisible:true, retryOpenedCurrent:true, entryPreserved:true, storageIdentical:true };
 }
 async function upgradeFrom(context,previous) {
     phase = previous;
@@ -398,6 +415,7 @@ async function run(name,scenario) {
     }
     await run("Online recovery after physical cache eviction",repair);
     await run("First-install storage client gate",gate);
+    await run("First entry fails safely and retries without running old app code",coldEntryRetry);
     for (const previous of predecessors.keys()) {
         await run("Direct " + previous + " to " + version + " upgrade preserves offline data on interrupted install",
             context=>upgradeFrom(context,previous));

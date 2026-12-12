@@ -1,5 +1,5 @@
-const SHELL_RELEASE = "series-storage-integration-22";
-const CACHE_VERSION = "anime-tracker-v11-series-storage-integration-22";
+const SHELL_RELEASE = "series-storage-integration-23";
+const CACHE_VERSION = "anime-tracker-v11-series-storage-integration-23";
 const SHELL_CACHE_PREFIX = `${CACHE_VERSION}-shell-`;
 const LEGACY_CACHE = "anime-tracker-v11-currently-watching-1";
 const DATA_CACHE = "anime-tracker-runtime-v1";
@@ -12,10 +12,10 @@ const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
-    "index.html": "99719cb90ba9710b9a2cac9fed8ce445411c5d9b3dbd2e77d2c44182f4e1d4cc",
+    "index.html": "5380f8889ef4d98d2021bae3b85b7ae85fecbe92896f65c3d4fe7b3dab8b2caa",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "d3ca21025c447b5b3251404cddac989bab0a6781d498a755bb5942ca87e99479",
-    "v11-ui.js": "15b8c0350f2faebe33a386d1c36e27a498e4c9529e6d81795e5965cb17669da2",
+    "v11-ui.js": "0148622760fdc07d4fc42a26471202dd9414b3f133f781e50765d6bcc68170a3",
     "v11-styles.css": "baacdbe7b2a04bf1f22286ebdea54a00c0be368f0f506f2fa13d4e1524ba01f0",
     "cross-media.js": "0ba295143b2be62623bb061d697246b16ae95ad33769ce02fa9636a5dc2fdc1c",
     "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10"
@@ -97,8 +97,8 @@ async function serveRelease(file) {
     } catch { return shellUnavailable(); }
 }
 
-// Do not take over legacy documents before they close. The network still
-// serves the complete legacy shell at its original paths while this waits.
+// Leave already-open app documents with their current worker. The network
+// entry waits for the verified release before it opens an app document.
 self.addEventListener("install", event => event.waitUntil(ensureRelease()));
 
 async function storageClientsAreSafe(sender) {

@@ -9,8 +9,8 @@ const { webcrypto } = require("node:crypto");
 
 const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-const RELEASE = "series-storage-integration-22";
-const VERSION = "anime-tracker-v11-series-storage-integration-22";
+const RELEASE = "series-storage-integration-23";
+const VERSION = "anime-tracker-v11-series-storage-integration-23";
 const LEGACY = "anime-tracker-v11-currently-watching-1";
 const base = "https://isolated.example/Anime/";
 const release = "releases/" + RELEASE + "/";
@@ -101,13 +101,15 @@ function runtime(options = {}) {
     };
 }
 
-test("the root remains legacy and the immutable release references only its own runtime scripts and CSS", () => {
+test("the root bootstrap starts only the current immutable release", () => {
     const run = runtime();
     assert.equal(run.config.CACHE_VERSION, VERSION);
-    const legacy = fs.readFileSync(path.join(root, "index.html"), "utf8");
+    const entry = fs.readFileSync(path.join(root, "index.html"), "utf8");
     const html = shellText("index.html");
+    assert.ok(entry.includes(`name="anime-startup-release" content="${RELEASE}"`));
+    assert.doesNotMatch(entry,/currently-watching-1|localStorage|indexedDB/u);
     for (const file of ["v11-core.js", "v11-ui.js", "cross-media.js", "spotify-themes.js", "v11-styles.css"]) {
-        assert.ok(legacy.includes(file + "?v=currently-watching-1"), file + " legacy URL");
+        assert.ok(!entry.includes(file), file + " must only run in the controlled app");
         assert.ok(html.includes(release + file), file);
         assert.ok(run.config.shellFiles.includes(file));
     }
