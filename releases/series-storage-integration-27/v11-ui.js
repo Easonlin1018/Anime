@@ -1333,9 +1333,8 @@ window.animeUiReady = (async function () {
         if (!list.length && !mangaCount) box.innerHTML = '<div class="empty">目前沒有啟用提醒的作品。</div>';
     }
 
-    function plannerItems() {
-        return [...V.calendarItems(animeList,[...eventList,...eventArchive]),
-            ...(window.CrossMediaTracker?.mangaCalendarItems?.() || [])]
+    function plannerItems(manga = window.CrossMediaTracker?.mangaCalendarItems?.() || []) {
+        return [...V.calendarItems(animeList,[...eventList,...eventArchive]),...manga]
             .filter(item => state.calendarTypes.has(item.type));
     }
 
@@ -1348,7 +1347,7 @@ window.animeUiReady = (async function () {
         renderCalendar();
     }
 
-    function renderCalendar() {
+    function renderCalendar(manga = window.CrossMediaTracker?.mangaCalendarItems?.() || []) {
         const box = document.getElementById("v11-calendar");
         if (!box) return;
         const date = state.calendarDate, year = date.getFullYear(), month = date.getMonth();
@@ -1360,7 +1359,8 @@ window.animeUiReady = (async function () {
         const start = new Date(year,month,weekView ? date.getDate() : 1);
         start.setDate(start.getDate() - (start.getDay() + 6) % 7);
         const today = V.localCalendarDate(new Date());
-        const items = plannerItems();
+        const items = plannerItems(manga);
+        state.calendarScheduleKey = JSON.stringify([today,manga]);
         box.innerHTML = Array.from({length:weekView ? 7 : 42},(_,index) => {
             const day = new Date(start);
             day.setDate(day.getDate() + index);
@@ -1368,7 +1368,9 @@ window.animeUiReady = (async function () {
             const dayItems = items.filter(item => item.date === key);
             return `<div class="v11-day ${day.getMonth()!==month?"other":""} ${key===today?"today":""}" data-calendar-day="${key}" tabindex="0">
                 <strong>${day.getDate()}</strong>${dayItems.slice(0,4).map(item =>
-                    `<button class="v11-calendar-item" data-calendar-day="${key}">${iconType(item.type)} ${escapeHtml(item.title)}</button>`).join("")}
+                    `<button type="button" class="v11-calendar-item" data-calendar-day="${key}"${item.type === "manga-chapter" ?
+                        ` data-manga-schedule="${escapeHtml(item.mediaId)}" data-work-id="${escapeHtml(item.workId)}"
+                        aria-label="設定下一話時間 ${escapeHtml(item.title)}"` : ""}>${iconType(item.type)} ${escapeHtml(item.title)}</button>`).join("")}
                 </div>`;
         }).join("");
         if (state.calendarSelectedDay) renderDayItems(state.calendarSelectedDay,items);
@@ -1394,9 +1396,12 @@ window.animeUiReady = (async function () {
         document.getElementById("v11-day-items").innerHTML = `<h3>${escapeHtml(key)}</h3>` + markup;
     }
 
-    function refreshMangaSchedulePages() {
-        if (state.currentPage === "reminders") renderReminders();
-        if (state.currentPage === "planner") renderCalendar();
+    function refreshMangaSchedulePages(clockOnly = false) {
+        if (!clockOnly && state.currentPage === "reminders") renderReminders();
+        if (state.currentPage !== "planner") return;
+        const manga = window.CrossMediaTracker?.mangaCalendarItems?.() || [];
+        const key = JSON.stringify([V.localCalendarDate(new Date()),manga]);
+        if (!clockOnly || key !== state.calendarScheduleKey) renderCalendar(manga);
     }
 
 

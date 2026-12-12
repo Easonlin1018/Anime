@@ -757,7 +757,7 @@ async function acceptMangaSchedule(safari) {
     assert.ok(after.media.mangaScheduleUpdatedAt);
     assert.equal(after.history,before.history);
     const tracking = media => {
-        const {nextChapterAt,nextChapterDate,reminderEnabled,mangaScheduleUpdatedAt,updatedAt,...fields} = media;
+        const {nextChapterAt,nextChapterDate,reminderEnabled,mangaScheduleUpdatedAt,...fields} = media;
         return fields;
     };
     assert.deepEqual(tracking(after.media),tracking(before.media));

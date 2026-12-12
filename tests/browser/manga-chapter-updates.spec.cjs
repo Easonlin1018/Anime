@@ -276,14 +276,17 @@ test.describe("Manga scheduling in Taipei", () => {
         const day = page.locator('.v11-day[data-calendar-day="2026-12-13"]');
         await expect(day).toContainText(onePiece.title);
         await expect(page.locator('.v11-day[data-calendar-day="2026-12-12"]')).not.toContainText(onePiece.title);
-        await day.getByRole("button",{name:new RegExp(onePiece.title,"u")}).click();
-        await page.locator("#v11-day-items").getByRole("button",{name:"設定下一話時間 " + onePiece.title,exact:true}).click();
+        await day.getByRole("button",{name:"設定下一話時間 " + onePiece.title,exact:true}).click();
+        await expect(page.locator("#v11-day-items")).toContainText(onePiece.title);
         await expect(scheduleDialog(page).getByLabel("日期",{exact:true})).toHaveValue("2026-12-13");
         await expect(scheduleDialog(page).getByLabel("時間（可留空）",{exact:true})).toHaveValue("");
         await scheduleDialog(page).getByRole("button",{name:"關閉",exact:true}).click();
 
-        await context.setOffline(true);
         await page.clock.setSystemTime(new Date("2026-12-13T16:01:00.000Z"));
+        await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+        await expect(day).not.toContainText(onePiece.title);
+        await expect(page.locator("#v11-day-items")).not.toContainText(onePiece.title);
+        await context.setOffline(true);
         await reopenManga(page,release);
         await expect(scheduleButton(page,onePiece)).toContainText(/已過.*更新待確認/u);
         await scheduleButton(page,onePiece).click();

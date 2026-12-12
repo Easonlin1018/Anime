@@ -89,7 +89,8 @@ test("排程的日期驗證、備份與原子寫入保留精確時間和既有�
     const accepted = V.updateMangaSchedule([read],selection,at);
     assert.equal(accepted.changed,true);
     const [saved] = accepted.works[0].mediaEntries;
-    assert.deepEqual(saved,{...read.mediaEntries[0],nextChapterAt:null,nextChapterDate:"2028-02-29",updatedAt:at,mangaScheduleUpdatedAt:at});
+    assert.deepEqual(saved,{...read.mediaEntries[0],nextChapterAt:null,nextChapterDate:"2028-02-29",mangaScheduleUpdatedAt:at});
+    assert.equal(accepted.works[0].updatedAt,read.updatedAt);
     const backup = V.createBackup({animeList:[],works:accepted.works});
     assert.equal(backup.mangaReminders[0].nextChapterDate,"2028-02-29");
     assert.equal(backup.mangaReminders[0].nextChapterAt,null);
@@ -136,6 +137,21 @@ test("合併獨立保留較新排程與清除，不抹掉較晚進度及不跨�
             assert.equal(entry.currentChapter,12);
             assert.equal(entry.notes,"晚更新的筆記");
             assert.equal(entry.updatedAt,older.mediaEntries[0].updatedAt);
+        }
+    }
+    const laterSchedule = modify(original,{nextChapterDate:"2027-01-17",nextChapterAt:null,reminderEnabled:true},
+        "2026-12-11T00:00:00.000Z");
+    const laterClearing = modify(laterSchedule,{nextChapterDate:null,nextChapterAt:null,reminderEnabled:false},
+        "2026-12-12T00:00:00.000Z");
+    for (const work of [laterSchedule,laterClearing]) {
+        for (const [local,remote] of [[work,stale],[stale,work]]) {
+            const imported = V.importBackup({animeList:[],works:[local]},V.createBackup({animeList:[],works:[remote]}),"merge");
+            const entry = imported.works[0].mediaEntries[0];
+            assert.deepEqual(schedule(entry),schedule(work.mediaEntries[0]));
+            assert.equal(entry.currentChapter,12);
+            assert.equal(entry.notes,"晚更新的筆記");
+            assert.equal(entry.updatedAt,laterRead);
+            assert.equal(work.updatedAt,original.updatedAt);
         }
     }
     const sourced = fields => ({...stale,mediaEntries:[{...stale.mediaEntries[0],...fields}]});

@@ -4206,10 +4206,10 @@
         return { work, entry:matches[0] };
     }
 
-    function mangaActionTime(entry, at, additionalTime) {
+    function mangaActionTime(entry, at) {
         const time = at instanceof Date ? at.getTime() : savedBackupTime(at);
         if (!Number.isFinite(time)) return "";
-        const previous = [entry.updatedAt, entry.deletedAt, additionalTime].map(savedBackupTime).filter(Number.isFinite);
+        const previous = [entry.updatedAt, entry.deletedAt].map(savedBackupTime).filter(Number.isFinite);
         const next = new Date(Math.max(time,...previous.map(timestamp => timestamp + 1)));
         return Number.isFinite(next.getTime()) ? next.toISOString() : "";
     }
@@ -4263,14 +4263,17 @@
             || (instant && day) || typeof reminderEnabled !== "boolean") {
             return { works, found:true, changed:false, reason:"invalid" };
         }
-        const updatedAt = mangaActionTime(target.entry,at,preciseMangaScheduleTime(target.entry.mangaScheduleUpdatedAt));
-        if (!updatedAt) return { works, found:true, changed:false, reason:"invalid" };
+        const scheduleUpdatedAt = mangaActionTime({updatedAt:preciseMangaScheduleTime(target.entry.mangaScheduleUpdatedAt)},at);
+        if (!scheduleUpdatedAt) return { works, found:true, changed:false, reason:"invalid" };
         const previous = mangaScheduleValues(target.entry);
         if (previous.nextChapterAt === instant && previous.nextChapterDate === day && previous.reminderEnabled === reminderEnabled) {
             return { works, found:true, changed:false };
         }
-        return finishMangaAction(works,target,{ nextChapterAt:instant, nextChapterDate:day,
-            reminderEnabled, mangaScheduleUpdatedAt:updatedAt },updatedAt);
+        const {work,entry} = target;
+        const updated = { ...entry, nextChapterAt:instant, nextChapterDate:day,
+            reminderEnabled, mangaScheduleUpdatedAt:scheduleUpdatedAt };
+        const next = { ...work, mediaEntries:work.mediaEntries.map(media => media === entry ? updated : media) };
+        return { works:works.map(item => item === work ? next : item), found:true, changed:true };
     }
 
     function isSourceFreeMangaEntry(entry) {

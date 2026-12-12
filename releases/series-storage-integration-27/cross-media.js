@@ -1143,9 +1143,10 @@
                 editor.opener.focus({preventScroll:true});
                 return;
             }
-            [...document.querySelectorAll("[data-manga-schedule]")].find(button =>
+            const replacement = [...document.querySelectorAll("[data-manga-schedule]")].find(button =>
                 button.dataset.workId === editor.workId && button.dataset.mangaSchedule === editor.mediaId
-                && button.getClientRects().length)?.focus({preventScroll:true});
+                && button.getClientRects().length);
+            (replacement || document.querySelector('.v11-nav button[aria-current="page"]'))?.focus({preventScroll:true});
         });
     }
 
@@ -1546,8 +1547,13 @@
     });
     if (chapterChannel) chapterChannel.onmessage = () => { void reloadChapterCache(); };
     setInterval(refreshMangaChapters,15 * 60 * 1000);
-    document.addEventListener("visibilitychange",repaintMangaScheduleRows);
-    setInterval(repaintMangaScheduleRows,60_000);
+    function refreshMangaScheduleClock() {
+        if (document.hidden) return;
+        repaintMangaScheduleRows();
+        window.refreshMangaSchedulePages?.(true);
+    }
+    document.addEventListener("visibilitychange",refreshMangaScheduleClock);
+    setInterval(refreshMangaScheduleClock,60_000);
     void reloadChapterCache();
     refreshMangaChapters();
 })();
