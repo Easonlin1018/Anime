@@ -104,7 +104,7 @@ async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", 
             localStorage.setItem("manga_read_history_v1",JSON.stringify(history));
         }
         const original = window.fetch.bind(window);
-        const fixture = { calls:[], pending:false, released:false, aborted:false, aniMode };
+        const fixture = { calls:[], pending:false, released:false, aborted:false, aniMode, wikiUnavailable };
         window.mangaCatalogFixture = fixture;
         window.fetch = async (input, options) => {
             const url = new URL(input instanceof Request ? input.url : String(input),location.href);
@@ -151,7 +151,7 @@ async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", 
             const query = url.searchParams.get("search");
             const ids = url.searchParams.get("ids")?.split("|");
             fixture.calls.push({ action,query,ids });
-            if (wikiUnavailable) return Response.json({error:{info:"Unavailable"}},{status:503});
+            if (fixture.wikiUnavailable) return Response.json({error:{info:"Unavailable"}},{status:503});
             if (action === "query") {
                 const id = url.searchParams.get("srsearch")?.match(/^haswbstatement:P8731=(\d+)$/u)?.[1];
                 const title = wikiByAniListId[id];
@@ -704,4 +704,47 @@ test("a full storage quota keeps the old name usable for reading progress", asyn
     await card.getByRole("button",{name:"+1 話",exact:true}).click();
     await expect(card.locator(".manga-card-progress")).toContainText("第 24 話");
     expect((await snapshot(page)).history).toHaveLength(2);
+});
+
+
+test("an interrupted catalog lookup does not save a machine name and the stored manga can retry", async ({page,context}) => {
+    await startCatalog(page,context,{ works:[olderFrieren],history:olderHistory,wikiUnavailable:true });
+    const before = await snapshot(page);
+    await page.locator('[data-v11-page="manga"]').click();
+    await expect.poll(() => page.evaluate(() => window.mangaCatalogFixture.calls.some(call => call.action === "query"))).toBe(true);
+    await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held
+        .some(lock => lock.name === "anime-manga-title-refresh"))).toBe(false);
+    expect(await snapshot(page)).toEqual(before);
+    expect(await page.evaluate(() => window.mangaCatalogFixture.calls.some(call => call.action === "translate"))).toBe(false);
+    await expect(collectionCard(page,"葬送のフリーレン")).toBeVisible();
+
+    await page.evaluate(() => {
+        window.mangaCatalogFixture.wikiUnavailable = false;
+        window.dispatchEvent(new Event("online"));
+    });
+    await expect(collectionCard(page,frieren.title)).toBeVisible();
+    const after = await snapshot(page);
+    expect(after.works[0].mediaEntries[0].mangaTitleLocalization.title).toBe(frieren.title);
+    delete after.works[0].mediaEntries[0].mangaTitleLocalization;
+    expect(after).toEqual(before);
+});
+
+test("an older machine display can receive a confirmed catalog name in place", async ({page,context}) => {
+    const existing = {
+        ...olderFrieren,mediaEntries:[{
+            ...olderFrieren.mediaEntries[0],
+            mangaTitleLocalization:{title:"先前的機器譯名",kind:"translation",originalTitle:"葬送のフリーレン",
+                sourceProvider:"anilist",sourceId:frieren.anilistId,sourceFormat:"MANGA"}
+        }]
+    };
+    await startCatalog(page,context,{ works:[existing],history:olderHistory });
+    const before = await snapshot(page);
+    await page.locator('[data-v11-page="manga"]').click();
+    await expect(collectionCard(page,frieren.title).locator(".manga-card-progress")).toContainText("第 23 話");
+    const after = await snapshot(page);
+    const entry = after.works[0].mediaEntries[0];
+    expect(entry.mangaTitleLocalization).toMatchObject({title:frieren.title,kind:"catalog"});
+    entry.mangaTitleLocalization = before.works[0].mediaEntries[0].mangaTitleLocalization;
+    expect(after).toEqual(before);
+    expect(await page.evaluate(() => window.mangaCatalogFixture.calls.some(call => call.action === "translate"))).toBe(false);
 });

@@ -21,6 +21,7 @@
     const mangaTitleBatchSize = 4;
     let mangaTitleRefresh = null;
     let mangaTitleBatchTimer;
+    let mangaTitleRetryTimer;
     const chapterCacheKey = "anime_tracker_manga_chapter_cache_v1";
     const chapterRefreshInterval = 4 * 60 * 60 * 1000;
     const chapterRetryInterval = 15 * 60 * 1000;
@@ -238,10 +239,12 @@
         if (!targets.length) return;
         const batch = targets.slice(0,mangaTitleBatchSize);
         for (const target of batch) mangaTitleAttempts.set(mangaTitleTargetKey(target), now + 30 * 60 * 1000);
+        const pending = new Set();
         try {
             const found = await V.lookupStoredMangaTitles(batch);
             if (!found.length) return;
-            const titles = await localizeMangaTitles(found.map(match => match.item));
+            const items = found.map(match => ({ ...match.item, catalogOnly:match.catalogOnly }));
+            const titles = await localizeMangaTitles(items,undefined,pending);
             const patches = found.map((match,index) => ({ ...match,item:titles[index] }));
             const saved = await window.withAnimeStorageWrite(() => {
                 const result = V.applyStoredMangaTitles(storedWorksForTitles(),patches);
@@ -251,9 +254,20 @@
             });
             if (saved) repaintStoredMangaTitles(works);
         } finally {
-            if (mangaTitlePageIsVisible() && (mediaId || targets.length > batch.length)) {
+            const retryIn = 60_000;
+            for (const target of batch) {
+                if (target.sourceProvider === "anilist" && pending.has(target.sourceId)) {
+                    mangaTitleAttempts.set(mangaTitleTargetKey(target),Date.now() + retryIn);
+                }
+            }
+            const hasMore = mediaId || targets.length > batch.length;
+            if (mangaTitlePageIsVisible() && hasMore) {
                 clearTimeout(mangaTitleBatchTimer);
                 mangaTitleBatchTimer = setTimeout(() => refreshStoredMangaTitles(),12_000);
+            }
+            if (mangaTitlePageIsVisible() && pending.size) {
+                clearTimeout(mangaTitleRetryTimer);
+                mangaTitleRetryTimer = setTimeout(() => refreshStoredMangaTitles(),retryIn);
             }
         }
     }
@@ -484,12 +498,22 @@
         return `<div class="tiny-note manga-original-name">${caption} ${esc(item.title)}</div>`;
     }
 
-    async function localizeMangaTitles(candidates, callerSignal) {
+    async function localizeMangaTitles(candidates, callerSignal, storedPending) {
         if (callerSignal?.aborted || !candidates.some(candidate => !V.mangaTitleLocalization(candidate))) return candidates;
         const missing = candidates.filter(candidate => candidate.sourceProvider === "anilist" && !V.mangaTitleLocalization(candidate));
-        const wikiTitles = missing.length
-            ? await V.lookupWikidataMangaTitles(missing.map(candidate => candidate.sourceId),{signal:callerSignal}).catch(() => new Map())
-            : new Map();
+        const ids = missing.map(candidate => candidate.sourceId);
+        let wikiTitles = new Map();
+        if (ids.length && storedPending) {
+            try {
+                const result = await V.lookupStoredMangaCatalogLabels(ids,{signal:callerSignal});
+                wikiTitles = result.titles;
+                for (const id of result.pending) storedPending.add(id);
+            } catch {
+                for (const id of ids) storedPending.add(id);
+            }
+        } else if (ids.length) {
+            wikiTitles = await V.lookupWikidataMangaTitles(ids,{signal:callerSignal}).catch(() => new Map());
+        }
         if (callerSignal?.aborted) return candidates;
         const controller = new AbortController();
         const abort = () => controller.abort();
@@ -501,6 +525,7 @@
                 if (V.mangaTitleLocalization(candidate)) return candidate;
                 const wikiTitle = candidate.sourceProvider === "anilist" && wikiTitles.get(candidate.sourceId);
                 if (wikiTitle) return V.withMangaTitleLocalization(candidate,wikiTitle,"catalog");
+                if (candidate.catalogOnly || (candidate.sourceProvider === "anilist" && storedPending?.has(candidate.sourceId))) return candidate;
                 const input = candidate.mangaTranslationInput;
                 if (!input) return candidate;
                 if (mangaTranslations.has(input)) {

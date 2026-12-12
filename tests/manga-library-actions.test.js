@@ -295,9 +295,40 @@ test("Wikidata title lookup rejects the caller's cancellation during a search", 
         requested();
     }));
     const lookup = V.lookupWikidataMangaTitles([118586],{signal:cancellation.signal});
+    const background = V.lookupStoredMangaCatalogLabels([118586],{signal:cancellation.signal});
     await started;
     cancellation.abort(reason);
-    await assert.rejects(lookup,error => error === reason);
+    await Promise.all([lookup,background].map(attempt => assert.rejects(attempt,error => error === reason)));
+});
+
+test("stored catalog labels distinguish unavailable Wikidata results from a verified absence and retry only unresolved IDs", async t => {
+    const mappings = { "118586":"Q101", "30013":"Q102", "53390":"Q103", "120760":"Q104" };
+    const byEntity = Object.fromEntries(Object.entries(mappings).map(([id,entity]) => [entity,id]));
+    const claim = value => ({rank:"normal",mainsnak:{snaktype:"value",datavalue:{value}}});
+    let recovered = false;
+    t.mock.method(globalThis,"fetch",async input => {
+        const params = new URL(input).searchParams;
+        if (params.get("action") === "wbgetentities") {
+            const rows = params.get("ids").split("|").map(entity => {
+                const id = byEntity[entity];
+                const labels = id === "53390" ? {en:{value:"No Chinese label"}}
+                    : id === "120760" && !recovered ? {"zh-tw":null} : {"zh-tw":{value:"繁中片名 " + id}};
+                return [entity,{id:entity,labels,claims:{P31:[claim({id:"Q21198342"})],P8731:[claim(id)]}}];
+            });
+            return Response.json({entities:Object.fromEntries(rows)});
+        }
+        const id = /^haswbstatement:P8731=(\d+)$/u.exec(params.get("srsearch"))?.[1];
+        if (id === "30013" && !recovered) return Response.json({error:{info:"Unavailable"}},{status:503});
+        const search = mappings[id] ? [{title:mappings[id]}] : [];
+        return Response.json({query:{search,searchinfo:{totalhits:search.length}}});
+    });
+
+    const first = await V.lookupStoredMangaCatalogLabels([118586,30013,53390,120760]);
+    assert.deepEqual(first,{titles:new Map([["118586","繁中片名 118586"]]),pending:new Set(["30013","120760"])});
+    recovered = true;
+    const retry = await V.lookupStoredMangaCatalogLabels([...first.pending]);
+    assert.deepEqual(retry,{titles:new Map([["30013","繁中片名 30013"],["120760","繁中片名 120760"]]),pending:new Set()});
+    assert.deepEqual(await V.lookupStoredMangaCatalogLabels([99]),{titles:new Map(),pending:new Set()});
 });
 
 test("legacy display enrichment looks up only public IDs and applies only an exact default title to the current entry", async t => {
@@ -386,6 +417,22 @@ test("legacy display enrichment looks up only public IDs and applies only an exa
     }
     const missingProof = {...translated,item:JSON.parse(JSON.stringify(translated.item))};
     assert.deepEqual(V.applyStoredMangaTitles(works,[missingProof]),{works,changed:false});
+
+    officialFormat = "MANGA";
+    const review = V.mangaLocalizationTarget(result.works[0],updatedEntry);
+    assert.equal(review.catalogOnly,true);
+    assert.notEqual(review.sourceToken,queued[0].sourceToken);
+    const [checked] = await V.lookupStoredMangaTitles([review,queued[1]]);
+    const anotherTranslation = {...checked,item:V.withMangaTitleLocalization(checked.item,"另一筆機翻","translation")};
+    assert.deepEqual(V.applyStoredMangaTitles(result.works,[anotherTranslation]),{works:result.works,changed:false});
+    const authoritative = {...checked,item:V.withMangaTitleLocalization(checked.item,title,"catalog")};
+    const improved = V.applyStoredMangaTitles(result.works,[authoritative]);
+    assert.equal(improved.changed,true);
+    const enrichedEntry = improved.works[0].mediaEntries[0];
+    assert.deepEqual(enrichedEntry,{...updatedEntry,mangaTitleLocalization:{...updatedEntry.mangaTitleLocalization,kind:"catalog"}});
+    assert.equal(V.mangaLocalizationTarget(improved.works[0],enrichedEntry),null);
+    const changedMachine = {...current,mediaEntries:[V.withMangaTitleLocalization(updatedEntry,"新出現的機翻","translation")]};
+    assert.deepEqual(V.applyStoredMangaTitles([changedMachine],[authoritative]),{works:[changedMachine],changed:false});
 });
 
 test("legacy v25 display stays with the selected source through merge even when two provider entries have the same original title", () => {

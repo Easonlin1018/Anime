@@ -3469,7 +3469,8 @@
 
     function createWikidataMangaClient(fetcher = (...args) => globalThis.fetch(...args)) {
         const endpoint = "https://www.wikidata.org/w/api.php";
-        const languages = ["zh-tw","zh-hant","zh","ja","en"];
+        const chineseLanguages = ["zh-tw","zh-hant","zh"];
+        const languages = [...chineseLanguages,"ja","en"];
         const mangaTypes = new Set(["Q8274","Q21198342","Q21202185","Q562214","Q74262765","Q754669","Q137637896","Q7978994"]);
         const animeTypes = new Set(["Q63952888","Q100269041","Q20650540","Q220898","Q1047299","Q11086742","Q117209498"]);
         const proseTypes = ["Q747381","Q104213567","Q1667921"];
@@ -3519,13 +3520,18 @@
             return data;
         }
 
-        async function loadEntities(ids, signal) {
+        async function queryEntities(ids, signal) {
             const payload = await query({
                 action:"wbgetentities", ids:ids.join("|"), props:"claims|labels|aliases", languages:languages.join("|")
             }, signal);
-            if (!payload.entities || typeof payload.entities !== "object") throw Error("Wikidata did not return entities");
+            if (!isBackupRecord(payload.entities)) throw Error("Wikidata did not return entities");
+            return payload.entities;
+        }
+
+        async function loadEntities(ids, signal) {
+            const entities = await queryEntities(ids,signal);
             return ids.map(id => {
-                const entity = payload.entities[id];
+                const entity = entities[id];
                 return entity?.id === id && entity.claims && !Object.hasOwn(entity,"missing") ? entity : null;
             });
         }
@@ -3614,7 +3620,7 @@
                 publishedChapters:chapters.published ?? null, publishedChaptersAsOf:chapters.asOf ?? null,
                 publishedVolumes:volumes.published ?? null, publishedVolumesAsOf:volumes.asOf ?? null
             };
-            for (const language of ["zh-tw","zh-hant","zh"]) {
+            for (const language of chineseLanguages) {
                 const localized = withMangaTitleLocalization(candidate,entity.labels?.[language]?.value,"catalog");
                 if (localized !== candidate) return localized;
             }
@@ -3763,10 +3769,11 @@
             },callerSignal,requestLifetime);
         }
 
-        async function lookupTitles(anilistIds, { signal:callerSignal } = {}) {
+        async function lookupCatalogLabels(anilistIds, callerSignal, searchLifetime, totalLifetime) {
             callerSignal?.throwIfAborted();
             const ids = [...new Set(arrayOf(anilistIds).map(normalizeAniListMediaId).filter(Boolean))].slice(0,4);
-            if (!ids.length) return new Map();
+            const result = { titles:new Map(), pending:new Set() };
+            if (!ids.length) return result;
             return withMangaRequestSignal(async signal => {
                 // Leave time for the entity batch even if one of the independent searches stalls.
                 const references = await withMangaRequestSignal(searchSignal => Promise.all(ids.map(async anilistId => {
@@ -3775,31 +3782,56 @@
                             srsearch:"haswbstatement:P8731=" + anilistId, srlimit:"2", srinfo:"totalhits" },searchSignal);
                         searchSignal.throwIfAborted();
                         const search = data.query?.search;
-                        const hits = data.query?.searchinfo?.totalhits;
-                        const entityId = search?.[0]?.title;
-                        if (!Array.isArray(search) || search.length !== 1 || !qid(entityId) || data.continue
-                            || (hits !== undefined && Number(hits) !== 1)) return null;
-                        return { anilistId, entityId };
-                    } catch { return null; }
-                })),signal,1150);
+                        const reported = data.query?.searchinfo?.totalhits;
+                        const hits = reported === undefined ? search?.length
+                            : typeof reported === "number" || (typeof reported === "string" && /^\d+$/u.test(reported))
+                                ? Number(reported) : NaN;
+                        if (!Array.isArray(search) || search.some(hit => !qid(hit?.title))
+                            || !Number.isSafeInteger(hits) || hits < search.length || (!search.length && hits)) {
+                            throw Error("Wikidata returned malformed manga search results");
+                        }
+                        return search.length === 1 && hits === 1 && !data.continue
+                            ? { anilistId, entityId:search[0].title } : null;
+                    } catch {
+                        result.pending.add(anilistId);
+                        return null;
+                    }
+                })),signal,searchLifetime);
                 callerSignal?.throwIfAborted();
                 const matches = references.filter(Boolean);
-                if (!matches.length || signal.aborted) return new Map();
+                if (!matches.length) return result;
                 const entityIds = [...new Set(matches.map(match => match.entityId))];
                 try {
-                    const entities = await loadEntities(entityIds,signal);
                     signal.throwIfAborted();
-                    const byId = new Map(entities.filter(Boolean).map(entity => [entity.id,entity]));
-                    return new Map(matches.flatMap(({anilistId,entityId}) => {
-                        const candidate = typedManga(byId.get(entityId));
+                    const entities = await queryEntities(entityIds,signal);
+                    signal.throwIfAborted();
+                    for (const {anilistId,entityId} of matches) {
+                        const entity = entities[entityId];
+                        if (entity?.id === entityId && Object.hasOwn(entity,"missing")) continue;
+                        if (entity?.id !== entityId || !isBackupRecord(entity.claims) || !isBackupRecord(entity.labels)
+                            || chineseLanguages.some(language => Object.hasOwn(entity.labels,language)
+                                && typeof entity.labels[language]?.value !== "string")) {
+                            result.pending.add(anilistId);
+                            continue;
+                        }
+                        const candidate = typedManga(entity);
                         const title = candidate?.anilistMangaId === anilistId && mangaTitleLocalization(candidate)?.title;
-                        return title ? [[anilistId,title]] : [];
-                    }));
+                        if (title) result.titles.set(anilistId,title);
+                    }
                 } catch {
                     callerSignal?.throwIfAborted();
-                    return new Map();
+                    for (const {anilistId} of matches) if (!result.titles.has(anilistId)) result.pending.add(anilistId);
                 }
-            },callerSignal,1800);
+                return result;
+            },callerSignal,totalLifetime);
+        }
+
+        async function lookupTitles(anilistIds, { signal } = {}) {
+            return (await lookupCatalogLabels(anilistIds,signal,1150,1800)).titles;
+        }
+
+        function lookupStoredCatalogLabels(anilistIds, { signal } = {}) {
+            return lookupCatalogLabels(anilistIds,signal,3250,5000);
         }
 
         async function lookupStoredTitles(ids, signal) {
@@ -3822,14 +3854,15 @@
             });
         }
 
-        return { lookup, search, lookupAniListId, lookupTitles, lookupStoredTitles };
+        return { lookup, search, lookupAniListId, lookupTitles, lookupStoredTitles, lookupStoredCatalogLabels };
     }
 
     const createWikidataMangaLookup = fetcher => createWikidataMangaClient(fetcher).lookup;
     const createWikidataMangaSearch = fetcher => createWikidataMangaClient(fetcher).search;
     const createWikidataMangaAniListLookup = fetcher => createWikidataMangaClient(fetcher).lookupAniListId;
     const { lookup:lookupWikidataManga, search:searchWikidataManga, lookupAniListId:lookupWikidataMangaAniListId,
-        lookupTitles:lookupWikidataMangaTitles, lookupStoredTitles:lookupStoredWikidataMangaTitles } = createWikidataMangaClient();
+        lookupTitles:lookupWikidataMangaTitles, lookupStoredTitles:lookupStoredWikidataMangaTitles,
+        lookupStoredCatalogLabels:lookupStoredMangaCatalogLabels } = createWikidataMangaClient();
 
     const aniListMangaSearchQuery = `query AnimeTrackerMangaSearch($title: String!) {
         Page(page: 1, perPage: 16) {
@@ -3984,8 +4017,10 @@
         const workId = backupId(work?.workId), mediaId = backupId(entry?.id);
         if (!workId || !mediaId || work.deletedAt || work.category === "_deleted" || hasManualAnimeTitle(work)
             || entry.deletedAt || entry.category === "_deleted" || hasManualAnimeTitle(entry)
-            || entry.manuallyLinked || entry.relationLocked || entry.mangaTitleLocalization != null
+            || entry.manuallyLinked || entry.relationLocked
             || typeof entry.title !== "string" || !entry.title.trim()) return null;
+        const localization = mangaTitleLocalization(entry);
+        if (entry.mangaTitleLocalization != null && localization?.kind !== "translation") return null;
         const active = arrayOf(work.mediaEntries).filter(item => !item.deletedAt && item.category !== "_deleted");
         if (!active.includes(entry) || (active.length === 1 && work.title !== entry.title)) return null;
         const identity = verifiedStoredMangaProvider(entry);
@@ -3993,9 +4028,10 @@
         const { sourceProvider, title } = entry;
         const sourceId = sourceProvider === "anilist" ? identity.anilistId : identity.wikidataId;
         const sourceToken = JSON.stringify([entry.sourceUrl,entry.sourceFormat,entry.source,entry.dataSource,
-            identity.anilistId,identity.wikidataId,entry.mangaRestoredFromDeletedAt,entry.mangaRestoredAt]);
+            identity.anilistId,identity.wikidataId,entry.mangaRestoredFromDeletedAt,entry.mangaRestoredAt,localization,
+            entry.mangaTitleLocalization?.sourceProvider,entry.mangaTitleLocalization?.sourceId,entry.mangaTitleLocalization?.sourceFormat]);
         return { workId, mediaId, sourceProvider, sourceId, title, sourceToken,
-            sourceFormat:entry.sourceFormat, anilistId:identity.anilistId };
+            sourceFormat:entry.sourceFormat, anilistId:identity.anilistId, ...(localization ? { catalogOnly:true } : {}) };
     }
 
     function matchesStoredMangaSource(target, item) {
@@ -4041,9 +4077,8 @@
             if (active.filter(entry => entry.sourceProvider === target.sourceProvider
                 && String(entry.sourceId) === target.sourceId).length !== 1) continue;
             const localization = mangaTitleLocalization(item);
-            if (localization && localization.title !== match.entry.title) {
-                changes.set(match.entry,bindMangaTitleLocalization(match.entry,localization));
-            }
+            if (!localization || (target.catalogOnly ? localization.kind !== "catalog" : localization.title === match.entry.title)) continue;
+            changes.set(match.entry,bindMangaTitleLocalization(match.entry,localization));
         }
         if (!changes.size) return { works, changed:false };
         const updated = works.map(work => {
@@ -4918,7 +4953,7 @@
         detectMangaCandidates, createWikidataMangaLookup, lookupWikidataManga, createWikidataMangaSearch, searchWikidataManga,
         createAniListMangaSearch, searchAniListManga, mangaCatalogTitleKey, withWikidataMangaIdentity,
         mangaTitleLocalization, withMangaTitleLocalization, lookupWikidataMangaTitles,
-        mangaLocalizationTarget, lookupStoredMangaTitles, applyStoredMangaTitles,
+        mangaLocalizationTarget, lookupStoredMangaTitles, lookupStoredMangaCatalogLabels, applyStoredMangaTitles,
         mangaChapterLookupTarget, createWikidataMangaAniListLookup, lookupWikidataMangaAniListId,
         createMangaChapterClient, fetchMangaChapterCount,
         deleteMangaEntry, restoreDeletedMangaEntry, isSourceFreeMangaEntry, linkSearchedMangaToManualEntry,
