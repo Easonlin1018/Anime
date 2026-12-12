@@ -11,7 +11,7 @@
 - Node 677／677、瀏覽器 84／84、Service Worker 升級 29／29 及版本完整性通過。既有原生程式 `08fc8c97` 打包同一份共享核心，原生 JavaScript 測試 4／4、Chromium 和 WebKit 模擬原生儲存橋接 2／2。iPhone Simulator 的 Safari 與主畫面由同一候選提交各自執行。[Safari](https://github.com/Easonlin1018/Anime/actions/runs/48805617249) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48805617306) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48805617310)
 - Palette 沿用 `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d`，重現 320 px 手機詳情中的長作者名會溢出。最終候選讓文字可換行，320 和 390 px WebKit、1280 px Chromium 都通過。
 - Scout 沿用 `01a25af0-d43a-74a3-8d40-c074640489ff`，在 320 px 手機畫面看見第一屏搜尋與加入。搜尋《怪獸8號》、加入並點「+1 話」後，回到收藏卡片顯示第 1／129 話，頁面沒有橫向溢出。
-- 正式站目前是 v20。本次維護者准許先實作 AniList 漫畫搜尋，v21 正式發布另待確認。[正式 v20 部署](https://github.com/Easonlin1018/Anime/actions/runs/48778111816) · [交接狀態](qa/handoff-state.json)
+- 2026-12-12 維護者批准兩項 iPhone 模擬器驗收通過後直接合併。首輪 GitHub 未能分配 macOS 執行機。重跑的候選 SHA 仍為 `611de9b`。Safari 在 iPhone 17／iOS 26.5 通過 9／9，包含搜尋《葬送的芙莉蓮》、加入漫畫、記第 1 話及只新增一筆閱讀歷史。主畫面在 iPhone 17／iOS 26.2 驗證安裝、獨立開啟，以及伺服器關閉後離線重開。主畫面的歷史 v7 對照未分配執行機。正式部署驗證記錄見 PR。[Safari 驗收工件](https://github.com/Easonlin1018/Anime/actions/runs/48805617249/artifacts/16586695536) · [主畫面驗收工件](https://github.com/Easonlin1018/Anime/actions/runs/48805617306/artifacts/16585372726) · [交接狀態](qa/handoff-state.json)
 
 ## 2026-12-11 v20 漫畫名稱搜尋與收藏
 
