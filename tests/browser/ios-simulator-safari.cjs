@@ -722,6 +722,51 @@ async function acceptStoredMangaTitles(safari) {
     return {localizedTitle:"怪獸8號",originalChapter:23,customTitlePreserved:true,nonDisplayDataIdentical:true};
 }
 
+async function acceptMangaSchedule(safari) {
+    const current = () => safari.js(`
+        const V = window.AnimeTrackerV11;
+        const works = JSON.parse(localStorage.getItem(V.WORKS_KEY));
+        const media = works.flatMap(work => work.mediaEntries).find(entry => entry.sourceId === "118586");
+        return {media, history:localStorage.getItem(V.MANGA_HISTORY_KEY)};
+    `);
+    const before = await current();
+    const selector = "#cross-media-list [data-manga-schedule=" + JSON.stringify(before.media.id) + "]";
+    await safari.domClick(selector,"open the existing manga card's schedule editor",true);
+    const day = await safari.js(`
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const day = window.AnimeTrackerV11.localCalendarDate(tomorrow);
+        const dialog = document.getElementById("manga-schedule-dialog");
+        if (!dialog.open) throw Error("Manga schedule editor did not open");
+        const form = dialog.querySelector("form");
+        form.elements.day.value = day;
+        form.elements.clock.value = "";
+        form.elements.reminder.checked = true;
+        return day;
+    `);
+    await safari.domClick("#manga-schedule-dialog button[type=submit]","save a date-only manga schedule and enable the reminder",true);
+    await waitFor("date-only schedule on existing card",() => safari.js(`
+        const button = document.querySelector(arguments[0]);
+        return !document.getElementById("manga-schedule-dialog").open &&
+            button?.querySelector("time")?.getAttribute("datetime") === arguments[1] && button.innerText.includes("時間待定");
+    `,selector,day),15_000);
+    const after = await current();
+    assert.equal(after.media.nextChapterDate,day);
+    assert.equal(after.media.nextChapterAt,null);
+    assert.equal(after.media.reminderEnabled,true);
+    assert.ok(after.media.mangaScheduleUpdatedAt);
+    assert.equal(after.history,before.history);
+    const tracking = media => {
+        const {nextChapterAt,nextChapterDate,reminderEnabled,mangaScheduleUpdatedAt,...fields} = media;
+        return fields;
+    };
+    assert.deepEqual(tracking(after.media),tracking(before.media));
+    await screenshot(safari,"09-manga-next-chapter");
+    return { dateOnly:true,day,reminderEnabled:true,readingUnchanged:true,originalChapter:before.media.currentChapter };
+}
+
+
+
 async function acceptMangaInCleanPreview(safari, preview) {
     const server = startServer(preview);
     const port = await server.listen();
@@ -730,6 +775,7 @@ async function acceptMangaInCleanPreview(safari, preview) {
         const result = await acceptMangaSource(safari,preview.release);
         const storedTitles = Number(preview.release.split("-").at(-1)) >= 26 ? await acceptStoredMangaTitles(safari) : null;
         if (storedTitles) result.storedTitles = storedTitles;
+        if (Number(preview.release.split("-").at(-1)) >= 27) result.mangaSchedule = await acceptMangaSchedule(safari);
         return server.productionEntry ? { ...result, productionEntry:server.productionEntry } : result;
     } finally {
         await server.stop();

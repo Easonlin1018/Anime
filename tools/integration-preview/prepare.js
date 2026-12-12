@@ -78,10 +78,12 @@ prepare.addEventListener("click",async () => {
             if (active?.state === "activated" && !registration.installing && !registration.waiting && await readyCache()) {
                 if (await checkActiveVersion(active)) break;
             }
-            if (registration.waiting) {
-                throw new Error("新版已下載，仍有舊版驗收 App 開啟。請關閉本驗收站的 App 分頁及主畫面 App，再在此重試。");
+            if (Date.now() >= deadline) {
+                if (registration.waiting) {
+                    throw new Error("新版已下載，仍有舊版驗收 App 開啟。請關閉本驗收站的 App 分頁及主畫面 App，再在此重試。");
+                }
+                throw new Error("無法確認新版離線資源。請確認連線，關閉舊版驗收 App 後重試。");
             }
-            if (Date.now() >= deadline) throw new Error("無法確認新版離線資源。請確認連線，關閉舊版驗收 App 後重試。");
             await new Promise(resolve => setTimeout(resolve,250));
         }
         // Cache stable settings/manifest before first launch so the isolated
