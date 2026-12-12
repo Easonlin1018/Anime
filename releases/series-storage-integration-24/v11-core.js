@@ -2939,6 +2939,13 @@
     const mangaStatus = value => mangaStatuses.has(value) ? value : "unknown";
     function mangaChapterDate(value) {
         if (!value || (typeof value !== "string" && typeof value !== "number" && !(value instanceof Date))) return null;
+        if (typeof value === "string") {
+            value = value.trim();
+            const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})?$/iu.exec(value);
+            if (!match || Number(match[2]) > 23 || Number(match[3]) > 59 || Number(match[4] || 0) > 59) return null;
+            const calendarDay = new Date(match[1] + "T00:00:00Z");
+            if (!Number.isFinite(calendarDay.getTime()) || calendarDay.toISOString().slice(0,10) !== match[1]) return null;
+        }
         const date = new Date(value);
         return Number.isFinite(date.getTime()) ? date.toISOString() : null;
     }

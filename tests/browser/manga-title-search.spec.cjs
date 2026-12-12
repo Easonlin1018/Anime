@@ -88,9 +88,9 @@ const entriesByTitle = { [frieren.title]:[frieren.id,sameTitleAnime,syntheticNov
 const wikiByAniListId = { [frieren.anilistId]:frieren.id, [kaiju.anilistId]:kaiju.id, [titan.anilistId]:titan.id };
 const aniFixtures = { [frieren.title]:[frierenMedia], [kaiju.title]:kaijuSearch, [titan.title]:[titanMedia], "怪獸":[kaijuSpinoff] };
 
-async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", works = [], history = [] } = {}) {
+async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", wikiUnavailable = false, works = [], history = [] } = {}) {
     page.setDefaultTimeout(15000);
-    await context.addInitScript(({ entities, entriesByTitle, heldTitle, aniMode, works, history, wikiByAniListId, aniFixtures, kaijuSpinoff }) => {
+    await context.addInitScript(({ entities, entriesByTitle, heldTitle, aniMode, wikiUnavailable, works, history, wikiByAniListId, aniFixtures, kaijuSpinoff }) => {
         if (location.pathname !== "/Anime/") return;
         if (localStorage.getItem("anime_tracker_works_v1") === null && works.length) {
             localStorage.setItem("anime_tracker_works_v1",JSON.stringify(works));
@@ -119,6 +119,7 @@ async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", 
             const query = url.searchParams.get("search");
             const ids = url.searchParams.get("ids")?.split("|");
             fixture.calls.push({ action,query,ids });
+            if (wikiUnavailable) return Response.json({error:{info:"Unavailable"}},{status:503});
             if (action === "query") {
                 const id = url.searchParams.get("srsearch")?.match(/^haswbstatement:P8731=(\d+)$/u)?.[1];
                 const title = wikiByAniListId[id];
@@ -140,7 +141,7 @@ async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", 
             }
             throw Error("Unexpected Wikidata manga catalog request");
         };
-    },{ entities,entriesByTitle,heldTitle,aniMode,works,history,wikiByAniListId,aniFixtures,kaijuSpinoff });
+    },{ entities,entriesByTitle,heldTitle,aniMode,wikiUnavailable,works,history,wikiByAniListId,aniFixtures,kaijuSpinoff });
 
     const preview = await page.goto("/",{waitUntil:"domcontentloaded"});
     expect(preview?.ok()).toBe(true);
@@ -329,45 +330,55 @@ test("a conflicting chapter total stays unknown without blocking Manga progress"
     expect(saved.history[0]).toMatchObject({ mediaId:saved.works[0].mediaEntries[0].id,deltaChapters:1 });
 });
 
-test("a second tab importing a renamed Wikidata-only manga invalidates an unpaired AniList add", async ({page,context}) => {
-    const release = await startCatalog(page,context,{aniMode:"live-fixture"});
-    const form = await openCatalog(page);
-    const result = page.locator("#manga-catalog-results [data-catalog-manga]");
-    await search(form,frieren.title);
-    await expect(result).toHaveAccessibleName("加入收藏 " + frieren.title);
-    expect(await page.evaluate(() => window.mangaCatalogFixture.calls.map(call => call.action))).toEqual(["anilist"]);
+for (const {manga,wikiUnavailable} of [{manga:frieren,wikiUnavailable:false},{manga:kaiju,wikiUnavailable:true}]) {
+    test(`a second tab importing a renamed Wikidata-only manga invalidates an AniList add when Wikidata ${wikiUnavailable ? "returns 503" : "was skipped"}`, async ({page,context}) => {
+        const release = await startCatalog(page,context,{aniMode:"live-fixture",wikiUnavailable});
+        const form = await openCatalog(page);
+        const result = page.locator("#manga-catalog-results [data-catalog-manga]");
+        const wikiSearchCount = () => page.evaluate(title => window.mangaCatalogFixture.calls
+            .filter(call => call.action === "wbsearchentities" && call.query === title).length,manga.title);
+        await search(form,manga.title);
+        await expect(result).toHaveAccessibleName("加入收藏 " + manga.title);
+        expect(await wikiSearchCount()).toBe(wikiUnavailable ? 1 : 0);
 
-    const older = {
-        id:"old-frieren",mediaType:"manga",title:"旅途終點的舊收藏名稱",sourceProvider:"wikidata",sourceId:frieren.id,
-        sourceUrl:"https://www.wikidata.org/wiki/" + frieren.id,currentChapter:6,notes:"保留舊收藏筆記",createdAt:time
-    };
-    const other = await context.newPage();
-    await other.goto("/Anime/",{waitUntil:"domcontentloaded"});
-    await appReady(other,release);
-    await other.locator('[data-v11-page="data"]').click();
-    await other.locator("#v11-import-file").setInputFiles({name:"older-wikidata.json",mimeType:"application/json",
-        buffer:Buffer.from(JSON.stringify({schemaVersion:11,anime_list_v8_8:[],works:[{
-            workId:"older-frieren-work",title:older.title,createdAt:time,mediaEntries:[older]
-        }]}))});
-    await other.locator('[data-import-mode="merge"]').click();
-    await expect(other.locator("#toast-msg")).toContainText("匯入完成");
-    const imported = await snapshot(other);
-    expect(imported.works[0].mediaEntries[0]).toMatchObject(older);
-    expect(imported.works[0].mediaEntries[0].anilistMangaId).toBeUndefined();
+        const older = {
+            id:"older-q-only-manga",mediaType:"manga",title:"舊收藏的不同名稱",sourceProvider:"wikidata",sourceId:manga.id,
+            sourceUrl:"https://www.wikidata.org/wiki/" + manga.id,currentChapter:6,notes:"保留舊收藏筆記",createdAt:time
+        };
+        const other = await context.newPage();
+        await other.goto("/Anime/",{waitUntil:"domcontentloaded"});
+        await appReady(other,release);
+        await other.locator('[data-v11-page="data"]').click();
+        await other.locator("#v11-import-file").setInputFiles({name:"older-wikidata.json",mimeType:"application/json",
+            buffer:Buffer.from(JSON.stringify({schemaVersion:11,anime_list_v8_8:[],works:[{
+                workId:"older-q-only-work",title:older.title,createdAt:time,mediaEntries:[older]
+            }]}))});
+        await other.locator('[data-import-mode="merge"]').click();
+        await expect(other.locator("#toast-msg")).toContainText("匯入完成");
+        const imported = await snapshot(other);
+        expect(imported.works[0].mediaEntries[0]).toMatchObject(older);
+        expect(imported.works[0].mediaEntries[0].anilistMangaId).toBeUndefined();
 
-    await page.bringToFront();
-    await result.click();
-    await expect(page.locator("#manga-catalog-status")).toContainText("收藏剛更新");
-    await expect(page.locator("#v11-detail-modal")).toBeHidden();
-    expect(await snapshot(page)).toEqual(imported);
+        await page.bringToFront();
+        await result.click();
+        await expect(page.locator("#manga-catalog-status")).toContainText("收藏剛更新");
+        await expect(page.locator("#v11-detail-modal")).toBeHidden();
+        expect(await snapshot(page)).toEqual(imported);
 
-    await search(form,frieren.title);
-    await expect(result).toHaveAccessibleName("查看收藏 " + frieren.title);
-    expect(await page.evaluate(() => window.mangaCatalogFixture.calls.some(call => call.action === "wbsearchentities"))).toBe(true);
-    await result.click();
-    await expect(page.getByRole("dialog",{name:older.title,exact:true}).locator(".manga-detail-progress")).toHaveText("第 6 話");
-    expect(await snapshot(page)).toEqual(imported);
-});
+        await search(form,manga.title);
+        const action = wikiUnavailable ? "加入收藏 " : "查看收藏 ";
+        await expect(result).toHaveAccessibleName(action + manga.title);
+        expect(await wikiSearchCount()).toBe(wikiUnavailable ? 2 : 1);
+        await result.click();
+        if (wikiUnavailable) {
+            await expect(page.locator("#manga-catalog-status")).toContainText("舊收藏的來源暫時無法核對");
+            await expect(page.locator("#v11-detail-modal")).toBeHidden();
+        } else {
+            await expect(page.getByRole("dialog",{name:older.title,exact:true}).locator(".manga-detail-progress")).toHaveText("第 6 話");
+        }
+        expect(await snapshot(page)).toEqual(imported);
+    });
+}
 
 test("AniList and Wikidata fallback open the original v20 manga without altering reading data", async ({page,context}) => {
     const mediaId = "qa-v20-manga";

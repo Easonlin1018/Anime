@@ -26,7 +26,7 @@ test("12. 無可靠時間時不亂推算", () => { const info=V.mangaUpdateInfo(
 test("legacy manga chapter dates remain unknown when imported values are invalid", () => {
     const entry = mangaOnly.mediaEntries[0];
     const now = new Date("2026-12-12T13:00:00Z");
-    for (const value of ["未公布", "not a timestamp", true, {}]) {
+    for (const value of ["未公布", "not a timestamp", "2032-02-31T10:00:00Z", "2032-05-09", "2032-05-09T24:00:00Z", true, {}]) {
         assert.equal(V.mangaUpdateInfo({...entry,nextChapterAt:value},now).known,false);
         const migrated = V.normalizeMediaEntry({...entry,lastChapterAt:value,nextChapterAt:value},"manga");
         assert.equal(migrated.lastChapterAt,null);

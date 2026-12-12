@@ -450,14 +450,16 @@
             return [];
         });
         const exactAniList = anilist.some(matchesTitle);
-        if (exactAniList && !hasUnpairedWikidataManga() && !anilist.some(item => item.totalChapters || item.totalVolumes)) {
-            request.skippedWikidata = true;
-            return anilist;
-        }
-        const wikidata = await V.searchWikidataManga(title,{signal}).catch(error => {
+        request.hadUnpairedWikidata = hasUnpairedWikidataManga();
+        if (exactAniList && !request.hadUnpairedWikidata && !anilist.some(item => item.totalChapters || item.totalVolumes)) return anilist;
+        let wikidata;
+        try {
+            wikidata = await V.searchWikidataManga(title,{signal});
+            request.checkedWikidata = true;
+        } catch (error) {
             if (!anilist.length || signal.aborted) throw error;
-            return [];
-        });
+            wikidata = [];
+        }
         if (!anilist.length || (!exactAniList && wikidata.some(matchesTitle))) return wikidata;
         return reconcileMangaCatalog(anilist,wikidata);
     }
@@ -511,8 +513,9 @@
                 if (!catalogActionIsCurrent(request,button)) return;
                 const result = V.addSearchedManga(works,candidate);
                 if (result.added) {
-                    if (request.skippedWikidata && hasUnpairedWikidataManga()) {
-                        catalogMessage("收藏剛更新，請再按一次搜尋，以核對是否已有同一部漫畫。");
+                    if (candidate.sourceProvider === "anilist" && !request.checkedWikidata && hasUnpairedWikidataManga()) {
+                        catalogMessage(request.hadUnpairedWikidata ? "舊收藏的來源暫時無法核對，請稍後重新搜尋。"
+                            : "收藏剛更新，請再按一次搜尋，以核對是否已有同一部漫畫。");
                         return;
                     }
                     commitMangaWorks(result.works);
