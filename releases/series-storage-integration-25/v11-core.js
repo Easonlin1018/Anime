@@ -3755,13 +3755,53 @@
             },callerSignal,requestLifetime);
         }
 
-        return { lookup, search, lookupAniListId };
+        async function lookupTitles(anilistIds, { signal:callerSignal } = {}) {
+            callerSignal?.throwIfAborted();
+            const ids = [...new Set(arrayOf(anilistIds).map(normalizeAniListMediaId).filter(Boolean))].slice(0,4);
+            if (!ids.length) return new Map();
+            return withMangaRequestSignal(async signal => {
+                // Leave time for the entity batch even if one of the independent searches stalls.
+                const references = await withMangaRequestSignal(searchSignal => Promise.all(ids.map(async anilistId => {
+                    try {
+                        const data = await query({ action:"query", list:"search", srnamespace:"0",
+                            srsearch:"haswbstatement:P8731=" + anilistId, srlimit:"2", srinfo:"totalhits" },searchSignal);
+                        searchSignal.throwIfAborted();
+                        const search = data.query?.search;
+                        const hits = data.query?.searchinfo?.totalhits;
+                        const entityId = search?.[0]?.title;
+                        if (!Array.isArray(search) || search.length !== 1 || !qid(entityId) || data.continue
+                            || (hits !== undefined && Number(hits) !== 1)) return null;
+                        return { anilistId, entityId };
+                    } catch { return null; }
+                })),signal,1150);
+                callerSignal?.throwIfAborted();
+                const matches = references.filter(Boolean);
+                if (!matches.length || signal.aborted) return new Map();
+                const entityIds = [...new Set(matches.map(match => match.entityId))];
+                try {
+                    const entities = await loadEntities(entityIds,signal);
+                    signal.throwIfAborted();
+                    const byId = new Map(entities.filter(Boolean).map(entity => [entity.id,entity]));
+                    return new Map(matches.flatMap(({anilistId,entityId}) => {
+                        const candidate = typedManga(byId.get(entityId));
+                        const title = candidate?.anilistMangaId === anilistId && mangaTitleLocalization(candidate)?.title;
+                        return title ? [[anilistId,title]] : [];
+                    }));
+                } catch {
+                    callerSignal?.throwIfAborted();
+                    return new Map();
+                }
+            },callerSignal,1800);
+        }
+
+        return { lookup, search, lookupAniListId, lookupTitles };
     }
 
     const createWikidataMangaLookup = fetcher => createWikidataMangaClient(fetcher).lookup;
     const createWikidataMangaSearch = fetcher => createWikidataMangaClient(fetcher).search;
     const createWikidataMangaAniListLookup = fetcher => createWikidataMangaClient(fetcher).lookupAniListId;
-    const { lookup:lookupWikidataManga, search:searchWikidataManga, lookupAniListId:lookupWikidataMangaAniListId } = createWikidataMangaClient();
+    const { lookup:lookupWikidataManga, search:searchWikidataManga, lookupAniListId:lookupWikidataMangaAniListId,
+        lookupTitles:lookupWikidataMangaTitles } = createWikidataMangaClient();
 
     const aniListMangaSearchQuery = `query AnimeTrackerMangaSearch($title: String!) {
         Page(page: 1, perPage: 16) {
@@ -3780,23 +3820,9 @@
     const aniListComicAuthorRoles = new Set(["story & art","story and art","story","art","original creator","original story",
         "author","writer","illustrator","原作","作画","作畫","著者"]);
 
-    function aniListMangaDisplayTitle(media, searchKey, prefersChinese) {
-        const native = cleanMangaTitleText(media.title?.native);
-        const nativeKey = normalizeText(native);
-        const chineseNative = ["CN","TW","HK","MO"].includes(media.countryOfOrigin);
-        const hasKana = /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(native);
-        const options = [...arrayOf(media.synonyms), ...(chineseNative ? [native] : [])].flatMap(value => {
-            const raw = cleanMangaTitleText(value);
-            if (!hasChineseTitleContext(raw) || (!chineseNative && normalizeText(raw) === nativeKey)) return [];
-            const title = toTraditionalChinese(raw);
-            const exact = prefersChinese && mangaCatalogTitleKey(raw) === searchKey;
-            // AniList synonyms have no language tags; pure-kanji strings that repeat the native title are ambiguous.
-            if (!exact && !chineseNative && !hasKana && title === raw) return [];
-            return [{ title, exact, alreadyTraditional:title === raw }];
-        });
-        options.sort((left,right) => Number(right.exact) - Number(left.exact)
-            || Number(right.alreadyTraditional) - Number(left.alreadyTraditional));
-        return options[0]?.title || "";
+    function aniListMangaDisplayTitle(media) {
+        // AniList synonyms do not carry language tags.
+        return ["CN","TW","HK","MO"].includes(media.countryOfOrigin) ? media.title?.native : "";
     }
 
     function aniListMangaSearchCandidate(media, searchKey, prefersChinese) {
@@ -3834,8 +3860,7 @@
             ...(coverUrl ? { coverUrl } : {}),
             ...(original ? { mangaTranslationInput:original } : {})
         };
-        return { rank:matchingNames[0].rank, candidate:withMangaTitleLocalization(candidate,
-            aniListMangaDisplayTitle(media,searchKey,prefersChinese),"catalog") };
+        return { rank:matchingNames[0].rank, candidate:withMangaTitleLocalization(candidate,aniListMangaDisplayTitle(media),"catalog") };
     }
 
     function createAniListMangaSearch(fetcher = (...args) => globalThis.fetch(...args), { now = Date.now } = {}) {
@@ -4753,7 +4778,7 @@
         normalizeMediaEntry, normalizeWork, migrateWorks, createStandaloneWork, addMediaEntry, findMangaCandidate, addDetectedManga, addSearchedManga,
         detectMangaCandidates, createWikidataMangaLookup, lookupWikidataManga, createWikidataMangaSearch, searchWikidataManga,
         createAniListMangaSearch, searchAniListManga, mangaCatalogTitleKey, withWikidataMangaIdentity,
-        mangaTitleLocalization, withMangaTitleLocalization,
+        mangaTitleLocalization, withMangaTitleLocalization, lookupWikidataMangaTitles,
         mangaChapterLookupTarget, createWikidataMangaAniListLookup, lookupWikidataMangaAniListId,
         createMangaChapterClient, fetchMangaChapterCount,
         deleteMangaEntry, restoreDeletedMangaEntry, isSourceFreeMangaEntry, linkSearchedMangaToManualEntry,

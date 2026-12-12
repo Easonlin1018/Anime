@@ -722,6 +722,7 @@ button:active { filter: brightness(.9); }
     gap: 8px;
 }
 #manga-catalog-manual-form { margin-top: 8px; }
+.manga-original-name { overflow-wrap: anywhere; }
 .manga-catalog-form input, .manga-catalog-form button, .manga-catalog-row button {
     min-height: 44px;
     margin: 0;

@@ -91,7 +91,7 @@ const entities = Object.fromEntries([
 const entriesByTitle = { [frieren.title]:[frieren.id,sameTitleAnime,syntheticNovel], [blueBox.title]:[blueBox.id], [kaiju.title]:[kaiju.id], [titan.title]:[titan.id], "怪獸":[kaiju.id] };
 const wikiByAniListId = { [frieren.anilistId]:frieren.id, [kaiju.anilistId]:kaiju.id, [titan.anilistId]:titan.id };
 const aniFixtures = { [frieren.title]:[frierenMedia], [kaiju.title]:kaijuSearch, [titan.title]:[titanMedia], "怪獸":[kaijuSpinoff],
-    "Sousou no Frieren":[{...frierenMedia,title:{...frierenMedia.title,romaji:"Sousou no Frieren"}}],
+    "Sousou no Frieren":[{...frierenMedia,title:{...frierenMedia.title,romaji:"Sousou no Frieren"},synonyms:["送葬旅録",frieren.title]}],
     "Night Light":[nightLight]
 };
 
@@ -124,6 +124,10 @@ async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", 
             if (url.origin === "https://translate.googleapis.com") {
                 const input = url.searchParams.get("q");
                 fixture.calls.push({ action:"translate",query:input,language:url.searchParams.get("tl") });
+                if (translationMode === "late") {
+                    await new Promise(resolve => { fixture.releaseTranslation = resolve; });
+                    fixture.translationAborted = options.signal.aborted;
+                }
                 if (translationMode === "hold") {
                     await new Promise((resolve, reject) => {
                         options.signal.addEventListener("abort", () => reject(options.signal.reason), {once:true});
@@ -494,6 +498,7 @@ test("a verified catalog match reopens a historical Wikidata ID and preserves a 
 
 
 test("catalog Chinese names win for a romanized search and survive opening the collection", async ({page,context}) => {
+    await context.addInitScript(() => { Object.defineProperty(AbortSignal,"any",{value:undefined,configurable:true}); });
     await startCatalog(page,context,{ aniMode:"live-fixture" });
     await search(await openCatalog(page),"Sousou no Frieren");
     const result = page.locator("#manga-catalog-results");
@@ -504,7 +509,9 @@ test("catalog Chinese names win for a romanized search and survive opening the c
     await expect(cardTitle).toBeFocused();
     await cardTitle.click();
     await expect(page.getByRole("dialog",{name:frieren.title})).toBeVisible();
-    expect(await page.evaluate(() => window.mangaCatalogFixture.calls.filter(call => call.action === "translate"))).toEqual([]);
+    const calls = await page.evaluate(() => window.mangaCatalogFixture.calls);
+    expect(calls.some(call => call.action === "query")).toBe(true);
+    expect(calls.some(call => call.action === "translate")).toBe(false);
     const saved = (await snapshot(page)).works[0].mediaEntries[0];
     expect(saved).toMatchObject({ sourceId:frieren.anilistId,title:"葬送のフリーレン",
         mangaTitleLocalization:{ title:frieren.title,kind:"catalog",originalTitle:"葬送のフリーレン" } });
@@ -572,4 +579,17 @@ test("translation timeout leaves the source name available to add", async ({page
     await expect(result).not.toContainText("機器翻譯");
     await result.getByRole("button",{name:"加入收藏 ナイトライトハウンズ",exact:true}).click();
     await expect(collectionCard(page,"ナイトライトハウンズ")).toBeVisible();
+});
+
+test("a late machine translation cannot replace a more recent manga search", async ({page,context}) => {
+    await startCatalog(page,context,{ aniMode:"live-fixture",translationMode:"late" });
+    const form = await openCatalog(page);
+    await search(form,"Night Light");
+    await expect.poll(() => page.evaluate(() => typeof window.mangaCatalogFixture.releaseTranslation)).toBe("function");
+    await search(form,"Sousou no Frieren");
+    const result = page.locator("#manga-catalog-results");
+    await expect(result.locator("strong")).toHaveText(frieren.title);
+    await page.evaluate(() => window.mangaCatalogFixture.releaseTranslation());
+    await expect.poll(() => page.evaluate(() => window.mangaCatalogFixture.translationAborted)).toBe(true);
+    await expect(result.locator("strong")).toHaveText(frieren.title);
 });

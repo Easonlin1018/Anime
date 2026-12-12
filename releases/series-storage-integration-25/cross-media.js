@@ -385,28 +385,44 @@
         const localized = V.mangaTitleLocalization(item);
         if (!localized || localized.title === item.title) return "";
         const caption = localized.kind === "translation" ? "機器翻譯 · 原名" : "原名";
-        return `<div class="tiny-note">${caption} ${esc(item.title)}</div>`;
+        return `<div class="tiny-note manga-original-name">${caption} ${esc(item.title)}</div>`;
     }
 
     async function localizeMangaTitles(candidates, callerSignal) {
-        const deadline = AbortSignal.timeout(2200);
-        const signal = callerSignal ? AbortSignal.any([callerSignal,deadline]) : deadline;
+        if (callerSignal?.aborted || !candidates.some(candidate => !V.mangaTitleLocalization(candidate))) return candidates;
+        const missing = candidates.filter(candidate => candidate.sourceProvider === "anilist" && !V.mangaTitleLocalization(candidate));
+        const wikiTitles = missing.length
+            ? await V.lookupWikidataMangaTitles(missing.map(candidate => candidate.sourceId),{signal:callerSignal}).catch(() => new Map())
+            : new Map();
+        if (callerSignal?.aborted) return candidates;
+        const controller = new AbortController();
+        const abort = () => controller.abort();
+        const timer = setTimeout(abort,2200);
+        callerSignal?.addEventListener("abort",abort,{once:true});
         const pending = new Map();
-        return Promise.all(candidates.map(async candidate => {
-            const input = candidate.mangaTranslationInput;
-            if (!input || V.mangaTitleLocalization(candidate)) return candidate;
-            if (mangaTranslations.has(input)) {
-                return V.withMangaTitleLocalization(candidate,mangaTranslations.get(input),"translation");
-            }
-            if (!pending.has(input)) pending.set(input,translatePublicMangaTitle(input,signal));
-            const translated = await pending.get(input);
-            const localized = V.withMangaTitleLocalization(candidate,translated,"translation");
-            if (V.mangaTitleLocalization(localized)) {
-                mangaTranslations.set(input,translated);
-                if (mangaTranslations.size > 64) mangaTranslations.delete(mangaTranslations.keys().next().value);
-            }
-            return localized;
-        }));
+        try {
+            return await Promise.all(candidates.map(async candidate => {
+                if (V.mangaTitleLocalization(candidate)) return candidate;
+                const wikiTitle = candidate.sourceProvider === "anilist" && wikiTitles.get(candidate.sourceId);
+                if (wikiTitle) return V.withMangaTitleLocalization(candidate,wikiTitle,"catalog");
+                const input = candidate.mangaTranslationInput;
+                if (!input) return candidate;
+                if (mangaTranslations.has(input)) {
+                    return V.withMangaTitleLocalization(candidate,mangaTranslations.get(input),"translation");
+                }
+                if (!pending.has(input)) pending.set(input,translatePublicMangaTitle(input,controller.signal));
+                const translated = await pending.get(input);
+                const localized = V.withMangaTitleLocalization(candidate,translated,"translation");
+                if (V.mangaTitleLocalization(localized)) {
+                    mangaTranslations.set(input,translated);
+                    if (mangaTranslations.size > 64) mangaTranslations.delete(mangaTranslations.keys().next().value);
+                }
+                return localized;
+            }));
+        } finally {
+            clearTimeout(timer);
+            callerSignal?.removeEventListener("abort",abort);
+        }
     }
 
     async function translatePublicMangaTitle(input, signal) {
