@@ -41,6 +41,56 @@ test('Sentinel gate requires an evidenced passing review of the exact current pr
   }
 });
 
+test('Release gate requires Scout and both iPhone simulator reports for the same product', async t => {
+  const tempRoot = await realpath(tmpdir());
+  const cwd = await realpath(await mkdtemp(join(tempRoot, 'anime-release-gate-test-')));
+  assert.equal(dirname(cwd), tempRoot);
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  execFileSync('git', ['init', '--quiet'], { cwd });
+  await mkdir(join(cwd, 'qa'));
+  execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--allow-empty', '-qm', 'Candidate'], { cwd });
+  const candidate = execFileSync('git', ['rev-parse', 'HEAD'], { cwd, encoding:'utf8' }).trim();
+  const older = 'b'.repeat(40);
+  const artifact = { status:'passed', productSha:candidate, previewRevision:candidate };
+  const safariUrl = 'https://github.com/Easonlin1018/Anime/actions/runs/1/artifacts/11';
+  const homeUrl = 'https://github.com/Easonlin1018/Anime/actions/runs/2/artifacts/22';
+  const handoff = {
+    nextProductCandidate:{ sha:candidate, verification:{
+      iosSafari:{ ...artifact, artifact:safariUrl, checkoutSha:'c'.repeat(40), passed:9, total:9 },
+      iosHomeScreen:{ ...artifact, artifact:homeUrl, installed:true, standalone:true, offlineReopen:true },
+    } },
+    sentinel:{ latestReview:{ sha:candidate, status:'passed', reviewerSessionId:first, blockingFindings:[], evidence:['review'] } },
+    userExperience:{ role:'user_experience', checkedSha:candidate, status:'passed', sessionId:second, blockingFindings:[], evidence:['user tasks'] },
+  };
+  const check = async state => {
+    await writeFile(join(cwd, 'qa', 'handoff-state.json'), JSON.stringify(state));
+    return spawnSync(process.execPath, [script, 'check-release', candidate], { cwd, encoding:'utf8' });
+  };
+  const accepted = await check(handoff);
+  assert.equal(accepted.status, 0, accepted.stderr);
+  assert.equal(JSON.parse(accepted.stdout).scout.sessionId, second);
+
+  for (const [path, patch, message] of [
+    [['sentinel', 'latestReview'], { status:'pending' }, /Sentinel review/],
+    [['userExperience'], { status:'baseline-reviewed', checkedSha:older, applicableCandidateSha:candidate }, /Scout usability/],
+    [['userExperience'], { checkedSha:older }, /Scout usability/],
+    [['userExperience'], { role:'developer' }, /Scout usability/],
+    [['userExperience'], { blockingFindings:['Cannot add'] }, /Scout usability/],
+    [['userExperience'], { sessionId:first }, /distinct sessions/],
+    [['nextProductCandidate', 'verification', 'iosSafari'], { previewRevision:older, checkoutSha:candidate }, /Safari acceptance/],
+    [['nextProductCandidate', 'verification', 'iosSafari'], { passed:8 }, /Safari acceptance/],
+    [['nextProductCandidate', 'verification', 'iosSafari'], { artifact:'placeholder' }, /Safari acceptance/],
+    [['nextProductCandidate', 'verification', 'iosSafari'], { artifact:homeUrl }, /distinct simulator artifacts/],
+    [['nextProductCandidate', 'verification', 'iosHomeScreen'], { offlineReopen:false }, /Home Screen acceptance/],
+  ]) {
+    const state = structuredClone(handoff);
+    Object.assign(path.reduce((parent, key) => parent[key], state), patch);
+    const rejected = await check(state);
+    assert.notEqual(rejected.status, 0);
+    assert.match(rejected.stderr, message);
+  }
+});
+
 test('preserves task checkpoints and only resumes verified, reachable sessions', async t => {
   // All IDs and metadata below are synthetic and kept in their own temporary repository.
   const tempRoot = await realpath(tmpdir());

@@ -68,8 +68,7 @@
       "iPhone Simulator Safari 9/9 and Home Screen installation, standalone opening and offline reopening passed on the same verified v22 assets."
     ],
     "pendingIssues": [
-      "Physical iPhone v22 has not been tested.",
-      "Verify GitHub Pages after merge."
+      "Physical iPhone v22 has not been tested."
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -455,7 +454,7 @@
     "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
     "baseSha": "eec30258f53eb2605ad117b94a8e178020ca94e9",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/23",
-    "status": "simulator-verified-release-approved",
+    "status": "production-verified",
     "verification": {
       "node": {
         "passed": 690,
@@ -571,8 +570,7 @@
       }
     },
     "pendingAcceptance": [
-      "Physical iPhone v22 has not been tested.",
-      "Verify GitHub Pages after merge."
+      "Physical iPhone v22 has not been tested."
     ],
     "safariTestSha": "06f8a2f88c506dc191f9e67da55e62f32039e094",
     "homeScreenTestSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3"
@@ -990,11 +988,11 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-21",
-    "productSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-    "mergeSha": "eec30258f53eb2605ad117b94a8e178020ca94e9",
+    "release": "series-storage-integration-22",
+    "productSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+    "mergeSha": "76ccee5241013a0e8a1ce5416b2707a34688dc6a",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48905264471"
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48913488337"
   },
   "approval": {
     "date": "2026-12-12",
@@ -1381,14 +1379,15 @@
     "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
     "agentPath": "/root/usability",
     "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
-    "status": "baseline-reviewed",
-    "checkedSha": "eec30258f53eb2605ad117b94a8e178020ca94e9",
-    "applicableCandidateSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
-    "environment": "320 × 740 touch Chromium; visual verification of the 390 px live search",
-    "result": "Scout reproduced offline and failed-search manual-re-entry friction at 320 px; subsequent exact automated checks covered prefilled manual fallback and controls.",
+    "status": "passed",
+    "checkedSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+    "timing": "post-merge",
+    "environment": "Isolated touch Edge, 320 × 740 and 390 × 844, with the live public manga providers",
+    "result": "First-time search, add and chapter progress passed. Offline manual fallback, attaching AniList to the same manga, separate MangaBaka count, immediate undo, and restore after reload passed. The original ID, note and reading history were preserved.",
+    "blockingFindings": [],
     "evidence": [
-      "https://github.com/Easonlin1018/Anime/pull/22",
-      "tests/browser/manga-title-search.spec.cjs"
+      "https://github.com/Easonlin1018/Anime/pull/23#scout-補驗",
+      "HANDOFF.md"
     ]
   },
   "previousV17VerifiedCandidate": {

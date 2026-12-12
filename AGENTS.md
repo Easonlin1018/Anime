@@ -34,5 +34,7 @@
 - Web 驗收包含 Chromium、Firefox、觸控 viewport 的 Playwright WebKit，以及 Safari 在真正 iOS Simulator 的自動操作。原生 App 驗收使用 Xcode Simulator 的安裝、啟動、UI、原生資料庫、離線、背景、升級及恢復。共用核心、資料模型與遷移改動須跑兩套。捕獲環境、命令、截圖、錯誤及 SHA。另記錄主畫面 App 與實體 iPhone 的獨立驗收狀態。
 - 新產品版本放新 release 路徑，保留已部署的 URL。用 `node scripts/update-shell-hashes.cjs` 更新 SRI 與 Service Worker 資源雜湊。隔離站產物無正式同步設定。發布前確認同 SHA 的 CI、隔離部署、高風險缺陷、資料備份及回滾。回滾測試應覆蓋快取資源和新版寫過的資料。
 - v8 回滾至 v7 前，用 v8 完成未結交易並確認 `anime_tracker_startup_pending_v1` 已清除，另下載 JSON 備份。v7 的交易復原驗證器早於 v8 設定欄位。保留 IndexedDB 還原點與既有網站資料，再切回經雜湊驗證的 v7 shell。
-- PR 維持 Draft，先完成同 SHA 的適用自動驗收和獨立審查。之後才通知維護者體驗。簽署、正式 branch 合併、正式部署和 App Store 發布由維護者明確批准。GitHub Pages 現由 `main` 根目錄部署。既有活動資料流程會更新 `main`，合併預檢時重新 fetch、核對 `events.json`。
+- 正式網站 PR 在同一產品候選的 Sentinel 獨立稽核、Scout 使用者驗收，以及 iPhone 模擬器 Safari 和主畫面驗收都通過前，維持 Draft。Scout 須操作候選並留下結論與證據。Safari 報告須證明實際運行的產品 SHA，主畫面須通過安裝、獨立開啟與離線重開。其餘適用自動驗收也須通過。
+- 把上述驗收的候選 SHA、工作階段與證據寫入 `qa/handoff-state.json`。合併前執行 `node .codex/agent-registry.mjs check-release <候選完整 SHA>`，並核對兩位 Agent 的原生工作階段或已驗證的 Registry 紀錄、原始模擬器報告、GitHub PR head 和實際合併後的產品資源。只有測試工具或文件變更時，可沿用已確認一致的產品 SHA 與報告。產品變更後，需有新候選的結論才能通過。從前一版得到的 Scout 結論不算候選已驗收。
+- 維護者已指定通過後直接合併的正式網站 PR，在門檻全數通過後直接合併、確認 GitHub Pages 部署及正式站版本。裝置簽署和 App Store 發布仍須各自的授權。GitHub Pages 現由 `main` 根目錄部署。既有活動資料流程會更新 `main`，合併預檢時重新 fetch、核對 `events.json`。
 - 一次 Codex 任務可調度 AI 修復及重測。GitHub Actions 負責可重現的測試及產物。後續常駐 AI 觸發須先確認可用執行環境與費用，定期健康檢查可以先由公開 CI 的排程執行確定性檢查。
