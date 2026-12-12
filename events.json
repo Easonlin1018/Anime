@@ -3,28 +3,28 @@
     "schemaVersion": 7,
     "sourceName": "巴哈姆特 GNN＋Google News 多來源",
     "sourceUrl": "https://gnn.gamer.com.tw/rss.xml",
-    "updatedAt": "2026-12-11T15:01:20.358Z",
-    "lastSuccessfulUpdateAt": "2026-12-11T15:01:20.358Z",
+    "updatedAt": "2026-12-12T14:47:20.459Z",
+    "lastSuccessfulUpdateAt": "2026-12-12T14:47:20.459Z",
     "fetchStatus": "success",
     "fetchedRssCount": 30,
     "fetchedTagItemCount": 210,
     "fetchedExternalItemCount": 422,
     "uniqueNewsCount": 631,
     "articleCandidateCount": 231,
-    "articleFetchSuccessCount": 35,
+    "articleFetchSuccessCount": 34,
     "articleFetchFailureCount": 0,
-    "matchedEventCount": 21,
-    "newEventCount": 3,
-    "cachedEventCount": 48,
+    "matchedEventCount": 22,
+    "newEventCount": 4,
+    "cachedEventCount": 50,
     "rateLimitedCount": 0,
-    "archiveCount": 6,
-    "storedEventCount": 61,
-    "expiredRemovedCount": 15,
+    "archiveCount": 8,
+    "storedEventCount": 63,
+    "expiredRemovedCount": 17,
     "recapRemovedCount": 0,
-    "undatedOldRemovedCount": 47,
+    "undatedOldRemovedCount": 49,
     "missingDateRemovedCount": 0,
-    "foreignRemovedCount": 3,
-    "nonActivityRemovedCount": 137,
+    "foreignRemovedCount": 2,
+    "nonActivityRemovedCount": 134,
     "sourceErrors": [],
     "note": "只保留正在進行、即將開始，或近期發布但日期待確認的台灣實體動漫活動。舊活動、已落幕文章與被相鄰文章污染的摘要會被排除。"
   },
@@ -42,7 +42,7 @@
         "台北"
       ],
       "confidence": "high",
-      "publishedAt": "2026-11-27T06:26:18.000Z",
+      "publishedAt": "2026-11-27T08:00:00.000Z",
       "eventStartDate": "2026-12-11",
       "eventEndDate": "2026-12-14",
       "eventStatus": "ongoing",
@@ -57,7 +57,7 @@
       "dateSource": "12/11~12/14",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-11T15:01:20.358Z"
+      "lastSeenAt": "2026-12-12T14:47:20.459Z"
     },
     {
       "id": "ext-4bdc12db351c0ed8",
@@ -87,7 +87,7 @@
       "dateSource": "12/11",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-07T08:03:39.960Z",
-      "lastSeenAt": "2026-12-11T15:01:20.358Z"
+      "lastSeenAt": "2026-12-12T14:47:20.459Z"
     },
     {
       "id": "gnn-315418",
@@ -318,7 +318,7 @@
       "dateSource": "即日起",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-12-11T15:01:20.358Z",
-      "lastSeenAt": "2026-12-11T15:01:20.358Z"
+      "lastSeenAt": "2026-12-12T14:47:20.459Z"
     },
     {
       "id": "ext-5fb6796e41f327dd",
@@ -944,37 +944,6 @@
       "lastSeenAt": "2026-11-27T08:27:07.568Z"
     },
     {
-      "id": "gnn-313027",
-      "title": "《天線寶寶》快閃店今日起於新光三越台北信義新天地 A9 正式登場",
-      "summary": "經典兒童節目《天線寶寶》快閃店，今日起（10/7）正式於新光三越台北信義新天地 A9 登場，活動將持續至 11/8 為止。本次快閃店活動打造六大打卡點，並推出近 40 款全新周邊，以下報導提供給有興趣的讀者參考。 1/9 還沒走進店內，就能看到「主視覺打卡牆」，天線寶寶與吸塵器諾諾排排站，迪西更穿上夢幻蓬蓬芭蕾舞裙。一旁「繽紛四",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=313027",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：快閃店",
-      "sourceTag": "快閃店",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-10-07T08:37:30.000Z",
-      "eventStartDate": "2026-10-07",
-      "eventEndDate": null,
-      "eventStatus": "ongoing-unconfirmed",
-      "venue": "《天線寶寶》快閃店今日起於新光三越台北信義新天地 A9 正式登",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "天線寶寶",
-        "主視覺打卡牆"
-      ],
-      "searchCorpus": "《天線寶寶》快閃店今日起於新光三越台北信義新天地 A9 正式登場 經典兒童節目《天線寶寶》快閃店，今日起（10/7）正式於新光三越台北信義新天地 A9 登場，活動將持續至 11/8 為止。本次快閃店活動打造六大打卡點，並推出近 40 款全新周邊，以下報導提供給有興趣的讀者參考。 1/9 還沒走進店內，就能看到「主視覺打卡牆」，天線寶寶與吸塵器諾諾排排站，迪西更穿上夢幻蓬蓬芭蕾舞裙。一旁「繽紛四",
-      "dateConfidence": "medium",
-      "dateSource": "10/7",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-11-05T06:42:55.444Z",
-      "lastSeenAt": "2026-11-05T06:42:55.444Z"
-    },
-    {
       "id": "ext-583ea8fcd9aa73e4",
       "title": "台中國際動漫博覽會「漫味食光」規劃四大主題展區 9/17 起開幕",
       "summary": "GNN 新聞網",
@@ -1126,7 +1095,7 @@
       "dateSource": "12 月 18 日",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-11T15:01:20.358Z"
+      "lastSeenAt": "2026-12-12T14:47:20.459Z"
     },
     {
       "id": "ext-f1568bdc766534ad",
@@ -1156,7 +1125,7 @@
       "dateSource": "12/18",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-12-10T14:26:30.073Z",
-      "lastSeenAt": "2026-12-11T15:01:20.358Z"
+      "lastSeenAt": "2026-12-12T14:47:20.459Z"
     },
     {
       "id": "ext-587b194a543db278",
@@ -1250,6 +1219,36 @@
       "lastSeenAt": "2026-12-11T15:01:20.358Z"
     },
     {
+      "id": "ext-4ea72f88b5652d3b",
+      "title": "宅一番「動漫主場」快閃店 12/18 起至明年 4 月進駐華山 1914 文創園區",
+      "summary": "GNN 新聞網",
+      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE50VlVvYmNRWXYzZjlGcG5KSFc1VnB5R09pSXcwaDZzMGk1QUZvN0ZRNUNIcEtoUVJKcW9qQVpoX1NPR2FHWXhfTThwczZZdVQ5TGhyWS1BQnQ?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-10T04:09:07.000Z",
+      "eventStartDate": "2026-12-18",
+      "eventEndDate": null,
+      "eventStatus": "upcoming",
+      "venue": "華山 1914",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "動漫主場"
+      ],
+      "searchCorpus": "宅一番「動漫主場」快閃店 12/18 起至明年 4 月進駐華山 1914 文創園區 GNN 新聞網",
+      "dateConfidence": "medium",
+      "dateSource": "12/18",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-12T14:47:20.459Z",
+      "lastSeenAt": "2026-12-12T14:47:20.459Z"
+    },
+    {
       "id": "ext-357be6ef64d9ab44",
       "title": "膽大黨動畫展10/29中午預售 12/25華山開展規劃限定特典",
       "summary": "立報傳媒",
@@ -1275,7 +1274,7 @@
       "dateSource": "12/25",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-11-04T06:17:08.332Z",
-      "lastSeenAt": "2026-12-11T15:01:20.358Z",
+      "lastSeenAt": "2026-12-12T14:47:20.459Z",
       "alternateSourceUrls": [
         "https://news.google.com/rss/articles/CBMiSEFVX3lxTE91dWRuaHVqTFc1RGdIVWtUVnE3T3NCZEUwa2NYU3lYQ3pxaG9zbTltMnNZd25Dd3ltRnBFY0FOUzlVQzBiQlFqcA?oc=5"
       ]
@@ -1308,7 +1307,7 @@
       "dateSource": "12/25",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-11-11T06:14:04.782Z",
-      "lastSeenAt": "2026-12-11T15:01:20.358Z",
+      "lastSeenAt": "2026-12-12T14:47:20.459Z",
       "alternateSourceUrls": [
         "https://news.google.com/rss/articles/CBMiSEFVX3lxTE1FVGVzOENJeFRvZlgzNXVsYnNLellEcHNjOUhHVGdqWVM5N0pGdnQzTUVNOEJoZXU4cnFCSGszR3VBUmJxRVIwNg?oc=5"
       ]
@@ -1597,36 +1596,6 @@
       "lastSeenAt": "2026-11-05T06:42:55.444Z"
     },
     {
-      "id": "ext-afedd8ddd1643f2b",
-      "title": "排球少年、膽大膽12月來台展出 《玩偶遊戲》快閃店華山登場",
-      "summary": "ETtoday新聞雲",
-      "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFBwZ29waXpXbXc1R1dYN044UTB5OURhTmxFVEc1d3kwUmw4cGlSRjVRWFNYUmYyVmxvQ1BuVjNvZENYcWtDV2ZsQTE2V24tZFlybDY4RVlkV0lyMi1IVGfSAUtBVV95cUxOMWI5bW9SdXJzbXduUTVNRURJc0VUbjZHRHJYNThaT0pzZG4yTVdEXzYtQ2hMMThFQkpuSHhmSFdXOFRmdDctLWxIRlE?oc=5",
-      "source": "Google News－官方主辦單位",
-      "discoverySource": "Google News－官方主辦單位",
-      "sourceTag": "外部來源",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-10-27T07:00:00.000Z",
-      "eventStartDate": null,
-      "eventEndDate": null,
-      "eventStatus": "date-unknown",
-      "venue": "華山登場 ETtoday新聞雲",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "玩偶遊戲"
-      ],
-      "searchCorpus": "排球少年、膽大膽12月來台展出 《玩偶遊戲》快閃店華山登場 ETtoday新聞雲",
-      "dateConfidence": "unknown",
-      "dateSource": "",
-      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
-      "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-11T15:01:20.358Z"
-    },
-    {
       "id": "ext-7528ceaeeb551aa7",
       "title": "松菸咒術迴戰快閃店！三大主題打卡點免費入場，五條悟、玉犬周邊新品一次看|生活",
       "summary": "WalkerLand 窩客島",
@@ -1712,7 +1681,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-11T15:01:20.358Z"
+      "lastSeenAt": "2026-12-12T14:47:20.459Z"
     },
     {
       "id": "ext-f4144be79680257a",
@@ -1804,7 +1773,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-11T15:01:20.358Z"
+      "lastSeenAt": "2026-12-12T14:47:20.459Z"
     },
     {
       "id": "gnn-315690",
@@ -1926,6 +1895,93 @@
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-07T08:03:39.960Z",
       "lastSeenAt": "2026-12-07T08:03:39.960Z"
+    },
+    {
+      "id": "ext-67458769d1bcf44b",
+      "title": "CWT-74台灣同人誌販售會週六登場！台大3樓層逛到爽、門票200元起",
+      "summary": "NOWnews今日新聞",
+      "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE5BR0FrLUM2ZWpKUjJ6SHhJVHJyeFNpY2ZyTkFVWmJpRS1BaXdBeE94N0FBNDNlR3d4cHZyazBfeFp5aGV5Um1IQWJuaGbSAVJBVV95cUxPWl81ZjZtM3Nhalo3bVJYMmFXdnkwZmJSVjNZS2ZOT0FCWnRqelFXVDJmNFRMeEM2YTF2QXA2SWlvc1RaMXhEVlJRYmZpMHA5RVNB?oc=5",
+      "source": "Google News－台灣動漫活動",
+      "discoverySource": "Google News－台灣動漫活動",
+      "sourceTag": "外部來源",
+      "type": "大型展會",
+      "locations": [
+        "台灣"
+      ],
+      "confidence": "candidate",
+      "publishedAt": "2026-12-08T06:52:26.000Z",
+      "eventStartDate": null,
+      "eventEndDate": null,
+      "eventStatus": "date-unknown",
+      "venue": "",
+      "admissionType": "購票入場",
+      "feeText": "200元起",
+      "workTitles": [],
+      "searchCorpus": "CWT-74台灣同人誌販售會週六登場！台大3樓層逛到爽、門票200元起 NOWnews今日新聞",
+      "dateConfidence": "unknown",
+      "dateSource": "",
+      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
+      "discoveredAt": "2026-12-12T14:47:20.459Z",
+      "lastSeenAt": "2026-12-12T14:47:20.459Z"
+    },
+    {
+      "id": "ext-4c9919fcc39e785e",
+      "title": "動漫迷必逛！《宅一番》《動漫主場》華山快閃店登場，8大IP、600款周邊新品一次收藏",
+      "summary": "迷必逛！《宅一番》《動漫主場》華山快閃店登場，8大IP、600款周邊新品一次收藏 女人我最大",
+      "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE9COGdxZnRneFY3cGhMRGttTjg4TFM2LUZFekM2RDRWelRoM2ZWakp1MnNUSzVOaE02Q1FmWlJQalZXV1YyY3JXQzRZUm8wRGtESU9Z?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-11T09:16:00.000Z",
+      "eventStartDate": null,
+      "eventEndDate": null,
+      "eventStatus": "date-unknown",
+      "venue": "華山快閃店登場",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "宅一番",
+        "動漫主場"
+      ],
+      "searchCorpus": "動漫迷必逛！《宅一番》《動漫主場》華山快閃店登場，8大IP、600款周邊新品一次收藏 迷必逛！《宅一番》《動漫主場》華山快閃店登場，8大IP、600款周邊新品一次收藏 女人我最大",
+      "dateConfidence": "unknown",
+      "dateSource": "",
+      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
+      "discoveredAt": "2026-12-12T14:47:20.459Z",
+      "lastSeenAt": "2026-12-12T14:47:20.459Z"
+    },
+    {
+      "id": "ext-2e2fa6e3b6bc3a73",
+      "title": "台灣角川快閃店松菸登場！動漫周邊5折起、50元抽卡 限時免費逛",
+      "summary": "NOWnews今日新聞",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE9JMkltWm52WG5tZmNXWWVwQWwtU1Q1ZmpsQWhERHpQRFJqQjBVc1pBVm5sTkptNjBWZGZhT2VtYW5ZTk53eVpIM1NNajNNS3FMYUHSAVJBVV95cUxPSTJJbVpudlhubWZjV1llcEFsLVNUNWZqbEFoRER6UERSakIwVXNaQVZubE5KbTYwVmRmYU9lbWFuWU5Od3laSDNTTWozTUtxTGFB?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－台灣動漫活動、Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-12T08:05:04.000Z",
+      "eventStartDate": null,
+      "eventEndDate": null,
+      "eventStatus": "date-unknown",
+      "venue": "松菸",
+      "admissionType": "待確認",
+      "feeText": "50元",
+      "workTitles": [],
+      "searchCorpus": "台灣角川快閃店松菸登場！動漫周邊5折起、50元抽卡 限時免費逛 NOWnews今日新聞",
+      "dateConfidence": "unknown",
+      "dateSource": "",
+      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
+      "discoveredAt": "2026-12-12T14:47:20.459Z",
+      "lastSeenAt": "2026-12-12T14:47:20.459Z"
     }
   ],
   "archive": [
@@ -2063,6 +2119,37 @@
       "archivedAt": "2026-12-09T11:16:47.268Z"
     },
     {
+      "id": "ext-afedd8ddd1643f2b",
+      "title": "排球少年、膽大膽12月來台展出 《玩偶遊戲》快閃店華山登場",
+      "summary": "ETtoday新聞雲",
+      "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFBwZ29waXpXbXc1R1dYN044UTB5OURhTmxFVEc1d3kwUmw4cGlSRjVRWFNYUmYyVmxvQ1BuVjNvZENYcWtDV2ZsQTE2V24tZFlybDY4RVlkV0lyMi1IVGfSAUtBVV95cUxOMWI5bW9SdXJzbXduUTVNRURJc0VUbjZHRHJYNThaT0pzZG4yTVdEXzYtQ2hMMThFQkpuSHhmSFdXOFRmdDctLWxIRlE?oc=5",
+      "source": "Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-10-27T07:00:00.000Z",
+      "eventStartDate": null,
+      "eventEndDate": null,
+      "eventStatus": "expired",
+      "venue": "華山登場 ETtoday新聞雲",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "玩偶遊戲"
+      ],
+      "searchCorpus": "排球少年、膽大膽12月來台展出 《玩偶遊戲》快閃店華山登場 ETtoday新聞雲",
+      "dateConfidence": "unknown",
+      "dateSource": "",
+      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
+      "discoveredAt": "2026-12-08T10:54:47.018Z",
+      "lastSeenAt": "2026-12-11T15:01:20.358Z",
+      "archivedAt": "2026-12-12T14:47:20.459Z"
+    },
+    {
       "id": "gnn-313300",
       "title": "angela 睽違三年再度來台演出「All About StarChild?」12/6 於 Zepp New Taipei 舉行",
       "summary": "日本音樂組合 angela 宣布，將於 2026 年 12 月 6 日（日）在 Zepp New Taipei 盛大舉辦專場演唱會「angela Live 2026 All About StarChild?! in Taipei」。這是繼 2023 年「Welcome!」巡迴台北場後，兩人時隔整整三年再度來台開唱。本次巡演特別以品牌「StarChild（スターチャイルド）」為核心企劃，帶領全場樂迷橫跨時空，重溫不同世代的動畫歌曲。 angela 是由主",
@@ -2095,6 +2182,38 @@
       "discoveredAt": "2026-10-13T06:46:02.845Z",
       "lastSeenAt": "2026-10-13T06:46:02.845Z",
       "archivedAt": "2026-12-09T11:16:47.268Z"
+    },
+    {
+      "id": "gnn-313027",
+      "title": "《天線寶寶》快閃店今日起於新光三越台北信義新天地 A9 正式登場",
+      "summary": "經典兒童節目《天線寶寶》快閃店，今日起（10/7）正式於新光三越台北信義新天地 A9 登場，活動將持續至 11/8 為止。本次快閃店活動打造六大打卡點，並推出近 40 款全新周邊，以下報導提供給有興趣的讀者參考。 1/9 還沒走進店內，就能看到「主視覺打卡牆」，天線寶寶與吸塵器諾諾排排站，迪西更穿上夢幻蓬蓬芭蕾舞裙。一旁「繽紛四",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=313027",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-10-07T08:37:30.000Z",
+      "eventStartDate": "2026-10-07",
+      "eventEndDate": null,
+      "eventStatus": "expired",
+      "venue": "《天線寶寶》快閃店今日起於新光三越台北信義新天地 A9 正式登",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "天線寶寶",
+        "主視覺打卡牆"
+      ],
+      "searchCorpus": "《天線寶寶》快閃店今日起於新光三越台北信義新天地 A9 正式登場 經典兒童節目《天線寶寶》快閃店，今日起（10/7）正式於新光三越台北信義新天地 A9 登場，活動將持續至 11/8 為止。本次快閃店活動打造六大打卡點，並推出近 40 款全新周邊，以下報導提供給有興趣的讀者參考。 1/9 還沒走進店內，就能看到「主視覺打卡牆」，天線寶寶與吸塵器諾諾排排站，迪西更穿上夢幻蓬蓬芭蕾舞裙。一旁「繽紛四",
+      "dateConfidence": "medium",
+      "dateSource": "10/7",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-11-05T06:42:55.444Z",
+      "lastSeenAt": "2026-11-05T06:42:55.444Z",
+      "archivedAt": "2026-12-12T14:47:20.459Z"
     },
     {
       "id": "gnn-310633",
