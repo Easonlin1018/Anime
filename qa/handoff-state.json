@@ -470,7 +470,7 @@
     "sha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
     "baseSha": "1a03fdcd754adebe1cf6b19c940c61c7315f6f44",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/25",
-    "status": "simulator-verified-release-approved",
+    "status": "production-verified",
     "safariTestSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
     "homeScreenTestSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
     "verification": {
@@ -535,8 +535,7 @@
       }
     },
     "pendingAcceptance": [
-      "Physical iPhone v23 has not been tested.",
-      "Verify GitHub Pages deployment and cold public entry after merge."
+      "Physical iPhone v23 has not been tested."
     ]
   },
   "openDefects": [],
@@ -952,11 +951,21 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-22",
-    "productSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
-    "mergeSha": "76ccee5241013a0e8a1ce5416b2707a34688dc6a",
+    "release": "series-storage-integration-23",
+    "productSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
+    "mergeSha": "b95e279f98d55805e71906e367a9bfcc08fc9060",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48913488337"
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48923240928",
+    "publicColdEntry": {
+      "status": "passed",
+      "paths": [
+        "/Anime/",
+        "/Anime/index.html"
+      ],
+      "browser": "Edge touch 320 and 390 px",
+      "manualReload": false,
+      "offlineReopen": true
+    }
   },
   "approval": {
     "date": "2026-12-12",
@@ -2187,5 +2196,12 @@
       "https://github.com/Easonlin1018/Anime/pull/23#scout-補驗",
       "HANDOFF.md"
     ]
+  },
+  "previousV22ProductionRelease": {
+    "release": "series-storage-integration-22",
+    "productSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+    "mergeSha": "76ccee5241013a0e8a1ce5416b2707a34688dc6a",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48913488337"
   }
 }
