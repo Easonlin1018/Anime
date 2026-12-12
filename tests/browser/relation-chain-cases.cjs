@@ -7,7 +7,7 @@ const { backup, rowsKey, families, unrelated, deleted, suggestion } = require(".
 const { origin } = new URL(process.argv[2] || "http://127.0.0.1:43250/");
 assert.match(origin,/^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/anime-series-storage-qa\.belovedquail1\.chatgpt\.site)$/u,
     "Use only the isolated integration preview for this synthetic-data test.");
-const release = "series-storage-integration-24";
+const release = "series-storage-integration-25";
 const historyKey = "anime_tracker_watch_history_v1";
 const card = (page,row) => page.locator(`.anime-item[data-anime-id="${row.id}"]`);
 const nav = page => page.locator('[data-v11-page="anime"]');

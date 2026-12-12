@@ -203,13 +203,42 @@ test("manual confirmation attaches verified catalog identity to the original wor
     assert.deepEqual(mangaFrom(linked.works),{
         ...mangaFrom(manual), sourceFormat:"MANGA", sourceProvider:"anilist", sourceId:"118586",
         sourceUrl:"https://anilist.co/manga/118586", anilistMangaId:"118586", dataSource:"AniList",
-        aliases:[title,"我自己的別名","葬送のフリーレン"],updatedAt:restored
+        aliases:[title,"我自己的別名","葬送のフリーレン"],titleManuallyEdited:true,updatedAt:restored
     });
     assert.equal(V.findMangaCandidate(linked.works,candidate()).status,"existing");
     assert.equal(V.linkSearchedMangaToManualEntry(linked.works,selection,restored).changed,false);
     const result = V.importBackup({animeList:[],works:[]},V.createBackup({animeList:[],works:linked.works,mangaReadHistory:history()}),"replace");
     assert.equal(V.findMangaCandidate(result.works,candidate()).mediaId,mangaId);
     assert.deepEqual(result.mangaReadHistory,history());
+});
+
+test("a shared machine display title is searchable without merging catalog IDs or becoming an alias after backup restore", () => {
+    const displayTitle = "兩部作品的相同顯示譯名";
+    const first = V.withMangaTitleLocalization(candidate(),displayTitle,"translation");
+    const second = V.withMangaTitleLocalization(candidate({
+        title:"別の漫画", aliases:["Other manga"], sourceId:"30013",
+        sourceUrl:"https://anilist.co/manga/30013", anilistMangaId:"30013"
+    }),displayTitle,"translation");
+    const manual = V.createStandaloneWork("manga",{id:"manual-display-name",title:displayTitle},created);
+    const addedFirst = V.addSearchedManga([manual],first,created);
+    assert.equal(addedFirst.added,true,"A matching manual name cannot become a match through machine translation");
+    const addedSecond = V.addSearchedManga(addedFirst.works,second,created);
+    assert.equal(addedSecond.added,true);
+
+    const backup = JSON.stringify(V.createBackup({animeList:[],works:addedSecond.works}));
+    const restoredBackup = V.importBackup({animeList:[],works:[]},backup,"replace");
+    assert.equal(restoredBackup.works.length,3);
+    assert.equal(V.searchWorks(restoredBackup.works,displayTitle).length,3);
+    for (const [input,added] of [[first,addedFirst],[second,addedSecond]]) {
+        const matching = V.findMangaCandidate(restoredBackup.works,input);
+        assert.deepEqual(matching,{status:"existing",workId:added.workId,mediaId:added.entry.id});
+        const work = restoredBackup.works.find(item => item.workId === matching.workId);
+        const [entry] = work.mediaEntries;
+        assert.equal(entry.title,input.title);
+        assert.equal(entry.sourceId,input.sourceId);
+        assert.deepEqual(V.mangaTitleLocalization(entry),{title:displayTitle,kind:"translation",originalTitle:input.title});
+        assert.ok(!entry.aliases.includes(displayTitle) && !work.aliases.includes(displayTitle));
+    }
 });
 
 test("manual catalog association fails closed on stale, source-bearing, duplicate and unverified entries", () => {
