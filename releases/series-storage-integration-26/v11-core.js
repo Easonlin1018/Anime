@@ -3592,6 +3592,12 @@
         const orderedLabels = entity => languages.map(language => entity?.labels?.[language]?.value)
             .filter(value => typeof value === "string" && value.trim());
 
+        function hasMangaEntityMetadata(entity) {
+            return isBackupRecord(entity?.claims) && isBackupRecord(entity.labels)
+                && !chineseLanguages.some(language => Object.hasOwn(entity.labels,language)
+                    && typeof entity.labels[language]?.value !== "string");
+        }
+
         function typedManga(entity) {
             if (!entity) return null;
             const types = items(entity,"P31");
@@ -3808,9 +3814,7 @@
                     for (const {anilistId,entityId} of matches) {
                         const entity = entities[entityId];
                         if (entity?.id === entityId && Object.hasOwn(entity,"missing")) continue;
-                        if (entity?.id !== entityId || !isBackupRecord(entity.claims) || !isBackupRecord(entity.labels)
-                            || chineseLanguages.some(language => Object.hasOwn(entity.labels,language)
-                                && typeof entity.labels[language]?.value !== "string")) {
+                        if (entity?.id !== entityId || !hasMangaEntityMetadata(entity)) {
                             result.pending.add(anilistId);
                             continue;
                         }
@@ -3834,11 +3838,17 @@
             return lookupCatalogLabels(anilistIds,signal,3250,5000);
         }
 
-        async function lookupStoredTitles(ids, signal) {
+        async function lookupStoredTitles(ids, signal, pending) {
             if (!ids.length) return [];
-            const entities = await loadEntities(ids,signal);
+            const entities = await queryEntities(ids,signal);
             signal.throwIfAborted();
-            return entities.flatMap(entity => {
+            return ids.flatMap(id => {
+                const entity = entities[id];
+                if (entity?.id === id && Object.hasOwn(entity,"missing")) return [];
+                if (entity?.id !== id || !hasMangaEntityMetadata(entity)) {
+                    pending?.add("wikidata:" + id);
+                    return [];
+                }
                 const candidate = typedManga(entity);
                 if (!candidate) return [];
                 const localization = mangaTitleLocalization(candidate);
@@ -3987,7 +3997,7 @@
     }`;
     const storedMangaTitleProof = Symbol("Verified provider default title");
 
-    async function lookupStoredAniListMangaTitles(ids, signal) {
+    async function lookupStoredAniListMangaTitles(ids, signal, pending) {
         if (!ids.length) return [];
         const response = await globalThis.fetch("https://graphql.anilist.co", {
             method:"POST", credentials:"omit", signal,
@@ -4002,6 +4012,12 @@
         for (const media of payload.data.Page.media) {
             const id = normalizeAniListMediaId(media?.id);
             if (!ids.includes(id) || String(media.id) !== id) continue;
+            if ((media.title != null && !isBackupRecord(media.title))
+                || [media.type,media.format,media.siteUrl].some(value => value != null && typeof value !== "string")) {
+                pending?.add("anilist:" + id);
+                matches.set(id,null);
+                continue;
+            }
             const source = mangaProviderFromUrl(media.siteUrl);
             const original = [media.title?.native,media.title?.romaji,media.title?.english]
                 .find(value => typeof value === "string" && value.trim());
@@ -4041,7 +4057,7 @@
             && verifiedMangaCandidate(item));
     }
 
-    async function lookupStoredMangaTitles(targets, { signal:callerSignal } = {}) {
+    async function lookupStoredMangaTitles(targets, { signal:callerSignal, pending } = {}) {
         callerSignal?.throwIfAborted();
         const selected = arrayOf(targets).filter(target => target?.sourceToken && (target.sourceProvider === "anilist"
             ? Boolean(target.sourceId) && target.sourceId === normalizeAniListMediaId(target.sourceId)
@@ -4049,9 +4065,18 @@
         if (!selected.length) return [];
         const ids = provider => [...new Set(selected.filter(target => target.sourceProvider === provider).map(target => target.sourceId))];
         return withMangaRequestSignal(async signal => {
+            async function lookup(provider, request) {
+                const providerIds = ids(provider);
+                try { return await request(providerIds,signal,pending); }
+                catch {
+                    callerSignal?.throwIfAborted();
+                    for (const id of providerIds) pending?.add(provider + ":" + id);
+                    return [];
+                }
+            }
             const [anilist, wikidata] = await Promise.all([
-                lookupStoredAniListMangaTitles(ids("anilist"),signal).catch(() => []),
-                lookupStoredWikidataMangaTitles(ids("wikidata"),signal).catch(() => [])
+                lookup("anilist",lookupStoredAniListMangaTitles),
+                lookup("wikidata",lookupStoredWikidataMangaTitles)
             ]);
             callerSignal?.throwIfAborted();
             const items = [...anilist,...wikidata];
@@ -4521,6 +4546,38 @@
             ? active : tombstone;
     }
 
+    function sameMangaTitleSource(current, incoming) {
+        const safe = entry => !entry.deletedAt && entry.category !== "_deleted" && !hasManualAnimeTitle(entry)
+            && !entry.manuallyLinked && !entry.relationLocked;
+        if (!safe(current) || !safe(incoming) || current.title !== incoming.title
+            || current.sourceProvider !== incoming.sourceProvider || current.sourceId !== incoming.sourceId
+            || current.sourceFormat !== incoming.sourceFormat) return false;
+        const left = verifiedStoredMangaProvider(current), right = verifiedStoredMangaProvider(incoming);
+        if (!left || !right || left.anilistId !== right.anilistId || left.wikidataId !== right.wikidataId) return false;
+        const currentEpoch = mangaRestoreEvidence(current), incomingEpoch = mangaRestoreEvidence(incoming);
+        if (currentEpoch || incomingEpoch) return currentEpoch?.token === incomingEpoch?.token && currentEpoch?.at === incomingEpoch?.at;
+        return ![current.mangaRestoredFromDeletedAt,current.mangaRestoredAt,incoming.mangaRestoredFromDeletedAt,incoming.mangaRestoredAt]
+            .some(value => value != null && value !== "");
+    }
+
+    function mergeMangaDisplayTitle(currentWork, incomingWork, current, incoming, winner, metadata) {
+        if (current.mediaType !== "manga" || incoming.mediaType !== "manga") return metadata;
+        const alternate = winner === current ? incoming : current;
+        const alternateKind = mangaTitleLocalization(alternate)?.kind;
+        const winnerKind = mangaTitleLocalization(winner)?.kind;
+        const betterDisplay = alternateKind === "catalog" ? winnerKind !== "catalog" : alternateKind === "translation" && !winnerKind;
+        const activeWork = work => !work.deletedAt && work.category !== "_deleted" && !hasManualAnimeTitle(work)
+            && !work.manuallyLinked && !work.relationLocked;
+        const source = betterDisplay && activeWork(currentWork) && activeWork(incomingWork) && sameMangaTitleSource(current,incoming)
+            ? alternate : winner;
+        const localization = source.mangaTitleLocalization;
+        if (localization === metadata.mangaTitleLocalization) return metadata;
+        const result = { ...metadata };
+        if (localization) result.mangaTitleLocalization = localization;
+        else delete result.mangaTitleLocalization;
+        return result;
+    }
+
     function mergeWorks(local, incoming) {
         const map = new Map(arrayOf(local).map(work => { const normalized=normalizeWork(work); return [String(normalized.workId), normalized]; }));
         arrayOf(incoming).map(work => normalizeWork(work)).forEach(remote => {
@@ -4538,12 +4595,14 @@
                 if (lifecycle) {
                     const other = lifecycle === old ? entry : old;
                     const selected = { ...other, ...lifecycle, id:old.id, deletedAt:lifecycle.deletedAt ?? null };
-                    media.set(String(old.id), mergeActiveMangaRestoreEvidence(lifecycle,lifecycle,selected));
+                    const metadata = mergeActiveMangaRestoreEvidence(lifecycle,lifecycle,selected);
+                    media.set(String(old.id), mergeMangaDisplayTitle(current,remote,old,entry,lifecycle,metadata));
                     return;
                 }
                 const incomingMetadata = (!old.relationLocked || entry.relationLocked) && Date.parse(entry.updatedAt) >= Date.parse(old.updatedAt);
                 const selected = incomingMetadata ? { ...old, ...entry, id:old.id } : old;
-                const merged = mergeActiveMangaRestoreEvidence(old,entry,selected);
+                const metadata = mergeActiveMangaRestoreEvidence(old,entry,selected);
+                const merged = mergeMangaDisplayTitle(current,remote,old,entry,incomingMetadata ? entry : old,metadata);
                 if (merged !== old) media.set(String(old.id),merged);
             });
             const newer = Date.parse(remote.updatedAt) >= Date.parse(current.updatedAt) ? remote : current;

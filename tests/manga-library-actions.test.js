@@ -463,6 +463,73 @@ test("legacy v25 display stays with the selected source through merge even when 
     assert.equal(V.mangaTitleLocalization(changed).title,"新來源譯名");
 });
 
+test("merging the same active manga keeps the best display independently of the tracking winner", () => {
+    const work = V.createStandaloneWork("manga",{...candidate({relationType:""}),workId,id:mangaId},created);
+    const [entry] = work.mediaEntries;
+    const replica = (name,kind,fields = {}) => {
+        const preferred = {...entry,notes:name,...fields};
+        return {...work,mediaEntries:[kind ? V.withMangaTitleLocalization(preferred,name,kind) : preferred]};
+    };
+    const catalog = replica("正式譯名","catalog",{currentChapter:6});
+    const machine = replica("自動翻譯","translation",{currentChapter:12});
+    const absent = replica("未設譯名",null,{currentChapter:18});
+    const otherCatalog = replica("新版正式譯名","catalog",{currentChapter:30});
+    for (const [first,second,shown] of [[catalog,machine,"正式譯名"],[machine,catalog,"正式譯名"],
+        [machine,absent,"自動翻譯"],[absent,machine,"自動翻譯"],[catalog,otherCatalog,"新版正式譯名"]]) {
+        const result = V.mergeWorks([first],[second])[0].mediaEntries[0];
+        const incoming = second.mediaEntries[0];
+        assert.equal(V.mangaTitleLocalization(result).title,shown);
+        assert.equal(result.currentChapter,incoming.currentChapter);
+        assert.equal(result.notes,incoming.notes);
+        assert.equal(result.updatedAt,incoming.updatedAt);
+    }
+
+    const epoch = {mangaRestoredFromDeletedAt:deleted,mangaRestoredAt:restored,updatedAt:restored};
+    const priorEpoch = replica("正式譯名","catalog",epoch);
+    const sameEpoch = replica("該次還原的機翻","translation",epoch);
+    assert.equal(V.mangaTitleLocalization(V.mergeWorks([priorEpoch],[sameEpoch])[0].mediaEntries[0]).title,"正式譯名");
+    for (const [other,shown] of [
+        [sameEpoch,"該次還原的機翻"],
+        [replica("只在還原前有正式譯名",null,epoch),undefined],
+        [replica("人工鎖定的顯示","translation",{manuallyLinked:true,relationLocked:true}),"人工鎖定的顯示"],
+        [replica("使用者指定原名",null,{titleManuallyEdited:true}),undefined],
+        [replica("不同格式的機翻","translation",{sourceFormat:"ONE_SHOT"}),"不同格式的機翻"]
+    ]) {
+        assert.equal(V.mangaTitleLocalization(V.mergeWorks([catalog],[other])[0].mediaEntries[0])?.title,shown);
+    }
+});
+
+test("stored title identity lookup reports unavailable providers and malformed individual entities without flagging definite mismatches", async t => {
+    const native = "葬送のフリーレン";
+    const ani = V.createStandaloneWork("manga",{...candidate({title:native}),workId:"ani",id:"ani-media"},created);
+    const wiki = sourceId => V.createStandaloneWork("manga",{title:"資料來源片名",sourceProvider:"wikidata",sourceId,
+        sourceUrl:"https://www.wikidata.org/wiki/" + sourceId,dataSource:"Wikidata",workId:sourceId,id:sourceId + "-media"},created);
+    const targets = [ani,wiki("Q101"),wiki("Q102"),wiki("Q103")].map(work => V.mangaLocalizationTarget(work,work.mediaEntries[0]));
+    const claim = id => ({rank:"normal",mainsnak:{snaktype:"value",datavalue:{value:{id}}}});
+    let available = false;
+    t.mock.method(globalThis,"fetch",async input => {
+        if (new URL(input).hostname === "graphql.anilist.co") {
+            if (!available) return Response.json({error:"Unavailable"},{status:503});
+            return Response.json({data:{Page:{media:[{id:118586,type:"MANGA",format:"MANGA",
+                siteUrl:"https://anilist.co/manga/118586/Frieren/",title:{native:"與收藏名稱不同的來源原名"}}]}}});
+        }
+        return Response.json({entities:{
+            Q101:{id:"Q101",labels:{"zh-tw":{value:"資料來源片名"}},claims:{P31:[claim("Q21198342")]}},
+            Q102:{id:"Q102",missing:true},
+            Q103:available ? {id:"Q103",missing:true} : {id:"Q103",claims:[]}
+        }});
+    });
+    const pending = new Set();
+    const found = await V.lookupStoredMangaTitles(targets,{pending});
+    assert.deepEqual(found.map(entry => entry.sourceId),["Q101"]);
+    assert.deepEqual(pending,new Set(["anilist:118586","wikidata:Q103"]));
+
+    available = true;
+    const after = new Set();
+    assert.deepEqual((await V.lookupStoredMangaTitles(targets,{pending:after})).map(entry => entry.sourceId),["Q101"]);
+    assert.equal(after.size,0);
+});
+
 test("manual catalog association fails closed on stale, source-bearing, duplicate and unverified entries", () => {
     const lookup = candidate();
     const manual = library();

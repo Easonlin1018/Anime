@@ -708,9 +708,17 @@ test("a full storage quota keeps the old name usable for reading progress", asyn
 
 
 test("an interrupted catalog lookup does not save a machine name and the stored manga can retry", async ({page,context}) => {
-    await startCatalog(page,context,{ works:[olderFrieren],history:olderHistory,wikiUnavailable:true });
+    await startCatalog(page,context,{ works:[olderFrieren],history:olderHistory,aniMode:"blocked",wikiUnavailable:true });
     const before = await snapshot(page);
     await page.locator('[data-v11-page="manga"]').click();
+    await expect.poll(() => page.evaluate(() => window.mangaCatalogFixture.calls.some(call => call.action === "stored-anilist"))).toBe(true);
+    await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held
+        .some(lock => lock.name === "anime-manga-title-refresh"))).toBe(false);
+    expect(await snapshot(page)).toEqual(before);
+    await page.evaluate(() => {
+        window.mangaCatalogFixture.aniMode = "live-fixture";
+        window.dispatchEvent(new Event("online"));
+    });
     await expect.poll(() => page.evaluate(() => window.mangaCatalogFixture.calls.some(call => call.action === "query"))).toBe(true);
     await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held
         .some(lock => lock.name === "anime-manga-title-refresh"))).toBe(false);

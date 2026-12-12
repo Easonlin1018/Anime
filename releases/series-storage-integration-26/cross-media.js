@@ -239,12 +239,13 @@
         if (!targets.length) return;
         const batch = targets.slice(0,mangaTitleBatchSize);
         for (const target of batch) mangaTitleAttempts.set(mangaTitleTargetKey(target), now + 30 * 60 * 1000);
-        const pending = new Set();
+        const pendingCatalog = new Set();
+        const pendingSources = new Set();
         try {
-            const found = await V.lookupStoredMangaTitles(batch);
+            const found = await V.lookupStoredMangaTitles(batch,{pending:pendingSources});
             if (!found.length) return;
             const items = found.map(match => ({ ...match.item, catalogOnly:match.catalogOnly }));
-            const titles = await localizeMangaTitles(items,undefined,pending);
+            const titles = await localizeMangaTitles(items,undefined,pendingCatalog);
             const patches = found.map((match,index) => ({ ...match,item:titles[index] }));
             const saved = await window.withAnimeStorageWrite(() => {
                 const result = V.applyStoredMangaTitles(storedWorksForTitles(),patches);
@@ -256,7 +257,8 @@
         } finally {
             const retryIn = 60_000;
             for (const target of batch) {
-                if (target.sourceProvider === "anilist" && pending.has(target.sourceId)) {
+                if (target.sourceProvider === "anilist" && pendingCatalog.has(target.sourceId)) pendingSources.add("anilist:" + target.sourceId);
+                if (pendingSources.has(target.sourceProvider + ":" + target.sourceId)) {
                     mangaTitleAttempts.set(mangaTitleTargetKey(target),Date.now() + retryIn);
                 }
             }
@@ -265,7 +267,7 @@
                 clearTimeout(mangaTitleBatchTimer);
                 mangaTitleBatchTimer = setTimeout(() => refreshStoredMangaTitles(),12_000);
             }
-            if (mangaTitlePageIsVisible() && pending.size) {
+            if (mangaTitlePageIsVisible() && pendingSources.size) {
                 clearTimeout(mangaTitleRetryTimer);
                 mangaTitleRetryTimer = setTimeout(() => refreshStoredMangaTitles(),retryIn);
             }
