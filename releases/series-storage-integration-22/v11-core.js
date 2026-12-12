@@ -3848,10 +3848,7 @@
                 if (!row || typeof row !== "object" || Array.isArray(row)) throw Error("Invalid MangaBaka series record");
                 if (!mangaTypes.has(row.type) || ["merged","deleted"].includes(row.state) || row.status === "upcoming") return null;
                 const sourceId = row.source?.anilist?.id;
-                if (!hasAniListIdentityValue(sourceId)) return null;
-                if (normalizeAniListMediaId(sourceId) !== id || String(sourceId) !== id) {
-                    throw Error("MangaBaka returned a different AniList manga ID");
-                }
+                if (normalizeAniListMediaId(sourceId) !== id || String(sourceId) !== id) return null;
                 const mangaBakaId = mangaBakaPositiveInteger(row.id);
                 const publishedChapters = mangaBakaPositiveInteger(row.total_chapters);
                 return mangaBakaId && publishedChapters ? { mangaBakaId:String(mangaBakaId), publishedChapters } : null;

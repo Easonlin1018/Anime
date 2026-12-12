@@ -41,9 +41,33 @@ function seedLibrary(page, seed, history) {
 }
 
 function snapshot(page) {
-    return page.evaluate(({ worksKey,historyKey,animeKey }) => ({
-        works:localStorage.getItem(worksKey), history:localStorage.getItem(historyKey), anime:localStorage.getItem(animeKey)
-    }),{ worksKey,historyKey,animeKey });
+    return page.evaluate(({ worksKey,historyKey,animeKey,cacheKey }) => ({
+        works:localStorage.getItem(worksKey),
+        history:localStorage.getItem(historyKey),
+        anime:localStorage.getItem(animeKey),
+        localStorageChapterCache:localStorage.getItem(cacheKey)
+    }),{ worksKey,historyKey,animeKey,cacheKey });
+}
+
+function chapterCache(page) {
+    return page.evaluate(name => new Promise(resolve => {
+        const open = indexedDB.open(name);
+        open.onupgradeneeded = () => open.transaction.abort();
+        open.onerror = () => resolve(null);
+        open.onsuccess = () => {
+            const db = open.result;
+            if (!db.objectStoreNames.contains("cache")) {
+                db.close();
+                resolve(null);
+                return;
+            }
+            const transaction = db.transaction("cache","readonly");
+            const get = transaction.objectStore("cache").get("current");
+            get.onsuccess = () => resolve(get.result || null);
+            get.onerror = () => resolve(null);
+            transaction.oncomplete = transaction.onabort = () => db.close();
+        };
+    }),cacheKey);
 }
 
 async function openManga(page) {
@@ -174,7 +198,7 @@ test("refreshes a stale published count and preserves the last good value after 
     replies[onePiece.id] = { status:503 };
     await page.clock.setSystemTime(started + 2 * refreshInterval);
     await reopenManga(page,release);
-    await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) || "{}").retryAt || 0,cacheKey))
+    await expect.poll(async () => (await chapterCache(page))?.retryAt || 0)
         .toBeGreaterThan(started + 2 * refreshInterval);
     expect(seenRequests(calls)).toEqual(["GET 30013","GET 30013","GET 30013"]);
     await expect(published(page,onePiece)).toContainText("已出 1201 話");
@@ -184,5 +208,34 @@ test("refreshes a stale published count and preserves the last good value after 
     await reopenManga(page,release);
     await expect(published(page,onePiece)).toContainText("已出 1201 話");
     expect(seenRequests(calls)).toEqual(["GET 30013","GET 30013","GET 30013"]);
+    expect(await snapshot(page)).toEqual(baseline);
+});
+
+test("clears a cached published count after MangaBaka returns 404", async ({page,context}) => {
+    const started = Date.now();
+    await page.clock.setSystemTime(started);
+    const replies = { [onePiece.id]:{ seriesId:377, chapters:1201 } };
+    const { release,calls,baseline } = await startPreview(page,context,[makeWork(onePiece)],replies);
+    await openManga(page);
+    await expect(published(page,onePiece)).toContainText("已出 1201 話");
+
+    replies[onePiece.id] = { status:404 };
+    await page.clock.setSystemTime(started + refreshInterval);
+    await reopenManga(page,release);
+    await expect.poll(() => seenRequests(calls)).toEqual(["GET 30013","GET 30013"]);
+    await expect(published(page,onePiece)).toBeHidden();
+
+    await card(page,onePiece).getByRole("button",{ name:onePiece.title,exact:true }).click();
+    const detail = page.getByRole("dialog",{ name:onePiece.title });
+    await expect(detail.locator(".manga-card-published")).toHaveText("最新話數未確認");
+    await expect(detail.getByRole("link",{ name:/MangaBaka/iu })).toHaveCount(0);
+    await expect(detail.locator(".manga-detail-progress")).toHaveText("第 88 話");
+    await expect(detail.locator('textarea[name="notes"]')).toHaveValue(onePiece.notes);
+
+    await context.setOffline(true);
+    await reopenManga(page,release);
+    await expect(card(page,onePiece)).toBeVisible();
+    await expect(published(page,onePiece)).toBeHidden();
+    expect(seenRequests(calls)).toEqual(["GET 30013","GET 30013"]);
     expect(await snapshot(page)).toEqual(baseline);
 });

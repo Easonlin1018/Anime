@@ -16,27 +16,70 @@
     let catalogRequest = null;
     const chapterCacheKey = "anime_tracker_manga_chapter_cache_v1";
     const chapterRefreshInterval = 4 * 60 * 60 * 1000;
+    const chapterRetryInterval = 15 * 60 * 1000;
     const chapterBatchSize = 6;
-    let chapterCache = readChapterCache();
+    const chapterChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel(chapterCacheKey) : null;
+    let chapterCache = { entries:{},retryAt:0,revision:0 };
+    let chapterDatabase;
+    let chapterWorksRaw;
+    let chapterWorks = [];
     let chapterRefresh = null;
     let chapterBatchTimer;
 
-    function readChapterCache() {
+    function openChapterDatabase() {
+        if (!chapterDatabase) {
+            chapterDatabase = new Promise((resolve,reject) => {
+                const request = indexedDB.open(chapterCacheKey,1);
+                request.onupgradeneeded = () => request.result.createObjectStore("cache");
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            }).catch(error => {
+                chapterDatabase = null;
+                throw error;
+            });
+        }
+        return chapterDatabase;
+    }
+
+    async function reloadChapterCache() {
+        if (typeof indexedDB === "undefined") return;
         try {
-            const cache = JSON.parse(localStorage.getItem(chapterCacheKey) || "null");
-            if (cache?.entries && typeof cache.entries === "object" && !Array.isArray(cache.entries)) {
-                const entries = Object.entries(cache.entries).filter(([key,entry]) =>
-                    /^(?:anilist:|wikidata:Q)[1-9]\d*$/u.test(key) && Number.isFinite(entry?.nextCheck));
-                return { entries:Object.fromEntries(entries),retryAt:Number.isFinite(cache.retryAt) ? cache.retryAt : 0 };
-            }
-        } catch { /* Counts can be fetched again after a cache read failure. */ }
-        return { entries:{},retryAt:0 };
+            const database = await openChapterDatabase();
+            const cache = await new Promise((resolve,reject) => {
+                const request = database.transaction("cache").objectStore("cache").get("current");
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+            if (!Number.isSafeInteger(cache?.revision) || cache.revision <= chapterCache.revision
+                || !cache.entries || typeof cache.entries !== "object" || Array.isArray(cache.entries)) return;
+            const entries = Object.entries(cache.entries).filter(([key,entry]) =>
+                /^(?:anilist:|wikidata:Q)[1-9]\d*$/u.test(key) && Number.isFinite(entry?.nextCheck));
+            chapterCache = { entries:Object.fromEntries(entries),retryAt:Number.isFinite(cache.retryAt) ? cache.retryAt : 0,
+                revision:cache.revision };
+            repaintMangaChapters();
+        } catch { /* Counts remain usable in memory if the optional cache is unavailable. */ }
+    }
+
+    async function saveChapterCache() {
+        if (typeof indexedDB === "undefined") return;
+        try {
+            const database = await openChapterDatabase();
+            await new Promise((resolve,reject) => {
+                const transaction = database.transaction("cache","readwrite");
+                transaction.oncomplete = resolve;
+                transaction.onabort = () => reject(transaction.error);
+                transaction.objectStore("cache").put(chapterCache,"current");
+            });
+            chapterChannel?.postMessage("updated");
+        } catch { /* This cache must not consume the collection's localStorage quota. */ }
     }
 
     function mangaChapterCacheEntry(manga) {
         const target = V.mangaChapterLookupTarget(manga);
         const entry = target && chapterCache.entries[target.key];
-        return Number.isSafeInteger(entry?.publishedChapters) && entry.publishedChapters > 0
+        const id = V.normalizeAniListMediaId(entry?.anilistId);
+        return id && (!target.anilistId || target.anilistId === id)
+            && Number.isSafeInteger(entry.publishedChapters) && entry.publishedChapters > 0
             && /^[1-9]\d*$/u.test(entry.mangaBakaId) ? entry : null;
     }
 
@@ -54,18 +97,35 @@
 
     function mangaChapterMarkup(manga, detail = false) {
         const content = mangaChapterContent(manga,detail);
-        return `<div class="manga-card-published" data-manga-publication="${esc(manga.id)}"${detail ? " data-publication-detail" : ""}${content ? "" : " hidden"}>${content}</div>`;
+        const key = V.mangaChapterLookupTarget(manga)?.key || "";
+        return `<div class="manga-card-published" data-manga-publication="${esc(manga.id)}" data-publication-key="${esc(key)}"${detail ? " data-publication-detail" : ""}${content ? "" : " hidden"}>${content}</div>`;
+    }
+
+    function storedMangas() {
+        try {
+            const raw = localStorage.getItem(V.WORKS_KEY);
+            if (chapterWorksRaw !== raw) {
+                chapterWorksRaw = raw;
+                chapterWorks = [];
+                const saved = JSON.parse(raw || "[]");
+                if (Array.isArray(saved)) {
+                    chapterWorks = saved.filter(work => !work?.deletedAt && Array.isArray(work?.mediaEntries))
+                        .flatMap(work => work.mediaEntries.filter(entry => entry?.mediaType === "manga" && !entry.deletedAt));
+                }
+            }
+            return chapterWorks;
+        } catch { return []; }
     }
 
     function repaintMangaChapters() {
         const nodes = document.querySelectorAll("[data-manga-publication]");
         if (!nodes.length) return;
-        const entries = new Map(works.filter(work => !work.deletedAt)
-            .flatMap(work => activeMediaEntries(work).map(entry => [String(entry.id),entry])));
+        const entries = new Map(storedMangas().map(entry => [String(entry.id),entry]));
         nodes.forEach(node => {
             const manga = entries.get(node.dataset.mangaPublication);
-            if (!manga) return;
-            const content = mangaChapterContent(manga,node.hasAttribute("data-publication-detail"));
+            const key = V.mangaChapterLookupTarget(manga)?.key;
+            const content = key && node.dataset.publicationKey === key
+                ? mangaChapterContent(manga,node.hasAttribute("data-publication-detail")) : "";
             node.hidden = !content;
             if (node.innerHTML !== content) node.innerHTML = content;
         });
@@ -76,21 +136,15 @@
     }
 
     async function queryMangaChapters() {
-        const latest = readChapterCache();
-        // In-memory data can still be used in this page if the optional cache write failed.
-        chapterCache = { entries:{...chapterCache.entries,...latest.entries},
-            retryAt:Math.max(chapterCache.retryAt,latest.retryAt) };
+        await reloadChapterCache();
         if (!chapterRefreshAvailable() || chapterCache.retryAt > Date.now()) return;
         const targets = new Map();
         const currentKeys = new Set();
-        for (const work of works) {
-            if (work.deletedAt) continue;
-            for (const manga of work.mediaEntries) {
-                const target = V.mangaChapterLookupTarget(manga);
-                if (!target) continue;
-                currentKeys.add(target.key);
-                if ((chapterCache.entries[target.key]?.nextCheck || 0) <= Date.now()) targets.set(target.key,target);
-            }
+        for (const manga of storedMangas()) {
+            const target = V.mangaChapterLookupTarget(manga);
+            if (!target) continue;
+            currentKeys.add(target.key);
+            if ((chapterCache.entries[target.key]?.nextCheck || 0) <= Date.now()) targets.set(target.key,target);
         }
         if (!targets.size) return;
         let changed = false;
@@ -98,21 +152,33 @@
             const batch = [...targets.values()].slice(0,chapterBatchSize);
             for (const target of batch) {
                 if (!chapterRefreshAvailable()) break;
+                const stillTracked = () => storedMangas().some(manga => V.mangaChapterLookupTarget(manga)?.key === target.key);
+                if (!stillTracked()) continue;
                 const stored = chapterCache.entries[target.key];
                 try {
                     const id = target.anilistId || await V.lookupWikidataMangaAniListId(target.wikidataId);
+                    if (!stillTracked()) continue;
+                    if (stored?.publishedChapters && stored.anilistId !== id) {
+                        chapterCache.entries[target.key] = { nextCheck:Date.now() + chapterRetryInterval };
+                        changed = true;
+                        repaintMangaChapters();
+                    }
                     const observed = id && await V.fetchMangaChapterCount(id);
+                    if (!stillTracked()) continue;
                     const now = Date.now();
                     chapterCache.entries[target.key] = observed
-                        ? { ...observed,checkedAt:now,nextCheck:now + chapterRefreshInterval }
-                        : { ...stored,nextCheck:now + 24 * 60 * 60 * 1000 };
+                        ? { ...observed,anilistId:id,checkedAt:now,nextCheck:now + chapterRefreshInterval }
+                        : { nextCheck:now + 24 * 60 * 60 * 1000 };
                     changed = true;
-                    if (observed) repaintMangaChapters();
+                    if (observed || stored?.publishedChapters) repaintMangaChapters();
                 } catch (error) {
-                    const delay = Math.max(15 * 60 * 1000,Number(error?.retryAfterMs) || 0);
-                    chapterCache.retryAt = Date.now() + delay;
                     changed = true;
-                    break;
+                    if (error?.status === 429 || error?.status >= 500) {
+                        const delay = Math.max(chapterRetryInterval,Number(error.retryAfterMs) || 0);
+                        chapterCache.retryAt = Date.now() + delay;
+                        break;
+                    }
+                    chapterCache.entries[target.key] = { ...chapterCache.entries[target.key],nextCheck:Date.now() + chapterRetryInterval };
                 }
                 if (target !== batch.at(-1)) await new Promise(resolve => setTimeout(resolve,1200));
             }
@@ -124,8 +190,8 @@
             if (changed) {
                 chapterCache.entries = Object.fromEntries(Object.entries(chapterCache.entries)
                     .filter(([key]) => currentKeys.has(key)));
-                try { localStorage.setItem(chapterCacheKey,JSON.stringify(chapterCache)); }
-                catch { /* The cached count remains visible in the current session. */ }
+                chapterCache.revision = Math.max(Date.now(),chapterCache.revision + 1);
+                await saveChapterCache();
             }
         }
     }
@@ -412,6 +478,7 @@
         }).join("") || (query.trim() || Object.keys(filters).length
             ? '<div class="empty">收藏中沒有符合條件的作品。</div>'
             : '<div class="empty">還沒有收藏漫畫。搜尋作品名稱就能加入。</div>');
+        repaintMangaChapters();
         renderMangaStats();
     }
     function renderMangaStats() { const box=document.getElementById("cross-media-stats");if(!box)return;const s=V.mangaStats(mangaHistory,works);box.innerHTML=`<div class="v11-grid v11-stats-grid">${[["今天閱讀",s.today],["本週閱讀",s.week],["本月閱讀",s.month],["總閱讀話數",s.total],["閱讀中作品",s.reading],["完成漫畫",s.completed],["常用閱讀平台",s.topPlatform]].map(([label,value])=>`<div class="v11-card v11-stat">${label}<strong>${esc(value)}</strong></div>`).join("")}</div>`; }
@@ -447,6 +514,7 @@
         const modal=document.getElementById("v11-detail-modal"),body=document.getElementById("v11-detail-body");if(!modal||!body)return;
         document.getElementById("v11-detail-title").textContent=work.title;
         body.innerHTML=workTabs(work,media?.mediaType||"manga")+(media?renderMediaDetail(work,media):renderMissingMedia(work,"manga"));
+        repaintMangaChapters();
         if (window.showAnimeDetailModal) window.showAnimeDetailModal();
         else modal.hidden = false;
         startMangaSuggestions(body);
@@ -838,10 +906,13 @@
     window.addEventListener("online",refreshMangaChapters);
     window.addEventListener("pageshow",refreshMangaChapters);
     window.addEventListener("storage",event => {
-        if (event.key !== chapterCacheKey) return;
-        chapterCache = readChapterCache();
-        repaintMangaChapters();
+        if (event.key === V.WORKS_KEY || event.key === null) {
+            repaintMangaChapters();
+            refreshMangaChapters();
+        }
     });
+    if (chapterChannel) chapterChannel.onmessage = () => { void reloadChapterCache(); };
     setInterval(refreshMangaChapters,15 * 60 * 1000);
+    void reloadChapterCache();
     refreshMangaChapters();
 })();

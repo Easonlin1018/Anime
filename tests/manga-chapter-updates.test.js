@@ -110,7 +110,8 @@ test("missing, ambiguous, prepublication and unusable provider counts remain unk
     for (const rows of [
         [], [catalogSeries(),catalogSeries({id:377})], [catalogSeries({type:"novel"})],
         [catalogSeries({status:"upcoming"})], [catalogSeries({state:"merged"})], [catalogSeries({state:"deleted"})],
-        [catalogSeries({source:{}})], [catalogSeries({total_chapters:null})], [catalogSeries({total_chapters:"0"})],
+        [catalogSeries({source:{}})], [catalogSeries({source:{anilist:{id:"9999"}}})],
+        [catalogSeries({source:{anilist:{id:[118586]}}})], [catalogSeries({total_chapters:null})], [catalogSeries({total_chapters:"0"})],
         [catalogSeries({total_chapters:"147.5"})], [catalogSeries({total_chapters:"1e3"})],
         [catalogSeries({total_chapters:"9007199254740992"})], [catalogSeries({total_chapters:false})],
         [catalogSeries({id:"code"})]
@@ -127,9 +128,7 @@ test("missing, ambiguous, prepublication and unusable provider counts remain unk
 test("provider integrity errors and cancellation are distinct from a valid unknown count", async () => {
     const untrusted = [
         () => Response.json({status:200,data:{series:null}}),
-        () => envelope([null]),
-        () => envelope([catalogSeries({source:{anilist:{id:"9999"}}})]),
-        () => envelope([catalogSeries({source:{anilist:{id:[118586]}}})])
+        () => envelope([null])
     ];
     for (const fetcher of untrusted) {
         await assert.rejects(V.createMangaChapterClient(fetcher)(sourceId),/MangaBaka/u);
