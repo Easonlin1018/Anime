@@ -1186,8 +1186,9 @@
         const dialog = form.closest("dialog");
         const alert = form.querySelector("[role=alert]");
         const reportError = message => { alert.textContent = message; alert.hidden = false; };
-        const day = form.elements.day.value, clock = form.elements.clock.value;
-        if ((day && !form.elements.day.validity.valid) || (clock && !form.elements.clock.validity.valid)) {
+        const dayField = form.elements.day, clockField = form.elements.clock;
+        const day = dayField.value, clock = clockField.value;
+        if (!dayField.validity.valid || !clockField.validity.valid) {
             return reportError("請輸入有效的日期與時間。");
         }
         if (!day && clock) return reportError("請先選擇日期。");
