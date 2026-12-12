@@ -10,6 +10,8 @@
 - Node 691／691、瀏覽器 120／120、Service Worker 升級 33／33。原生基準 `08fc8c97` 打包同一核心，原生 JavaScript 4／4，Chromium 和 WebKit 模擬原生橋接 2／2。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48968361709)
 - iPhone Simulator Safari 9／9，含直接加入並聚焦收藏卡、不開詳情、已出 147 話、第 1 話及一筆歷史。主畫面首輪 Safari 啟動逾時，第二輪成功冷開但原生分享面板未載入操作，修復驗收工具後用完全相同的 v24 產品通過安裝、獨立開啟及離線重開。實體 iPhone 待驗。[Safari](https://github.com/Easonlin1018/Anime/actions/runs/48968361687/artifacts/16614757375) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48970839591/artifacts/16615801048)
 
+- v24 已發布，部署提交為 `7de5136ea6946c7532d94fde61062a55c295b0d1`。正式站用實際 AniList 搜尋、卡片加入與第 1 話、台北自訂日期和離線重開均通過。正式資源雜湊與同一產品相符。[正式站](https://easonlin1018.github.io/Anime/) · [部署紀錄](https://github.com/Easonlin1018/Anime/actions/runs/48971927417)
+
 ## 2026-12-12 v23 第一次開啟網站
 
 [PR #25](https://github.com/Easonlin1018/Anime/pull/25) 的產品提交是 `37488fcf98784c3e8a677810ef8ff848eccdf5ae`。
