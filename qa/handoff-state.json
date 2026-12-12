@@ -543,7 +543,7 @@
     "sha": "fe4f2596c22ab8bf97d67610ab84a8149825ee9a",
     "baseSha": "eb924e54135fc74e27e79e53af7d6e5a94e72139",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/33",
-    "status": "simulator-verified-release-approved",
+    "status": "production-verified",
     "safariTestSha": "fe4f2596c22ab8bf97d67610ab84a8149825ee9a",
     "homeScreenTestSha": "fe4f2596c22ab8bf97d67610ab84a8149825ee9a",
     "verification": {
@@ -621,8 +621,7 @@
       }
     },
     "pendingAcceptance": [
-      "Physical iPhone v27 has not been tested.",
-      "Verify GitHub Pages deployment and cold public entry after merge."
+      "Physical iPhone v27 has not been tested."
     ]
   },
   "openDefects": [],
@@ -1038,28 +1037,21 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-26",
-    "productSha": "4824a5baacae719b81e2d6eb0a8c27862f3be90b",
-    "mergeSha": "84c76e02e260d2de0e173d845374f757574fe43a",
+    "release": "series-storage-integration-27",
+    "productSha": "fe4f2596c22ab8bf97d67610ab84a8149825ee9a",
+    "mergeSha": "4af7fc42e8229e8a5acf4791ab23d0881d924ac5",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48980299491",
-    "publicLegacyManga": {
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48987223209",
+    "publicMangaSchedule": {
       "status": "passed",
-      "browser": "Edge touch, Asia/Taipei",
+      "browser": "Edge touch, Asia/Taipei, clean 390 px browser context",
       "verifiedResourceCount": 12,
-      "displayNames": [
-        "葬送的芙莉蓮",
-        "週末留給怪獸"
-      ],
-      "readingChapters": [
-        23,
-        41
-      ],
-      "readingHistory": 2,
-      "sourcePreserved": true,
-      "noReAdd": true,
-      "offlineLocalized": true,
-      "offlineRenamed": true
+      "oneTapCalendar": true,
+      "localMidnight": true,
+      "dateOnly": true,
+      "expiredPending": true,
+      "offlineEdit": true,
+      "protectedReadingData": true
     }
   },
   "approval": {
