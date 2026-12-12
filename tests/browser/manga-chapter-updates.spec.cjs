@@ -185,49 +185,147 @@ test("ongoing AniList manga show published chapters in the card and detail witho
 test.describe("Manga scheduling in Taipei", () => {
     test.use({timezoneId:"Asia/Taipei"});
 
-    test("only a future custom date is shown and editing a wall-clock date preserves the instant", async ({page,context}) => {
+    const scheduleButton = (page,manga) => card(page,manga).getByRole("button",{name:"設定下一話時間 " + manga.title,exact:true});
+    const scheduleDialog = page => page.getByRole("dialog",{name:"下一話時間",exact:true});
+    async function fillDate(page, day, time = "") {
+        const dialog = scheduleDialog(page);
+        await dialog.getByLabel("日期",{exact:true}).fill(day);
+        await dialog.getByLabel("時間（可留空）",{exact:true}).fill(time);
+        await dialog.getByRole("button",{name:"儲存時間",exact:true}).click();
+    }
+    async function openSecondary(page,name) {
+        const button = page.locator('[data-v11-page="' + name + '"]');
+        if (!await button.isVisible()) await page.locator(".app-nav-secondary > summary").click();
+        await button.click();
+    }
+    async function savedEntry(page,manga) {
+        return JSON.parse((await snapshot(page)).works)
+            .find(work => work.workId === "work-" + manga.id).mediaEntries[0];
+    }
+
+    test("card schedule keeps an exact local time and displays expired plans without claiming a release", async ({page,context}) => {
         const lastChapterAt = "2026-10-04T19:35:00.000Z";
-        const nextChapterAt = "2032-06-14T17:35:00.000Z";
+        const nextChapterAt = "2032-06-14T17:35:23.000Z";
         const updatedNextChapterAt = "2032-06-14T19:15:00.000Z";
         await page.clock.setSystemTime(new Date("2026-12-12T00:00:00.000Z"));
         const { release,calls } = await startPreview(page,context,[
             makeWork(onePiece,{fromAniList:false,lastChapterAt,nextChapterAt}),
-            makeWork(frieren,{fromAniList:false,nextChapterAt:"2026-11-10T00:00:00.000Z"}),
+            makeWork(frieren,{fromAniList:false,nextChapterAt:"2026-11-10T00:00:00.000Z",reminderEnabled:true}),
             makeWork(manual,{fromAniList:false})
         ],{});
         await openManga(page);
         const custom = card(page,onePiece).locator(".manga-card-next");
         await expect(custom).toContainText("自訂");
-        await expect(custom.locator("time")).toBeVisible();
         await expect(custom.locator("time")).toHaveAttribute("datetime",nextChapterAt);
-        for (const manga of [frieren,manual]) {
-            const unknown = card(page,manga).locator(".manga-card-next");
-            await expect(unknown).toHaveText("下一話時間未確認");
-            await expect(unknown.locator("time")).toHaveCount(0);
-        }
+        await expect(scheduleButton(page,frieren)).toContainText(/已過.*更新待確認/u);
+        await expect(scheduleButton(page,frieren)).not.toContainText("已更新但未閱讀");
+        await expect(scheduleButton(page,manual)).toContainText("下一話時間未確認");
 
-        await card(page,onePiece).getByRole("button",{name:onePiece.title,exact:true}).click();
-        const detail = page.getByRole("dialog",{name:onePiece.title,exact:true});
-        await detail.getByText("編輯漫畫資料",{exact:true}).click();
-        const previous = detail.locator('input[name="lastChapterAt"]');
-        const next = detail.locator('input[name="nextChapterAt"]');
-        await expect(previous).toHaveValue("2026-10-05T03:35");
-        await expect(next).toHaveValue("2032-06-15T01:35");
-        await next.fill("2032-06-15T03:15");
-        await detail.getByRole("button",{name:"儲存漫畫資料",exact:true}).click();
-        await expect.poll(async () => JSON.parse((await snapshot(page)).works)
-            .find(work => work.workId === "work-" + onePiece.id).mediaEntries[0])
-            .toMatchObject({lastChapterAt,nextChapterAt:updatedNextChapterAt});
+        await scheduleButton(page,onePiece).click();
+        const dialog = scheduleDialog(page);
+        await expect(dialog.getByLabel("日期",{exact:true})).toHaveValue("2032-06-15");
+        await expect(dialog.getByLabel("時間（可留空）",{exact:true})).toHaveValue("01:35");
+        await dialog.getByRole("checkbox",{name:"加入提醒中心"}).check();
+        await dialog.getByRole("button",{name:"儲存時間",exact:true}).click();
+        await expect(dialog).toBeHidden();
+        await expect.poll(async () => (await savedEntry(page,onePiece)).nextChapterAt).toBe(nextChapterAt);
+        await expect(scheduleButton(page,onePiece)).toBeFocused();
+        await scheduleButton(page,onePiece).click();
+        await fillDate(page,"2032-06-15","03:15");
+        await expect(dialog).toBeHidden();
+        await expect.poll(() => savedEntry(page,onePiece)).toMatchObject({
+            lastChapterAt,nextChapterAt:updatedNextChapterAt,currentChapter:onePiece.currentChapter,notes:onePiece.notes
+        });
 
         await reopenManga(page,release);
         await expect(custom.locator("time")).toHaveAttribute("datetime",updatedNextChapterAt);
         await card(page,onePiece).getByRole("button",{name:onePiece.title,exact:true}).click();
+        const detail = page.getByRole("dialog",{name:onePiece.title,exact:true});
         await detail.getByText("編輯漫畫資料",{exact:true}).click();
-        await expect(previous).toHaveValue("2026-10-05T03:35");
-        await expect(next).toHaveValue("2032-06-15T03:15");
+        await expect(detail.locator('input[name="lastChapterAt"]')).toHaveValue("2026-10-05T03:35");
+        await detail.getByRole("button",{name:"設定下一話時間 " + onePiece.title,exact:true}).click();
+        await expect(dialog.getByLabel("時間（可留空）",{exact:true})).toHaveValue("03:15");
+        await dialog.getByRole("button",{name:"關閉",exact:true}).click();
+        await expect(detail).toBeVisible();
         expect(calls).toEqual([]);
     });
+
+    test("a date-only schedule appears on the local calendar and in reminders without a fake time", async ({page,context}) => {
+        await page.clock.setSystemTime(new Date("2026-12-12T15:30:00.000Z"));
+        const {release,baseline} = await startPreview(page,context,[
+            makeWork(onePiece,{fromAniList:false}),makeWork(deleted,{fromAniList:false,category:"_deleted",
+                nextChapterAt:"2026-12-13T00:00:00.000Z",reminderEnabled:true})
+        ],{});
+        await openManga(page);
+        await scheduleButton(page,onePiece).click();
+        await scheduleDialog(page).getByRole("checkbox",{name:"加入提醒中心"}).check();
+        await fillDate(page,"2026-12-13");
+        await expect(scheduleDialog(page)).toBeHidden();
+        await expect(scheduleButton(page,onePiece)).toContainText("明天");
+        await expect(scheduleButton(page,onePiece)).toContainText("時間待定");
+        await expect(scheduleButton(page,onePiece).locator("time")).toHaveAttribute("datetime","2026-12-13");
+        await expect.poll(() => savedEntry(page,onePiece)).toMatchObject({
+            nextChapterAt:null,nextChapterDate:"2026-12-13",reminderEnabled:true
+        });
+
+        await openSecondary(page,"reminders");
+        const reminder = page.locator("#v11-reminders");
+        await expect(reminder).toContainText("明天");
+        await expect(reminder).not.toContainText(deleted.title);
+        await openSecondary(page,"planner");
+        const day = page.locator('.v11-day[data-calendar-day="2026-12-13"]');
+        await expect(day).toContainText(onePiece.title);
+        await expect(page.locator('.v11-day[data-calendar-day="2026-12-12"]')).not.toContainText(onePiece.title);
+        await day.getByRole("button",{name:new RegExp(onePiece.title,"u")}).click();
+        await page.locator("#v11-day-items").getByRole("button",{name:"設定下一話時間 " + onePiece.title,exact:true}).click();
+        await expect(scheduleDialog(page).getByLabel("日期",{exact:true})).toHaveValue("2026-12-13");
+        await expect(scheduleDialog(page).getByLabel("時間（可留空）",{exact:true})).toHaveValue("");
+        await scheduleDialog(page).getByRole("button",{name:"關閉",exact:true}).click();
+
+        await context.setOffline(true);
+        await page.clock.setSystemTime(new Date("2026-12-13T16:01:00.000Z"));
+        await reopenManga(page,release);
+        await expect(scheduleButton(page,onePiece)).toContainText(/已過.*更新待確認/u);
+        await scheduleButton(page,onePiece).click();
+        await scheduleDialog(page).getByRole("button",{name:"清除日期",exact:true}).click();
+        await scheduleDialog(page).getByRole("button",{name:"儲存時間",exact:true}).click();
+        await expect(scheduleButton(page,onePiece)).toContainText("下一話時間未確認");
+        await expect.poll(() => savedEntry(page,onePiece)).toMatchObject({
+            nextChapterAt:null,nextChapterDate:null,currentChapter:onePiece.currentChapter,notes:onePiece.notes
+        });
+        expect((await snapshot(page)).history).toBe(baseline.history);
+    });
+
+    test("saving a schedule keeps newer reading progress and rejects a newer schedule from another tab", async ({page,context}) => {
+        const {release,baseline} = await startPreview(page,context,[makeWork(onePiece,{fromAniList:false})],{});
+        await openManga(page);
+        await scheduleButton(page,onePiece).click();
+        const other = await context.newPage();
+        await other.goto(page.url());
+        await appReady(other,release);
+        await openManga(other);
+        await card(other,onePiece).getByRole("button",{name:"+1 話",exact:true}).click();
+        await expect(card(other,onePiece).locator(".manga-card-progress")).toContainText("第 89 話");
+        await fillDate(page,"2032-06-15","03:15");
+        await expect(scheduleDialog(page)).toBeHidden();
+        await expect.poll(() => savedEntry(page,onePiece)).toMatchObject({
+            currentChapter:89,notes:onePiece.notes,nextChapterAt:"2032-06-14T19:15:00.000Z"
+        });
+
+        await scheduleButton(page,onePiece).click();
+        await scheduleButton(other,onePiece).click();
+        await fillDate(other,"2032-06-16");
+        await expect(scheduleDialog(other)).toBeHidden();
+        await fillDate(page,"2032-06-17");
+        await expect(scheduleDialog(page).getByRole("alert")).toContainText("這筆排程已在其他地方變更");
+        await expect.poll(() => savedEntry(page,onePiece)).toMatchObject({
+            currentChapter:89,notes:onePiece.notes,nextChapterAt:null,nextChapterDate:"2032-06-16"
+        });
+        expect(JSON.parse((await snapshot(page)).history)).toHaveLength(JSON.parse(baseline.history).length + 1);
+        await other.close();
+    });
 });
+
 
 test("refreshes a stale published count and preserves the last good value after outage and offline reopen", async ({page,context}) => {
     const started = Date.now();
