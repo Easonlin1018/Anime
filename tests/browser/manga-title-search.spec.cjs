@@ -95,9 +95,9 @@ const aniFixtures = { [frieren.title]:[frierenMedia], [kaiju.title]:kaijuSearch,
     "Night Light":[nightLight]
 };
 
-async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", wikiUnavailable = false, works = [], history = [], translationMode = "ok" } = {}) {
+async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", wikiUnavailable = false, works = [], history = [], translationMode = "ok", heldStoredLookup = false } = {}) {
     page.setDefaultTimeout(15000);
-    await context.addInitScript(({ entities, entriesByTitle, heldTitle, aniMode, wikiUnavailable, works, history, wikiByAniListId, aniFixtures, kaijuSpinoff, translationMode }) => {
+    await context.addInitScript(({ entities, entriesByTitle, heldTitle, aniMode, wikiUnavailable, works, history, wikiByAniListId, aniFixtures, kaijuSpinoff, translationMode, heldStoredLookup, legacyTitleFixtures }) => {
         if (location.pathname !== "/Anime/") return;
         if (localStorage.getItem("anime_tracker_works_v1") === null && works.length) {
             localStorage.setItem("anime_tracker_works_v1",JSON.stringify(works));
@@ -111,6 +111,14 @@ async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", 
 
             if (url.origin === "https://graphql.anilist.co" && url.pathname === "/") {
                 const payload = JSON.parse(options?.body || await input.clone().text());
+                const ids = Object.values(payload.variables || {}).find(Array.isArray);
+                if (ids && payload.query.includes("id_in")) {
+                    fixture.calls.push({ action:"stored-anilist", ids, variables:payload.variables });
+                    if (heldStoredLookup) await new Promise(resolve => { fixture.releaseStoredLookup = resolve; });
+                    if (fixture.aniMode === "blocked") return new Response(null,{ status:503 });
+                    const media = legacyTitleFixtures.filter(item => ids.includes(item.id));
+                    return Response.json({data:{Page:{media}}});
+                }
                 const title = [payload.variables?.search,payload.variables?.title,payload.variables?.query]
                     .find(query => typeof query === "string") || Object.values(payload.variables || {}).find(query => typeof query === "string");
                 fixture.calls.push({ action:"anilist",query:title,mode:fixture.aniMode });
@@ -121,6 +129,7 @@ async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", 
                     : fixture.aniMode === "partial" ? [kaijuSpinoff] : [];
                 return Response.json({ data:{ Page:{ media } } });
             }
+            if (url.origin === "https://api.mangabaka.org") return Response.json({status:200,data:{series:[]}});
             if (url.origin === "https://translate.googleapis.com") {
                 const input = url.searchParams.get("q");
                 fixture.calls.push({ action:"translate",query:input,language:url.searchParams.get("tl") });
@@ -164,7 +173,7 @@ async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", 
             }
             throw Error("Unexpected Wikidata manga catalog request");
         };
-    },{ entities,entriesByTitle,heldTitle,aniMode,wikiUnavailable,works,history,wikiByAniListId,aniFixtures,kaijuSpinoff,translationMode });
+    },{ entities,entriesByTitle,heldTitle,aniMode,wikiUnavailable,works,history,wikiByAniListId,aniFixtures,kaijuSpinoff,translationMode,heldStoredLookup,legacyTitleFixtures:[frierenMedia,kaijuMedia,nightLight] });
 
     const preview = await page.goto("/",{waitUntil:"domcontentloaded"});
     expect(preview?.ok()).toBe(true);
@@ -426,7 +435,7 @@ test("AniList and Wikidata fallback open the original v20 manga without altering
         const result = page.locator("#manga-catalog-results [data-catalog-manga]");
         await expect(result).toHaveAccessibleName("查看收藏 " + kaiju.title);
         const calls = await page.evaluate(() => window.mangaCatalogFixture.calls);
-        expect(calls[0]).toMatchObject({ action:"anilist",mode,query:kaiju.title });
+        expect(calls.find(call => call.query === kaiju.title)).toMatchObject({ action:"anilist",mode,query:kaiju.title });
         if (mode !== "live-fixture") expect(calls.some(call => call.action === "wbsearchentities")).toBe(true);
         await result.click();
         const detail = page.getByRole("dialog",{ name:kaiju.title });
@@ -592,4 +601,107 @@ test("a late machine translation cannot replace a more recent manga search", asy
     await page.evaluate(() => window.mangaCatalogFixture.releaseTranslation());
     await expect.poll(() => page.evaluate(() => window.mangaCatalogFixture.translationAborted)).toBe(true);
     await expect(result.locator("strong")).toHaveText(frieren.title);
+});
+
+
+function olderAniListManga({id, source, native, name = native, chapter, manuallyEdited}) {
+    const workId = "old-work-" + id;
+    return {
+        workId,title:native,aliases:[native],createdAt:time,updatedAt:time,
+        mediaEntries:[{
+            id,mediaType:"manga",title:name,sourceProvider:"anilist",sourceId:source,anilistMangaId:source,
+            sourceUrl:"https://anilist.co/manga/" + source,sourceFormat:"MANGA",dataSource:"AniList",
+            aliases:[native,"舊別名"],currentChapter:chapter,currentVolume:3,rating:8,notes:"原本的閱讀筆記",
+            status:"releasing",readingStatus:"reading",createdAt:time,updatedAt:time,lastReadAt:time,
+            ...(manuallyEdited ? {titleManuallyEdited:true} : {})
+        }]
+    };
+}
+
+const olderFrieren = olderAniListManga({id:"old-reading-frieren",source:frieren.anilistId,native:"葬送のフリーレン",chapter:23});
+const olderManualKaiju = olderAniListManga({
+    id:"old-manual-kaiju",source:kaiju.anilistId,native:"怪獣８號",name:"週末留給怪獸",chapter:41
+});
+const olderHistory = [{ id:"old-history-frieren",mediaId:"old-reading-frieren",workId:"old-work-old-reading-frieren",
+    timestamp:time,deltaChapters:1,deltaVolumes:0 }];
+
+test("existing sourced manga displays Traditional Chinese without moving the record or touching progress", async ({page,context}) => {
+    await startCatalog(page,context,{ works:[olderFrieren,olderManualKaiju],history:olderHistory });
+    const before = await snapshot(page);
+    await page.locator('[data-v11-page="manga"]').click();
+    const card = collectionCard(page,frieren.title);
+    await expect(card.locator(".manga-card-progress")).toContainText("第 23 話");
+    await expect(card).toContainText("原名 葬送のフリーレン");
+    await expect(collectionCard(page,"週末留給怪獸").locator(".manga-card-progress")).toContainText("第 41 話");
+    const after = await snapshot(page);
+    expect(after.works).toHaveLength(2);
+    const patched = after.works[0].mediaEntries[0].mangaTitleLocalization;
+    expect(patched).toMatchObject({title:frieren.title,kind:"catalog",originalTitle:"葬送のフリーレン",sourceProvider:"anilist",sourceId:frieren.anilistId});
+    delete after.works[0].mediaEntries[0].mangaTitleLocalization;
+    expect(after).toEqual(before);
+    const wire = await page.evaluate(() => window.mangaCatalogFixture.calls);
+    expect(wire.filter(call => call.action === "stored-anilist")).toEqual([
+        expect.objectContaining({ids:[118586]})
+    ]);
+    expect(wire.filter(call => call.action === "anilist")).toHaveLength(0);
+    expect(JSON.stringify(wire)).not.toContain("原本的閱讀筆記");
+    expect(JSON.stringify(wire)).not.toContain("週末留給怪獸");
+    await card.getByRole("button",{name:"+1 話",exact:true}).click();
+    await expect(card.locator(".manga-card-progress")).toContainText("第 24 話");
+    await context.setOffline(true);
+    await page.reload();
+    await page.locator('[data-v11-page="manga"]').click();
+    await expect(card.locator(".manga-card-progress")).toContainText("第 24 話");
+    await card.getByRole("button",{name:frieren.title,exact:true}).click();
+    await expect(page.getByRole("dialog",{name:frieren.title})).toBeVisible();
+    expect((await snapshot(page)).history).toHaveLength(2);
+});
+
+test("a title edited in another tab wins over the delayed backfill", async ({page,context}) => {
+    const release = await startCatalog(page,context,{ works:[olderFrieren],history:olderHistory,heldStoredLookup:true });
+    await page.locator('[data-v11-page="manga"]').click();
+    await expect.poll(() => page.evaluate(() => typeof window.mangaCatalogFixture.releaseStoredLookup)).toBe("function");
+    const other = await context.newPage();
+    await other.goto(page.url());
+    await appReady(other,release);
+    await other.locator('[data-v11-page="manga"]').click();
+    await collectionCard(other,"葬送のフリーレン").getByRole("button",{name:"葬送のフリーレン",exact:true}).click();
+    await other.getByText("編輯漫畫資料",{exact:true}).click();
+    const form = other.locator(".cross-media-manga-form");
+    await form.getByLabel("漫畫名稱").fill("自己的芙莉蓮");
+    await form.getByRole("button",{name:"儲存漫畫資料"}).click();
+    await expect(other.getByRole("dialog",{name:"自己的芙莉蓮"})).toBeVisible();
+    const beforeResponse = await snapshot(other);
+    await page.evaluate(() => window.mangaCatalogFixture.releaseStoredLookup());
+    await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held
+        .some(lock => lock.name === "anime-manga-title-refresh"))).toBe(false);
+    expect(await snapshot(other)).toEqual(beforeResponse);
+    expect(beforeResponse.works[0].mediaEntries[0]).toMatchObject({
+        id:"old-reading-frieren",title:"自己的芙莉蓮",currentChapter:23,titleManuallyEdited:true
+    });
+    expect(beforeResponse.works[0].mediaEntries[0].mangaTitleLocalization).toBeUndefined();
+    expect(beforeResponse.history).toEqual(olderHistory);
+    await other.close();
+});
+
+test("a full storage quota keeps the old name usable for reading progress", async ({page,context}) => {
+    await startCatalog(page,context,{ works:[olderFrieren],history:olderHistory });
+    const before = await snapshot(page);
+    await page.evaluate(() => {
+        const setItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key,value) {
+            if (this === localStorage && key === "anime_tracker_works_v1" && value.includes("mangaTitleLocalization")) {
+                window.testTitleQuotaReached = true;
+                throw new DOMException("Test storage quota","QuotaExceededError");
+            }
+            return setItem.call(this,key,value);
+        };
+    });
+    await page.locator('[data-v11-page="manga"]').click();
+    await expect.poll(() => page.evaluate(() => window.testTitleQuotaReached)).toBe(true);
+    expect(await snapshot(page)).toEqual(before);
+    const card = collectionCard(page,"葬送のフリーレン");
+    await card.getByRole("button",{name:"+1 話",exact:true}).click();
+    await expect(card.locator(".manga-card-progress")).toContainText("第 24 話");
+    expect((await snapshot(page)).history).toHaveLength(2);
 });

@@ -602,7 +602,8 @@ async function acceptMangaSource(safari, release) {
     const [manga] = after.manga;
     if (localizedManga) {
         assert.equal(manga.title,"葬送のフリーレン");
-        assert.deepEqual(manga.mangaTitleLocalization,{
+        const {title,kind,originalTitle} = manga.mangaTitleLocalization;
+        assert.deepEqual({title,kind,originalTitle},{
             title:"葬送的芙莉蓮",kind:"catalog",originalTitle:"葬送のフリーレン"
         });
     }
@@ -648,12 +649,87 @@ async function acceptMangaSource(safari, release) {
     };
 }
 
+async function acceptStoredMangaTitles(safari) {
+    const before = await safari.asyncJs(async () => {
+        const V = window.AnimeTrackerV11;
+        const originalFetch = window.fetch.bind(window);
+        window.fetch = (request,options) => {
+            const url = new URL(request instanceof Request ? request.url : String(request),location.href);
+            if (url.origin === "https://graphql.anilist.co") {
+                const body = JSON.parse(options?.body || "{}");
+                if (body.query?.includes("id_in")) {
+                    if (!Object.values(body.variables).some(ids => JSON.stringify(ids) === "[120760]")) {
+                        throw Error("Unexpected manga IDs in the title backfill");
+                    }
+                    return Promise.resolve(Response.json({data:{Page:{media:[{
+                        id:120760,type:"MANGA",format:"MANGA",siteUrl:"https://anilist.co/manga/120760/",
+                        title:{native:"怪獣８号",english:"Kaiju No. 8"}
+                    }]}}}));
+                }
+            }
+            if (url.origin === "https://www.wikidata.org") {
+                const params = url.searchParams;
+                if (params.get("srsearch") === "haswbstatement:P8731=120760") {
+                    return Promise.resolve(Response.json({query:{searchinfo:{totalhits:1},search:[{title:"Q103888159"}]}}));
+                }
+                if (params.get("action") === "wbgetentities" && params.get("ids") === "Q103888159") {
+                    const value = data => ({rank:"normal",mainsnak:{snaktype:"value",datavalue:{value:data}}});
+                    return Promise.resolve(Response.json({entities:{Q103888159:{id:"Q103888159",
+                        labels:{"zh-tw":{language:"zh-tw",value:"怪獸8號"}},
+                        claims:{ P31:[value({id:"Q21198342"})], P8731:[value("120760")] }
+                    }}}));
+                }
+            }
+            return originalFetch(request,options);
+        };
+        const createdAt = "2026-10-04T00:00:00.000Z";
+        const source = (title,id) => ({
+            title, status:"finished", readingStatus:"reading", currentChapter:23, totalChapters:129,
+            sourceProvider:"anilist", sourceId:id, anilistMangaId:id,sourceFormat:"MANGA",
+            sourceUrl:"https://anilist.co/manga/" + id, dataSource:"AniList",
+            notes:"模擬器舊收藏筆記", rating:8, createdAt, updatedAt:createdAt
+        });
+        const auto = V.createStandaloneWork("manga",source("怪獣８号","120760"),createdAt);
+        const custom = V.createStandaloneWork("manga",source("我自己的舊名稱","182696"),createdAt);
+        custom.title = "ナイトライトハウンズ";
+        const current = window.CrossMediaTracker.snapshot();
+        const works = [...current.works,auto,custom];
+        const history = [...current.mangaReadHistory,{ id:"legacy-sim-manga-read",
+            workId:auto.workId,mediaId:auto.mediaEntries[0].id,timestamp:createdAt,deltaChapters:1,deltaVolumes:0 }];
+        await window.withAnimeStorageWrite(() => {
+            localStorage.setItem(V.WORKS_KEY,JSON.stringify(works));
+            localStorage.setItem(V.MANGA_HISTORY_KEY,JSON.stringify(history));
+            window.CrossMediaTracker.applyPersistedSnapshot(works,history);
+        });
+        window.CrossMediaTracker.renderMangaPage();
+        return {works,history};
+    });
+    await waitFor("existing collection title repainted in Traditional Chinese",() => safari.js(
+        `return [...document.querySelectorAll("#cross-media-list .cross-media-title button")]
+            .some(node => node.textContent === "怪獸8號");`),15_000);
+    const after = await safari.js(`
+        const V = window.AnimeTrackerV11;
+        return { works:JSON.parse(localStorage.getItem(V.WORKS_KEY)), history:JSON.parse(localStorage.getItem(V.MANGA_HISTORY_KEY)) };
+    `);
+    const stored = after.works.at(-2).mediaEntries[0];
+    assert.equal(stored.mangaTitleLocalization.title,"怪獸8號");
+    assert.equal(stored.mangaTitleLocalization.sourceId,"120760");
+    assert.equal(stored.currentChapter,23);
+    delete stored.mangaTitleLocalization;
+    assert.deepEqual(after,before);
+    assert.match(await safari.text("#cross-media-list"),/我自己的舊名稱/u);
+    await screenshot(safari,"08-legacy-manga-traditional-title");
+    return {localizedTitle:"怪獸8號",originalChapter:23,customTitlePreserved:true,nonDisplayDataIdentical:true};
+}
+
 async function acceptMangaInCleanPreview(safari, preview) {
     const server = startServer(preview);
     const port = await server.listen();
     try {
         await openPreview(safari,"http://127.0.0.1:" + port,preview.revision,preview.release,server.productionEntry);
         const result = await acceptMangaSource(safari,preview.release);
+        const storedTitles = Number(preview.release.split("-").at(-1)) >= 26 ? await acceptStoredMangaTitles(safari) : null;
+        if (storedTitles) result.storedTitles = storedTitles;
         return server.productionEntry ? { ...result, productionEntry:server.productionEntry } : result;
     } finally {
         await server.stop();
