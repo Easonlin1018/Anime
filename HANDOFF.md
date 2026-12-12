@@ -1,5 +1,14 @@
 # Anime Tracker 開發交接
 
+## 2026-12-12 v23 第一次開啟網站
+
+[PR #25](https://github.com/Easonlin1018/Anime/pull/25) 的產品提交是 `37488fcf98784c3e8a677810ef8ff848eccdf5ae`。
+
+- `/Anime/` 和 `/Anime/index.html` 第一次開啟先顯示啟動狀態。等 Service Worker 驗證完整資源後，自動導覽到原網址並開啟新版。下載失敗時可重試，自動導覽最多一次。兩個入口沿用原主畫面識別與既有分頁寫入保護。帶 BOM 或 CRLF 的傳輸回應以通過校驗的 bytes 存入快取。
+- Sentinel `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 對同一產品通過 25 項定向測試與 WebKit 實測。Scout `01a25af0-d43a-74a3-8d40-c074640489ff` 在 320 和 390 px 通過五項首次開啟、進度、離線重開與可重試故障測試。[獨立紀錄](https://github.com/Easonlin1018/Anime/pull/25#sentinel) · [使用者驗收](https://github.com/Easonlin1018/Anime/pull/25#scout)
+- Web CI 通過 Node 691／691、瀏覽器 108／108、Service Worker 升級 32／32，包含寫入保護及配額回歸。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48921873208)
+- iPhone 17 Simulator Safari 9／9。主畫面通過安裝、獨立模式及停止來源後離線重開。兩項都從正式首頁直接開啟，驗證相同 v23 首頁雜湊且沒有使用驗收預備頁。Safari 歷史 v7 線上對照在 Apple WebDriver 導覽失敗，採用同一 v7 部署的既有通過紀錄。實體 iPhone 尚待驗收。[Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/48921873319/artifacts/16593944551) · [主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/48921873181/artifacts/16594017340) · [v7 對照](https://github.com/Easonlin1018/Anime/actions/runs/48912373002/artifacts/16590190919)
+
 ## 2026-12-12 v22 漫畫已出版話數與收藏操作
 
 [PR #23](https://github.com/Easonlin1018/Anime/pull/23) 已合併並發布 v22。實際產品為 `804dd9458ab8023a5ba5c259bb1e2249ad25cae3`，正式部署提交為 `76ccee5241013a0e8a1ce5416b2707a34688dc6a`。[GitHub Pages 部署](https://github.com/Easonlin1018/Anime/actions/runs/48913488337)

@@ -9,8 +9,8 @@ const { webcrypto } = require("node:crypto");
 
 const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-const RELEASE = "series-storage-integration-22";
-const VERSION = "anime-tracker-v11-series-storage-integration-22";
+const RELEASE = "series-storage-integration-23";
+const VERSION = "anime-tracker-v11-series-storage-integration-23";
 const LEGACY = "anime-tracker-v11-currently-watching-1";
 const base = "https://isolated.example/Anime/";
 const release = "releases/" + RELEASE + "/";
@@ -60,7 +60,7 @@ function runtime(options = {}) {
         async match() { trace.globalMatches++; throw Error("A worker must not read another cache namespace"); }
     };
     const context = vm.createContext({
-        URL, Request, Response, Promise, DOMException, TextEncoder, crypto:webcrypto, caches, fetch, console:{ warn:() => {} },
+        URL, Request, Response, Headers, Promise, DOMException, TextDecoder, TextEncoder, crypto:webcrypto, caches, fetch, console:{ warn:() => {} },
         self:{ location:{ href:base + "sw.js?v=currently-watching-1", origin:new URL(base).origin },
             addEventListener:(name, handler) => listeners.set(name, handler),
             skipWaiting:async () => { trace.skips++; },
@@ -101,13 +101,15 @@ function runtime(options = {}) {
     };
 }
 
-test("the root remains legacy and the immutable release references only its own runtime scripts and CSS", () => {
+test("the root bootstrap starts only the current immutable release", () => {
     const run = runtime();
     assert.equal(run.config.CACHE_VERSION, VERSION);
-    const legacy = fs.readFileSync(path.join(root, "index.html"), "utf8");
+    const entry = fs.readFileSync(path.join(root, "index.html"), "utf8");
     const html = shellText("index.html");
+    assert.ok(entry.includes(`name="anime-startup-release" content="${RELEASE}"`));
+    assert.doesNotMatch(entry,/currently-watching-1|localStorage|indexedDB/u);
     for (const file of ["v11-core.js", "v11-ui.js", "cross-media.js", "spotify-themes.js", "v11-styles.css"]) {
-        assert.ok(legacy.includes(file + "?v=currently-watching-1"), file + " legacy URL");
+        assert.ok(!entry.includes(file), file + " must only run in the controlled app");
         assert.ok(html.includes(release + file), file);
         assert.ok(run.config.shellFiles.includes(file));
     }
@@ -128,6 +130,7 @@ test("the active Worker attests exact cache bytes and exposes a mixed payload wi
     const original = await readReport();
     assert.equal(original.release, RELEASE);
     assert.equal(original.cacheVersion, VERSION);
+    assert.equal(original.verified, true);
     assert.equal(original.assets.length, run.config.shellFiles.length);
     for (const asset of original.assets) {
         assert.equal(asset.sha256, asset.expectedSha256);
@@ -137,10 +140,25 @@ test("the active Worker attests exact cache bytes and exposes a mixed payload wi
     }
     const downloads = run.trace.requests.length;
     run.seed(run.shells()[0], release + "v11-ui.js", "/* stale audit test */", {"Content-Type":"text/javascript"});
-    const changed = (await readReport()).assets.find(asset => asset.file === "v11-ui.js");
+    const afterMutation = await readReport();
+    assert.equal(afterMutation.verified, false);
+    const changed = afterMutation.assets.find(asset => asset.file === "v11-ui.js");
     assert.notEqual(changed.sha256, changed.expectedSha256);
     assert.equal(run.trace.requests.length, downloads);
     assert.deepEqual(run.storedUserData, run.originalUserData);
+});
+
+test("a UTF-8 BOM and CRLF transfer are cached as the exact SRI-verified shell bytes", async () => {
+    const run = runtime({ bodyOverride:url => url.startsWith(absolute(release))
+        ? "\uFEFF" + shellText(releaseFile(url)).replace(/\n/g, "\r\n") : undefined });
+    await run.dispatch("install");
+    let audit;
+    await run.dispatch("message", {
+        data:{type:"GET_ACTIVE_SHELL_AUDIT"}, ports:[{postMessage(report) { audit = report; }}]
+    });
+    assert.equal(audit.verified,true);
+    const response = (await run.fetch(release + "v11-core.js")).response;
+    assert.equal(Buffer.from(await response.arrayBuffer()).toString("utf8"),shellText("v11-core.js"));
 });
 
 test("an original-query worker installs the verified release without replacing live legacy documents", async () => {

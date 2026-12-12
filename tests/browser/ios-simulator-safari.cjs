@@ -2,6 +2,7 @@
 
 const assert = require("node:assert/strict");
 const { execFile, execFileSync, spawn } = require("node:child_process");
+const { createHash } = require("node:crypto");
 const { mkdirSync, openSync, closeSync, readFileSync, renameSync, rmSync, writeFileSync } = require("node:fs");
 const { createServer } = require("node:http");
 const path = require("node:path");
@@ -10,6 +11,7 @@ const { promisify } = require("node:util");
 const previewWorktree = process.env.ANIME_SAFARI_PREVIEW_WORKTREE || path.resolve(__dirname,"../..");
 const { buildPreview, respond } = require(path.resolve(previewWorktree,"tools/integration-preview/serve.cjs"));
 const { backup, expected, groups } = require("./fixtures/series-category-audit.cjs");
+const { assertProductionColdStart, observeProductionEntry, productionEntryEvidence, usesProductionEntry } = require("../ios-pwa/production-entry.cjs");
 
 const hosted = "https://anime-series-storage-qa.belovedquail1.chatgpt.site";
 const hostedV7 = "6a102a42fb0a4194acba6a6fec389c6490dd86fc";
@@ -238,7 +240,7 @@ function saveReport() {
     writeFileSync(path.join(evidence,"safari-report.json"),JSON.stringify(report,null,2) + "\n");
 }
 
-async function verifyHttp(origin, sha, release) {
+async function verifyHttp(origin, sha, release, productionEntry) {
     for (const route of ["/",appPath,appPath + "sw.js"]) {
         const response = await fetch(origin + route,{
             redirect:"error", signal:AbortSignal.timeout(10_000)
@@ -246,7 +248,10 @@ async function verifyHttp(origin, sha, release) {
         assert.equal(response.status,200,route);
         assert.equal(response.headers.get("x-anime-preview-commit"),sha,route);
         assert.equal(response.headers.get("x-anime-preview-release"),release,route);
-        await response.arrayBuffer();
+        const body = await response.arrayBuffer();
+        if (route === productionEntry?.pathname) {
+            assert.equal(createHash("sha256").update(Buffer.from(body)).digest("hex"),productionEntry.rootSha256);
+        }
     }
 }
 
@@ -271,9 +276,22 @@ async function appReady(safari, origin, sha, release) {
     return verified;
 }
 
-async function openPreview(safari, origin, sha, release) {
-    await verifyHttp(origin,sha,release);
+async function openPreview(safari, origin, sha, release, productionEntry) {
+    await verifyHttp(origin,sha,release,productionEntry);
     console.log("Opening " + origin + " in MobileSafari");
+    if (productionEntry) {
+        const pageUrl = origin + productionEntry.pathname;
+        try {
+            await safari.navigate(pageUrl);
+        } catch (error) {
+            if (!/\/url: timeout:/u.test(error.message) || productionEntry.firstSafariPath !== productionEntry.pathname) throw error;
+            // The production bootstrap can reload before WebDriver confirms the first navigation.
+            productionEntry.navigationTimeout = error.message;
+        }
+        const verified = await appReady(safari,origin,sha,release);
+        assertProductionColdStart(productionEntry);
+        return verified;
+    }
     const pageUrl = origin + "/";
     const readyScript = `
         const prepare = document.querySelector("#prepare");
@@ -374,11 +392,15 @@ function capacityFixture(snapshot) {
 
 function startServer(preview) {
     let server;
+    const productionEntry = productionEntryEvidence(preview,previewWorktree);
     return {
+        productionEntry,
         async listen(port = 0) {
             assert.equal(server,undefined);
             server = createServer((request,response) => {
-                const result = respond(preview,request.method,new URL(request.url,"http://127.0.0.1"));
+                const url = new URL(request.url,"http://127.0.0.1");
+                observeProductionEntry(productionEntry,request,url);
+                const result = respond(preview,request.method,url);
                 response.writeHead(result.status,result.headers);
                 response.end(result.body ?? undefined);
             });
@@ -400,7 +422,7 @@ function startServer(preview) {
 }
 
 async function acceptMangaSource(safari, release) {
-    const chapterUpdates = release === "series-storage-integration-22";
+    const chapterUpdates = release === "series-storage-integration-22" || usesProductionEntry(release);
     const aniListCatalog = chapterUpdates || release === "series-storage-integration-21";
     const catalog = aniListCatalog || release === "series-storage-integration-20";
     const animeId = "sim-frieren-source";
@@ -602,8 +624,9 @@ async function acceptMangaInCleanPreview(safari, preview) {
     const server = startServer(preview);
     const port = await server.listen();
     try {
-        await openPreview(safari,"http://127.0.0.1:" + port,preview.revision,preview.release);
-        return await acceptMangaSource(safari,preview.release);
+        await openPreview(safari,"http://127.0.0.1:" + port,preview.revision,preview.release,server.productionEntry);
+        const result = await acceptMangaSource(safari,preview.release);
+        return server.productionEntry ? { ...result, productionEntry:server.productionEntry } : result;
     } finally {
         await server.stop();
     }
@@ -614,7 +637,7 @@ async function acceptLocal(safari, preview, server) {
     const origin = "http://127.0.0.1:" + port;
     const { revision, release } = preview;
     await check("Same-SHA preview, cold launch, worker scope and shell integrity",async () => {
-        const verified = await openPreview(safari,origin,revision,release);
+        const verified = await openPreview(safari,origin,revision,release,server.productionEntry);
         await detectPageErrors(safari);
         const view = await safari.js(`return {
             userAgent:navigator.userAgent, touch:navigator.maxTouchPoints,
@@ -625,7 +648,8 @@ async function acceptLocal(safari, preview, server) {
         assert.ok(view.width <= 440, JSON.stringify(view));
         assert.ok(view.scrollWidth <= view.width + 1, JSON.stringify(view));
         await screenshot(safari,"01-first-launch");
-        return { ...view, cache:verified.cacheVersion, verifiedFiles:verified.assets.length };
+        return { ...view, cache:verified.cacheVersion, verifiedFiles:verified.assets.length,
+            ...(server.productionEntry ? { productionEntry:server.productionEntry } : {}) };
     });
 
     let original;
@@ -871,7 +895,8 @@ async function main() {
             await session.safari.command("/timeouts","POST",{script:35_000,pageLoad:25_000});
         });
         if (preview) {
-            if (["series-storage-integration-19","series-storage-integration-20","series-storage-integration-21","series-storage-integration-22"].includes(preview.release)) {
+            if (usesProductionEntry(preview.release)
+                || ["series-storage-integration-19","series-storage-integration-20","series-storage-integration-21","series-storage-integration-22"].includes(preview.release)) {
                 const label = preview.release.endsWith("-19")
                     ? "v19 source manga suggestion, one-click add and independent reading history"
                     : "Standalone manga title search, one-click add and reading history";

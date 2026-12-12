@@ -3,8 +3,6 @@ import Network
 import XCTest
 
 final class HomeScreenTests: XCTestCase {
-    // Safari uses the preview manifest’s short name for the installed icon.
-    private let appDisplayName = "追番整合驗收"
     private let origin = URL(string: "http://127.0.0.1:43277/")!
 
     @MainActor
@@ -18,12 +16,14 @@ final class HomeScreenTests: XCTestCase {
 
         safari.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         safari.launch()
-        safari.open(origin)
-        try openPreparedPreview(in: safari)
         let browserHeading = webLabel(containing: heading, in: safari)
-        if !browserHeading.waitForExistence(timeout: 10), webLabel(containing: "離線資源已就緒", in: safari).exists {
-            // The prepared gate can remain visible when Safari consumes the link tap.
-            safari.open(origin.appendingPathComponent("Anime", isDirectory: true))
+        safari.open(URL(string: homeScreenEntryPath, relativeTo: origin)!.absoluteURL)
+        if homeScreenEntryPath == "/" {
+            try openPreparedPreview(in: safari)
+            if !browserHeading.waitForExistence(timeout: 10), webLabel(containing: "離線資源已就緒", in: safari).exists {
+                // The prepared gate can remain visible when Safari consumes the link tap.
+                safari.open(origin.appendingPathComponent("Anime", isDirectory: true))
+            }
         }
         _ = try XCTUnwrap(browserHeading.waitForExistence(timeout: 40) ? browserHeading : nil, safari.debugDescription)
         let browserMode = displayMode("browser", in: safari)
@@ -111,7 +111,7 @@ final class HomeScreenTests: XCTestCase {
     private func tapHomeIcon(in springboard: XCUIApplication, screenshot: String? = nil) async throws {
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 10))
-        let icon = springboard.icons[appDisplayName].firstMatch
+        let icon = springboard.icons[homeScreenAppDisplayName].firstMatch
         for page in 0..<6 {
             let deadline = Date().addingTimeInterval(3)
             repeat {

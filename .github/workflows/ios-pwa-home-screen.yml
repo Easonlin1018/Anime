@@ -8,6 +8,8 @@ on:
       - 'tests/ios-simulator.cjs'
       - 'tools/integration-preview/**'
       - 'releases/**'
+      - 'index.html'
+      - 'manifest.webmanifest'
       - 'sw.js'
   workflow_dispatch:
 
@@ -87,7 +89,7 @@ jobs:
           [[ -z "$ANIME_PWA_PREVIEW_RELEASE" || "$preview_release" == "$ANIME_PWA_PREVIEW_RELEASE" ]]
           printf 'ANIME_PWA_PREVIEW_RELEASE=%s\n' "$preview_release" >> "$GITHUB_ENV"
           mkdir -p tests/ios-pwa/Generated
-          printf 'let homeScreenExpectedRelease = "%s"\n' "$preview_release" > tests/ios-pwa/Generated/ExpectedProduct.swift
+          node tests/ios-pwa/production-entry.cjs "$preview_worktree" "$preview_release" > tests/ios-pwa/Generated/ExpectedProduct.swift
           brew install xcodegen
           xcodegen generate --spec tests/ios-pwa/Project.yml
       - name: Select an available iPhone Simulator
@@ -131,6 +133,7 @@ jobs:
           fi
           curl -fsS http://127.0.0.1:43278/status | tee "$ANIME_PWA_RESULTS/final-preview.json"
           node -e 'const p = JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); const env = process.env; require("node:assert/strict").deepEqual([p.online,p.checkoutSha,p.revision,p.target,p.release],[false,env.ANIME_EXPECTED_SHA,env.ANIME_PWA_PREVIEW_SHA,env.ANIME_PWA_TARGET,env.ANIME_PWA_PREVIEW_RELEASE]);' "$ANIME_PWA_RESULTS/final-preview.json"
+          node -e 'const p = require(process.argv[1]); const entry = require("./tests/ios-pwa/production-entry.cjs"); if (entry.usesProductionEntry(p.release)) entry.assertProductionColdStart(p.productionEntry);' "./$ANIME_PWA_RESULTS/final-preview.json"
       - name: Export native screenshots
         if: always()
         run: |

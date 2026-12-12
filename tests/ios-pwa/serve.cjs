@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const { createServer } = require("node:http");
 const { resolve } = require("node:path");
+const { manifestPath, observeProductionEntry, productionEntryEvidence, productionManifest } = require("./production-entry.cjs");
 
 const host = "127.0.0.1";
 const repo = resolve(__dirname,"../..");
@@ -16,6 +17,11 @@ assert.equal(preview.revision,process.env.ANIME_PWA_PREVIEW_SHA || checkoutSha);
 if (process.env.ANIME_PWA_PREVIEW_RELEASE) assert.equal(preview.release,process.env.ANIME_PWA_PREVIEW_RELEASE);
 const identity = { target:process.env.ANIME_PWA_TARGET || "candidate", checkoutSha,
     revision:preview.revision, release:preview.release };
+const productionEntry = productionEntryEvidence(preview,worktree);
+if (productionEntry) {
+    preview.files[manifestPath].body = productionManifest(worktree);
+    identity.productionEntry = productionEntry;
+}
 const config = preview.files["/Anime/sync-config.js"];
 config.body += `
 ;(() => {
@@ -32,6 +38,7 @@ config.body += `
 
 const app = createServer((request,response) => {
     const url = new URL(request.url,"http://" + host);
+    observeProductionEntry(productionEntry,request,url);
     const result = respond(preview,request.method,url);
     console.log(request.method,url.pathname,result.status);
     response.writeHead(result.status,result.headers);

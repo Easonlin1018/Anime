@@ -116,8 +116,19 @@ test("fresh isolated launch is responsive and controlled by the verified worker"
     async ({ page, request, browser, isMobile, hasTouch, browserName }, info) => {
         const release = await releaseFromPreview(request, browser, info.project.name, info);
         const errors = [];
+        const navigations = [];
         page.on("pageerror", error => errors.push(error.message));
-        await openApp(page, release);
+        page.on("response", response => {
+            if (response.request().isNavigationRequest()) {
+                navigations.push({ path:new URL(response.url()).pathname, worker:response.fromServiceWorker() });
+            }
+        });
+        const first = await page.goto("/Anime/", { waitUntil:"domcontentloaded" });
+        expect(first.ok()).toBe(true);
+        expect(await first.text()).toContain(`name="anime-startup-release" content="${release}"`);
+        await appReady(page, release);
+        await expect(page.locator("#anime-startup-storage-warning")).toBeHidden();
+        expect(navigations).toEqual([{ path:"/Anime/", worker:false }, { path:"/Anime/", worker:true }]);
 
         const anime = page.locator(nav("anime"));
         const data = page.locator(nav("data"));
@@ -146,7 +157,7 @@ test("fresh isolated launch is responsive and controlled by the verified worker"
         if (isMobile) expect(state.scrollWidth).toBeLessThanOrEqual(state.viewport + 1);
         if (hasTouch && browserName === "chromium") expect(state.touchPoints).toBeGreaterThan(0);
         expect(errors).toEqual([]);
-        await report(info, "fresh-launch", { touchInputRequested: hasTouch, ...state });
+        await report(info, "fresh-launch", { navigations, touchInputRequested: hasTouch, ...state });
         await screenshot(info, page, "fresh-launch");
     });
 
@@ -300,11 +311,14 @@ test("event cards and search keep separate source articles and retain edited eve
         }
     });
 
-test("a fresh direct app visit shows the read-only gate without an unhandled rejection",
+test("an app document that bypasses the worker shows the read-only gate without an unhandled rejection",
     async ({ page, request, browser }, info) => {
         const release = await releaseFromPreview(request, browser, info.project.name, info);
         const errors = [];
         page.on("pageerror", error => errors.push({ name: error.name, message: error.message, stack: error.stack }));
+        const preview = buildPreview();
+        const app = preview.files[`/Anime/releases/${release}/index.html`];
+        await page.route("**/Anime/", route => route.fulfill({ contentType:app.type, body:app.body }), { times:1 });
         expect((await page.goto("/Anime/", { waitUntil: "domcontentloaded" })).ok()).toBe(true);
         await expect(page.locator('meta[name="anime-shell-release"]')).toHaveAttribute("content", release);
         await expect(page.locator(nav("anime"))).toBeVisible();

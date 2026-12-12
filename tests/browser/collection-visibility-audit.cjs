@@ -7,7 +7,7 @@ const { origin } = new URL(process.argv[2] || "http://127.0.0.1:43261/");
 assert.match(origin, /^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/anime-series-storage-qa\.belovedquail1\.chatgpt\.site)$/u,
     "Only a disposable context on the isolated preview is allowed.");
 const historyKey = "anime_tracker_watch_history_v1";
-const testRelease = "series-storage-integration-22";
+const testRelease = "series-storage-integration-23";
 const pairIds = [178789, 217434];
 const cake = families[0];
 const romance = families[1];
