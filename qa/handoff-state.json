@@ -466,76 +466,43 @@
     ]
   },
   "nextProductCandidate": {
-    "release": "series-storage-integration-23",
-    "sha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
-    "baseSha": "1a03fdcd754adebe1cf6b19c940c61c7315f6f44",
-    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/25",
-    "status": "production-verified",
-    "safariTestSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
-    "homeScreenTestSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
+    "release": "series-storage-integration-24",
+    "sha": "b06f93bc99d9844862da92144ff4e82a36f8aa76",
+    "baseSha": "404a831652c7974fc2f76c5e83de563458f25052",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/27",
+    "status": "home-screen-retesting",
     "verification": {
-      "node": {
-        "status": "passed",
-        "passed": 691,
-        "total": 691
-      },
-      "browser": {
-        "status": "passed",
-        "passed": 108,
-        "total": 108
-      },
-      "serviceWorkerUpgrade": {
-        "status": "passed",
-        "passed": 32,
-        "total": 32
-      },
       "webCloud": {
         "status": "passed",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48921873208/artifacts/16593732128",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48921873208",
-        "sha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae"
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48968361709",
+        "node": 691,
+        "browser": 120,
+        "workerUpgrade": 33
       },
       "iosSafari": {
         "status": "passed",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48921873319/artifacts/16593944551",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48921873319",
-        "productSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
-        "previewRevision": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
-        "checkoutSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48968361687",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48968361687/artifacts/16614757375",
         "passed": 9,
-        "total": 9,
-        "device": "iPhone 17",
-        "ios": "26.5",
-        "verifiedFiles": 7,
-        "productionEntry": {
-          "pathname": "/Anime/",
-          "rootSha256": "3d57c7e7419bd36d210b851f88cccafe4718e18022e7b9b3f0ad78d42c8c8acb",
-          "firstSafariPath": "/Anime/",
-          "prepareRequests": 0
-        }
+        "total": 9
       },
       "iosHomeScreen": {
-        "status": "passed",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48921873181/artifacts/16594017340",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48921873181",
-        "productSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
-        "previewRevision": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
-        "checkoutSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
-        "installed": true,
-        "standalone": true,
-        "offlineReopen": true,
-        "device": "iPhone 17",
-        "ios": "26.2",
-        "productionEntry": {
-          "pathname": "/Anime/",
-          "rootSha256": "3d57c7e7419bd36d210b851f88cccafe4718e18022e7b9b3f0ad78d42c8c8acb",
-          "firstSafariPath": "/Anime/",
-          "prepareRequests": 0
-        }
+        "status": "pending",
+        "earlierAttempts": [
+          {
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48968361698/artifacts/16614129535",
+            "issue": "Cold Safari startup displayed a download timeout before install."
+          },
+          {
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48968361698/artifacts/16615181950",
+            "issue": "Cold startup passed. The native Share Sheet did not populate accessible Add to Home Screen controls."
+          }
+        ]
       }
     },
     "pendingAcceptance": [
-      "Physical iPhone v23 has not been tested."
+      "Home Screen candidate on the same v24 product remains pending.",
+      "Physical iPhone v24 has not been tested."
     ]
   },
   "openDefects": [],
@@ -2203,5 +2170,78 @@
     "mergeSha": "76ccee5241013a0e8a1ce5416b2707a34688dc6a",
     "url": "https://easonlin1018.github.io/Anime/",
     "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48913488337"
+  },
+  "previousV23Candidate": {
+    "release": "series-storage-integration-23",
+    "sha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
+    "baseSha": "1a03fdcd754adebe1cf6b19c940c61c7315f6f44",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/25",
+    "status": "production-verified",
+    "safariTestSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
+    "homeScreenTestSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
+    "verification": {
+      "node": {
+        "status": "passed",
+        "passed": 691,
+        "total": 691
+      },
+      "browser": {
+        "status": "passed",
+        "passed": 108,
+        "total": 108
+      },
+      "serviceWorkerUpgrade": {
+        "status": "passed",
+        "passed": 32,
+        "total": 32
+      },
+      "webCloud": {
+        "status": "passed",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48921873208/artifacts/16593732128",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48921873208",
+        "sha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae"
+      },
+      "iosSafari": {
+        "status": "passed",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48921873319/artifacts/16593944551",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48921873319",
+        "productSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
+        "previewRevision": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
+        "checkoutSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
+        "passed": 9,
+        "total": 9,
+        "device": "iPhone 17",
+        "ios": "26.5",
+        "verifiedFiles": 7,
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "3d57c7e7419bd36d210b851f88cccafe4718e18022e7b9b3f0ad78d42c8c8acb",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        }
+      },
+      "iosHomeScreen": {
+        "status": "passed",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48921873181/artifacts/16594017340",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48921873181",
+        "productSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
+        "previewRevision": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
+        "checkoutSha": "37488fcf98784c3e8a677810ef8ff848eccdf5ae",
+        "installed": true,
+        "standalone": true,
+        "offlineReopen": true,
+        "device": "iPhone 17",
+        "ios": "26.2",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "3d57c7e7419bd36d210b851f88cccafe4718e18022e7b9b3f0ad78d42c8c8acb",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        }
+      }
+    },
+    "pendingAcceptance": [
+      "Physical iPhone v23 has not been tested."
+    ]
   }
 }
