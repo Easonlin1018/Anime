@@ -9,6 +9,8 @@
 - Web CI 通過 Node 691／691、瀏覽器 108／108、Service Worker 升級 32／32，包含寫入保護及配額回歸。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48921873208)
 - iPhone 17 Simulator Safari 9／9。主畫面通過安裝、獨立模式及停止來源後離線重開。兩項都從正式首頁直接開啟，驗證相同 v23 首頁雜湊且沒有使用驗收預備頁。Safari 歷史 v7 線上對照在 Apple WebDriver 導覽失敗，採用同一 v7 部署的既有通過紀錄。實體 iPhone 尚待驗收。[Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/48921873319/artifacts/16593944551) · [主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/48921873181/artifacts/16594017340) · [v7 對照](https://github.com/Easonlin1018/Anime/actions/runs/48912373002/artifacts/16590190919)
 
+- 已合併並發布 v23，發布提交為 `b95e279f98d55805e71906e367a9bfcc08fc9060`。正式站兩個入口均以全新 Edge 設定檔測過，自動進入 v23，可開啟漫畫搜尋及備份驗證，離線重開通過。[正式站](https://easonlin1018.github.io/Anime/) · [部署紀錄](https://github.com/Easonlin1018/Anime/actions/runs/48923240928)
+
 ## 2026-12-12 v22 漫畫已出版話數與收藏操作
 
 [PR #23](https://github.com/Easonlin1018/Anime/pull/23) 已合併並發布 v22。實際產品為 `804dd9458ab8023a5ba5c259bb1e2249ad25cae3`，正式部署提交為 `76ccee5241013a0e8a1ce5416b2707a34688dc6a`。[GitHub Pages 部署](https://github.com/Easonlin1018/Anime/actions/runs/48913488337)
