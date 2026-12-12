@@ -5,11 +5,11 @@
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
   "checkpointDate": "2026-12-12",
   "verifiedCandidate": {
-    "release": "series-storage-integration-21",
-    "sha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-    "testSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-    "safariTestSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
-    "homeScreenTestSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "release": "series-storage-integration-22",
+    "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+    "testSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+    "safariTestSha": "06f8a2f88c506dc191f9e67da55e62f32039e094",
+    "homeScreenTestSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
     "webPassed": true,
     "simulatorSafariPassed": true,
     "simulatorHomeScreenPassed": true
@@ -64,14 +64,12 @@
     },
     "completedAcceptance": [
       "Separate 5cf9e53 review passed two status/identity replacements, late cross-tab response, original storage bytes and low-quota write after an isolated chapter cache.",
-      "Final 804dd94 independent library acceptance reproduced and cleared stale edit and restore lineage concerns with both rewritten ID sets and merge directions (23/23 focused)."
+      "Final 804dd94 independent library acceptance reproduced and cleared stale edit and restore lineage concerns with both rewritten ID sets and merge directions (23/23 focused).",
+      "iPhone Simulator Safari 9/9 and Home Screen installation, standalone opening and offline reopening passed on the same verified v22 assets."
     ],
     "pendingIssues": [
-      "Complete GitHub cross-browser acceptance.",
-      "Complete iPhone Simulator Safari acceptance.",
-      "Complete iPhone Simulator Home Screen acceptance.",
       "Physical iPhone v22 has not been tested.",
-      "Release requires maintainer approval for PR #23."
+      "Verify GitHub Pages after merge."
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -457,7 +455,7 @@
     "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
     "baseSha": "eec30258f53eb2605ad117b94a8e178020ca94e9",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/23",
-    "status": "reviewed-draft",
+    "status": "simulator-verified-release-approved",
     "verification": {
       "node": {
         "passed": 690,
@@ -514,28 +512,70 @@
         "physicalIos": "not-run"
       },
       "webCloud": {
-        "status": "in-progress",
+        "status": "passed",
         "url": "https://github.com/Easonlin1018/Anime/actions/runs/48910058994",
         "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3"
       },
       "iosSafari": {
-        "status": "in-progress",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48910059031",
-        "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3"
+        "status": "passed",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/48912373002",
+        "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48912373002/artifacts/16590380463",
+        "productSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "checkoutSha": "06f8a2f88c506dc191f9e67da55e62f32039e094",
+        "previewRevision": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "passed": 9,
+        "total": 9,
+        "device": "iPhone 17",
+        "ios": "26.5",
+        "manga": {
+          "providerTransport": "Recorded AniList response replayed in MobileSafari",
+          "providerRequests": [
+            "anilist-title=葬送的芙莉蓮"
+          ],
+          "sourceProvider": "anilist",
+          "sourceId": "118586",
+          "sourceAniListId": "118586",
+          "animeCount": 0,
+          "mangaChapter": 1,
+          "mangaHistoryAdded": 1,
+          "chapterRequests": [
+            "GET https://api.mangabaka.org/v1/source/anilist/118586"
+          ],
+          "publishedChapters": 147
+        },
+        "earlierAttempts": [
+          {
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48910059031/artifacts/16587543300",
+            "issue": "WebDriver timed out navigating before the app opened."
+          },
+          {
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48910059031/artifacts/16587294456",
+            "issue": "simctl timed out capturing the picture after the manga assertions."
+          }
+        ]
       },
       "iosHomeScreen": {
-        "status": "pending",
+        "status": "passed",
         "url": "https://github.com/Easonlin1018/Anime/actions/runs/48910059016",
-        "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3"
+        "sha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/48910059016/artifacts/16588887447",
+        "productSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "checkoutSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "previewRevision": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
+        "device": "iPhone 17",
+        "ios": "26.2",
+        "installed": true,
+        "standalone": true,
+        "offlineReopen": true
       }
     },
     "pendingAcceptance": [
-      "Complete GitHub cross-browser acceptance.",
-      "Complete iPhone Simulator Safari acceptance.",
-      "Complete iPhone Simulator Home Screen acceptance.",
       "Physical iPhone v22 has not been tested.",
-      "Release requires maintainer approval for PR #23."
-    ]
+      "Verify GitHub Pages after merge."
+    ],
+    "safariTestSha": "06f8a2f88c506dc191f9e67da55e62f32039e094",
+    "homeScreenTestSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3"
   },
   "openDefects": [],
   "hostedBaseline": {
@@ -668,14 +708,14 @@
     "homeScreenInstallResult": "XCTest compiled, installed the web app through Safari and tapped the new SpringBoard icon. App process foreground state was ambiguous. The next test measures the browser's standalone display mode and rediscovers the icon on relaunch.",
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/artifacts/16172954645",
     "latestHomeScreenResult": "Exact v13 product passed installed, standalone and offline relaunch after origin shutdown; pinned v7 reference also passed the workflow.",
-    "physicalIPhoneSafari": "pending-for-v21",
-    "physicalIPhoneHomeScreen": "pending-for-v21",
+    "physicalIPhoneSafari": "pending-for-v22",
+    "physicalIPhoneHomeScreen": "pending-for-v22",
     "nativeIOS": "The independent native prototype and device testing are tracked separately in Draft PR #12: https://github.com/Easonlin1018/Anime/pull/12",
-    "productionReleaseApproved": false,
+    "productionReleaseApproved": true,
     "latestHomeScreenJob": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/job/147500377475",
     "previousV10HomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858",
     "previousV10HomeScreenResult": "Exact 35cb1a4 launched Safari, but Prepare left the fixture at its untouched initial status. The new single retry in 4a09432 has yet to run in the candidate.",
-    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/48910059031",
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/48912373002",
     "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/48910059016"
   },
   "historicalEvidence": {
@@ -961,9 +1001,10 @@
     "source": "maintainer",
     "pullRequest": 23,
     "candidateSha": "804dd9458ab8023a5ba5c259bb1e2249ad25cae3",
-    "status": "implementation-approved",
-    "productionGitHubPagesUpdate": false,
-    "scope": "Automatic manga chapter observations and manga add/remove/restore improvements."
+    "status": "conditions-met",
+    "mergeInto": "main",
+    "productionGitHubPagesUpdate": true,
+    "condition": "Safari and Home Screen iPhone Simulator acceptance pass for the same v22 product."
   },
   "previousV13Approval": {
     "date": "2026-12-08",
@@ -2009,5 +2050,15 @@
       "https://github.com/Easonlin1018/Anime/pull/22",
       "tests/browser/manga-title-search.spec.cjs"
     ]
+  },
+  "previousV21VerifiedCandidate": {
+    "release": "series-storage-integration-21",
+    "sha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "testSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "safariTestSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "homeScreenTestSha": "611de9ba6bbecde4c47d9b56050745203f79570c",
+    "webPassed": true,
+    "simulatorSafariPassed": true,
+    "simulatorHomeScreenPassed": true
   }
 }

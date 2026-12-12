@@ -11,6 +11,8 @@
 - 新增與刪除使用既有寫入協調和單一收藏寫入。舊備份或未更新的分頁不能讓漫畫自動回到收藏。明確復原後保留該次復原證據，接受真正更新的刪除。跨分頁驗收確認已刪漫畫的舊編輯表單會拒絕儲存，原筆記、第 12 話進度及歷史維持原樣。Edge 用實際 AniList 與 MangaBaka 回應補上《葬送的芙莉蓮》來源、查到 147 話、刪除再恢復同一筆，仍保留第 1 話與原歷史。
 - Node 690／690、瀏覽器 108／108、Service Worker 升級 30／30。Sentinel 沿用 `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923`，定向 23／23，並核對前階段話數快取審查。最終共用核心搭配原生基準 `08fc8c97` 打包，原生 Node 4／4、Chromium 與 WebKit 模擬原生儲存橋接 2／2。與本版同一提交的 iPhone 模擬器驗收及正式發布狀態見 PR。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48910058994) · [Safari 模擬器](https://github.com/Easonlin1018/Anime/actions/runs/48910059031) · [主畫面模擬器](https://github.com/Easonlin1018/Anime/actions/runs/48910059016)
 
+- 2026-12-12 維護者批准兩項 iPhone 模擬器驗收通過後合併並更新正式站。同一產品提交 `804dd94` 在 iPhone 17／iOS 26.5 Safari 通過 9／9，包含搜尋《葬送的芙莉蓮》、載入已出版 147 話、記第 1 話及一筆閱讀歷史，來源回應使用驗收錄製資料。iPhone 17／iOS 26.2 主畫面通過安裝、獨立開啟、關閉測試站後離線重開。Safari 首輪導覽逾時，第二輪截圖逾時，最終以驗收工具提交 `06f8a2f` 通過，產品資源仍為 `804dd94`。瀏覽器回歸重跑 108／108。正式部署驗證將記錄於 PR。[Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/48912373002/artifacts/16590380463) · [主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/48910059016/artifacts/16588887447) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48910058994/attempts/2)
+
 ## 2026-12-11 v21 漫畫搜尋優先使用 AniList
 
 [Draft PR #22](https://github.com/Easonlin1018/Anime/pull/22) 的產品為 `611de9ba6bbecde4c47d9b56050745203f79570c`，基準為正式 v20 `38f4f470f91bd1611c14e1650612e9bf6b78f1e4`。
