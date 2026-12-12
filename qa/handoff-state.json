@@ -509,7 +509,7 @@
     "sha": "7a7a2010e9585287813755ebb22e96d138fb34a0",
     "baseSha": "05ae2cd8749bd7c157631d94974e80fb7d6f0420",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/29",
-    "status": "simulator-verified-release-approved",
+    "status": "production-verified",
     "safariTestSha": "7a7a2010e9585287813755ebb22e96d138fb34a0",
     "homeScreenTestSha": "7a7a2010e9585287813755ebb22e96d138fb34a0",
     "verification": {
@@ -586,8 +586,7 @@
       }
     },
     "pendingAcceptance": [
-      "Physical iPhone v25 has not been tested.",
-      "Verify GitHub Pages deployment and cold public entry after merge."
+      "Physical iPhone v25 has not been tested."
     ]
   },
   "openDefects": [],
@@ -1003,18 +1002,29 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-24",
-    "productSha": "b06f93bc99d9844862da92144ff4e82a36f8aa76",
-    "mergeSha": "7de5136ea6946c7532d94fde61062a55c295b0d1",
+    "release": "series-storage-integration-25",
+    "productSha": "7a7a2010e9585287813755ebb22e96d138fb34a0",
+    "mergeSha": "ee30d6b556e26a8e512d66385c0f587c528eb134",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48971927417",
-    "publicMangaFlow": {
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48975376487",
+    "publicMangaTitles": {
       "status": "passed",
-      "source": "anilist",
       "browser": "Edge touch, Asia/Taipei",
-      "collectionFocusedWithoutModal": true,
-      "progress": 1,
-      "customDateRoundTrip": true,
+      "verifiedResourceCount": 12,
+      "titles": [
+        {
+          "title": "葬送的芙莉蓮",
+          "sourceId": "118586",
+          "kind": "catalog",
+          "chapter": 1
+        },
+        {
+          "title": "夜光獵犬",
+          "sourceId": "182696",
+          "kind": "translation",
+          "chapter": 1
+        }
+      ],
       "offlineReopen": true
     }
   },
