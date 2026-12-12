@@ -1109,7 +1109,7 @@
     function addMangaScheduleDialog() {
         document.body.insertAdjacentHTML("beforeend",`<dialog id="manga-schedule-dialog" class="manga-schedule-dialog" aria-labelledby="manga-schedule-title">
             <div class="v11-modal-head"><h2 id="manga-schedule-title">下一話時間</h2><button type="button" data-close-manga-schedule>關閉</button></div>
-            <form class="manga-schedule-form">
+            <form class="manga-schedule-form" novalidate>
                 <p data-manga-schedule-name></p>
                 <div class="manga-schedule-fields">
                     <label>日期<input type="date" name="day" autofocus></label>
@@ -1128,7 +1128,7 @@
         dialog.querySelector("[data-close-manga-schedule]").addEventListener("click",() => dialog.close());
         form.querySelector("[data-clear-manga-schedule]").addEventListener("click",() => {
             form.elements.day.value = form.elements.clock.value = "";
-            form.elements.day.focus();
+            form.querySelector("[role=alert]").hidden = true;
         });
         form.addEventListener("submit",saveMangaSchedule);
         dialog.addEventListener("keydown",event => {
@@ -1187,6 +1187,9 @@
         const alert = form.querySelector("[role=alert]");
         const reportError = message => { alert.textContent = message; alert.hidden = false; };
         const day = form.elements.day.value, clock = form.elements.clock.value;
+        if ((day && !form.elements.day.validity.valid) || (clock && !form.elements.clock.validity.valid)) {
+            return reportError("請輸入有效的日期與時間。");
+        }
         if (!day && clock) return reportError("請先選擇日期。");
         const local = day && clock ? day + "T" + clock : "";
         const instant = local ? new Date(local) : null;

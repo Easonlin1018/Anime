@@ -125,10 +125,24 @@ async function startPreview(page, context, seed, replies) {
         deltaChapters:2, deltaVolumes:0, timestamp:time
     }];
     await seedLibrary(page,seed,history);
-    const baseline = await snapshot(page);
+    const legacy = await snapshot(page);
     await page.locator("#open-app").click();
     await page.waitForURL("**/Anime/");
     await appReady(page,release);
+    const { works:legacyWorks,...legacyRest } = legacy;
+    const expectedWorks = JSON.parse(legacyWorks);
+    for (const work of expectedWorks) {
+        for (const entry of work.mediaEntries) {
+            if (entry.mediaType === "manga" && Number(release.split("-").at(-1)) >= 27) entry.nextChapterDate ??= null;
+        }
+    }
+    let baseline;
+    await expect.poll(async () => {
+        baseline = await snapshot(page);
+        return JSON.parse(baseline.works);
+    }).toEqual(expectedWorks);
+    const { works:currentWorks,...currentRest } = baseline;
+    expect(currentRest).toEqual(legacyRest);
     return { release,calls,baseline };
 }
 
@@ -187,11 +201,19 @@ test.describe("Manga scheduling in Taipei", () => {
 
     const scheduleButton = (page,manga) => card(page,manga).getByRole("button",{name:"設定下一話時間 " + manga.title,exact:true});
     const scheduleDialog = page => page.getByRole("dialog",{name:"下一話時間",exact:true});
+    async function pressScheduleButton(page, name) {
+        const button = scheduleDialog(page).getByRole("button",{name,exact:true});
+        if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await button.tap();
+        else await button.click();
+    }
     async function fillDate(page, day, time = "") {
         const dialog = scheduleDialog(page);
+        const clock = dialog.getByLabel("時間（可留空）",{exact:true});
+        if (time) await clock.fill(time);
+        else if (await clock.inputValue()) await pressScheduleButton(page,"清除日期");
         await dialog.getByLabel("日期",{exact:true}).fill(day);
-        await dialog.getByLabel("時間（可留空）",{exact:true}).fill(time);
-        await dialog.getByRole("button",{name:"儲存時間",exact:true}).click();
+        await expect(clock).toHaveValue(time);
+        await pressScheduleButton(page,"儲存時間");
     }
     async function openSecondary(page,name) {
         const button = page.locator('[data-v11-page="' + name + '"]');
@@ -290,8 +312,10 @@ test.describe("Manga scheduling in Taipei", () => {
         await reopenManga(page,release);
         await expect(scheduleButton(page,onePiece)).toContainText(/已過.*更新待確認/u);
         await scheduleButton(page,onePiece).click();
-        await scheduleDialog(page).getByRole("button",{name:"清除日期",exact:true}).click();
-        await scheduleDialog(page).getByRole("button",{name:"儲存時間",exact:true}).click();
+        await pressScheduleButton(page,"清除日期");
+        await expect(scheduleDialog(page).getByLabel("日期",{exact:true})).toHaveValue("");
+        await pressScheduleButton(page,"儲存時間");
+        await expect(scheduleDialog(page)).toBeHidden();
         await expect(scheduleButton(page,onePiece)).toContainText("下一話時間未確認");
         await expect.poll(() => savedEntry(page,onePiece)).toMatchObject({
             nextChapterAt:null,nextChapterDate:null,currentChapter:onePiece.currentChapter,notes:onePiece.notes
