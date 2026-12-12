@@ -13,6 +13,12 @@ const titanCover = "https://s4.anilist.co/file/anilistcdn/media/manga/cover/smal
 const time = "2026-10-04T12:00:00.000Z";
 
 const staff = (role,full,native) => ({ role, node:{ name:{full,native} } });
+const frierenMedia = {
+    id:118586,idMal:126287,type:"MANGA",format:"MANGA",status:"RELEASING",chapters:null,volumes:null,isAdult:false,
+    title:{native:"葬送のフリーレン",english:"Frieren: Beyond Journey's End"},synonyms:[frieren.title],
+    siteUrl:"https://anilist.co/manga/118586/Sousou-no-Frieren/",startDate:{year:2020,month:4,day:28},
+    staff:{edges:[staff("Story","Kanehito Yamada","山田鐘人")]}
+};
 const kaijuMedia = {
     id:120760,idMal:127907,type:"MANGA",format:"MANGA",status:"FINISHED",chapters:129,volumes:16,isAdult:false,
     title:{native:"怪獣８号",english:"Kaiju No.8",romaji:"Kaijuu 8-gou"},synonyms:["怪兽8号","怪獸8號"],
@@ -79,8 +85,8 @@ const entities = Object.fromEntries([
 
 // Only the first three entities share a title. The novel deliberately represents unrelated search noise.
 const entriesByTitle = { [frieren.title]:[frieren.id,sameTitleAnime,syntheticNovel], [blueBox.title]:[blueBox.id], [kaiju.title]:[kaiju.id], [titan.title]:[titan.id], "怪獸":[kaiju.id] };
-const wikiByAniListId = { [kaiju.anilistId]:kaiju.id, [titan.anilistId]:titan.id };
-const aniFixtures = { [kaiju.title]:kaijuSearch, [titan.title]:[titanMedia], "怪獸":[kaijuSpinoff] };
+const wikiByAniListId = { [frieren.anilistId]:frieren.id, [kaiju.anilistId]:kaiju.id, [titan.anilistId]:titan.id };
+const aniFixtures = { [frieren.title]:[frierenMedia], [kaiju.title]:kaijuSearch, [titan.title]:[titanMedia], "怪獸":[kaijuSpinoff] };
 
 async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", works = [], history = [] } = {}) {
     page.setDefaultTimeout(15000);
@@ -161,6 +167,10 @@ async function search(form, title) {
     await form.getByRole("button",{ name:"搜尋漫畫",exact:true }).click();
 }
 
+function collectionCard(page, title) {
+    return page.locator("#cross-media-list .manga-card").filter({has:page.getByRole("button",{name:title,exact:true})});
+}
+
 function snapshot(page) {
     return page.evaluate(() => {
         const read = key => JSON.parse(localStorage.getItem(key) || "[]");
@@ -186,8 +196,13 @@ test("title search adds only the typed manga and reopens its existing reading pr
     const action = results.locator("[data-catalog-manga]");
     await expect(action).toHaveAccessibleName("加入收藏 " + frieren.title);
     await action.click();
+    const card = collectionCard(page,frieren.title);
     const detail = page.getByRole("dialog",{ name:frieren.title });
-    await expect(detail.locator(".manga-detail-progress")).toContainText("第 0 話");
+    await expect(card.getByRole("button",{name:frieren.title,exact:true})).toBeFocused();
+    await expect(card.locator(".manga-card-progress")).toContainText("第 0 話");
+    await expect(form).toBeHidden();
+    await expect(form.locator('[name="title"]')).toHaveValue("");
+    await expect(page.locator("#v11-detail-modal")).toBeHidden();
     const created = await snapshot(page);
     expect(created.anime).toEqual([]);
     expect(created.works).toHaveLength(1);
@@ -199,8 +214,8 @@ test("title search adds only the typed manga and reopens its existing reading pr
         currentChapter:0,totalChapters:null,totalVolumes:null
     });
 
-    await detail.locator('[data-manga-progress="1"]').click();
-    await expect(detail.locator(".manga-detail-progress")).toContainText("第 1 話");
+    await card.getByRole("button",{name:"+1 話",exact:true}).click();
+    await expect(card.locator(".manga-card-progress")).toContainText("第 1 話");
     await page.reload({waitUntil:"domcontentloaded"});
     await appReady(page,release);
     await search(await openCatalog(page),frieren.title);
@@ -240,8 +255,11 @@ test("a superseded title search cannot replace newer results and offline search 
     await expect(page.locator("#manga-catalog-status")).toContainText("目前離線");
     await expect(results).toBeHidden();
     expect(await page.evaluate(() => window.mangaCatalogFixture.calls.length)).toBe(before);
-    await page.locator("#cross-media-manual > summary").click();
-    await expect(page.locator("#cross-media-add")).toBeVisible();
+    await page.locator("#manga-catalog-manual").click();
+    const manual = page.locator("#manga-catalog #manga-catalog-manual-form");
+    await expect(manual.getByRole("textbox",{name:"新增漫畫名稱",exact:true})).toHaveValue("怪獸8號");
+    await expect(manual.getByRole("button",{name:"加入收藏",exact:true})).toBeVisible();
+    await expect(page.locator("#cross-media-manual, #cross-media-add")).toHaveCount(0);
     expect(await snapshot(page)).toEqual({ anime:[],works:[],history:[] });
 });
 
@@ -264,6 +282,12 @@ test("an exact AniList manga is added with its cover, author and supported total
     expect(calls.filter(call => call.query === kaiju.title)[0]).toMatchObject({ action:"anilist" });
     expect(calls.some(call => call.action === "wbsearchentities" && call.query === kaiju.title)).toBe(true);
     await results.locator("[data-catalog-manga]").click();
+    const card = collectionCard(page,kaiju.title);
+    const cardTitle = card.getByRole("button",{name:kaiju.title,exact:true});
+    await expect(cardTitle).toBeFocused();
+    await expect(card.locator(".manga-card-progress")).toContainText("第 0／129 話");
+    await expect(page.locator("#v11-detail-modal")).toBeHidden();
+    await cardTitle.click();
     const detail = page.getByRole("dialog",{ name:kaiju.title });
     await expect(detail.locator(".manga-detail-progress")).toContainText("第 0 話");
     const saved = await snapshot(page);
@@ -291,9 +315,11 @@ test("a conflicting chapter total stays unknown without blocking Manga progress"
     await expect(results).toContainText("全 34 冊");
     await expect(results.locator("img")).toHaveAttribute("src",titanCover);
     await results.locator("[data-catalog-manga]").click();
-    const detail = page.getByRole("dialog",{ name:titan.title });
-    await detail.locator('[data-manga-progress="1"]').click();
-    await expect(detail.locator(".manga-detail-progress")).toContainText("第 1 話");
+    const card = collectionCard(page,titan.title);
+    await expect(card.getByRole("button",{name:titan.title,exact:true})).toBeFocused();
+    await card.getByRole("button",{name:"+1 話",exact:true}).click();
+    await expect(card.locator(".manga-card-progress")).toContainText("第 1 話");
+    await expect(page.locator("#v11-detail-modal")).toBeHidden();
     const saved = await snapshot(page);
     expect(saved.works).toHaveLength(1);
     expect(saved.works[0].mediaEntries[0]).toMatchObject({
@@ -301,6 +327,46 @@ test("a conflicting chapter total stays unknown without blocking Manga progress"
     });
     expect(saved.history).toHaveLength(1);
     expect(saved.history[0]).toMatchObject({ mediaId:saved.works[0].mediaEntries[0].id,deltaChapters:1 });
+});
+
+test("a second tab importing a renamed Wikidata-only manga invalidates an unpaired AniList add", async ({page,context}) => {
+    const release = await startCatalog(page,context,{aniMode:"live-fixture"});
+    const form = await openCatalog(page);
+    const result = page.locator("#manga-catalog-results [data-catalog-manga]");
+    await search(form,frieren.title);
+    await expect(result).toHaveAccessibleName("加入收藏 " + frieren.title);
+    expect(await page.evaluate(() => window.mangaCatalogFixture.calls.map(call => call.action))).toEqual(["anilist"]);
+
+    const older = {
+        id:"old-frieren",mediaType:"manga",title:"旅途終點的舊收藏名稱",sourceProvider:"wikidata",sourceId:frieren.id,
+        sourceUrl:"https://www.wikidata.org/wiki/" + frieren.id,currentChapter:6,notes:"保留舊收藏筆記",createdAt:time
+    };
+    const other = await context.newPage();
+    await other.goto("/Anime/",{waitUntil:"domcontentloaded"});
+    await appReady(other,release);
+    await other.locator('[data-v11-page="data"]').click();
+    await other.locator("#v11-import-file").setInputFiles({name:"older-wikidata.json",mimeType:"application/json",
+        buffer:Buffer.from(JSON.stringify({schemaVersion:11,anime_list_v8_8:[],works:[{
+            workId:"older-frieren-work",title:older.title,createdAt:time,mediaEntries:[older]
+        }]}))});
+    await other.locator('[data-import-mode="merge"]').click();
+    await expect(other.locator("#toast-msg")).toContainText("匯入完成");
+    const imported = await snapshot(other);
+    expect(imported.works[0].mediaEntries[0]).toMatchObject(older);
+    expect(imported.works[0].mediaEntries[0].anilistMangaId).toBeUndefined();
+
+    await page.bringToFront();
+    await result.click();
+    await expect(page.locator("#manga-catalog-status")).toContainText("收藏剛更新");
+    await expect(page.locator("#v11-detail-modal")).toBeHidden();
+    expect(await snapshot(page)).toEqual(imported);
+
+    await search(form,frieren.title);
+    await expect(result).toHaveAccessibleName("查看收藏 " + frieren.title);
+    expect(await page.evaluate(() => window.mangaCatalogFixture.calls.some(call => call.action === "wbsearchentities"))).toBe(true);
+    await result.click();
+    await expect(page.getByRole("dialog",{name:older.title,exact:true}).locator(".manga-detail-progress")).toHaveText("第 6 話");
+    expect(await snapshot(page)).toEqual(imported);
 });
 
 test("AniList and Wikidata fallback open the original v20 manga without altering reading data", async ({page,context}) => {

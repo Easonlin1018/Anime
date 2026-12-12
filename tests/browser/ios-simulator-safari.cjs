@@ -423,6 +423,7 @@ function startServer(preview) {
 
 async function acceptMangaSource(safari, release) {
     const chapterUpdates = release === "series-storage-integration-22" || usesProductionEntry(release);
+    const collectionFirst = Number(release.split("-").at(-1)) >= 24;
     const aniListCatalog = chapterUpdates || release === "series-storage-integration-21";
     const catalog = aniListCatalog || release === "series-storage-integration-20";
     const animeId = "sim-frieren-source";
@@ -565,15 +566,26 @@ async function acceptMangaSource(safari, release) {
     if (catalog) await safari.domClick(addManga,"use the visible Manga search result",true);
     else await safari.click(addManga);
 
-    const chapter = "#v11-detail-modal .manga-detail-progress";
-    await waitFor("new manga detail",async () => (await safari.text(chapter)).includes("第 0 話"),15_000);
+    const mangaScope = collectionFirst ? "#cross-media-list .manga-card" : "#v11-detail-modal";
+    const chapter = mangaScope + (collectionFirst ? " .manga-card-progress" : " .manga-detail-progress");
+    await waitFor("new manga progress",async () => (await safari.text(chapter)).includes("第 0 話"),15_000);
+    if (collectionFirst) assert.equal(await safari.js(`
+        const cards = document.querySelectorAll(arguments[0]);
+        const title = cards[0]?.querySelector(".cross-media-title [data-open-work]");
+        const catalog = document.querySelector("#manga-catalog");
+        return cards.length === 1 && title?.textContent === "葬送的芙莉蓮" && document.activeElement === title
+            && catalog?.open === false && document.querySelector("#manga-catalog-form [name=title]")?.value === ""
+            && document.querySelector("#v11-detail-modal")?.hidden === true;
+    `,mangaScope),true);
     if (chapterUpdates) await waitFor("automatic MangaBaka chapter count",() => safari.js(`
-        const published = document.querySelector("#v11-detail-modal .manga-card-published");
+        const published = document.querySelector(arguments[0]);
         return !!published?.getClientRects().length && published.innerText.includes("已出 147 話");
-    `),15_000);
-    await safari.domClick('#v11-detail-modal [data-manga-progress="1"]',
-        "Safari WebDriver redirected the pointer to the adjacent media tab in the scrolling sheet",true);
+    `,mangaScope + " .manga-card-published"),15_000);
+    await safari.domClick(mangaScope + ' [data-manga-progress="1"]', collectionFirst
+        ? "add a chapter directly from the focused Manga collection card"
+        : "Safari WebDriver redirected the pointer to the adjacent media tab in the scrolling sheet",true);
     await waitFor("new manga reading progress",async () => (await safari.text(chapter)).includes("第 1 話"),15_000);
+    if (collectionFirst) assert.equal(await safari.js('return document.querySelector("#v11-detail-modal")?.hidden;'),true);
     const after = await saved();
     assert.deepEqual(after.anime,before.anime);
     assert.equal(after.animeCount,before.animeCount);
@@ -608,7 +620,7 @@ async function acceptMangaSource(safari, release) {
     if (catalog) {
         if (aniListCatalog) assert.deepEqual(providerRequests,["anilist-title=葬送的芙莉蓮"]);
         else assert.ok(providerRequests.includes("title=葬送的芙莉蓮") && providerRequests.includes(mangaId));
-        assert.equal(await safari.text(addManga),"查看收藏");
+        if (!collectionFirst) assert.equal(await safari.text(addManga),"查看收藏");
     } else assert.deepEqual(providerRequests,["P8729=154587","Q130377145","Q115792176",mangaId]);
     await screenshot(safari,"07-frieren-manga-reading-progress");
     return {
@@ -616,6 +628,7 @@ async function acceptMangaSource(safari, release) {
         providerRequests, sourceProvider:manga.sourceProvider, sourceId:manga.sourceId, sourceAniListId:manga.anilistMangaId,
         animeCount:after.animeCount, animeEpisodeBefore:before.anime?.currentEpisode, animeEpisodeAfter:after.anime?.currentEpisode,
         mangaChapter:manga.currentChapter, mangaHistoryAdded:1,
+        ...(collectionFirst ? {collectionFocusedWithoutModal:true} : {}),
         ...(chapterUpdates ? { chapterRequests, publishedChapters:147 } : {})
     };
 }

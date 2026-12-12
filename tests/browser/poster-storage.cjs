@@ -7,7 +7,7 @@ const path = require("node:path");
 const { chromium, webkit } = require(process.env.POSTER_PLAYWRIGHT || "playwright");
 
 const repo = path.resolve(process.env.POSTER_TEST_REPO || path.join(__dirname, "../.."));
-const release = "series-storage-integration-23";
+const release = "series-storage-integration-24";
 const releasePath = "releases/" + release;
 const V = require(path.join(repo, releasePath, "v11-core.js"));
 const scope = "/Anime/";
@@ -24,6 +24,10 @@ const fixture = id => V.migrateAnime({
     poster:"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'/%3E",
     createdAt:now, updatedAt:now, addedAt:now
 }, now);
+const concurrentlyAdded = {
+    id:60104, type:"ANIME", format:"TV", status:"RELEASING", isAdult:false, episodes:12,
+    title:{native:"Synthetic concurrently added anime"}, startDate:{year:2025,month:1,day:1}, relations:{edges:[]}
+};
 
 let pending, origin;
 const received = [];
@@ -42,6 +46,11 @@ const server = http.createServer(async (req, res) => {
         const body = JSON.parse(Buffer.concat(chunks));
         if (/\bquery AnimeSeriesMetadata\b/u.test(body.query)) {
             return reply(res, 200, "application/json", '{"data":{"Page":{"media":[]}}}');
+        }
+        if (body.variables?.search === concurrentlyAdded.title.native || body.variables?.id === concurrentlyAdded.id) {
+            const data = body.variables.search
+                ? {Page:{media:[concurrentlyAdded],pageInfo:{hasNextPage:false}}} : {Media:concurrentlyAdded};
+            return reply(res, 200, "application/json", JSON.stringify({data}));
         }
         received.push(body);
         const request = pending;
@@ -183,13 +192,14 @@ async function twoTabs(context) {
             }, { hydrate:false }));
             b.once("dialog", dialog => dialog.accept());
             await b.evaluate(() => deleteAnime("fixture-60103"));
-            await b.locator('[data-v11-page="manga"]').click();
-            await b.locator("#cross-media-manual summary").click();
-            const add = b.locator("#cross-media-add");
-            await add.locator('[name="mediaType"]').selectOption("anime");
-            await add.locator('[name="title"]').fill("Synthetic concurrently added anime");
-            await add.locator('button[type="submit"]').click();
-            await b.waitForFunction(key => JSON.parse(localStorage.getItem(key)).some(row => row.title === "Synthetic concurrently added anime"), V.STORAGE_KEY);
+            await b.locator('[data-v11-page="anime"]').click();
+            const add = b.locator("#add-section");
+            if (!await add.locator("#search-input").isVisible()) await add.locator(":scope > summary").click();
+            await add.locator("#search-input").fill(concurrentlyAdded.title.native);
+            await add.locator("#search-btn").click();
+            await add.locator(`[data-add-single-anime-search-result="${concurrentlyAdded.id}"]`).click();
+            await b.waitForFunction(({key,id}) => JSON.parse(localStorage.getItem(key)).some(row => Number(row.anilistId) === id),
+                {key:V.STORAGE_KEY,id:concurrentlyAdded.id});
             const before = await storage(b);
             assert.ok(get(before,60103).deletedAt);
             network.respond();
@@ -204,7 +214,7 @@ async function twoTabs(context) {
             assert.equal(get(after,60102).anilistCover?.id,"60102");
             assert.deepEqual(get(after,60103),get(before,60103));
             assert.deepEqual(after.history,before.history);
-            assert.ok(after.rows.some(row => row.title === "Synthetic concurrently added anime"));
+            assert.ok(after.rows.some(row => Number(row.anilistId) === concurrentlyAdded.id));
         } finally {
             network.respond(); await syncing.catch(() => {}); pending = null;
         }
