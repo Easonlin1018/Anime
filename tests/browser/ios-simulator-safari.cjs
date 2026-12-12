@@ -347,10 +347,12 @@ function startServer(preview) {
 }
 
 async function acceptMangaSource(safari, release) {
-    const aniListCatalog = release === "series-storage-integration-21";
+    const chapterUpdates = release === "series-storage-integration-22";
+    const aniListCatalog = chapterUpdates || release === "series-storage-integration-21";
     const catalog = aniListCatalog || release === "series-storage-integration-20";
     const animeId = "sim-frieren-source";
     const mangaId = aniListCatalog ? "118586" : "Q98642652";
+    const mangaBakaUrl = chapterUpdates ? "https://api.mangabaka.org/v1/source/anilist/118586" : null;
     const createdAt = "2026-10-04T00:00:00.000Z";
     if (!catalog) await safari.domClick(nav("data"),"open the fixture import without invoking native text selection");
     if (!catalog) await importBackup(safari,{
@@ -366,10 +368,12 @@ async function acceptMangaSource(safari, release) {
     await safari.js(`
         const fetchOriginal = window.fetch.bind(window);
         const mangaId = arguments[0];
+        const mangaBakaUrl = arguments[1];
         const wikidataId = "Q98642652";
         const core = window.AnimeTrackerV11;
         const originalWatchHistory = localStorage.getItem(core.HISTORY_KEY);
         const requests = window.simSafariMangaRequests = [];
+        const chapterRequests = window.simSafariChapterRequests = [];
         const claim = value => ({
             rank:"normal",
             mainsnak:{ snaktype:"value", datavalue:{ value:value[0] === "Q" ? { id:value } : value } }
@@ -385,6 +389,14 @@ async function acceptMangaSource(safari, release) {
         };
         window.fetch = async (request, options) => {
             const url = new URL(request instanceof Request ? request.url : String(request),location.href);
+            if (mangaBakaUrl && url.origin === "https://api.mangabaka.org") {
+                const method = options?.method ?? (request instanceof Request ? request.method : "GET");
+                chapterRequests.push(method + " " + url.href);
+                if (method !== "GET" || url.href !== mangaBakaUrl) throw Error("Unexpected MangaBaka chapter request");
+                return Response.json({status:200,data:{series:[{
+                    id:1995,type:"manga",status:"hiatus",total_chapters:"147",source:{anilist:{id:118586}}
+                }]}});
+            }
             if (url.origin === "https://graphql.anilist.co" && mangaId === "118586") {
                 const body = JSON.parse(options.body);
                 if (options.method !== "POST" || !Object.values(body.variables).includes("葬送的芙莉蓮")) {
@@ -434,7 +446,7 @@ async function acceptMangaSource(safari, release) {
                 watchHistoryUnchanged:localStorage.getItem(core.HISTORY_KEY) === originalWatchHistory
             };
         };
-    `,mangaId);
+    `,mangaId,mangaBakaUrl);
     await detectPageErrors(safari);
     const saved = () => safari.js("return window.simSafariMangaStorage(arguments[0]);",animeId);
     const before = await saved();
@@ -480,6 +492,10 @@ async function acceptMangaSource(safari, release) {
 
     const chapter = "#v11-detail-modal .manga-detail-progress";
     await waitFor("new manga detail",async () => (await safari.text(chapter)).includes("第 0 話"),15_000);
+    if (chapterUpdates) await waitFor("automatic MangaBaka chapter count",() => safari.js(`
+        const published = document.querySelector("#v11-detail-modal .manga-card-published");
+        return !!published?.getClientRects().length && published.innerText.includes("已出 147 話");
+    `),15_000);
     await safari.domClick('#v11-detail-modal [data-manga-progress="1"]',
         "Safari WebDriver redirected the pointer to the adjacent media tab in the scrolling sheet",true);
     await waitFor("new manga reading progress",async () => (await safari.text(chapter)).includes("第 1 話"),15_000);
@@ -509,6 +525,11 @@ async function acceptMangaSource(safari, release) {
     assert.equal(lastRead.deltaVolumes,0);
     assert.deepEqual(await safari.js("return window.simSafariErrors;"),[]);
     const providerRequests = await safari.js("return window.simSafariMangaRequests;");
+    let chapterRequests;
+    if (chapterUpdates) {
+        chapterRequests = await safari.js("return window.simSafariChapterRequests;");
+        assert.deepEqual(chapterRequests,["GET " + mangaBakaUrl]);
+    }
     if (catalog) {
         if (aniListCatalog) assert.deepEqual(providerRequests,["anilist-title=葬送的芙莉蓮"]);
         else assert.ok(providerRequests.includes("title=葬送的芙莉蓮") && providerRequests.includes(mangaId));
@@ -519,7 +540,8 @@ async function acceptMangaSource(safari, release) {
         providerTransport:`Recorded ${aniListCatalog ? "AniList" : "Wikidata"} response replayed in MobileSafari`,
         providerRequests, sourceProvider:manga.sourceProvider, sourceId:manga.sourceId, sourceAniListId:manga.anilistMangaId,
         animeCount:after.animeCount, animeEpisodeBefore:before.anime?.currentEpisode, animeEpisodeAfter:after.anime?.currentEpisode,
-        mangaChapter:manga.currentChapter, mangaHistoryAdded:1
+        mangaChapter:manga.currentChapter, mangaHistoryAdded:1,
+        ...(chapterUpdates ? { chapterRequests, publishedChapters:147 } : {})
     };
 }
 
@@ -796,7 +818,7 @@ async function main() {
             await session.safari.command("/timeouts","POST",{script:35_000,pageLoad:25_000});
         });
         if (preview) {
-            if (["series-storage-integration-19","series-storage-integration-20","series-storage-integration-21"].includes(preview.release)) {
+            if (["series-storage-integration-19","series-storage-integration-20","series-storage-integration-21","series-storage-integration-22"].includes(preview.release)) {
                 const label = preview.release.endsWith("-19")
                     ? "v19 source manga suggestion, one-click add and independent reading history"
                     : "Standalone manga title search, one-click add and reading history";
