@@ -319,6 +319,7 @@ test("legacy display enrichment looks up only public IDs and applies only an exa
     assert.equal(V.mangaLocalizationTarget({...original,title:"工作標題尚保留"},entry),null);
 
     const calls = [];
+    let officialFormat = "MANGA";
     const claim = value => ({rank:"normal",mainsnak:{snaktype:"value",datavalue:{value}}});
     t.mock.method(globalThis,"fetch",async (input,options) => {
         const url = new URL(input);
@@ -328,7 +329,7 @@ test("legacy display enrichment looks up only public IDs and applies only an exa
             assert.deepEqual(payload.variables,{ids:[118586,30013]});
             assert.match(payload.query,/media\(id_in: \$ids,/u);
             return Response.json({data:{Page:{media:[
-                {id:118586,type:"MANGA",format:"MANGA",siteUrl:"https://anilist.co/manga/118586/Frieren/",
+                {id:118586,type:"MANGA",format:officialFormat,siteUrl:"https://anilist.co/manga/118586/Frieren/",
                     title:{native:originalTitle,english:"Frieren"}},
                 {id:30013,type:"MANGA",format:"MANGA",siteUrl:"https://anilist.co/manga/30013/One-Piece/",
                     title:{native:"ONE PIECE",english:"One Piece"},synonyms:[custom.title]}
@@ -351,6 +352,9 @@ test("legacy display enrichment looks up only public IDs and applies only an exa
         ["118586",originalTitle],["Q101","古い漫画"],["Q101","臺灣漫畫"]
     ]);
     assert.ok(calls.every(call => !decodeURIComponent(call.url.href + (call.body || "")).includes("私有筆記")));
+    officialFormat = "ONE_SHOT";
+    const differentFormat = await V.lookupStoredMangaTitles(queued);
+    assert.deepEqual(differentFormat.map(item => item.sourceProvider),["wikidata"]);
     const [fromAniList,fromWiki,unchangedWiki] = fetched;
     const unchangedCollection = [alreadyChinese];
     assert.deepEqual(V.applyStoredMangaTitles(unchangedCollection,[unchangedWiki]),{works:unchangedCollection,changed:false});
@@ -364,7 +368,7 @@ test("legacy display enrichment looks up only public IDs and applies only an exa
     assert.strictEqual(result.works[1],custom);
     const updatedEntry = result.works[0].mediaEntries[0];
     assert.deepEqual(updatedEntry,{...readSinceFetch,mangaTitleLocalization:{title,kind:"translation",
-        originalTitle,sourceProvider:"anilist",sourceId:"118586"}});
+        originalTitle,sourceProvider:"anilist",sourceId:"118586",sourceFormat:"MANGA"}});
     assert.deepEqual(result.works[0],{...current,mediaEntries:[updatedEntry]});
     assert.equal(result.works[2].mediaEntries[0].title,"古い漫画");
     assert.equal(V.mangaTitleLocalization(result.works[2].mediaEntries[0]).title,"臺灣漫畫");
@@ -373,9 +377,10 @@ test("legacy display enrichment looks up only public IDs and applies only an exa
     const manualDuringLookup = {...original,mediaEntries:[{...entry,titleManuallyEdited:true}]};
     const sourceDuringLookup = {...original,mediaEntries:[{...entry,sourceId:"30013",
         sourceUrl:"https://anilist.co/manga/30013",anilistMangaId:"30013"}]};
+    const restoredDuringLookup = {...original,mediaEntries:[{...entry,mangaRestoredFromDeletedAt:deleted,mangaRestoredAt:restored}]};
     const moved = {...custom,mediaEntries:[entry]};
     const duplicateSource = {...custom,mediaEntries:[{...entry,id:"different-media-same-source"}]};
-    for (const collection of [[differentViewerTitle],[manualDuringLookup],[sourceDuringLookup],
+    for (const collection of [[differentViewerTitle],[manualDuringLookup],[sourceDuringLookup],[restoredDuringLookup],
         [original,moved],[moved],[original,duplicateSource]]) {
         assert.deepEqual(V.applyStoredMangaTitles(collection,[translated]),{works:collection,changed:false});
     }
@@ -399,6 +404,12 @@ test("legacy v25 display stays with the selected source through merge even when 
     const retained = V.mergeWorks([previous],[previous])[0].mediaEntries[0];
     assert.equal(retained.mangaTitleLocalization.sourceId,"118586");
     assert.equal(V.mangaTitleLocalization(retained).title,"舊來源繁中譯名");
+    const sameIdNewFormat = {...first,updatedAt:restored,mediaEntries:[{...common,sourceFormat:"ONE_SHOT",updatedAt:restored}]};
+    for (const [local,incoming] of [[previous,sameIdNewFormat],[sameIdNewFormat,previous]]) {
+        const item = V.mergeWorks([local],[incoming])[0].mediaEntries[0];
+        assert.equal(item.sourceFormat,"ONE_SHOT");
+        assert.equal(item.mangaTitleLocalization,undefined);
+    }
     const newlyLocalized = {...successor,mediaEntries:[V.withMangaTitleLocalization(successor.mediaEntries[0],"新來源譯名","translation")]};
     const changed = V.mergeWorks([newlyLocalized],[previous])[0].mediaEntries[0];
     assert.equal(changed.mangaTitleLocalization.sourceId,"30013");

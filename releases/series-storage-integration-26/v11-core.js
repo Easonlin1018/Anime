@@ -3237,11 +3237,13 @@
             && (!verifiedMangaCandidate(item) || mangaProviderClaims(item).conflict)) return null;
         if ((Object.hasOwn(localization,"sourceProvider") || Object.hasOwn(localization,"sourceId"))
             && (localization.sourceProvider !== item.sourceProvider || localization.sourceId !== String(item.sourceId))) return null;
+        if (Object.hasOwn(localization,"sourceFormat") && localization.sourceFormat !== item.sourceFormat) return null;
         return { title, kind:localization.kind, originalTitle:item.title };
     }
 
     function bindMangaTitleLocalization(item, localization) {
-        return { ...localization, originalTitle:item.title, sourceProvider:item.sourceProvider, sourceId:String(item.sourceId) };
+        return { ...localization, originalTitle:item.title, sourceProvider:item.sourceProvider, sourceId:String(item.sourceId),
+            ...(item.sourceProvider === "anilist" ? { sourceFormat:item.sourceFormat } : {}) };
     }
 
     function withMangaTitleLocalization(item, title, kind) {
@@ -3991,12 +3993,14 @@
         const { sourceProvider, title } = entry;
         const sourceId = sourceProvider === "anilist" ? identity.anilistId : identity.wikidataId;
         const sourceToken = JSON.stringify([entry.sourceUrl,entry.sourceFormat,entry.source,entry.dataSource,
-            identity.anilistId,identity.wikidataId]);
-        return { workId, mediaId, sourceProvider, sourceId, title, sourceToken, anilistId:identity.anilistId };
+            identity.anilistId,identity.wikidataId,entry.mangaRestoredFromDeletedAt,entry.mangaRestoredAt]);
+        return { workId, mediaId, sourceProvider, sourceId, title, sourceToken,
+            sourceFormat:entry.sourceFormat, anilistId:identity.anilistId };
     }
 
     function matchesStoredMangaSource(target, item) {
         return Boolean(item && item.sourceProvider === target.sourceProvider && item.sourceId === target.sourceId
+            && (target.sourceProvider !== "anilist" || target.sourceFormat === item.sourceFormat)
             && item.title === target.title && (!target.anilistId || !item.anilistMangaId || target.anilistId === item.anilistMangaId)
             && verifiedMangaCandidate(item));
     }
