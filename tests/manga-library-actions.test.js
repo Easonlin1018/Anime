@@ -203,13 +203,101 @@ test("manual confirmation attaches verified catalog identity to the original wor
     assert.deepEqual(mangaFrom(linked.works),{
         ...mangaFrom(manual), sourceFormat:"MANGA", sourceProvider:"anilist", sourceId:"118586",
         sourceUrl:"https://anilist.co/manga/118586", anilistMangaId:"118586", dataSource:"AniList",
-        aliases:[title,"我自己的別名","葬送のフリーレン"],updatedAt:restored
+        aliases:[title,"我自己的別名","葬送のフリーレン"],titleManuallyEdited:true,updatedAt:restored
     });
     assert.equal(V.findMangaCandidate(linked.works,candidate()).status,"existing");
     assert.equal(V.linkSearchedMangaToManualEntry(linked.works,selection,restored).changed,false);
     const result = V.importBackup({animeList:[],works:[]},V.createBackup({animeList:[],works:linked.works,mangaReadHistory:history()}),"replace");
     assert.equal(V.findMangaCandidate(result.works,candidate()).mediaId,mangaId);
     assert.deepEqual(result.mangaReadHistory,history());
+});
+
+test("a shared machine display title is searchable without merging catalog IDs or becoming an alias after backup restore", () => {
+    const displayTitle = "兩部作品的相同顯示譯名";
+    const first = V.withMangaTitleLocalization(candidate(),displayTitle,"translation");
+    const second = V.withMangaTitleLocalization(candidate({
+        title:"別の漫画", aliases:["Other manga"], sourceId:"30013",
+        sourceUrl:"https://anilist.co/manga/30013", anilistMangaId:"30013"
+    }),displayTitle,"translation");
+    const manual = V.createStandaloneWork("manga",{id:"manual-display-name",title:displayTitle},created);
+    const addedFirst = V.addSearchedManga([manual],first,created);
+    assert.equal(addedFirst.added,true,"A matching manual name cannot become a match through machine translation");
+    const addedSecond = V.addSearchedManga(addedFirst.works,second,created);
+    assert.equal(addedSecond.added,true);
+
+    const backup = JSON.stringify(V.createBackup({animeList:[],works:addedSecond.works}));
+    const restoredBackup = V.importBackup({animeList:[],works:[]},backup,"replace");
+    assert.equal(restoredBackup.works.length,3);
+    assert.equal(V.searchWorks(restoredBackup.works,displayTitle).length,3);
+    for (const [input,added] of [[first,addedFirst],[second,addedSecond]]) {
+        const matching = V.findMangaCandidate(restoredBackup.works,input);
+        assert.deepEqual(matching,{status:"existing",workId:added.workId,mediaId:added.entry.id});
+        const work = restoredBackup.works.find(item => item.workId === matching.workId);
+        const [entry] = work.mediaEntries;
+        assert.equal(entry.title,input.title);
+        assert.equal(entry.sourceId,input.sourceId);
+        assert.deepEqual(V.mangaTitleLocalization(entry),{title:displayTitle,kind:"translation",originalTitle:input.title});
+        assert.ok(!entry.aliases.includes(displayTitle) && !work.aliases.includes(displayTitle));
+    }
+});
+
+test("AniList leaves untagged Han synonyms in the original identity and labels only confidently Chinese native titles", async () => {
+    const manga = { id:118586,type:"MANGA",format:"MANGA",status:"FINISHED",countryOfOrigin:"JP",
+        title:{native:"日々の旅",english:"A Daily Journey"},synonyms:["旅路紀行"] };
+    const search = V.createAniListMangaSearch(async () => Response.json({data:{Page:{media:[manga]}}}));
+    const [japanese] = await search("旅路紀行");
+    assert.equal(japanese.title,"旅路紀行");
+    assert.ok(japanese.aliases.includes("旅路紀行"));
+    assert.equal(japanese.mangaTranslationInput,"日々の旅");
+    assert.equal(V.mangaTitleLocalization(japanese),null);
+
+    const chinese = { ...manga,countryOfOrigin:"CN",title:{native:"天空传说",english:"Sky Legend"} };
+    const searchChinese = V.createAniListMangaSearch(async () => Response.json({data:{Page:{media:[chinese]}}}));
+    const [native] = await searchChinese("Sky Legend");
+    assert.deepEqual(V.mangaTitleLocalization(native),{title:"天空傳說",kind:"catalog",originalTitle:native.title});
+});
+
+test("Wikidata title lookup batches only unique P8731 search hits and preserves successful IDs through a partial outage", async t => {
+    const queries = [];
+    const entityIds = [];
+    const claim = value => ({rank:"normal",mainsnak:{snaktype:"value",datavalue:{value}}});
+    const entity = (id, anilistId) => ({ id,labels:{"zh-tw":{value:"臺灣版本"},"zh-hant":{value:"繁體版本"}},
+        claims:{P31:[claim({id:"Q21198342"})],P8731:[claim(anilistId)]} });
+    t.mock.method(globalThis,"fetch",async input => {
+        const parameters = new URL(input).searchParams;
+        if (parameters.get("action") === "wbgetentities") {
+            entityIds.push(parameters.get("ids"));
+            return Response.json({entities:{Q101:entity("Q101","118586"),Q104:entity("Q104","999")}});
+        }
+        const match = /^haswbstatement:P8731=(\d+)$/u.exec(parameters.get("srsearch"));
+        assert.ok(match);
+        const id = match[1];
+        queries.push(id);
+        if (id === "30013") return Response.json({error:{info:"Unavailable"}},{status:503});
+        const result = { "118586":["Q101",1], "120760":["Q103",2], "53390":["Q104",1] }[id];
+        assert.ok(result);
+        return Response.json({query:{searchinfo:{totalhits:result[1]},search:[{title:result[0]}]}});
+    });
+
+    const labels = await V.lookupWikidataMangaTitles([118586,"0118586","bad",30013,120760,53390,123]);
+    assert.deepEqual(labels,new Map([["118586","臺灣版本"]]));
+    assert.deepEqual(queries,["118586","30013","120760","53390"]);
+    assert.deepEqual(entityIds,["Q101|Q104"]);
+});
+
+test("Wikidata title lookup rejects the caller's cancellation during a search", async t => {
+    const cancellation = new AbortController();
+    const reason = Error("Search was superseded");
+    let requested;
+    const started = new Promise(resolve => { requested = resolve; });
+    t.mock.method(globalThis,"fetch",(_input,{signal}) => new Promise((_,reject) => {
+        signal.addEventListener("abort",() => reject(signal.reason),{once:true});
+        requested();
+    }));
+    const lookup = V.lookupWikidataMangaTitles([118586],{signal:cancellation.signal});
+    await started;
+    cancellation.abort(reason);
+    await assert.rejects(lookup,error => error === reason);
 });
 
 test("manual catalog association fails closed on stale, source-bearing, duplicate and unverified entries", () => {

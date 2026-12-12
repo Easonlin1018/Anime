@@ -35,6 +35,10 @@ const titanMedia = {
         staff("Assistant","Tatsuya Endou","遠藤達哉"), staff("Story & Art","Hajime Isayama","諫山創")
     ]}
 };
+const nightLight = {
+    id:182696,type:"MANGA",format:"MANGA",status:"RELEASING",countryOfOrigin:"JP",
+    title:{native:"ナイトライトハウンズ",english:"Night Light Hounds"},synonyms:[]
+};
 const kaijuSpinoff = {
     ...kaijuMedia,id:177806,idMal:null,format:"MANGA",title:{native:"怪獣８号 RELAX",english:"Kaiju No. 8: Relax"},
     synonyms:["怪獸8號 RELAX"],siteUrl:"https://anilist.co/manga/177806/"
@@ -86,11 +90,14 @@ const entities = Object.fromEntries([
 // Only the first three entities share a title. The novel deliberately represents unrelated search noise.
 const entriesByTitle = { [frieren.title]:[frieren.id,sameTitleAnime,syntheticNovel], [blueBox.title]:[blueBox.id], [kaiju.title]:[kaiju.id], [titan.title]:[titan.id], "怪獸":[kaiju.id] };
 const wikiByAniListId = { [frieren.anilistId]:frieren.id, [kaiju.anilistId]:kaiju.id, [titan.anilistId]:titan.id };
-const aniFixtures = { [frieren.title]:[frierenMedia], [kaiju.title]:kaijuSearch, [titan.title]:[titanMedia], "怪獸":[kaijuSpinoff] };
+const aniFixtures = { [frieren.title]:[frierenMedia], [kaiju.title]:kaijuSearch, [titan.title]:[titanMedia], "怪獸":[kaijuSpinoff],
+    "Sousou no Frieren":[{...frierenMedia,title:{...frierenMedia.title,romaji:"Sousou no Frieren"},synonyms:["送葬旅録",frieren.title]}],
+    "Night Light":[nightLight]
+};
 
-async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", wikiUnavailable = false, works = [], history = [] } = {}) {
+async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", wikiUnavailable = false, works = [], history = [], translationMode = "ok" } = {}) {
     page.setDefaultTimeout(15000);
-    await context.addInitScript(({ entities, entriesByTitle, heldTitle, aniMode, wikiUnavailable, works, history, wikiByAniListId, aniFixtures, kaijuSpinoff }) => {
+    await context.addInitScript(({ entities, entriesByTitle, heldTitle, aniMode, wikiUnavailable, works, history, wikiByAniListId, aniFixtures, kaijuSpinoff, translationMode }) => {
         if (location.pathname !== "/Anime/") return;
         if (localStorage.getItem("anime_tracker_works_v1") === null && works.length) {
             localStorage.setItem("anime_tracker_works_v1",JSON.stringify(works));
@@ -113,6 +120,22 @@ async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", 
                 const media = fixture.aniMode === "live-fixture" ? aniFixtures[title] || []
                     : fixture.aniMode === "partial" ? [kaijuSpinoff] : [];
                 return Response.json({ data:{ Page:{ media } } });
+            }
+            if (url.origin === "https://translate.googleapis.com") {
+                const input = url.searchParams.get("q");
+                fixture.calls.push({ action:"translate",query:input,language:url.searchParams.get("tl") });
+                if (translationMode === "late") {
+                    await new Promise(resolve => { fixture.releaseTranslation = resolve; });
+                    fixture.translationAborted = options.signal.aborted;
+                }
+                if (translationMode === "hold") {
+                    await new Promise((resolve, reject) => {
+                        options.signal.addEventListener("abort", () => reject(options.signal.reason), {once:true});
+                    });
+                }
+                if (translationMode === "fail") return new Response(null,{ status:503 });
+                const translation = ["Night Light Hounds","ナイトライトハウンズ"].includes(input) ? "夜光猎犬" : "";
+                return Response.json([[[translation]]]);
             }
             if (url.origin !== "https://www.wikidata.org" || url.pathname !== "/w/api.php") return original(input,options);
             const action = url.searchParams.get("action");
@@ -141,7 +164,7 @@ async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", 
             }
             throw Error("Unexpected Wikidata manga catalog request");
         };
-    },{ entities,entriesByTitle,heldTitle,aniMode,wikiUnavailable,works,history,wikiByAniListId,aniFixtures,kaijuSpinoff });
+    },{ entities,entriesByTitle,heldTitle,aniMode,wikiUnavailable,works,history,wikiByAniListId,aniFixtures,kaijuSpinoff,translationMode });
 
     const preview = await page.goto("/",{waitUntil:"domcontentloaded"});
     expect(preview?.ok()).toBe(true);
@@ -471,4 +494,102 @@ test("a verified catalog match reopens a historical Wikidata ID and preserves a 
         await info.attach("deleted-wikidata-manga",{ body:await page.screenshot(),contentType:"image/png" });
     }
     expect(await snapshot(page)).toEqual(before);
+});
+
+
+test("catalog Chinese names win for a romanized search and survive opening the collection", async ({page,context}) => {
+    await context.addInitScript(() => { Object.defineProperty(AbortSignal,"any",{value:undefined,configurable:true}); });
+    await startCatalog(page,context,{ aniMode:"live-fixture" });
+    await search(await openCatalog(page),"Sousou no Frieren");
+    const result = page.locator("#manga-catalog-results");
+    await expect(result.locator("strong")).toHaveText(frieren.title);
+    await expect(result).toContainText("葬送のフリーレン");
+    await result.getByRole("button",{name:"加入收藏 " + frieren.title,exact:true}).click();
+    const cardTitle = collectionCard(page,frieren.title).getByRole("button",{name:frieren.title,exact:true});
+    await expect(cardTitle).toBeFocused();
+    await cardTitle.click();
+    await expect(page.getByRole("dialog",{name:frieren.title})).toBeVisible();
+    const calls = await page.evaluate(() => window.mangaCatalogFixture.calls);
+    expect(calls.some(call => call.action === "query")).toBe(true);
+    expect(calls.some(call => call.action === "translate")).toBe(false);
+    const saved = (await snapshot(page)).works[0].mediaEntries[0];
+    expect(saved).toMatchObject({ sourceId:frieren.anilistId,title:"葬送のフリーレン",
+        mangaTitleLocalization:{ title:frieren.title,kind:"catalog",originalTitle:"葬送のフリーレン" } });
+});
+
+test("machine Chinese is labeled, searchable and offline without changing provider title or progress", async ({page,context}) => {
+    await startCatalog(page,context,{ aniMode:"live-fixture" });
+    const form = await openCatalog(page);
+    await search(form,"Night Light");
+    const result = page.locator("#manga-catalog-results");
+    await expect(result.locator("strong")).toHaveText("夜光獵犬");
+    await expect(result).toContainText("機器翻譯 · 原名 ナイトライトハウンズ");
+    const translations = await page.evaluate(() => window.mangaCatalogFixture.calls.filter(call => call.action === "translate"));
+    expect(translations).toHaveLength(1);
+    expect(translations[0]).toMatchObject({language:"zh-TW"});
+    expect(["Night Light Hounds","ナイトライトハウンズ"]).toContain(translations[0].query);
+    await result.getByRole("button",{ name:"加入收藏 夜光獵犬",exact:true }).click();
+    let card = collectionCard(page,"夜光獵犬");
+    await card.getByRole("button",{name:"+1 話",exact:true}).click();
+    await expect(card.locator(".manga-card-progress")).toContainText("第 1 話");
+    const initial = (await snapshot(page)).works[0].mediaEntries[0];
+    expect(initial).toMatchObject({ sourceId:"182696",title:"ナイトライトハウンズ",currentChapter:1,
+        mangaTitleLocalization:{ title:"夜光獵犬",kind:"translation",originalTitle:"ナイトライトハウンズ" } });
+    expect(initial.aliases).not.toContain("夜光獵犬");
+    const matches = await page.evaluate(() => {
+        const V = window.AnimeTrackerV11;
+        const {works} = window.CrossMediaTracker.snapshot();
+        return [V.searchWorks(works,"夜光獵犬").length,V.searchWorks(works,"Night Light").length];
+    });
+    expect(matches).toEqual([1,1]);
+
+    await context.setOffline(true);
+    await page.reload();
+    await page.locator('[data-v11-page="manga"]').click();
+    card = collectionCard(page,"夜光獵犬");
+    await expect(card.locator(".manga-card-progress")).toContainText("第 1 話");
+    await card.getByRole("button",{name:"夜光獵犬",exact:true}).click();
+    await page.getByText("編輯漫畫資料",{exact:true}).click();
+    const editor = page.locator(".cross-media-manga-form");
+    await expect(editor.getByLabel("漫畫名稱")).toHaveValue("夜光獵犬");
+    await editor.getByLabel("筆記").fill("只改筆記");
+    await editor.getByRole("button",{ name:"儲存漫畫資料" }).click();
+    await expect(editor).toBeHidden();
+    const saved = await snapshot(page);
+    expect(saved.works[0].mediaEntries[0]).toMatchObject({...initial,notes:"只改筆記",updatedAt:expect.any(String)});
+    expect(saved.history).toHaveLength(1);
+
+    await page.getByText("編輯漫畫資料",{exact:true}).click();
+    await editor.getByLabel("漫畫名稱").fill("自己取的名字");
+    await editor.getByRole("button",{ name:"儲存漫畫資料" }).click();
+    await expect(page.getByRole("dialog",{name:"自己取的名字"})).toBeVisible();
+    const edited = await snapshot(page);
+    expect(edited.works[0].mediaEntries[0]).toMatchObject({
+        id:initial.id,sourceId:"182696",title:"自己取的名字",currentChapter:1,notes:"只改筆記",titleManuallyEdited:true
+    });
+    expect(edited.works[0].mediaEntries[0].mangaTitleLocalization).toBeUndefined();
+    expect(edited.history).toEqual(saved.history);
+});
+
+test("translation timeout leaves the source name available to add", async ({page,context}) => {
+    await startCatalog(page,context,{ aniMode:"live-fixture",translationMode:"hold" });
+    await search(await openCatalog(page),"Night Light");
+    const result = page.locator("#manga-catalog-results");
+    await expect(result.locator("strong")).toHaveText("ナイトライトハウンズ");
+    await expect(result).not.toContainText("機器翻譯");
+    await result.getByRole("button",{name:"加入收藏 ナイトライトハウンズ",exact:true}).click();
+    await expect(collectionCard(page,"ナイトライトハウンズ")).toBeVisible();
+});
+
+test("a late machine translation cannot replace a more recent manga search", async ({page,context}) => {
+    await startCatalog(page,context,{ aniMode:"live-fixture",translationMode:"late" });
+    const form = await openCatalog(page);
+    await search(form,"Night Light");
+    await expect.poll(() => page.evaluate(() => typeof window.mangaCatalogFixture.releaseTranslation)).toBe("function");
+    await search(form,"Sousou no Frieren");
+    const result = page.locator("#manga-catalog-results");
+    await expect(result.locator("strong")).toHaveText(frieren.title);
+    await page.evaluate(() => window.mangaCatalogFixture.releaseTranslation());
+    await expect.poll(() => page.evaluate(() => window.mangaCatalogFixture.translationAborted)).toBe(true);
+    await expect(result.locator("strong")).toHaveText(frieren.title);
 });
