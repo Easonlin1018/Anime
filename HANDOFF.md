@@ -315,3 +315,7 @@ v25 已合併至 main 並發布。產品 `7a7a2010e9585287813755ebb22e96d138fb34
 Node 700 項通過。共用核心封裝與 Git 內容一致，Native Node 4 項通過。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/48978782481)
 
 iPhone 模擬器 Safari 驗證已有漫畫的第 23 話及自訂名稱在補繁中後保留。相同產品的主畫面安裝、獨立開啟和離線重開通過。實體 iPhone 另待驗收。[Safari](https://github.com/Easonlin1018/Anime/actions/runs/48978782436) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/48978782512)
+
+### 正式發布
+
+v26 已合併至 main 並上線。產品 `4824a5baacae719b81e2d6eb0a8c27862f3be90b`，發布提交 `84c76e02e260d2de0e173d845374f757574fe43a`。正式站十二項資源與 Git 雜湊一致。即時來源實測舊《葬送的芙莉蓮》可直接顯示繁中，另一筆自訂名稱保留。兩筆原有進度第 23／41 話、評分、筆記、日期及兩筆歷史一致，離線重開正常。[正式站](https://easonlin1018.github.io/Anime/) · [GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/48980299491)

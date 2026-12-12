@@ -526,7 +526,7 @@
     "sha": "4824a5baacae719b81e2d6eb0a8c27862f3be90b",
     "baseSha": "eba9e6a14e513da39cf1821ebc690ab9c828bc3c",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/31",
-    "status": "simulator-verified-release-approved",
+    "status": "production-verified",
     "safariTestSha": "4824a5baacae719b81e2d6eb0a8c27862f3be90b",
     "homeScreenTestSha": "4824a5baacae719b81e2d6eb0a8c27862f3be90b",
     "verification": {
@@ -597,8 +597,7 @@
       }
     },
     "pendingAcceptance": [
-      "Physical iPhone v26 has not been tested.",
-      "Verify GitHub Pages deployment and cold public entry after merge."
+      "Physical iPhone v26 has not been tested."
     ]
   },
   "openDefects": [],
@@ -1014,30 +1013,28 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-25",
-    "productSha": "7a7a2010e9585287813755ebb22e96d138fb34a0",
-    "mergeSha": "ee30d6b556e26a8e512d66385c0f587c528eb134",
+    "release": "series-storage-integration-26",
+    "productSha": "4824a5baacae719b81e2d6eb0a8c27862f3be90b",
+    "mergeSha": "84c76e02e260d2de0e173d845374f757574fe43a",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48975376487",
-    "publicMangaTitles": {
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48980299491",
+    "publicLegacyManga": {
       "status": "passed",
       "browser": "Edge touch, Asia/Taipei",
       "verifiedResourceCount": 12,
-      "titles": [
-        {
-          "title": "葬送的芙莉蓮",
-          "sourceId": "118586",
-          "kind": "catalog",
-          "chapter": 1
-        },
-        {
-          "title": "夜光獵犬",
-          "sourceId": "182696",
-          "kind": "translation",
-          "chapter": 1
-        }
+      "displayNames": [
+        "葬送的芙莉蓮",
+        "週末留給怪獸"
       ],
-      "offlineReopen": true
+      "readingChapters": [
+        23,
+        41
+      ],
+      "readingHistory": 2,
+      "sourcePreserved": true,
+      "noReAdd": true,
+      "offlineLocalized": true,
+      "offlineRenamed": true
     }
   },
   "approval": {
