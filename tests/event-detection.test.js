@@ -9,6 +9,12 @@ const path = require("node:path");
 const dateModule = import("../scripts/event-dates.mjs");
 const recordsModule = import("../scripts/event-records.mjs");
 const updaterModule = import("../scripts/update-events.mjs");
+const searchModule = import("../scripts/search-anime-events.mjs");
+
+function articleHtml(url, title, summary, body) {
+    return `<meta property="og:url" content="${url}"><meta property="og:title" content="${title}">`
+        + `<meta property="og:description" content="${summary}"><meta property="og:site_name" content="活動新聞">${body}`;
+}
 
 test("activity dates distinguish the exhibition from preorder and registration windows", async () => {
     const { extractEventDates } = await dateModule;
@@ -38,6 +44,140 @@ test("activity dates honor Taiwan midnight, consecutive dates and the new year",
     ]) {
         const actual = extractEventDates(text, published);
         assert.deepEqual([actual.startDate, actual.endDate], [start, end], text);
+    }
+});
+
+test("activity end, ticket phases, retrospective reporting and publication are separate dates", async () => {
+    const { extractActivityDates } = await dateModule;
+    const publishedAt = "2026-11-27T04:57:57Z";
+    for (const [title, summary, body, expected] of [
+        ["台北巡展開幕", "活動將會持續至 12 月 6 日(日)", "", [null,"2026-12-06","closing",false]],
+        ["台北巡展開幕", "活動將會持續至 12 月 6 日", "活動日期：2026 年 11 月 28 日（六）～12 月 6 日（日）", ["2026-11-28","2026-12-06","event",false]],
+        ["台北巡展新消息", "抽籤登記活動將持續至 12/25。活動日期未定。", "", [null,null,undefined,false]],
+        ["台北巡展資訊今日發布", "原作於 2019/10/23 完成，活動時間會另行公布。", "", [null,null,undefined,false]],
+        ["大型展會入場再破紀錄，明年計畫推出快閃店", "本屆展覽於 12/06 在台北會場圓滿落幕，線上特賣持續至 12/15。", "", [null,"2026-12-06","closing",true]],
+        ["大型展會將於年底舉行", "上屆曾於 11/02 在台北圓滿落幕。", "活動日期：12/24–12/28", ["2026-12-24","2026-12-28","event",false]],
+        ["百貨展覽 12/14～1/4 北區商場信義分店二館限時開張", "", "", ["2026-12-14","2027-01-04","event",false]],
+        ["動漫快閃展覽 12/18 進駐台北園區", "", "", ["2026-12-18",null,"event",false]],
+        ["預售票 12/16～12/19 北區商場信義分店展覽前先行登記", "活動日待公告。", "", [null,null,undefined,false]],
+        ["巡迴展覽公告", "", "台北站\n活動日期：12/12–12/13\n海外站\n活動日期：12/22–12/23", [null,null,undefined,false]]
+    ]) {
+        const dates = extractActivityDates({ title, summary, body, publishedAt });
+        assert.deepEqual([dates.startDate,dates.endDate,dates.role,Boolean(dates.retrospective)],expected,title);
+    }
+});
+
+test("a venue announcement is undated and a dated closure remains a retrospective after renaming", async () => {
+    const { extractActivityDates } = await dateModule;
+    const { reparseStoredEvent, reconcileEventCatalog } = await updaterModule;
+    const { taiwanToday } = await dateModule;
+    const now = new Date("2026-12-17T10:00:00Z");
+    for (const fixture of [
+        { id:"new-8110", title:"沙丘航海動畫展", announcement:"12/10", open:"12/29", closed:"12月4日", expectedEnd:"2026-12-04" },
+        { id:"new-9930", title:"彩雲鐵道動漫展", announcement:"12/12", open:"12/27", closed:"12月7日", expectedEnd:"2026-12-07" }
+    ]) {
+        const { id, title, announcement, open, closed, expectedEnd } = fixture;
+        const baseline = { id,title,type:"展覽",publishedAt:"2026-12-16T04:00:00Z",eventStartDate:"2026-12-10" };
+        const discovery = { ...baseline, summary:`將在台北花博舉辦，${announcement} 公開展出地點，確切活動日期另行公布。` };
+        assert.equal(extractActivityDates(discovery).startDate, null, id);
+        assert.equal(reparseStoredEvent(discovery).dateEvidence.kind, "unknown", id);
+        const explicit = { ...baseline, summary:`宣布 ${open} 於台北花博開展，${announcement} 公開展出地點。` };
+        assert.equal(extractActivityDates(explicit).startDate,`2026-${open.replace("/","-")}`,id);
+
+        const report = { ...baseline, summary:`展覽公布入場統計，已於${closed}在台北花博落幕，預計明年再開新活動。` };
+        const result = reconcileEventCatalog({ events:[report],archive:[] },[],taiwanToday(now),now);
+        assert.equal(result.events.length,0,id);
+        const [archived] = result.archive;
+        assert.deepEqual([archived.id,archived.type,archived.eventStatus,archived.eventStartDate,archived.eventEndDate],
+            [id,"活動回顧","expired",null,expectedEnd]);
+
+        const prior = extractActivityDates({ ...baseline, summary:`上屆展覽在台北花博，已於${closed}落幕。`, body:`活動日期：${open} 至 1/7` });
+        const future = extractActivityDates({ ...baseline, summary:`本屆展覽在台北花博，預計 ${open} 落幕。` });
+        assert.equal(prior.retrospective,undefined,id);
+        assert.equal(future.retrospective,undefined,id);
+        assert.equal(future.endDate,`2026-${open.replace("/","-")}`,id);
+    }
+});
+
+test("scheduled ingestion reads canonical article body and preserves the same ID when archiving a corrected occurrence", async () => {
+    const { extractEventArticle, evaluateArticle, reconcileEventCatalog } = await updaterModule;
+    const { taiwanToday } = await dateModule;
+    const url = "https://gnn.gamer.com.tw/detail.php?sn=123456";
+    const title = "合成作品紀念展於高雄開展 活動將持續至 8 月 20 日為止";
+    const summary = "紀念展自即日起於高雄夢時代舉行至 8 月 20 日為止。";
+    const html = articleHtml(url,title,summary,
+        '<div class="GN-lbox3B"><div><p>展覽已經開展。</p></div><div>日期：2026 年 8 月 5 日（水）～8 月 20 日（木）</div></div>'
+        + '<div>日期：2026/12/05–2026/12/26</div>');
+    const stored = { id:"fixture", title, summary, url, type:"展覽", publishedAt:"2026-08-07T03:05:00Z",
+        source:"巴哈姆特 GNN", eventStartDate:"2026-08-20", eventStatus:"ongoing-unconfirmed" };
+    const now = new Date("2026-12-13T10:00:00Z");
+    const article = extractEventArticle(html, stored);
+    const verified = evaluateArticle(article, taiwanToday(now));
+    assert.equal(verified.publisherVerification.role,"media");
+    assert.deepEqual([verified.eventStartDate,verified.eventEndDate,verified.eventStatus], ["2026-08-05","2026-08-20","expired"]);
+    assert.equal(verified.dateEvidence.kind,"verified");
+    assert.equal(verified.dateEvidence.url,url);
+    assert.match(verified.dateEvidence.text,/日期/);
+    const merged = reconcileEventCatalog({ events:[stored], archive:[] },[verified],taiwanToday(now),now);
+    assert.equal(merged.events.length,0);
+    assert.equal(merged.archive[0].id,"fixture");
+    assert.equal(merged.archive[0].eventStartDate,"2026-08-05");
+
+    const recapTitle = "大型展會入場再破紀錄，明年計畫推出快閃店";
+    const recapSummary = "本屆展覽於 12/06 在台北會場圓滿落幕，線上特賣持續至 12/15。";
+    const recap = extractEventArticle(articleHtml(url,recapTitle,recapSummary,`<article><p>${recapSummary}</p></article>`),
+        { ...stored, publishedAt:"2026-12-09" });
+    const historical = evaluateArticle(recap,taiwanToday(now));
+    assert.deepEqual([historical.type,historical.eventStatus,historical.eventStartDate,historical.eventEndDate],
+        ["活動回顧","expired",null,"2026-12-06"]);
+});
+
+test("scheduled and live RSS identify discovery separately from media and verified organizers", async () => {
+    const { extractEventArticle, parseGenericRss } = await updaterModule;
+    const { parseSearchRss, evaluateSearchCandidate } = await searchModule;
+    const { eventSourceFields } = await recordsModule;
+    const wrapper = "https://news.google.com/rss/articles/fixture";
+    const unknown = `<rss><item><title>台北華山合成作品展覽</title><link>${wrapper}</link>`
+        + "<description>近日即將登場，活動日期另行公告。</description></item></rss>";
+    const tag = '<source url="https://press.example.tw/">活動快訊</source>';
+    const declared = unknown.replace("</item>",`${tag}</item>`);
+    const first = parseGenericRss(unknown,"Google News－官方主辦單位")[0];
+    assert.deepEqual(eventSourceFields(first),{ source:"", articleProvider:null, publisherVerification:null });
+    const document = parseSearchRss(declared,"Google News","合成作品")[0];
+    document.publishedAt = new Date().toISOString();
+    const candidate = evaluateSearchCandidate(document,["合成作品"]);
+    assert.equal(candidate.discoverySource,"即時搜尋：Google News");
+    assert.equal(candidate.source,"活動快訊");
+    assert.deepEqual(candidate.articleProvider,{ name:"活動快訊",url:"https://press.example.tw/" });
+    assert.equal(candidate.publisherVerification,null);
+    assert.deepEqual(candidate.dateEvidence,{ kind:"unknown" });
+
+    const trusted = "https://www.goodsmile.com/zh/event/999999";
+    const body = "<main><h3>活動資訊</h3><h5>日期</h5><p>2026/12/23～2027/01/03</p></main>";
+    const html = articleHtml(trusted,document.title,"活動日期請見下方",body);
+    const official = extractEventArticle(html,document,trusted);
+    assert.deepEqual(official.publisherVerification,{ method:"organizer-page",role:"organizer",publisher:"Good Smile Company",url:trusted });
+    for (const url of [wrapper,"https://www.goodsmile.com.evil.example/zh/event/999999","https://www.goodsmile.com/zh/event"]) {
+        assert.equal(extractEventArticle(html,document,url).publisherVerification,null,url);
+    }
+    assert.equal(extractEventArticle(html.replace("日期</h5>","取貨日期</h5>"),document,trusted).publisherVerification,null);
+    const media = "https://press.example.tw/entries/123";
+    const report = articleHtml(media,document.title,"活動日期請見下方","<article><p>活動日期：2026/12/23～2027/01/03</p></article>");
+    assert.equal(extractEventArticle(report,document,media).publisherVerification.role,"media");
+});
+
+test("newer discovery-only articles cannot overwrite or inherit verified dates across syndicated links", async () => {
+    const { mergeEventRecords } = await recordsModule;
+    const original = "https://organizer.example.tw/announcement/123";
+    const dates = { kind:"verified",url:original,text:"活動日期：2026/12/23～2027/01/03",role:"event" };
+    const first = { id:"same",title:"台北華山合成作品展覽",url:original,eventStartDate:"2026-12-23",eventEndDate:"2027-01-03",
+        dateEvidence:dates,lastSeenAt:"2026-11-10T00:00:00.000Z" };
+    const mirror = { id:"syndicated",title:first.title,url:"https://press.example.tw/entries/123",alternateSourceUrls:[original],
+        eventStartDate:"2026-11-03",eventEndDate:"2026-11-04",lastSeenAt:"2026-11-12T00:00:00.000Z",
+        dateEvidence:{ kind:"discovery", text:"活動日期：11/3 至 11/4", role:"event" } };
+    for (const [existing, found] of [[first,mirror],[mirror,first]]) {
+        const [result] = mergeEventRecords([existing],[found]).events;
+        assert.deepEqual([result.url,result.eventStartDate,result.eventEndDate,result.dateEvidence],[original,"2026-12-23","2027-01-03",dates]);
     }
 });
 
@@ -111,11 +251,12 @@ test("reconcile carried rows on the Taiwan calendar and retain IDs, history and 
         const old = {
             meta:{ lastSuccessfulUpdateAt:"2026-12-07T10:00:00Z" },
             events:[
-                { id:"carried", title:"合成展覽", type:"展覽", publishedAt:"2026-11-20", eventStartDate:"2026-12-01", eventEndDate:"2026-12-21", eventStatus:"upcoming" },
-                { id:"expired", title:"一日簽名會", type:"簽名會", publishedAt:"2026-11-24", eventStartDate:"2026-11-28", eventEndDate:"2026-11-28" },
+                { id:"carried", title:"合成展覽", summary:"展期：2026/12/01～2026/12/21", type:"展覽", publishedAt:"2026-11-20", eventStartDate:"2026-12-01", eventEndDate:"2026-12-21", eventStatus:"upcoming" },
+                { id:"expired", title:"一日簽名會", summary:"活動日期：2026/11/28～2026/11/28", type:"簽名會", publishedAt:"2026-11-24", eventStartDate:"2026-11-28", eventEndDate:"2026-11-28" },
+                { id:"unproven", title:"尚未公布展期的活動", publishedAt:"2026-11-28", eventStartDate:"2026-12-06", eventEndDate:"2026-12-14", eventStatus:"ongoing" },
                 { id:"ticket", title:"活動展覽10/29中午預售 12/25華山開展", type:"展覽", publishedAt:"2026-10-29", eventStartDate:"2026-10-29", dateSource:"10/29" }
             ],
-            archive:[{ id:"already-archived", eventEndDate:"2026-10-12", eventStatus:"expired" }]
+            archive:[{ id:"already-archived", archivedAt:"2026-10-12", eventEndDate:"2026-10-12", eventStatus:"expired" }]
         };
         await fs.writeFile(file, JSON.stringify(old));
         const loaded = await readExistingData(file);
@@ -126,7 +267,7 @@ test("reconcile carried rows on the Taiwan calendar and retain IDs, history and 
         assert.equal(failed.meta.lastSuccessfulUpdateAt, old.meta.lastSuccessfulUpdateAt);
         const result = reconcileEventCatalog(loaded, [], dateFromKey("2026-12-09"), now);
         assert.deepEqual(result.events.map(row => [row.id,row.eventStatus,row.eventStartDate]), [
-            ["carried","ongoing","2026-12-01"], ["ticket","upcoming","2026-12-25"]
+            ["carried","ongoing","2026-12-01"], ["ticket","upcoming","2026-12-25"], ["unproven","date-unknown",null]
         ]);
         assert.deepEqual(result.archive.map(row => row.id), ["expired","already-archived"]);
         assert.equal(result.newEvents.length, 0);

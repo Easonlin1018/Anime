@@ -849,7 +849,7 @@
     function appendContinueReading(root) {
         if (!root) return 0;
         const entries = continueReadingManga();
-        const focused = root.contains(document.activeElement) ? document.activeElement : null;
+        const focused = document.activeElement && root.contains(document.activeElement) ? document.activeElement : null;
         const writeBlocked = window.__ANIME_STARTUP_STORAGE__?.recoveryPending;
         root.hidden = !entries.length;
         root.innerHTML = entries.length ? `<section aria-labelledby="v11-continue-reading-heading">

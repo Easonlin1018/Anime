@@ -89,7 +89,7 @@ test("data tools show one local backup flow before diagnostics, with clear remin
     const facts = card.locator(".event-key-facts");
     await expect(facts.locator(".event-date")).toBeVisible();
     await expect(facts.locator(".event-trust")).toContainText("官方來源");
-    await expect(facts.getByRole("link",{ name:"查看原始公告" })).toHaveAttribute("href",event.url);
+    await expect(facts.getByRole("link",{ name:"查看原始資料" })).toHaveAttribute("href",event.url);
     await expect(page.locator("#event-secondary-tools .event-toolbar")).toBeHidden();
     await checkLayout("events");
 });

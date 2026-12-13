@@ -295,7 +295,7 @@ test("event cards and search keep separate source articles and retain edited eve
                 eventArchive.push({ ...incoming, eventStatus:"expired" });
                 const added = mergeLiveSearchEvents([{
                     ...incoming, url:"https://syndication.example/events/corrected", alternateSourceUrls:[incoming.url],
-                    eventStartDate:"2027-02-06", eventStatus:"upcoming"
+                    eventStartDate:"2027-02-06", eventStatus:"upcoming", dateEvidence:{kind:"verified",role:"event"}
                 }]);
                 mergeLiveSearchEvents([{ ...incoming, url:conflict.url, eventStartDate:"2027-01-05" }]);
                 return { added, rows:eventList.filter(row => row.id === incoming.id).map(row => row.eventStartDate),

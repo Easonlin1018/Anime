@@ -5,7 +5,9 @@ window.animeUiReady = (async function () {
     if (!V) return;
     const themeSongsApi = () => window.ThemeSongs || window.SpotifyThemes;
     const parse = (key, fallback) => { try { return JSON.parse((window.getAnimeStartupStoredItem ? window.getAnimeStartupStoredItem(key) : localStorage.getItem(key)) || "") ?? fallback; } catch { return fallback; } };
-    const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+    const save = (key, value) => {
+        if (!eventStorageKeys.has(key) || canWriteEventSetting(key)) localStorage.setItem(key, JSON.stringify(value));
+    };
     const FILTER_KEY = "anime_tracker_filters_v11";
     const UNDO_KEY = "anime_tracker_last_undo_v11";
     const PREFS_KEY = "anime_tracker_preferences_v11";
@@ -43,8 +45,8 @@ window.animeUiReady = (async function () {
             return value;
         };
         watchHistory = stored(V.HISTORY_KEY, []);
-        eventOverrides = stored(EVENT_OVERRIDES_KEY, {});
-        eventAnimeOverrides = stored(EVENT_ANIME_OVERRIDES_KEY, {});
+        eventOverrides = readEventSetting(EVENT_OVERRIDES_KEY);
+        eventAnimeOverrides = readEventSetting(EVENT_ANIME_OVERRIDES_KEY);
         window.CrossMediaTracker?.hydrateForAnimeWrite?.();
     };
 
@@ -78,11 +80,16 @@ window.animeUiReady = (async function () {
                 if (invalid) throw Error("本機資料無法安全讀取，未執行上傳。");
                 return value;
             };
+            const eventField = key => {
+                const value = readEventSetting(key,storedValue);
+                if (!forExport && damagedEventSettings.has(key)) throw Error("本機活動設定無法安全讀取。");
+                return value;
+            };
             return {
                 animeList:stored(STORAGE_KEY, []), works:stored(V.WORKS_KEY, []),
                 mangaReadHistory:stored(V.MANGA_HISTORY_KEY, []),
-                eventOverrides:stored(EVENT_OVERRIDES_KEY, {}), eventAnimeOverrides:stored(EVENT_ANIME_OVERRIDES_KEY, {}),
-                settings:{ eventSettings:stored(EVENT_SETTINGS_KEY, {}), filters:stored(FILTER_KEY, {}),
+                eventOverrides:eventField(EVENT_OVERRIDES_KEY), eventAnimeOverrides:eventField(EVENT_ANIME_OVERRIDES_KEY),
+                settings:{ eventSettings:eventField(EVENT_SETTINGS_KEY), filters:stored(FILTER_KEY, {}),
                     animeListSort:storedValue(ANIME_SORT_KEY) || "watching-first",
                     notificationPermissionAsked:storedValue(NOTIFICATION_PROMPT_KEY) === "1" },
                 watchHistory:stored(V.HISTORY_KEY, []), reminders:{}, preferences:stored(PREFS_KEY, {})
@@ -1821,7 +1828,7 @@ window.animeUiReady = (async function () {
         return writes;
     }
     function refreshLocalSettings() {
-        eventSettings = parse(EVENT_SETTINGS_KEY, {});
+        eventSettings = readEventSetting(EVENT_SETTINGS_KEY,window.getAnimeStartupStoredItem);
         state.filters = parse(FILTER_KEY, {});
         refreshFilterControls();
         const sort = window.getAnimeStartupStoredItem(ANIME_SORT_KEY);
@@ -1835,6 +1842,9 @@ window.animeUiReady = (async function () {
         const nextWorks = V.migrateWorks(nextList, result.works);
         const nextOverrides = result.eventOverrides || {};
         const nextAnimeOverrides = result.eventAnimeOverrides || {};
+        if (!validEventSetting(EVENT_OVERRIDES_KEY,nextOverrides) || !validEventSetting(EVENT_ANIME_OVERRIDES_KEY,nextAnimeOverrides)) {
+            throw Error("備份的活動修正格式錯誤。");
+        }
         const nextHistory = result.watchHistory || [];
         const nextMangaHistory = result.mangaReadHistory || [];
         const writes = [
@@ -1843,18 +1853,19 @@ window.animeUiReady = (async function () {
             [V.WORKS_KEY, nextWorks], [V.MANGA_HISTORY_KEY, nextMangaHistory]
         ].map(([key, value]) => ({ key, value:JSON.stringify(value) }));
         if (settingsWrites) writes.push(...settingsWrites);
+        const applicable = writes.filter(({key}) => !eventStorageKeys.has(key) || canWriteEventSetting(key));
         const publish = () => {
             animeList = nextList;
-            eventOverrides = nextOverrides;
-            eventAnimeOverrides = nextAnimeOverrides;
+            eventOverrides = readEventSetting(EVENT_OVERRIDES_KEY);
+            eventAnimeOverrides = readEventSetting(EVENT_ANIME_OVERRIDES_KEY);
             watchHistory = nextHistory;
             if (settingsWrites) refreshLocalSettings();
             window.CrossMediaTracker?.applyPersistedSnapshot?.(nextWorks, nextMangaHistory);
             window.CrossMediaTracker?.renderMangaPage?.();
             renderList(); renderEvents(); refreshV11();
         };
-        if (durableCommit) return durableCommit(writes, original).then(publish);
-        commitAnimeStartupChanges(writes, original);
+        if (durableCommit) return durableCommit(applicable, original).then(publish);
+        commitAnimeStartupChanges(applicable, original);
         publish();
     }
     async function runDurableChange(operation) {

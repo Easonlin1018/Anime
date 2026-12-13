@@ -9,6 +9,7 @@ Sentinel 是專案角色，Registry 以 `independent_review` 查詢。角色設�
 5. 審查結論連同實際 Reviewer UUID、完整產品 SHA、範圍、重現、結果與阻擋項寫入 `sentinel.latestReview`。保留未解問題、再測及各平台結果。宣告完成、交付最終實機驗收或正式發布前，執行精確 SHA 檢查。文件變更時先核對差異，應用程式候選仍指向實際驗收的提交。
 
 ```text
+node .codex/agent-registry.mjs current
 node .codex/agent-registry.mjs path
 node .codex/agent-registry.mjs history <父工作階段 UUID>
 node .codex/agent-registry.mjs check-review <候選完整 SHA>

@@ -6,6 +6,7 @@ const { test } = require("node:test");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const eventSettingsSource = require("./event-settings-source.cjs");
 const V = require(appSourcePath("v11-core.js"));
 const ui = fs.readFileSync(appSourcePath("v11-ui.js"), "utf8");
 const html = fs.readFileSync(appSourcePath("index.html"), "utf8");
@@ -285,7 +286,7 @@ test("batch rollback failure retains a valid journal whose originals stay readab
     const pending=JSON.parse(run.localStorage.getItem("anime_tracker_startup_pending_v1"));
     assert.equal(run.context.isAnimeStartupSnapshot(pending),true);
     assert.equal(pending.originals.anime_tracker_last_undo_v11,before.anime_tracker_last_undo_v11);
-    const production=[block(html,"function stripDisplayYear","async function searchWikipedia"),block(html,"function normalizeAnimeAliasList","function deriveAliasVariants"),
+    const production=[eventSettingsSource(html),block(html,"function stripDisplayYear","async function searchWikipedia"),block(html,"function normalizeAnimeAliasList","function deriveAliasVariants"),
         block(html,"function getAniListMediaId","function getMediaIdentityTitles"),block(html,"function normalizeStreamingLinks","function buildAnimeRecordFromMedia"),
         block(html,"function loadStoredAnime","function delay"),block(html,"function formatAiringDateTime","async function syncAnimeMetadata")].join("\n");
     for(let attempt=0;attempt<2;attempt++) {
