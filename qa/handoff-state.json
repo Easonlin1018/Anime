@@ -655,13 +655,14 @@
         "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479767/artifacts/16669401634"
       },
       "iosSafari": {
-        "status": "retrying",
+        "status": "failed-in-webdriver",
         "productSha": "638b09ef4b9f258f6e24108199faa595fff6ec94",
         "checkoutSha": "638b09ef4b9f258f6e24108199faa595fff6ec94",
         "previewRevision": "638b09ef4b9f258f6e24108199faa595fff6ec94",
         "url": "https://github.com/Easonlin1018/Anime/actions/runs/49096479749",
-        "detail": "The runner started a session but timed out at the first preview navigation before app assertions.",
-        "priorArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479749/artifacts/16668672740"
+        "detail": "First attempt timed out at preview navigation. The matched-product retry timed out creating the MobileSafari session, before any application assertions.",
+        "priorArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479749/artifacts/16668672740",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479749/artifacts/16669452417"
       },
       "iosHomeScreen": {
         "status": "failed-before-install",
