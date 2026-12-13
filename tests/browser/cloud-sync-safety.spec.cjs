@@ -98,7 +98,10 @@ test("two isolated sessions converge after offline edits and a lost acknowledgme
         await synchronize(b.page,/目前離線/);
         await b.context.setOffline(false);
         server.loseReply = true;
-        await synchronize(b.page,/Reply lost/);
+        await synchronize(b.page,/尚未完成同步/);
+        await expect(b.page.locator("#v11-sync-status")).not.toContainText("Reply lost");
+        await b.page.locator("#v11-sync-diagnostics summary").click();
+        await expect(b.page.locator("#v11-sync-error")).toHaveText("Reply lost after save");
         const writesAfterLoss = server.writes;
         await synchronize(b.page);
         await synchronize(a.page);

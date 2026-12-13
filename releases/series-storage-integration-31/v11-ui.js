@@ -593,6 +593,10 @@ window.animeUiReady = (async function () {
                     <label><input id="v11-auto-sync" type="checkbox"> 自動同步</label>
                 </div>
             </details>
+            <details id="v11-sync-diagnostics" class="collection-tools" hidden>
+                <summary class="collection-tools-title">同步診斷</summary>
+                <p id="v11-sync-error"></p>
+            </details>
             <button id="v11-install" type="button" hidden>安裝 App</button>
         </section>`;
     }
@@ -2033,15 +2037,19 @@ window.animeUiReady = (async function () {
 
     let syncClient;
     let syncStatus = "";
+    let syncProblem = "";
     const syncTimeoutMs = 15000;
 
     function syncConfigured() {
         return Boolean(window.ANIME_SYNC_CONFIG?.supabaseUrl && window.ANIME_SYNC_CONFIG?.anonKey && window.supabase?.createClient);
     }
 
-    function renderSyncStatus(message) {
+    function renderSyncStatus(message, problem = "") {
         const box = document.getElementById("v11-sync-status");
-        if (message) syncStatus = message;
+        if (message) { syncStatus = message; syncProblem = problem; }
+        document.getElementById("v11-sync-diagnostics")?.toggleAttribute("hidden",!syncProblem);
+        const error = document.getElementById("v11-sync-error");
+        if (error) error.textContent = syncProblem;
         document.getElementById("v11-sync-controls")?.toggleAttribute("hidden",!syncConfigured());
         if (box) box.textContent = syncStatus || (syncConfigured() ? "同步已設定，按「立即同步」可核對狀態" : "尚未設定雲端同步。資料仍儲存在這個瀏覽器。");
         renderDataStatus();
@@ -2187,7 +2195,7 @@ window.animeUiReady = (async function () {
             return await navigator.locks.request("anime-tracker-cloud-sync",{ifAvailable:automatic},lock => lock
                 ? synchronizeCloud(client,data.user,automatic) : undefined);
         } catch (error) {
-            renderSyncStatus("尚未完成同步 · " + error.message);
+            renderSyncStatus("尚未完成同步。資料仍保留在這台裝置。",String(error?.message || error));
         }
     }
 
