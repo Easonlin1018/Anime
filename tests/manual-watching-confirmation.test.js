@@ -154,7 +154,8 @@ function runtime(list = [legacy()], options = {}) {
         context.animeListSortSelect = {options:[{value:"watching-first"}]};
         context.window.withAnimeDurableStorageWrite = operation => operation(() => { throw Error("Upload-only confirmation must not reapply collection"); });
         context.window.animeStorageVault = {
-            get:async () => ({revision:0,payload:null}),
+            get:async key => key === "sync:local-library-v1"
+                ? {origin:"https://example.invalid",userId:"synthetic-user"} : {revision:0,payload:null},
             put:async (key,value) => {
                 if (options.failCheckpoint) throw Error("Synthetic checkpoint quota");
                 trace.checkpoints.push({key,...copy(value)});

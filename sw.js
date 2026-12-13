@@ -12,10 +12,10 @@ const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
-    "index.html": "72a07a2cc1427abe3f9de9367571ce0aa439b3516adc97c8886c905bd382ef3e",
+    "index.html": "ff3e7b711393f30c4be09fef97a9e503a04db22b72b49c84a4718bada33a6974",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "191e08409f78686804c2fefe38050edd88b099a56e5e68f984d5f34d7ad67a09",
-    "v11-ui.js": "23a68d1dffc7e5dfdefa43857cdcd705b566142b8c0ee41b71e556cae994b7cb",
+    "v11-ui.js": "950e1244f4b850cfe612f132752185b9eb8d33fe206006fe798b16844b41f8be",
     "v11-styles.css": "8a31ea2f9e339820e77ee68261480b0128de3d4111df9302ce92273b4f36fb39",
     "cross-media.js": "cf69cd048d47443009e9972b0fe3fc016aec07a5a4d0fd73ed4948f6fa352f7f",
     "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10"
@@ -154,30 +154,57 @@ self.addEventListener("message", event => {
     })));
 });
 
-async function matchData(cacheKey) {
+// Keep this shape check aligned with the app's direct-fetch guard.
+function isValidEventFeed(data) {
+    const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+    const isEventList = value => Array.isArray(value) && value.every(item => isObject(item)
+        && ((typeof item.id === "string" && item.id.trim()) || Number.isSafeInteger(item.id))
+        && typeof item.title === "string" && item.title.trim()
+        && ["locations","workTitles","matchedAliases","alternateSourceUrls"].every(key => item[key] == null
+            || (Array.isArray(item[key]) && item[key].every(part => typeof part === "string")))
+        && ["publishedAt","updatedAt","discoveredAt"].every(key => item[key] == null || typeof item[key] === "string")
+        && (item.duplicateSources == null || (Array.isArray(item.duplicateSources) && item.duplicateSources.every(source =>
+            source && typeof source === "object" && typeof source.url === "string"))));
+    return isObject(data) && isEventList(data.events)
+        && (!Object.hasOwn(data, "archive") || isEventList(data.archive))
+        && (!Object.hasOwn(data, "meta") || isObject(data.meta));
+}
+
+async function validEventResponse(response) {
+    try { return response.ok && isValidEventFeed(await response.clone().json()); }
+    catch { return false; }
+}
+
+async function matchData(cacheKey, events) {
     for (const name of [DATA_CACHE, LEGACY_CACHE]) {
         try {
             if (!await caches.has(name)) continue;
             const response = await (await caches.open(name)).match(cacheKey);
-            if (response) return response;
+            if (response && (!events || await validEventResponse(response))) return response;
         } catch {}
     }
     return undefined;
 }
 
 async function networkFirstData(request, cacheKey, events = false) {
+    let invalidFeed = false;
     try {
         const response = await fetch(request, { cache:"no-store" });
         if (!response.ok) throw new Error("網站資源暫時無法取得");
-        if (events) {
-            const payload = await response.clone().json();
-            if (!payload || typeof payload !== "object") throw new Error("活動資料格式無效");
+        if (events && !await validEventResponse(response)) {
+            invalidFeed = true;
+            throw new Error("活動資料格式無效");
         }
         try { await (await caches.open(DATA_CACHE)).put(cacheKey, response.clone()); }
         catch { /* Cache quota must not prevent a successful network response. */ }
         return response;
     } catch (error) {
-        const cached = await matchData(cacheKey);
+        const cached = await matchData(cacheKey, events);
+        if (events && (cached || invalidFeed)) {
+            const headers = { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store",
+                "X-Anime-Event-Fallback":invalidFeed ? "invalid-feed" : "unavailable" };
+            return new Response(cached?.body ?? null, { status:cached ? 200 : 502, headers });
+        }
         if (cached) return cached;
         throw error;
     }

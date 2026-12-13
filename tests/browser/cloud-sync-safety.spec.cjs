@@ -5,46 +5,68 @@ const {appReady} = require("./series-category-audit.cjs");
 const V = require("../../releases/series-storage-integration-31/v11-core.js");
 
 const account = {id:"00000000-0000-4000-8000-000000000001"};
+const otherAccount = {id:"00000000-0000-4000-8000-000000000002"};
+const project = "https://sync-test.example";
+const bindingKey = "sync:local-library-v1";
 const seed = [
     V.migrateAnime({id:"a",title:"同步收藏甲",category:"watching",watched:7,currentEpisode:7,totalEpisodes:12},"2026-12-01T03:00:00.000Z"),
     V.migrateAnime({id:"b",title:"同步收藏乙",category:"backlog",watched:0,currentEpisode:0,totalEpisodes:12},"2026-12-01T03:00:00.000Z")
 ];
 
-async function openDevice(browser, server, startWith = seed) {
+async function openDevice(browser, server, startWith = seed, {identity = account, alternate = null} = {}) {
+    let activeAccount = identity;
     const context = await browser.newContext();
+    await context.route(url => url.hostname !== "127.0.0.1",route => route.abort());
     const page = await context.newPage();
     await page.exposeFunction("testCloud", async ({op,request}) => {
+        if (op === "session") return {data:{session:activeAccount ? {user:activeAccount} : null},error:null};
+        if (op === "user") return {data:{user:activeAccount},error:null};
+        if (op === "logout") {
+            activeAccount = null;
+            return {error:null};
+        }
+        expect(activeAccount).not.toBeNull();
+        const cloud = activeAccount.id === identity.id ? server : alternate;
+        expect(cloud).not.toBeNull();
         if (op === "read") {
-            server.reads++;
-            return {data:server.record,error:null};
+            expect(request).toBe(activeAccount.id);
+            cloud.reads++;
+            return {data:cloud.record,error:null};
         }
-        if (op === "session") return {data:{session:{user:account}},error:null};
-        if (op === "user") return {data:{user:account},error:null};
         if (op !== "write") throw Error("Unexpected operation");
-        expect(request.expected_user_id).toBe(account.id);
-        if (request.expected_revision !== (server.record?.revision ?? 0)) {
-            return {data:{status:"conflict",revision:server.record?.revision ?? 0},error:null};
+        expect(request.expected_user_id).toBe(activeAccount.id);
+        if (request.expected_revision !== (cloud.record?.revision ?? 0)) {
+            return {data:{status:"conflict",revision:cloud.record?.revision ?? 0},error:null};
         }
-        server.writes++;
-        server.record = {revision:request.expected_revision + 1,payload:request.incoming_payload};
-        if (server.loseReply) {
-            server.loseReply = false;
+        cloud.writes++;
+        cloud.record = {revision:request.expected_revision + 1,payload:request.incoming_payload};
+        if (cloud.loseReply) {
+            cloud.loseReply = false;
             return {data:null,error:{message:"Reply lost after save"}};
         }
-        return {data:{status:"saved",revision:server.record.revision},error:null};
+        return {data:{status:"saved",revision:cloud.record.revision},error:null};
     });
-    await page.addInitScript(({seed,key}) => {
+    await page.addInitScript(({seed,key,project,bindingKey}) => {
         if (localStorage.getItem(key) === null) localStorage.setItem(key,JSON.stringify(seed));
-        window.ANIME_SYNC_CONFIG = {supabaseUrl:"https://sync-test.example",anonKey:"test-key"};
+        window.ANIME_SYNC_CONFIG = {supabaseUrl:project,anonKey:"test-key"};
         const send = (op,request) => window.testCloud({op,request});
-        window.supabase = {createClient:() => ({
-            auth:{getUser:() => send("user"), getSession:() => send("session")},
-            from:() => ({select:() => ({eq:() => ({abortSignal:() => ({maybeSingle:() => send("read")})})})}),
-            rpc:(_name,request) => ({abortSignal:() => send("write",request)})
+        window.supabase = {createClient:url => ({
+            auth:{getUser:() => send("user"), getSession:() => send("session"), signOut:() => send("logout")},
+            from:() => ({select:() => ({eq:(_column,id) => ({abortSignal:() => ({maybeSingle:() => send("read",id)})})})}),
+            rpc:(_name,request) => ({abortSignal:async () => {
+                const binding = await window.animeStorageVault.get(bindingKey);
+                if (binding?.origin !== new URL(url).origin || binding?.userId !== request.expected_user_id) {
+                    throw Error("Cloud write preceded library binding");
+                }
+                return send("write",request);
+            }})
         })};
-    },{seed:startWith,key:V.STORAGE_KEY});
+    },{seed:startWith,key:V.STORAGE_KEY,project,bindingKey});
     page.on("dialog",dialog => {
-        if (dialog.type() !== "prompt") return dialog.accept();
+        if (dialog.type() !== "prompt") {
+            (server.confirmations ||= []).push(dialog.message());
+            return server.cancelConfirmation ? dialog.dismiss() : dialog.accept();
+        }
         (server.prompts ||= []).push(dialog.message());
         return server.choice ? dialog.accept(server.choice) : dialog.dismiss();
     });
@@ -54,7 +76,7 @@ async function openDevice(browser, server, startWith = seed) {
     await page.locator(".app-nav-secondary summary").click();
     await page.getByRole("button",{name:"設定／同步"}).click();
     await page.locator("#v11-sync-controls summary").click();
-    return {context,page};
+    return {context,page,signInAs:user => { activeAccount = user; }};
 }
 
 async function synchronize(page, message = /同步完成/) {
@@ -137,6 +159,67 @@ test("same-field cloud conflict requires an explicit choice",async ({browser}) =
         await synchronize(a.page);
         expect(server.writes).toBe(beforeChoice+1);
         expect(server.record.payload[V.STORAGE_KEY].find(row => row.id === "b").notes).toBe("裝置乙筆記");
+    } finally {
+        await Promise.all([a.context.close(),b.context.close()]);
+    }
+});
+
+test("account switching cannot send or apply the locally bound library, even with an old checkpoint",async ({browser}) => {
+    const server = {record:null,reads:0,writes:0};
+    const alternate = {record:null,reads:0,writes:0};
+    const otherSeed = seed.map(row => ({ ...row,title:"另一帳號的 " + row.title }));
+    const a = await openDevice(browser,server,seed,{alternate});
+    const b = await openDevice(browser,alternate,otherSeed,{identity:otherAccount});
+    const boundElsewhere = /收藏已綁定其他雲端帳號或專案/;
+    const stored = page => page.evaluate(({key,bindingKey}) => window.animeStorageVault.get(bindingKey)
+        .then(binding => ({binding,raw:localStorage.getItem(key)})),{key:V.STORAGE_KEY,bindingKey});
+    try {
+        await synchronize(b.page);
+        const oldKeys = [account,otherAccount].map(user => "sync:revision-v1:" + project + ":" + user.id);
+        await a.page.evaluate(async keys => {
+            for (const key of keys) await window.animeStorageVault.put(key,{revision:50,payload:{animeList:[]}});
+        },oldKeys);
+
+        await a.page.locator("#v11-auto-sync").check();
+        await edit(a.page,{id:"a",note:"甲帳號私有筆記",at:"2026-12-08T03:00:00.000Z"});
+        await expect(a.page.locator("#v11-sync-status")).toHaveText(/首次同步/);
+        expect([server.reads,server.writes]).toEqual([0,0]);
+        expect((await stored(a.page)).binding).toBeUndefined();
+        server.cancelConfirmation = true;
+        await synchronize(a.page,/已取消首次同步/);
+        expect(server.confirmations.at(-1)).toContain(account.id);
+        expect((await stored(a.page)).binding).toBeUndefined();
+        expect(server.writes).toBe(0);
+        server.cancelConfirmation = false;
+        await synchronize(a.page);
+        const aBefore = await stored(a.page);
+        expect(aBefore.binding).toEqual({origin:project,userId:account.id});
+        expect(aBefore.raw).toContain("甲帳號私有筆記");
+
+        await a.page.getByRole("button",{name:"登出",exact:true}).click();
+        await expect(a.page.locator("#v11-sync-status")).toHaveText(/已登出/);
+        expect(await stored(a.page)).toEqual(aBefore);
+
+        a.signInAs(otherAccount);
+        const secondBefore = structuredClone({record:alternate.record,reads:alternate.reads,writes:alternate.writes});
+        await a.page.evaluate(() => window.requestAnimeAutoSync());
+        await expect(a.page.locator("#v11-sync-status")).toHaveText(boundElsewhere);
+        await synchronize(a.page,boundElsewhere);
+        expect({record:alternate.record,reads:alternate.reads,writes:alternate.writes}).toEqual(secondBefore);
+        expect(await stored(a.page)).toEqual(aBefore);
+
+        a.signInAs(account);
+        const aCloudBefore = [server.reads,server.writes];
+        await a.page.evaluate(() => { window.ANIME_SYNC_CONFIG.supabaseUrl = "https://other-project.example"; });
+        await synchronize(a.page,boundElsewhere);
+        expect([server.reads,server.writes]).toEqual(aCloudBefore);
+        expect(await stored(a.page)).toEqual(aBefore);
+        await a.page.evaluate(url => { window.ANIME_SYNC_CONFIG.supabaseUrl = url; },project);
+        await synchronize(a.page);
+        const aAfter = await stored(a.page);
+        expect(aAfter.binding).toEqual(aBefore.binding);
+        expect(JSON.parse(aAfter.raw)).toEqual(JSON.parse(aBefore.raw));
+        expect((await stored(b.page)).binding).toEqual({origin:project,userId:otherAccount.id});
     } finally {
         await Promise.all([a.context.close(),b.context.close()]);
     }

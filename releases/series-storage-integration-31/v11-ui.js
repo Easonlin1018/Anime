@@ -2039,6 +2039,7 @@ window.animeUiReady = (async function () {
     let syncStatus = "";
     let syncProblem = "";
     const syncTimeoutMs = 15000;
+    const syncLibraryBindingKey = "sync:local-library-v1";
 
     function syncConfigured() {
         return Boolean(window.ANIME_SYNC_CONFIG?.supabaseUrl && window.ANIME_SYNC_CONFIG?.anonKey && window.supabase?.createClient);
@@ -2089,13 +2090,21 @@ window.animeUiReady = (async function () {
         if (window.__ANIME_STARTUP_STORAGE__?.recoveryPending) throw Error("資料仍在復原，目前暫停同步。");
     }
 
-    async function synchronizeCloud(client, user, automatic) {
+    async function synchronizeCloud(client, clientId, user, automatic) {
         requireSyncWritable();
-        const clientId = new URL(window.ANIME_SYNC_CONFIG.supabaseUrl).origin;
+        const vault = window.animeStorageVault;
+        const binding = await vault.get(syncLibraryBindingKey);
+        let matchesBinding = binding?.origin === clientId && binding?.userId === user.id;
+        if (binding !== undefined && !matchesBinding) {
+            return renderSyncStatus("這台裝置的收藏已綁定其他雲端帳號或專案。請使用原帳號同步，收藏仍保留在本機。");
+        }
         const checkpointKey = "sync:revision-v1:" + clientId + ":" + user.id;
-        const checkpoint = await window.animeStorageVault.get(checkpointKey);
-        if (!checkpoint && automatic) return renderSyncStatus("首次同步請先開啟設定，核對這台裝置與雲端備份。");
-        let firstSyncConfirmed = Boolean(checkpoint);
+        // Older checkpoints alone do not establish which account owns this local library.
+        const checkpoint = matchesBinding ? await vault.get(checkpointKey) : undefined;
+        if (automatic && (!matchesBinding || !checkpoint)) {
+            return renderSyncStatus("首次同步請先開啟設定，核對這台裝置與雲端備份。");
+        }
+        let firstSyncConfirmed = Boolean(matchesBinding && checkpoint);
         const compare = (a,b) => comparableCloudSnapshot(a) === comparableCloudSnapshot(b);
         const capture = () => {
             requireSyncWritable();
@@ -2115,7 +2124,10 @@ window.animeUiReady = (async function () {
             const remote = cloud ? readCloudBackup(cloud.payload) : null;
             if (!firstSyncConfirmed) {
                 const details = remote ? "找到雲端備份，將先比對兩邊收藏。" : "沒有雲端備份，將從這台裝置建立。";
-                if (!confirm(details + " 要開始同步嗎？")) return renderSyncStatus("已取消首次同步。");
+                const owner = user.email || user.id;
+                if (!confirm(`將這台裝置的收藏綁定到 ${clientId} 的 ${owner}。${details} 登出後收藏仍在本機，只有原帳號能同步。要開始同步嗎？`)) {
+                    return renderSyncStatus("已取消首次同步。");
+                }
                 firstSyncConfirmed = true;
             }
             if (!remote && !local.animeList.length && !local.works.length && !local.watchHistory.length && !local.mangaReadHistory.length) {
@@ -2134,10 +2146,19 @@ window.animeUiReady = (async function () {
             if (verified.error) throw verified.error;
             if (verified.data?.user?.id !== user.id) throw Error("登入帳號已變更，已停止同步。");
             const result = await window.withAnimeDurableStorageWrite(async commit => {
+                if (!matchesBinding) {
+                    const active = await client.auth.getSession();
+                    if (active.error || active.data?.session?.user?.id !== user.id) throw Error("登入帳號已變更，已停止同步。");
+                }
                 if (!compare(capture(),local)) return null;
                 const merged = remote ? {...merge.payload,works:V.migrateWorks(merge.payload.animeList,merge.payload.works)} : merge.payload;
                 const settingsWrites = importedSettingsWrites(merged.settings || {},merged.preferences);
                 importedSettingsWrites(local.settings || {},local.preferences);
+                if (!matchesBinding) {
+                    requireSyncWritable();
+                    await vault.put(syncLibraryBindingKey,{origin:clientId,userId:user.id});
+                    matchesBinding = true;
+                }
                 let savedRevision = revision;
                 if (!remote || !compare(merged,remote)) {
                     const {data,error} = await client.rpc("anime_tracker_compare_and_save",{
@@ -2157,7 +2178,7 @@ window.animeUiReady = (async function () {
                     await applyImportedData(merged,commit,settingsWrites);
                 }
                 requireSyncWritable();
-                await window.animeStorageVault.put(checkpointKey,{revision:savedRevision,payload:merged});
+                await vault.put(checkpointKey,{revision:savedRevision,payload:merged});
                 return savedRevision;
             });
             if (!result) continue;
@@ -2172,7 +2193,11 @@ window.animeUiReady = (async function () {
         if (window.__ANIME_STARTUP_STORAGE__?.recoveryPending) return renderSyncStatus("原始資料復原尚未完成，目前只能查看或匯出備份。");
         try {
             const config = window.ANIME_SYNC_CONFIG;
-            const client = syncClient ||= window.supabase.createClient(config.supabaseUrl,config.anonKey);
+            const clientId = new URL(config.supabaseUrl).origin;
+            if (syncClient?.origin !== clientId) {
+                syncClient = {origin:clientId,client:window.supabase.createClient(config.supabaseUrl,config.anonKey)};
+            }
+            const {client} = syncClient;
             if (action === "login") {
                 const email = document.getElementById("v11-sync-email").value.trim();
                 if (!email) throw Error("請輸入 Email");
@@ -2191,9 +2216,9 @@ window.animeUiReady = (async function () {
             if (!session?.session) return renderSyncStatus("尚未登入，收藏保存在這台裝置。");
             const {data,error} = await client.auth.getUser();
             if (error) throw error;
-            if (!data?.user) return renderSyncStatus("尚未登入，收藏保存在這台裝置。");
+            if (!data?.user?.id) return renderSyncStatus("尚未登入，收藏保存在這台裝置。");
             return await navigator.locks.request("anime-tracker-cloud-sync",{ifAvailable:automatic},lock => lock
-                ? synchronizeCloud(client,data.user,automatic) : undefined);
+                ? synchronizeCloud(client,clientId,data.user,automatic) : undefined);
         } catch (error) {
             renderSyncStatus("尚未完成同步。資料仍保留在這台裝置。",String(error?.message || error));
         }
