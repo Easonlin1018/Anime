@@ -643,7 +643,7 @@
     "sha": "a5cc09672317da708438c6300bb478efe2c184d0",
     "baseSha": "a0edaffdd4e596a539f40c8de4f100d779235fd5",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/40",
-    "status": "candidate-platform-test",
+    "status": "verified-awaiting-release",
     "verification": {
       "node": {
         "status": "passed",
@@ -760,7 +760,6 @@
         "previewRevision": "a5cc09672317da708438c6300bb478efe2c184d0",
         "url": "https://github.com/Easonlin1018/Anime/actions/runs/49125138361",
         "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49125138361/artifacts/16680439606",
-        "productBytesEqual": true,
         "passed": 9,
         "total": 9,
         "device": "iPhone 17",
@@ -771,6 +770,7 @@
           "firstSafariPath": "/Anime/",
           "prepareRequests": 0
         },
+        "productBytesEqual": true,
         "earlierAttempts": [
           {
             "status": "failed",
@@ -797,11 +797,24 @@
         ]
       },
       "iosHomeScreen": {
-        "status": "running",
+        "status": "passed",
         "productSha": "a5cc09672317da708438c6300bb478efe2c184d0",
-        "checkoutSha": "fadbcb118eed0b429f28377990b72c6a8e813775",
+        "checkoutSha": "90a72b539c74224b4c58db0f1837d6f88b369095",
         "previewRevision": "a5cc09672317da708438c6300bb478efe2c184d0",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49126256012",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49126484078",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49126484078/artifacts/16681437597",
+        "installed": true,
+        "standalone": true,
+        "offlineReopen": true,
+        "device": "iPhone 17",
+        "ios": "26.4.1",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "c546269947967911b0185ffc20a5bf13e6b08b0454f58b6da42689912a269768",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "productBytesEqual": true,
         "earlierAttempts": [
           {
             "status": "failed",
@@ -823,6 +836,13 @@
             "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49124577149/artifacts/16681232559",
             "installed": true,
             "reason": "Native installation succeeded and the installed icon started Web twice. Both standalone windows were visibly blank while the origin was online. Offline had not started."
+          },
+          {
+            "status": "failed",
+            "checkoutSha": "fadbcb118eed0b429f28377990b72c6a8e813775",
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/49126256012",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49126256012/artifacts/16681062411",
+            "reason": "The runner lists the iOS 26.4 runtime identifier with installed version 26.4.1. The exact selector 26.4 failed before XCTest."
           }
         ]
       },
@@ -862,15 +882,20 @@
       }
     },
     "pendingAcceptance": [
-      "Exact iPhone Simulator Home Screen standalone and offline acceptance.",
+      "Verify the Pages deployment after the approved merge.",
       "Production Supabase setup is a separate task."
     ],
     "releaseApproval": {
       "date": "2026-12-13",
       "pullRequest": 40,
-      "status": "conditional",
+      "status": "approved",
       "condition": "Merge once the exact v38 product passes the WebKit upgrade rerun and both iPhone Simulator Safari and Home Screen checks.",
-      "productSha": "a5cc09672317da708438c6300bb478efe2c184d0"
+      "productSha": "a5cc09672317da708438c6300bb478efe2c184d0",
+      "approvedGates": [
+        "WebKit upgrade 42/42",
+        "iPhone Simulator Safari",
+        "iPhone Simulator Home Screen"
+      ]
     }
   },
   "openDefects": [],
@@ -986,12 +1011,12 @@
     "latestVerifiedWebSha": "a5cc09672317da708438c6300bb478efe2c184d0",
     "latestVerifiedWebResult": "742 Node regression and 332 browser checks passed. Full WebKit service worker upgrade 42/42.",
     "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49125138361",
-    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49126256012",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49126484078",
     "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49125138361/artifacts/16680439606",
-    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49100563697/artifacts/16670749191",
-    "physicalIPhoneSafari": "not-tested-for-v34",
-    "physicalIPhoneHomeScreen": "not-tested-for-v34",
-    "productionReleaseApproved": false,
+    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49126484078/artifacts/16681437597",
+    "physicalIPhoneSafari": "not-tested-for-v38",
+    "physicalIPhoneHomeScreen": "not-tested-for-v38",
+    "productionReleaseApproved": true,
     "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
     "latestVerifiedIsolatedRelease": "series-storage-integration-12"
   },
@@ -3341,15 +3366,15 @@
       "id": "T05",
       "priority": "P1",
       "title": "安全跨裝置同步",
-      "status": "hosted-sync-verified-release-pending",
-      "blocker": "Exact iPhone Simulator acceptance is pending. Production cloud sync is unconfigured.",
+      "status": "verified-awaiting-release",
+      "blocker": "Approved product merge and Pages verification pending. Production cloud sync remains unconfigured.",
       "evidence": "Actual Hosted Supabase: four downloads at revision 7, zero RPCs; separate device edits converged at revisions 8/9, cancelled same-field conflict left revision 10 unchanged, and deletion propagated at revision 12. The other account remained isolated at revision 1. Actual hosted v38 Magic Link completed. Full WebKit upgrade matrix passed 42/42.",
       "candidateSha": "a5cc09672317da708438c6300bb478efe2c184d0",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "ref": "https://github.com/Easonlin1018/Anime/tree/feat/cloud-sync-safety",
       "reviewedSha": "a5cc09672317da708438c6300bb478efe2c184d0",
       "pullRequest": "https://github.com/Easonlin1018/Anime/pull/40",
-      "pending": "Run the remaining exact-version iPhone Simulator gates, merge after the approved checks pass, and verify the Pages deployment. Production Supabase setup remains separate."
+      "pending": "Verify the merged and published v38 runtime. Production Supabase setup remains separate."
     },
     {
       "id": "T06",
