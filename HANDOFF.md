@@ -1,5 +1,13 @@
 # Anime Tracker 開發交接
 
+## v33 動畫與漫畫原作接續
+
+候選產品 `f443f2cf2e160e665287fa3aaacb2f838fc6d4b1`。目前部署與共同驗收狀態以版本索引為準。 [目前版本索引](https://github.com/Easonlin1018/Anime/blob/fix/event-evidence-and-startup/qa/handoff-state.json)
+
+- 每筆接續資料包含改編季別或劇場版、原作版本、話冊範圍、查證來源和日期，可保存跳章、衝突及人工標註。確切同一版本、有足夠來源才顯示建議。講談社只證實《香格里拉・開拓異境》第一季後可從英文單行本第 7 冊接續。 [講談社原文](https://kodansha.us/2024/04/05/kodanshas-spring-2024-anime-season/)
+- Sentinel `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 已核對 `601839de6dae3a93aa046e0c499cfa660d3f8a3b` 的核心、畫面模組及回歸測試。上述檔案與此候選逐位元一致。Node 728／728，整合瀏覽器 12／12，包含版本區分、備份與歷史保留。此版本留在測試分支。 [接續規格](HANDOFF.md#t11-原作接續設計)
+
+
 ## 2026-12-12 v24 漫畫搜尋、收藏與下一話
 
 [PR #27](https://github.com/Easonlin1018/Anime/pull/27) 的產品提交為 `b06f93bc99d9844862da92144ff4e82a36f8aa76`。
