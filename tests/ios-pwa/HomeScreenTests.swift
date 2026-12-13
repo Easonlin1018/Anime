@@ -43,6 +43,7 @@ final class HomeScreenTests: XCTestCase {
             addToHome.tap()
         }
         _ = try XCTUnwrap(openAsWebApp.waitForExistence(timeout: 55) ? openAsWebApp : nil, safari.debugDescription)
+        try dismissQuickPathOnboarding(in: safari)
         if openAsWebApp.value as? String == "0" { openAsWebApp.tap() }
         XCTAssertEqual(openAsWebApp.value as? String, "1")
 
@@ -54,8 +55,21 @@ final class HomeScreenTests: XCTestCase {
         let readyAddButton = try XCTUnwrap(
             addButton.exists && addButton.isEnabled && addButton.isHittable ? addButton : nil, safari.debugDescription
         )
+        try dismissQuickPathOnboarding(in: safari)
         attach("02-install-as-web-app")
         readyAddButton.tap()
+        if !openAsWebApp.waitForNonExistence(timeout: 10), openAsWebApp.exists {
+            attach("02-install-sheet-remains-after-add")
+            try dismissQuickPathOnboarding(in: safari)
+            if safari.state == .runningForeground, openAsWebApp.exists,
+                openAsWebApp.value as? String == "1", addButton.exists, addButton.isEnabled, addButton.isHittable {
+                addButton.tap()
+            }
+        }
+        let sheetClosed = openAsWebApp.waitForNonExistence(timeout: 12)
+        if !sheetClosed { attach("02-install-sheet-did-not-close") }
+        _ = try XCTUnwrap(sheetClosed ? true : nil, safari.debugDescription)
+        attach("02-install-sheet-closed")
         try await launchFromHome(in: springboard, candidates: candidates,
             iconScreenshot: "03-installed-home-screen-icon", windowScreenshot: "04-first-web-app-window")
 
@@ -99,6 +113,25 @@ final class HomeScreenTests: XCTestCase {
         offline.buttons["資料管理"].firstMatch.tap()
         XCTAssertTrue(offline.buttons["匯出完整 JSON 備份"].firstMatch.waitForExistence(timeout: 10))
         attach("08-offline-standalone-relaunch")
+    }
+
+    @MainActor
+    private func dismissQuickPathOnboarding(in safari: XCUIApplication) throws {
+        let prompt = safari.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@",
+            "Speed up your typing by sliding your finger")).firstMatch
+        guard prompt.exists else { return }
+        let promptFrame = prompt.frame
+        guard !promptFrame.isEmpty, safari.frame.contains(promptFrame) else { return }
+
+        let continueButton = safari.buttons["Continue"].firstMatch
+        attach("02-Safari-QuickPath-onboarding")
+        let ready = continueButton.waitForExistence(timeout: 5) && continueButton.isEnabled
+            && continueButton.isHittable && continueButton.frame.midY > promptFrame.midY
+        _ = try XCTUnwrap(ready ? continueButton : nil, safari.debugDescription).tap()
+        let dismissed = prompt.waitForNonExistence(timeout: 8)
+        if !dismissed { attach("02-Safari-QuickPath-still-visible") }
+        _ = try XCTUnwrap(dismissed ? true : nil, safari.debugDescription)
+        attach("02-Safari-QuickPath-dismissed")
     }
 
     @MainActor

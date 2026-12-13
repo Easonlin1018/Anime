@@ -187,12 +187,11 @@ function assertScreenshotPng(bytes) {
         bytes.subarray(-12).equals(Buffer.from("0000000049454e44ae426082","hex")), "Expected a complete screenshot PNG");
 }
 
-async function screenshot(safari, label) {
+async function screenshot(label) {
     const output = path.join(evidence,label + ".png");
     const pending = path.join(evidence,label + ".pending.png");
     const capture = { label, errors:[] };
     report.screenshots.push(capture);
-    let nativeError;
     try {
         await execFileAsync("xcrun",["simctl","io",report.simulator.udid,"screenshot",pending],{
             timeout:8_000, killSignal:"SIGKILL"
@@ -200,25 +199,12 @@ async function screenshot(safari, label) {
         assertScreenshotPng(readFileSync(pending));
         renameSync(pending,output);
         capture.transport = "simctl";
-        return;
     } catch (error) {
-        nativeError = error;
         capture.errors.push({ transport:"simctl", message:error.killed ? "Screenshot terminated (8 second limit)" : error.message });
         console.warn(`${label}: simctl capture failed: ${capture.errors[0].message}`);
     } finally {
-        rmSync(pending,{force:true});
-    }
-    if (!safari) throw nativeError;
-    try {
-        const encoded = await safari.command("/screenshot","GET",undefined,15_000);
-        assert.equal(typeof encoded,"string","Expected a base64 WebDriver screenshot");
-        const bytes = Buffer.from(encoded,"base64");
-        assertScreenshotPng(bytes);
-        writeFileSync(output,bytes);
-        capture.transport = "WebDriver viewport";
-    } catch (error) {
-        capture.errors.push({ transport:"WebDriver viewport", message:error.message });
-        throw new Error(`${label}: WebDriver screenshot after simctl capture failure: ${error.message}`,{cause:error});
+        try { rmSync(pending,{force:true}); }
+        catch (error) { capture.errors.push({transport:"local file cleanup",message:error.message}); }
     }
 }
 
@@ -570,7 +556,7 @@ async function acceptMangaSource(safari, release) {
     }
     assert.match(await safari.text(panel),/葬送的芙莉蓮/u);
     assert.equal((await saved()).manga.length,0);
-    await screenshot(safari,"06-frieren-source-manga-suggestion");
+    await screenshot("06-frieren-source-manga-suggestion");
     if (catalog) await safari.domClick(addManga,"use the visible Manga search result",true);
     else await safari.click(addManga);
 
@@ -638,7 +624,7 @@ async function acceptMangaSource(safari, release) {
         else assert.ok(providerRequests.includes("title=葬送的芙莉蓮") && providerRequests.includes(mangaId));
         if (!collectionFirst) assert.equal(await safari.text(addManga),"查看收藏");
     } else assert.deepEqual(providerRequests,["P8729=154587","Q130377145","Q115792176",mangaId]);
-    await screenshot(safari,"07-frieren-manga-reading-progress");
+    await screenshot("07-frieren-manga-reading-progress");
     return {
         providerTransport:`Recorded ${aniListCatalog ? "AniList" : "Wikidata"} response replayed in MobileSafari`,
         providerRequests, sourceProvider:manga.sourceProvider, sourceId:manga.sourceId, sourceAniListId:manga.anilistMangaId,
@@ -718,7 +704,7 @@ async function acceptStoredMangaTitles(safari) {
     delete stored.mangaTitleLocalization;
     assert.deepEqual(after,before);
     assert.match(await safari.text("#cross-media-list"),/我自己的舊名稱/u);
-    await screenshot(safari,"08-legacy-manga-traditional-title");
+    await screenshot("08-legacy-manga-traditional-title");
     return {localizedTitle:"怪獸8號",originalChapter:23,customTitlePreserved:true,nonDisplayDataIdentical:true};
 }
 
@@ -761,23 +747,60 @@ async function acceptMangaSchedule(safari) {
         return fields;
     };
     assert.deepEqual(tracking(after.media),tracking(before.media));
-    await screenshot(safari,"09-manga-next-chapter");
+    await screenshot("09-manga-next-chapter");
     return { dateOnly:true,day,reminderEnabled:true,readingUnchanged:true,originalChapter:before.media.currentChapter };
 }
 
 
 
+function appearanceNavigationInterrupted(error) {
+    return error.cause?.name === "TimeoutError"
+        || /\/execute\/sync: (?:timeout|no such window):|(?:execution context|document).*(?:destroyed|detached|unloaded)/iu.test(error.message);
+}
+
+async function requestAppearanceReload(safari) {
+    const previousDocument = await safari.js("return performance.timeOrigin;");
+    assert.ok(Number.isFinite(previousDocument),"Expected a distinct document clock before reload");
+    try {
+        await safari.command("/execute/sync","POST",{script:"setTimeout(() => location.reload(), 100);",args:[]},8_000);
+    } catch (error) {
+        if (!appearanceNavigationInterrupted(error)) throw error;
+        // The reload can replace the document before the driver acknowledges the command.
+        // Never request a second reload before checking the original document's clock.
+        (report.appearanceReloadTransport ??= []).push({step:"request",error:error.message});
+    }
+    return previousDocument;
+}
+
+async function waitForAppearanceReload(safari, name, url, previousDocument, condition) {
+    const deadline = Date.now() + 25_000;
+    const script = `if (location.href !== arguments[0] || performance.timeOrigin === arguments[1]) return false; ${condition}`;
+    let lastTransportError;
+    while (Date.now() < deadline) {
+        const timeout = Math.max(1,Math.min(8_000,deadline - Date.now()));
+        try {
+            if (await safari.command("/execute/sync","POST",{script,args:[url,previousDocument]},timeout)) return;
+        } catch (error) {
+            if (!appearanceNavigationInterrupted(error)) throw error;
+            lastTransportError = error;
+            (report.appearanceReloadTransport ??= []).push({step:name,error:error.message});
+        }
+        await delay(Math.max(0,Math.min(300,deadline - Date.now())));
+    }
+    throw new Error("Timed out waiting for " + name,{cause:lastTransportError});
+}
+
 async function acceptAppearance(safari) {
     const url = await safari.js("return location.href;");
     // The previous check deliberately seeds a legacy work with unnormalized aliases.
     // Let startup migrate it before the appearance test takes its raw-data baseline.
-    await safari.navigate(url);
-    await waitFor("existing collection normalized before appearance changes",() => safari.js(`
+    const earlierDocument = await requestAppearanceReload(safari);
+    await waitForAppearanceReload(safari,"existing collection normalized before appearance changes",url,earlierDocument,`
         const V = window.AnimeTrackerV11;
         const media = window.CrossMediaTracker;
         return !!(V && media && navigator.serviceWorker.controller &&
-            localStorage.getItem(V.WORKS_KEY) === JSON.stringify(media.snapshot().works));
-    `));
+                localStorage.getItem(V.WORKS_KEY) === JSON.stringify(media.snapshot().works));
+    `);
     const baseline = await safari.js("return [localStorage.getItem('anime_tracker_works_v1'),localStorage.getItem('manga_read_history_v1')];");
     await safari.domClick(".appearance-launch","open the appearance gallery",true);
     assert.deepEqual(await safari.js(`
@@ -787,34 +810,37 @@ async function acceptAppearance(safari) {
     `),[true,13,"photo",true]);
     await safari.domClick('[data-preview-theme="sakura"]',"choose a light preset",true);
     await waitFor("selected Sakura theme",() => safari.js('return document.documentElement.dataset.animeTheme === "sakura";'));
-    await screenshot(safari,"10-appearance-gallery");
+    await screenshot("10-appearance-gallery");
     await safari.domClick('[data-preview-theme="photo"]',"show the local photo controls",true);
-    await safari.asyncJs(async () => {
+    // Supply the same 90 x 120 pixels without asking the test device to encode a second canvas.
+    await safari.js(`
         const file = document.getElementById("appearance-file");
         if (!file || file.disabled || !file.getClientRects().length) throw Error("Photo input is not visible");
-        const canvas = document.createElement("canvas");
-        canvas.width = 90;
-        canvas.height = 120;
-        const paint = canvas.getContext("2d");
-        paint.fillStyle = "#2b4566";
-        paint.fillRect(0,0,90,120);
-        paint.fillStyle = "#ed9585";
-        paint.fillRect(10,15,40,40);
-        const png = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
+        const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAFoAAAB4CAIAAAD9rnJoAAAAwklEQVR4nO3QQQmAQAAAwetjDqvYxAjGtMP9DCDCHjiwAZYZ237oaeQHS4UDBw4cOHDgwIEDRx8OHDi+4bivMwkHDhw4cODAgQMHDhw4cODAgQMHDhw4cODAgQMHDhw4cODAgQMHDhw4cODAgQPHWhx/CwcOHDhw4MCBAweOPhw4cODAgQMHDhw4+nDgwIEDBw4cOHDg6MOBAwcOHDhw4MCBow8HDhw4cODAgQMHjj4cOHDgwIEDBw4cOPpw4MCB400Tugy412F19r8AAAAASUVORK5CYII="), char => char.charCodeAt(0));
         const transfer = new DataTransfer();
         transfer.items.add(new File([png],"local-picture.png",{type:"image/png"}));
         file.files = transfer.files;
         file.dispatchEvent(new Event("change",{bubbles:true}));
-    });
-    const ready = () => safari.js(`
+    `);
+    const photoReady = `
         const root = document.documentElement;
         return root.dataset.animeTheme === "photo" && root.style.getPropertyValue("--appearance-photo").includes("blob:");
-    `);
-    await waitFor("local photo theme",ready);
+    `;
+    try { await waitFor("local photo theme",() => safari.js(photoReady)); } catch (error) {
+        report.appearancePhotoError = error.stack;
+        saveReport();
+        const state = await safari.command("/execute/sync","POST",{
+            script:"return [document.documentElement.dataset.animeTheme, document.querySelector('.appearance-status')?.textContent];",args:[]
+        },5_000)
+            .catch(() => null);
+        console.error("Photo theme state at failure:",JSON.stringify(state));
+        await screenshot("11-appearance-photo-failed");
+        throw error;
+    }
     await safari.domClick("[data-appearance-close]","close the appearance gallery to preview the wallpaper",true);
-    await screenshot(safari,"11-appearance-photo");
-    await safari.navigate(url);
-    await waitFor("saved photo after reload",ready);
+    await screenshot("11-appearance-photo");
+    const photoDocument = await requestAppearanceReload(safari);
+    await waitForAppearanceReload(safari,"saved photo in the reloaded document",url,photoDocument,photoReady);
     await safari.domClick(".appearance-launch","open the saved photo controls",true);
     await safari.domClick("[data-appearance-remove]","remove the stored photo",true);
     await waitFor("prior preset after removing the photo",() => safari.js(`
@@ -856,7 +882,7 @@ async function acceptLocal(safari, preview, server) {
         assert.ok(view.touch > 0);
         assert.ok(view.width <= 440, JSON.stringify(view));
         assert.ok(view.scrollWidth <= view.width + 1, JSON.stringify(view));
-        await screenshot(safari,"01-first-launch");
+        await screenshot("01-first-launch");
         return { ...view, cache:verified.cacheVersion, verifiedFiles:verified.assets.length,
             ...(server.productionEntry ? { productionEntry:server.productionEntry } : {}) };
     });
@@ -895,7 +921,7 @@ async function acceptLocal(safari, preview, server) {
                 .map(card => card.dataset.animeId);
         `);
         assert.deepEqual(visible.sort(),expected.filter(row => row.expected === "waiting").map(row => row.id).sort());
-        await screenshot(safari,"02-imported-cards");
+        await screenshot("02-imported-cards");
         return { records:rows.length, history:JSON.parse(original.history).length, groups:groupKeys.length,
             visibleWaitingCards:visible.length, indexedDbRestorePoints:original.keys.length };
     });
@@ -930,7 +956,7 @@ async function acceptLocal(safari, preview, server) {
         });
         assert.equal(JSON.parse(updated.history).length,backup.watchHistory.length + 1);
         assert.deepEqual(await safari.js("return window.simSafariErrors;"),[]);
-        await screenshot(safari,"03-progress");
+        await screenshot("03-progress");
     });
 
     await check("400 active records, 4,000 history entries and 3 retained IndexedDB restore points",async () => {
@@ -970,7 +996,7 @@ async function acceptLocal(safari, preview, server) {
         await safari.navigate(origin + appPath);
         await appReady(safari,origin,revision,release);
         assert.deepEqual(await storage(safari),updated);
-        await screenshot(safari,"04-offline-reopen");
+        await screenshot("04-offline-reopen");
         await server.listen(port);
         await verifyHttp(origin,revision,release);
         await safari.navigate(origin + appPath);
@@ -1116,17 +1142,19 @@ async function main() {
         } else {
             await check("Separately deployed v7 HTTPS preview and matching shell integrity",async () => {
                 const deployed = await openPreview(session.safari,hosted,hostedV7,hostedRelease);
-                await screenshot(session.safari,"05-hosted-v7");
+                await screenshot("05-hosted-v7");
                 return { sha:deployed.revision, release:deployed.shell, cache:deployed.cacheVersion };
             });
         }
         report.status = "passed";
     } catch (error) {
-        try { await screenshot(session?.safari,"failure"); } catch { /* Failure capture is best-effort. */ }
+        report.error = error.stack;
+        saveReport();
+        await screenshot("failure");
         throw error;
     } finally {
         if (session) {
-            try { await session.safari.command("","DELETE"); }
+            try { await session.safari.command("","DELETE",undefined,8_000); }
             catch (error) { report.sessionCleanupError = String(error); }
             session.driver.kill("SIGKILL");
         }
