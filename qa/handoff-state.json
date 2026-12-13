@@ -654,7 +654,7 @@
         "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479359/artifacts/16668759122"
       },
       "iosSafari": {
-        "status": "retrying",
+        "status": "passed",
         "productSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
         "checkoutSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
         "previewRevision": "35d234258417cbe347b3216145ecf69d245bfb7e",
@@ -662,6 +662,17 @@
         "priorAttempt": {
           "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479345/artifacts/16668982935",
           "result": "WebDriver timed out opening the appearance scenario."
+        },
+        "passed": 9,
+        "total": 9,
+        "device": "iPhone 17",
+        "ios": "26.5",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479345/artifacts/16669631455",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "cd1319239ab6997a73e87db9a06fcec3ff9a72bb0687c3af3068d055a9ba784c",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
         }
       },
       "iosHomeScreen": {
@@ -673,6 +684,11 @@
         "priorAttempt": {
           "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479383/artifacts/16669450792",
           "result": "Cold Safari shell verified. SpringBoard did not show the installed icon after Add."
+        },
+        "toolRetry": {
+          "checkoutSha": "88428185335d83a2585f21211d8a9d727b32c0a9",
+          "productSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/49098035029"
         }
       },
       "browser": {
@@ -684,7 +700,7 @@
       }
     },
     "pendingAcceptance": [
-      "Complete exact iPhone Simulator Safari and Home Screen and release checks."
+      "Exact iPhone Simulator Home Screen retry and release approval."
     ]
   },
   "openDefects": [],
