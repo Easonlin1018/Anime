@@ -373,3 +373,7 @@ v27 已合併並上線。產品 `fe4f2596c22ab8bf97d67610ab84a8149825ee9a`，發
 ### 自動驗收
 
 同候選 Node 700 項，跨瀏覽器 172 項、離線升級 37 項。iPhone 模擬器 Safari 實際更換到相片外觀、重新開啟、移除並保留收藏。主畫面通過安裝、獨立開啟及停站離線重開。Safari 測試在 `8c92dca39ea16e0a74fa6285f529e4c1bb290520` 先等前置舊資料完成別名整理，載入的正是原候選 `2fd0893d8f5641cf839291776e197205d076a007`。實體 iPhone 待驗收。[Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49049451172) · [Safari](https://github.com/Easonlin1018/Anime/actions/runs/49051238065) · [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49049451225)
+
+### 正式發布
+
+v28 已合併並上線。產品 `2fd0893d8f5641cf839291776e197205d076a007`，發布提交 `c4d25bdc58c9fdc5985a231f5e441b57d62e9f76`。十二項正式資源與 Git 內容一致。新手機瀏覽器實測 12 套預設、套用和移除本機照片、離線重新開啟及調整遮罩；收藏及歷史保持一致。[正式站](https://easonlin1018.github.io/Anime/) · [GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/49052168155)

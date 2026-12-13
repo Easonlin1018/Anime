@@ -560,7 +560,7 @@
     "sha": "2fd0893d8f5641cf839291776e197205d076a007",
     "baseSha": "8500c87cb4945f13b6bd7a62cee66341bffa8fa7",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/35",
-    "status": "simulator-verified-release-approved",
+    "status": "production-verified",
     "safariTestSha": "8c92dca39ea16e0a74fa6285f529e4c1bb290520",
     "homeScreenTestSha": "2fd0893d8f5641cf839291776e197205d076a007",
     "verification": {
@@ -646,8 +646,7 @@
       }
     },
     "pendingAcceptance": [
-      "Physical iPhone v28 has not been tested.",
-      "Verify GitHub Pages deployment and cold public entry after merge."
+      "Physical iPhone v28 has not been tested."
     ]
   },
   "openDefects": [],
@@ -1063,21 +1062,21 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-27",
-    "productSha": "fe4f2596c22ab8bf97d67610ab84a8149825ee9a",
-    "mergeSha": "4af7fc42e8229e8a5acf4791ab23d0881d924ac5",
+    "release": "series-storage-integration-28",
+    "productSha": "2fd0893d8f5641cf839291776e197205d076a007",
+    "mergeSha": "c4d25bdc58c9fdc5985a231f5e441b57d62e9f76",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48987223209",
-    "publicMangaSchedule": {
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49052168155",
+    "publicAppearance": {
       "status": "passed",
       "browser": "Edge touch, Asia/Taipei, clean 390 px browser context",
       "verifiedResourceCount": 12,
-      "oneTapCalendar": true,
-      "localMidnight": true,
-      "dateOnly": true,
-      "expiredPending": true,
-      "offlineEdit": true,
-      "protectedReadingData": true
+      "presets": 12,
+      "photoLast": true,
+      "localPhoto": true,
+      "offlineReopen": true,
+      "photoRemoved": true,
+      "collectionUnchanged": true
     }
   },
   "approval": {
