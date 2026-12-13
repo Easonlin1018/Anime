@@ -612,7 +612,10 @@ window.animeUiReady = (async function () {
         });
         if (page === "anime") renderList();
         if (page === "manga") window.CrossMediaTracker?.renderMangaPage();
-        if (page === "events") refreshEventDay();
+        if (page === "events" && hasLoadedEventSnapshot) {
+            if (renderedEventDay !== todayDateKey()) refreshEventDay();
+            else if (renderedEventAnimeList !== animeList) renderEvents();
+        }
         if (page === "currently-watching") renderCurrentlyWatching(); if (page === "reminders") renderReminders(); if (page === "planner") renderCalendar(); if (page === "stats") renderStats(); if (page === "data") { renderDataStatus(); void renderRestorePoints(); void renderStorageDiagnostics(); } if (page === "sync") renderSyncStatus();
     }
 

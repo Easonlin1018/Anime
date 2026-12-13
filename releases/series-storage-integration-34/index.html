@@ -796,6 +796,7 @@ let latestEventLoad = 0;
 let hasLoadedEventSnapshot = false;
 let eventTab = "all";
 let renderedEventDay = "";
+let renderedEventAnimeList;
 let eventDayTimer;
 const ENDED_EVENT_RETENTION_DAYS = 7;
 let activeWorkSearch = { query: "", terms: [], animeId: "", mediaContext: null };
@@ -5646,11 +5647,11 @@ function eventMatchesWorkTerms(event, terms) {
     });
 }
 
-function matchingAnime(event) {
+function matchingAnime(event, limit = 3) {
     return animeList.filter(anime => !anime.deletedAt && anime.category !== "_deleted").filter(anime => {
         const result = matchEventToAnime(event, anime);
         return result.matched === true && result.confidence === "high" && result.score >= 80;
-    }).slice(0, 3);
+    }).slice(0, limit);
 }
 
 function isOldLiveSearchEvent(event) {
@@ -6043,6 +6044,7 @@ function importEventData(inputEvent) {
 }
 
 function renderEvents() {
+    renderedEventAnimeList = animeList;
     const today = todayDateKey();
     if (renderedEventDay !== today) {
         renderedEventDay = today;
@@ -6074,9 +6076,11 @@ function renderEvents() {
         ? currentActiveWorkAnime()
         : null;
     const source = activeAnime ? filterEventsForAnime(overriddenSource, activeAnime) : overriddenSource;
-    const filtered = source.filter(event => {
+    const filtered = source.map(event => {
+        const matches = matchingAnime(event, Infinity);
+        return { event, matches:matches.slice(0,3), hasCompletedAnime:matches.some(anime => anime.category === "completed") };
+    }).filter(({event,matches}) => {
         const pref = eventPreference(event.id);
-        const matches = matchingAnime(event);
         if (eventTab === "want" && pref.state !== "want") return false;
         if (eventTab === "going" && pref.state !== "going") return false;
         if (eventTab === "visited" && pref.state !== "visited") return false;
@@ -6091,8 +6095,10 @@ function renderEvents() {
         const matchesKeyword = activeAnime || !keyword || text.includes(keyword) || (normalizedKeyword.length >= 2 && normalizedText.includes(normalizedKeyword)) || matchesWorkAlias;
         return matchesKeyword && (!type || event.type === type) && (!admission || (event.admissionType || "待確認") === admission) && (!location || (event.locations || []).includes(location));
     }).sort((a,b) => {
-        if (archiveTab) return (b.eventEndDate || "").localeCompare(a.eventEndDate || "");
-        const A = eventSortValue(a), B = eventSortValue(b);
+        const completedOrder = Number(b.hasCompletedAnime) - Number(a.hasCompletedAnime);
+        if (completedOrder) return completedOrder;
+        if (archiveTab) return (b.event.eventEndDate || "").localeCompare(a.event.eventEndDate || "");
+        const A = eventSortValue(a.event), B = eventSortValue(b.event);
         return A.rank-B.rank || A.date.localeCompare(B.date);
     });
 
@@ -6101,8 +6107,8 @@ function renderEvents() {
     document.getElementById("event-count").textContent = `顯示 ${filtered.length} 則｜收藏 ${counted.filter(pref=>pref.state==="want").length}｜要去 ${counted.filter(pref=>pref.state==="going").length}`;
     const container = document.getElementById("event-list");
     if (!filtered.length) { container.innerHTML='<div class="empty">目前沒有符合條件的活動。</div>'; return; }
-    container.innerHTML = filtered.map(event => {
-        const pref=eventPreference(event.id), matches=matchingAnime(event), state=eventStatusInfo(event);
+    container.innerHTML = filtered.map(({event,matches}) => {
+        const pref=eventPreference(event.id), state=eventStatusInfo(event);
         const locationDetails = getEventLocationDetails(event);
         const origin = eventSourceInfo(event);
         const expired = isExpiredEvent(event);
@@ -6323,7 +6329,7 @@ window.animeStorageReady = startAnimeStorage();
 </script>
 <script src="sync-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="releases/series-storage-integration-34/v11-ui.js" integrity="sha256-vnknNWbTXVUx/xS6rxp3jG2ayg8N94iCio6t36URP+k=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-34/v11-ui.js" integrity="sha256-Q0pNYCR5OBcvbw6RROgisevzp8nt2d7vWlkPHDrN/7Y=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="spotify-config.js"></script>
 <script src="releases/series-storage-integration-34/spotify-themes.js" integrity="sha256-AtqHHZRVIJ1zLmZxT5w1CbEuEOeTrhokOZPF31Hi6hA=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-34/cross-media.js" integrity="sha256-z2nNBI1HRDAJ6ZcrD+P8AWrsB6Wk0P1z7UlI9vo1L38=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
