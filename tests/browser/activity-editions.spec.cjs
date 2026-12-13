@@ -154,6 +154,64 @@ test("one activity keeps old favorites, hidden states, manual overrides and orig
         await expect(cards.first().getByRole("button",{name:"要去"})).toHaveClass(/selected/);
         await expect(cards.first().getByRole("link",{name:"原刊媒體甲",exact:true})).toHaveAttribute("href",original.url);
         await expect(cards.first().getByRole("link",{name:"原刊媒體乙",exact:true})).toHaveAttribute("href",storedMirror.url);
+
+        for (const [fixtureIndex,[scope,cities,sharedDiscovery]] of [
+            ["青紋棲地",["新竹","台東"],false], ["冬日飛帖",["嘉義","花蓮"],true]
+        ].entries()) {
+            const key = encodeURIComponent(scope);
+            const ticketUrl = `https://shared-booking.example/exhibitions/${key}`;
+            const sharedNews = `https://feed.example/shared-link/${key}`;
+            const tickets = cities.map((city,index) => {
+                const source = `https://source.example/${key}/${index}`;
+                return {
+                    ...report(`live-${fixtureIndex}-${index}`,`「${scope}」${city}場原畫展`,`地方刊物${index}`),
+                    url:ticketUrl,locations:[city],eventName:`${scope}${city}場`,
+                    upstreamArticleUrl:source,
+                    discoveryUrl:sharedDiscovery ? sharedNews : source
+                };
+            });
+            const orphan = { id:`live-legacy-${fixtureIndex}`, title:`${scope}舊收藏`, url:ticketUrl,
+                discoveryUrl:sharedDiscovery ? sharedNews : undefined, type:"展覽",locations:[],dateEvidence:{kind:"unknown"} };
+            const first = await page.evaluate(({orphan,tickets,prefsKey}) => {
+                eventPrefs[orphan.id] = {state:"going"};
+                localStorage.setItem(prefsKey,JSON.stringify(eventPrefs));
+                eventList = [orphan];
+                eventArchive = [];
+                const single = tickets[0].discoveryUrl === tickets[1].discoveryUrl ? null : mergeLiveSearchEvents([tickets[0]]);
+                eventList = [orphan];
+                const added = mergeLiveSearchEvents(tickets);
+                setEventTab("all");
+                return {single,added,rows:eventList.map(row=>[row.id,row.eventAliasIds || []])};
+            },{orphan,tickets,prefsKey});
+            expect(first).toEqual({ single:sharedDiscovery ? null : 1,added:2,
+                rows:[[orphan.id,[]],...tickets.map(row=>[row.id,[]])] });
+            await expect(cards).toHaveCount(3);
+            await expect(cards.locator(".going.selected")).toHaveCount(1);
+            const refreshed = await page.evaluate(({ticket,id}) => {
+                const added = mergeLiveSearchEvents([{...ticket,title:`${ticket.title} 最新資訊`,lastSeenAt:new Date().toISOString()}]);
+                setEventTab("going");
+                return {added,legacyAlias:eventList.some(row=>row.id!==id && row.eventAliasIds?.includes(id)),size:eventList.length};
+            },{ticket:tickets[1],id:orphan.id});
+            expect(refreshed).toEqual({ added:0,legacyAlias:false,size:3 });
+            await expect(cards).toHaveCount(1);
+            await expect(cards.first()).toHaveAttribute("data-event-id",orphan.id);
+            await expect(cards.first()).toContainText(orphan.title);
+            await expect(cards.first().getByRole("button",{name:"要去"})).toHaveClass(/selected/);
+            if (sharedDiscovery) {
+                const afterArchive = await page.evaluate(({orphan,tickets}) => {
+                    eventArchive = [eventList.find(row=>row.id === tickets[0].id)];
+                    eventList = [orphan];
+                    const added = mergeLiveSearchEvents([tickets[1]]);
+                    setEventTab("all");
+                    return {added,active:eventList.map(row=>row.id),archived:eventArchive.map(row=>row.id)};
+                },{orphan,tickets});
+                expect(afterArchive).toEqual({ added:1,active:[orphan.id,tickets[1].id],archived:[tickets[0].id] });
+                await expect(cards).toHaveCount(2);
+                await expect(cards.locator(".going.selected")).toHaveCount(1);
+                await page.evaluate(() => setEventTab("going"));
+                await expect(cards.first()).toHaveAttribute("data-event-id",orphan.id);
+            }
+        }
     } finally {
         await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
     }
