@@ -46,8 +46,30 @@
                 tx.onabort = () => reject(tx.error || action.error || new Error("本機備份資料庫寫入失敗。"));
             });
         }
+        async function update(key, transform) {
+            const db = await open();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction("entries", "readwrite", { durability:"strict" });
+                const store = tx.objectStore("entries");
+                const lookup = store.get(key);
+                let value, callbackError;
+                lookup.onsuccess = () => {
+                    try {
+                        const current = lookup.result;
+                        value = transform(current);
+                        if (value !== current) store.put(value,key);
+                    } catch (error) {
+                        callbackError = error;
+                        tx.abort();
+                    }
+                };
+                tx.oncomplete = () => resolve(value);
+                tx.onabort = () => reject(callbackError || tx.error || new Error("本機備份資料庫寫入失敗。"));
+            });
+        }
         return {
             get:key => request("readonly", store => store.get(key)),
+            update,
             keys:() => request("readonly", store => store.getAllKeys()),
             put:(key, value) => request("readwrite", store => store.put(value, key)),
             remove:key => request("readwrite", store => store.delete(key))

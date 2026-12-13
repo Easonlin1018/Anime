@@ -49,6 +49,16 @@ test("preview serves the current publisher catalog at the same app origin", asyn
 });
 
 test("verified publisher calendar appears online and offline while manual reading data stays intact", async ({page,context}) => {
+    await page.addInitScript(path => {
+        const fetchOriginal = window.fetch.bind(window);
+        window.fetch = (input, options) => {
+            const target = new URL(input instanceof Request ? input.url : input,location.href);
+            if (target.pathname === path) {
+                window.publisherScheduleRequestMode = {origin:target.origin,mode:options.mode,credentials:options.credentials,redirect:options.redirect};
+            }
+            return fetchOriginal(input,options);
+        };
+    },feedPath);
     // Replay an actual historic notice so catalog edits don’t invalidate the dated browser regression.
     await context.route("**" + feedPath,route => route.fulfill({json:historicalFeed}));
     await page.clock.setSystemTime(new Date(date));
@@ -68,6 +78,9 @@ test("verified publisher calendar appears online and offline while manual readin
     await page.waitForURL("**/Anime/");
     await appReady(page,release);
     const response = await feedFetch;
+    expect(await page.evaluate(() => window.publisherScheduleRequestMode)).toEqual({
+        origin:new URL(page.url()).origin,mode:"same-origin",credentials:"same-origin",redirect:"error"
+    });
     expect((await response.json()).records).toEqual(expect.arrayContaining([expect.objectContaining({
         manga:{provider:"anilist",id:"103255"},nextChapterDate:"2026-12-22"
     })]));
@@ -135,3 +148,103 @@ test("verified publisher calendar appears online and offline while manual readin
     await expect(article).toHaveCount(0);
     expect(await storage(page)).toEqual(saved);
 });
+
+
+async function installCatalogResponse(tab, body) {
+    await tab.exposeFunction("publisherCatalogTestBody",body);
+    await tab.addInitScript(path => {
+        const fetchOriginal = window.fetch.bind(window);
+        window.fetch = async (input,options) => {
+            const url = new URL(input instanceof Request ? input.url : input,location.href);
+            if (url.pathname !== path) return fetchOriginal(input,options);
+            return new Response(await window.publisherCatalogTestBody(),{headers:{"Content-Type":"application/json"}});
+        };
+    },feedPath);
+}
+
+for (const newestIsValid of [true,false]) {
+    test(newestIsValid ? "a later withdrawal beats a delayed older catalog in open and offline tabs"
+        : "a malformed later response leaves an earlier valid catalog eligible", async ({page,context}) => {
+        const withdrawn = {schemaVersion:1,records:[]};
+        const readVault = tab => tab.evaluate(key => window.animeStorageVault.get(key),vaultKey);
+        const schedule = tab => tab.locator('#cross-media-list [data-manga-schedule="manga-103255"]');
+        const unknown = "下一話時間未確認";
+        const known = "K MANGA 英文版";
+        await page.clock.setSystemTime(new Date(date));
+        let completeOlder;
+        const olderResponse = new Promise(resolve => { completeOlder = resolve; });
+        let requests = 0;
+        await installCatalogResponse(page,async () => {
+            if (++requests > 1) await olderResponse;
+            return JSON.stringify(historicalFeed);
+        });
+
+        try {
+            const preview = await page.goto("/");
+            const release = preview.headers()["x-anime-preview-release"];
+            await page.locator("#prepare").click();
+            await expect(page.locator("#status")).toContainText("離線資源已就緒");
+            const history = [{id:"previous-reading",workId:"work-103255",mediaId:"manga-103255",
+                deltaChapters:2,deltaVolumes:0,timestamp:date}];
+            const rows = migrateWorks([], [work("103255")]);
+            await page.evaluate(({keys,rows,history}) => {
+                [rows,history,[]].forEach((value,index) => localStorage.setItem(keys[index],JSON.stringify(value)));
+            },{keys,rows,history});
+            await page.locator("#open-app").click();
+            await appReady(page,release);
+            await openPage(page,"manga");
+            await expect(schedule(page)).toContainText(known);
+            await expect.poll(() => readVault(page)).toMatchObject({acceptedGeneration:1});
+            const baseline = await storage(page);
+
+            // Await the actual storage transaction on the older tab before asserting that
+            // the delayed response left its UI and the durable cache in the same state.
+            await page.bringToFront();
+            await page.evaluate(key => {
+                const vault = window.animeStorageVault;
+                const update = vault.update;
+                window.observedScheduleTransactions = 0;
+                vault.update = async (...args) => {
+                    const result = await update(...args);
+                    if (args[0] === key) window.observedScheduleTransactions++;
+                    return result;
+                };
+                window.dispatchEvent(new Event("online"));
+            },vaultKey);
+            await expect.poll(() => requests,{timeout:5000}).toBe(2);
+            const newerTab = await context.newPage();
+            await newerTab.clock.setSystemTime(new Date(date));
+            await installCatalogResponse(newerTab,() => newestIsValid ? JSON.stringify(withdrawn) : "{");
+            await newerTab.goto(page.url());
+            await appReady(newerTab,release);
+            await openPage(newerTab,"manga");
+            await expect.poll(() => readVault(newerTab)).toMatchObject({
+                requestGeneration:3,acceptedGeneration:newestIsValid ? 3 : 1
+            });
+            await page.bringToFront();
+            await expect(schedule(page)).toContainText(newestIsValid ? unknown : known);
+            await expect(schedule(newerTab)).toContainText(newestIsValid ? unknown : known);
+
+            completeOlder();
+            await expect.poll(() => page.evaluate(() => window.observedScheduleTransactions)).toBe(2);
+            const accepted = {acceptedGeneration:newestIsValid ? 3 : 2,
+                records:newestIsValid ? [] : historicalFeed.records};
+            await expect.poll(() => readVault(page)).toMatchObject(accepted);
+            await expect(schedule(page)).toContainText(newestIsValid ? unknown : known);
+            await expect(schedule(newerTab)).toContainText(newestIsValid ? unknown : known);
+            expect(await storage(page)).toEqual(baseline);
+
+            await context.setOffline(true);
+            const offlineTab = await context.newPage();
+            await offlineTab.clock.setSystemTime(new Date(date));
+            await offlineTab.goto(page.url(),{waitUntil:"domcontentloaded"});
+            await appReady(offlineTab,release);
+            await openPage(offlineTab,"manga");
+            await expect(schedule(offlineTab)).toContainText(newestIsValid ? unknown : known);
+            await expect.poll(() => readVault(offlineTab)).toMatchObject(accepted);
+            expect(await storage(offlineTab)).toEqual(baseline);
+        } finally {
+            completeOlder();
+        }
+    });
+}

@@ -35,15 +35,28 @@
     let chapterRefresh = null;
     let chapterBatchTimer;
     const publisherScheduleCacheKey = "manga-publisher-schedule-catalog-v1";
+    const publisherScheduleChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel(publisherScheduleCacheKey) : null;
+    const scheduleGeneration = value => Number.isSafeInteger(value) && value > 0 ? value : 0;
     let publisherSchedules = [];
+    let publisherScheduleGeneration = -1;
     let publisherScheduleCacheRead = false;
     let publisherScheduleRefresh = null;
     let publisherScheduleRetryAt = 0;
 
-    function applyPublisherSchedules(records) {
+    function applyPublisherSchedules(snapshot) {
+        const generation = scheduleGeneration(snapshot?.acceptedGeneration);
+        if (generation <= publisherScheduleGeneration) return;
+        const records = V.parseMangaPublisherSchedules(snapshot);
+        if (!records) return;
+        publisherScheduleGeneration = generation;
         publisherSchedules = records;
         repaintMangaScheduleRows();
         window.refreshMangaSchedulePages?.();
+    }
+
+    async function loadPublisherSchedules() {
+        try { applyPublisherSchedules(await window.animeStorageVault?.get(publisherScheduleCacheKey)); }
+        catch { /* The optional catalog leaves manual scheduling available. */ }
     }
 
     function refreshPublisherSchedules() {
@@ -51,15 +64,20 @@
         publisherScheduleRefresh = (async () => {
             if (!publisherScheduleCacheRead) {
                 publisherScheduleCacheRead = true;
-                try {
-                    const stored = await window.animeStorageVault?.get(publisherScheduleCacheKey);
-                    const cached = V.parseMangaPublisherSchedules(stored);
-                    if (cached) applyPublisherSchedules(cached);
-                } catch { /* Manual scheduling still works if optional cached data is unavailable. */ }
+                await loadPublisherSchedules();
             }
-            if (navigator.onLine === false) return;
+            if (navigator.onLine === false || window.__ANIME_STARTUP_STORAGE__?.recoveryPending) return;
             publisherScheduleRetryAt = Date.now() + 5 * 60_000;
-            const response = await fetch("manga-next-chapter-schedules.json",{ credentials:"omit",redirect:"error",
+            const vault = window.animeStorageVault;
+            if (!vault) return;
+            // Order overlapping requests across tabs before either fetch reaches the network.
+            const started = await vault.update(publisherScheduleCacheKey,snapshot => {
+                const next = Math.max(scheduleGeneration(snapshot?.requestGeneration),scheduleGeneration(snapshot?.acceptedGeneration)) + 1;
+                if (!Number.isSafeInteger(next)) throw new Error("漫畫排程快取版本超出範圍。");
+                return { ...snapshot,requestGeneration:next };
+            });
+            const generation = started.requestGeneration;
+            const response = await fetch("manga-next-chapter-schedules.json",{ mode:"same-origin",credentials:"same-origin",redirect:"error",
                 cache:"no-cache",signal:globalThis.AbortSignal?.timeout?.(7000) });
             if (!response.ok) return;
             const text = await response.text();
@@ -67,13 +85,16 @@
             if (text.length <= 262144) {
                 try { raw = JSON.parse(text); } catch { /* Invalid responses never become evidence. */ }
             }
-            const records = V.parseMangaPublisherSchedules(raw);
-            if (!records) return;
-            applyPublisherSchedules(records);
+            if (!V.parseMangaPublisherSchedules(raw) || window.__ANIME_STARTUP_STORAGE__?.recoveryPending) return;
+            // Only an accepted response supersedes a request. A valid empty feed is a withdrawal.
+            const accepted = await vault.update(publisherScheduleCacheKey,snapshot =>
+                generation > scheduleGeneration(snapshot?.acceptedGeneration) ? {
+                    schemaVersion:raw.schemaVersion,records:raw.records,
+                    requestGeneration:snapshot.requestGeneration,acceptedGeneration:generation
+                } : snapshot);
+            if (accepted.acceptedGeneration === generation) publisherScheduleChannel?.postMessage(generation);
+            applyPublisherSchedules(accepted);
             publisherScheduleRetryAt = Date.now() + 60 * 60_000;
-            if (!window.__ANIME_STARTUP_STORAGE__?.recoveryPending) {
-                await window.animeStorageVault?.put(publisherScheduleCacheKey,raw);
-            }
         })().catch(() => {}).finally(() => { publisherScheduleRefresh = null; });
     }
 
@@ -1732,7 +1753,11 @@
         window.refreshMangaSchedulePages?.(true);
         refreshPublisherSchedules();
     }
-    document.addEventListener("visibilitychange",refreshMangaScheduleClock);
+    document.addEventListener("visibilitychange",() => {
+        if (!document.hidden) void loadPublisherSchedules();
+        refreshMangaScheduleClock();
+    });
+    if (publisherScheduleChannel) publisherScheduleChannel.onmessage = () => { void loadPublisherSchedules(); };
     window.addEventListener("online",() => { publisherScheduleRetryAt = 0; refreshPublisherSchedules(); });
     setInterval(refreshMangaScheduleClock,60_000);
     void reloadChapterCache();
