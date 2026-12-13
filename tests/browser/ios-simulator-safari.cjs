@@ -962,7 +962,7 @@ async function acceptLocal(safari, preview, server) {
     await check("400 active records, 4,000 history entries and 3 retained IndexedDB restore points",async () => {
         const before = updated;
         const fixture = capacityFixture(before);
-        await safari.click(nav("data"));
+        await safari.domClick(nav("data"),"avoid the native click transport stalling after recording progress",true);
         await importBackup(safari,fixture,"avoid iOS text selection on the full capacity import preview");
         updated = await storage(safari);
         const rows = JSON.parse(updated.raw);
