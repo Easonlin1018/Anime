@@ -11,6 +11,10 @@
 - Web 192／192，Service Worker 升級 38／38。首輪舊活動 fixture 未提供核實日期，依新規則顯示待確認。更新測試資料後，驗收提交 4a5dc0f6d0abc5d69f26880c488ab019b70ac4a1 與 v29 首頁、工作器、manifest、完整版本資源、活動資料及擷取程式逐位元相同。 [Web 工件](https://github.com/Easonlin1018/Anime/actions/runs/49070255109/artifacts/16657932396)
 - iPhone 17 Simulator Safari 9／9（iOS 26.5），主畫面（iOS 26.2）通過安裝、獨立開啟、斷開來源後離線重開。兩份工件的正式入口雜湊皆為 6b9a5dbb33aca18abcabbba9e54fb013c7c7921a487e743909c7c78c5387ee52，驗收及產品都是相同 SHA。實體 iPhone 未測，正式站仍為 v28。 [Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/49069342151/artifacts/16657750421) · [主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/49069342133/artifacts/16657547478)
 
+## 後續候選
+
+v30 通過同一產品的 Sentinel、Scout、Web 與 iPhone 模擬器 Safari 和主畫面。v31 同步、v32 活動合併與 v33 原作接續的候選提交、已核對範圍及待辦在版本索引。 [草稿 PR #38](https://github.com/Easonlin1018/Anime/pull/38) · [版本與資料狀態](qa/handoff-state.json)
+
 ## 2026-12-12 v24 漫畫搜尋、收藏與下一話
 
 [PR #27](https://github.com/Easonlin1018/Anime/pull/27) 的產品提交為 `b06f93bc99d9844862da92144ff4e82a36f8aa76`。
@@ -393,7 +397,7 @@ v28 已合併並上線。產品 `2fd0893d8f5641cf839291776e197205d076a007`，發
 
 執行 `node .codex/agent-registry.mjs current` 讀取唯一的當前版本及驗收摘要。正式站與未部署候選各有完整產品 SHA。候選缺少同 SHA 工件即標為等待，測試工具提交不同會比對實際工作器、入口與版號資源。工作紀錄在 `qa/handoff-state.json` 的 `maintenanceWork`，歷代工件仍留在原有歷史區。
 
-優先處理 T01–T03，再分批驗收 T04–T09。已查核的正式站沒有配置 Supabase 端點。[版本與資料狀態](qa/handoff-state.json)
+P0 修正、收藏操作、同步、同場活動及原作接續分批驗收。以版本索引記錄實際候選和待辦。正式站尚未配置 Supabase，實際權限與跨裝置驗收仍待完成。 [版本與資料狀態](qa/handoff-state.json)
 
 ### T11 原作接續設計
 

@@ -3,7 +3,7 @@
   "branch": "fix/event-evidence-and-startup",
   "pullRequest": 37,
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
-  "checkpointDate": "2026-12-12",
+  "checkpointDate": "2026-12-13",
   "verifiedCandidate": {
     "release": "series-storage-integration-29",
     "sha": "34b82574e4e0cd2f4bdaa46660cf1385627da9a6",
@@ -32,7 +32,7 @@
       "sessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
       "agentPath": "/root/review",
-      "lastVerifiedDate": "2026-12-12",
+      "lastVerifiedDate": "2026-12-13",
       "lastAction": "Reused for four independent v29 review rounds; final candidate accepted.",
       "statusAtCheckpoint": "available-for-follow-up"
     },
@@ -765,38 +765,19 @@
     }
   ],
   "gates": {
-    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/21/checks",
-    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/48756696333",
-    "latestVerifiedWebSha": "6f2a008aaf4a2c16bf4f30728e791171c5ae1338",
-    "latestVerifiedWebResult": "Both Web CI jobs passed with the exact v19 product; browser 60/60 and Service Worker 27/27.",
-    "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
-    "latestVerifiedIsolatedRelease": "series-storage-integration-12",
-    "simulatorSafariBaselineRun": "https://github.com/Easonlin1018/Anime/actions/runs/47626367242",
-    "simulatorSafariBaselineResult": "iPhone 17 Safari 26.5 started and loaded the local preview. Safari first-run onboarding intercepted the initial control; automation captured failure.png.",
-    "simulatorSafariV8Run": "https://github.com/Easonlin1018/Anime/actions/runs/47627078975",
-    "simulatorSafariV8Result": "The 45-second CoreSimulator device inventory command timed out before Safari launch. A bounded retry was added.",
-    "simulatorSafariV8RetestRun": "https://github.com/Easonlin1018/Anime/actions/runs/47628498848",
-    "simulatorSafariV8RetestResult": "iPhone 17 Safari 26.5 verified the shell, imported 23 records, verified seven groups and six waiting cards, rejected corrupt data and saved progress. A WebDriver timeout coincided with WebKit native text selection around the capacity import; later capacity and offline assertions were pending.",
-    "simulatorSafariStartupRun": "https://github.com/Easonlin1018/Anime/actions/runs/47630243794",
-    "simulatorSafariStartupResult": "The Simulator booted, then the cosmetic simctl status bar command timed out. The cosmetic step was removed and MobileSafari prelaunch became best effort.",
-    "simulatorSafariTransportRun": "https://github.com/Easonlin1018/Anime/actions/runs/47635103423",
-    "simulatorSafariTransportResult": "MobileSafari 26.5 loaded the exact candidate and verified its assets. A WebDriver execute request lost its HTTP connection before the legacy import, and subsequent session cleanup succeeded. Each command now requests a fresh connection and reports the transport error code.",
-    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/48034712449/artifacts/16155538086",
-    "simulatorSafariCandidateResult": "Exact v12 on iPhone 17 Simulator MobileSafari 26.5 passed 8/8, including old backup integrity, waiting, capacity, and offline reopen.",
-    "homeScreenWorkflowResults": "https://github.com/Easonlin1018/Anime/actions/workflows/ios-pwa-home-screen.yml",
-    "homeScreenInstallRun": "https://github.com/Easonlin1018/Anime/actions/runs/47630243747",
-    "homeScreenInstallResult": "XCTest compiled, installed the web app through Safari and tapped the new SpringBoard icon. App process foreground state was ambiguous. The next test measures the browser's standalone display mode and rediscovers the icon on relaunch.",
-    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/artifacts/16172954645",
-    "latestHomeScreenResult": "Exact v13 product passed installed, standalone and offline relaunch after origin shutdown; pinned v7 reference also passed the workflow.",
+    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/37/checks",
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/49070255109",
+    "latestVerifiedWebSha": "4a5dc0f6d0abc5d69f26880c488ab019b70ac4a1",
+    "latestVerifiedWebResult": "Exact v29 product (test-only checkout); Node 705/705, browsers 192/192 and upgrade 38/38.",
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49069342151",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49069342133",
+    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49069342151/artifacts/16657750421",
+    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49069342133/artifacts/16657547478",
     "physicalIPhoneSafari": "pending-for-v29",
     "physicalIPhoneHomeScreen": "pending-for-v29",
-    "nativeIOS": "The independent native prototype and device testing are tracked separately in Draft PR #12: https://github.com/Easonlin1018/Anime/pull/12",
     "productionReleaseApproved": false,
-    "latestHomeScreenJob": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/job/147500377475",
-    "previousV10HomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858",
-    "previousV10HomeScreenResult": "Exact 35cb1a4 launched Safari, but Prepare left the fixture at its untouched initial status. The new single retry in 4a09432 has yet to run in the candidate.",
-    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49069342151",
-    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49069342133"
+    "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
+    "latestVerifiedIsolatedRelease": "series-storage-integration-12"
   },
   "historicalEvidence": {
     "v9": {
@@ -3048,54 +3029,72 @@
       "id": "T04",
       "priority": "P1",
       "title": "同場活動與舊 ID",
-      "status": "candidate-fix-in-review",
-      "evidence": "44 active, 23 archive, all 71 IDs. Scoped runtime alias revival passed; shared-ticket RSS identity needs a separate final ingestion probe.",
-      "checkoutSha": "e7b502e3b53cfdd4b85c63cb29e18ccfefa65859"
+      "status": "independent-pass",
+      "evidence": "The actual source feed projects 48 to 44 active cards and 23 archive cards. All 71 report IDs are retained. Node 719/719 and four-browser 8/8 passed. Sentinel replay proved first-then-second and archive ordering, preserved older going/visited and manual choices, and kept exact-source legacy matching.",
+      "candidateSha": "559434cd1ff040b11c9f46ab660aafcde8011a18",
+      "reviewedSha": "559434cd1ff040b11c9f46ab660aafcde8011a18",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "ref": "https://github.com/Easonlin1018/Anime/tree/feat/activity-edition-grouping",
+      "pending": "Release-stack platform acceptance and publication."
     },
     {
       "id": "T05",
       "priority": "P1",
       "title": "安全跨裝置同步",
       "status": "deployment-verification-blocked",
-      "blocker": "Production sync-config has no project or test identities. Repository RLS SQL was inspected. Live schema/RLS and real two-account tests are pending.",
-      "evidence": "Local revision, RLS, offline and conflict scenarios pass. Exact packaging and account switching findings are being corrected. Production has no configured Supabase project.",
-      "checkoutSha": "0b8cbdeaf1f449e97b45fb8c2f69185b3218e385"
+      "blocker": "Production does not have a configured Supabase project or authorized test accounts. Actual cloud schema, deployed RLS, account authentication and two-device verification are pending.",
+      "evidence": "Node 714/714, local PostgreSQL policy/revision tests and four-browser 12/12 passed. Sentinel independently verified account binding, cross-account zero writes, offline convergence, conflict choice, downward progress, delete markers and lost reply idempotence.",
+      "candidateSha": "57bcdb7930d0d615ba95f7c1560e45828cb14a09",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "ref": "https://github.com/Easonlin1018/Anime/tree/feat/cloud-sync-safety"
     },
     {
       "id": "T06",
       "priority": "P1",
       "title": "分頁、捲動與返回",
-      "status": "separate-candidate",
+      "status": "verified-awaiting-release",
       "evidence": "Independent browser checks for Anime and Manga detail history and async page scroll restore passed.",
-      "candidateSha": "9ed0ee4916c8a5f2c58d02058cb5a590ceb4d4ae",
-      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38"
+      "candidateSha": "1d93f50fe88e45f8c1a7bc9b80fad758a416d35c",
+      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38",
+      "safari": "https://github.com/Easonlin1018/Anime/actions/runs/49072888830/artifacts/16658134557",
+      "web": "https://github.com/Easonlin1018/Anime/actions/runs/49074007733/artifacts/16659741923",
+      "homeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057"
     },
     {
       "id": "T07",
       "priority": "P1",
       "title": "首次使用與空狀態",
-      "status": "separate-candidate",
+      "status": "verified-awaiting-release",
       "evidence": "Scout confirmed initial search and backup plus missing, filtered and offline messages.",
-      "candidateSha": "9ed0ee4916c8a5f2c58d02058cb5a590ceb4d4ae",
-      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38"
+      "candidateSha": "1d93f50fe88e45f8c1a7bc9b80fad758a416d35c",
+      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38",
+      "safari": "https://github.com/Easonlin1018/Anime/actions/runs/49072888830/artifacts/16658134557",
+      "web": "https://github.com/Easonlin1018/Anime/actions/runs/49074007733/artifacts/16659741923",
+      "homeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057"
     },
     {
       "id": "T08",
       "priority": "P1",
       "title": "繼續觀看與閱讀",
-      "status": "separate-candidate",
+      "status": "verified-awaiting-release",
       "evidence": "Independent browser checks proved stale provider/restore rejection, exactly one new history and offline durable rollback.",
-      "candidateSha": "9ed0ee4916c8a5f2c58d02058cb5a590ceb4d4ae",
-      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38"
+      "candidateSha": "1d93f50fe88e45f8c1a7bc9b80fad758a416d35c",
+      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38",
+      "safari": "https://github.com/Easonlin1018/Anime/actions/runs/49072888830/artifacts/16658134557",
+      "web": "https://github.com/Easonlin1018/Anime/actions/runs/49074007733/artifacts/16659741923",
+      "homeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057"
     },
     {
       "id": "T09",
       "priority": "P1",
       "title": "資料管理、活動與提醒層級",
-      "status": "separate-candidate",
-      "evidence": "Collapsed raw diagnostics and preservation of valid activity snapshots added; same-device CI is underway.",
-      "candidateSha": "9ed0ee4916c8a5f2c58d02058cb5a590ceb4d4ae",
-      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38"
+      "status": "verified-awaiting-release",
+      "evidence": "Collapsed raw diagnostics, storage and sync status, and valid feed snapshot preservation. Invalid nested HTTP 200 input retained the prior good cards and preferences. Exact v30 independent, Web and both simulator checks passed.",
+      "candidateSha": "1d93f50fe88e45f8c1a7bc9b80fad758a416d35c",
+      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38",
+      "safari": "https://github.com/Easonlin1018/Anime/actions/runs/49072888830/artifacts/16658134557",
+      "web": "https://github.com/Easonlin1018/Anime/actions/runs/49074007733/artifacts/16659741923",
+      "homeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057"
     },
     {
       "id": "T10",
@@ -3109,8 +3108,12 @@
       "priority": "P2",
       "title": "動畫與原作接續資訊",
       "status": "independent-pass",
-      "checkoutSha": "601839de6dae3a93aa046e0c499cfa660d3f8a3b",
-      "evidence": "Sentinel accepted source and edition identity, conflict suppression, and two-way backup and cloud coverage changes preserving progress and history."
+      "evidence": "Reviewed core, UI module and acceptance fixtures still match v33. Node 728/728 and integrated browsers 12/12. Sentinel verified exact-source cut/edition identity, conflict suppression, and backups and cloud operations preserving progress and history.",
+      "candidateSha": "f443f2cf2e160e665287fa3aaacb2f838fc6d4b1",
+      "reviewedSha": "601839de6dae3a93aa046e0c499cfa660d3f8a3b",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "ref": "https://github.com/Easonlin1018/Anime/tree/feat/adaptation-coverage",
+      "pending": "Release-stack platform acceptance and publication."
     }
   ],
   "previousV28Candidate": {
@@ -3269,5 +3272,39 @@
         "Second-key quota failure could erase stored preferences because the startup journal excluded the key."
       ]
     }
-  ]
+  ],
+  "previousGateCheckpoints": {
+    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/21/checks",
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/48756696333",
+    "latestVerifiedWebSha": "6f2a008aaf4a2c16bf4f30728e791171c5ae1338",
+    "latestVerifiedWebResult": "Both Web CI jobs passed with the exact v19 product; browser 60/60 and Service Worker 27/27.",
+    "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
+    "latestVerifiedIsolatedRelease": "series-storage-integration-12",
+    "simulatorSafariBaselineRun": "https://github.com/Easonlin1018/Anime/actions/runs/47626367242",
+    "simulatorSafariBaselineResult": "iPhone 17 Safari 26.5 started and loaded the local preview. Safari first-run onboarding intercepted the initial control; automation captured failure.png.",
+    "simulatorSafariV8Run": "https://github.com/Easonlin1018/Anime/actions/runs/47627078975",
+    "simulatorSafariV8Result": "The 45-second CoreSimulator device inventory command timed out before Safari launch. A bounded retry was added.",
+    "simulatorSafariV8RetestRun": "https://github.com/Easonlin1018/Anime/actions/runs/47628498848",
+    "simulatorSafariV8RetestResult": "iPhone 17 Safari 26.5 verified the shell, imported 23 records, verified seven groups and six waiting cards, rejected corrupt data and saved progress. A WebDriver timeout coincided with WebKit native text selection around the capacity import; later capacity and offline assertions were pending.",
+    "simulatorSafariStartupRun": "https://github.com/Easonlin1018/Anime/actions/runs/47630243794",
+    "simulatorSafariStartupResult": "The Simulator booted, then the cosmetic simctl status bar command timed out. The cosmetic step was removed and MobileSafari prelaunch became best effort.",
+    "simulatorSafariTransportRun": "https://github.com/Easonlin1018/Anime/actions/runs/47635103423",
+    "simulatorSafariTransportResult": "MobileSafari 26.5 loaded the exact candidate and verified its assets. A WebDriver execute request lost its HTTP connection before the legacy import, and subsequent session cleanup succeeded. Each command now requests a fresh connection and reports the transport error code.",
+    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/48034712449/artifacts/16155538086",
+    "simulatorSafariCandidateResult": "Exact v12 on iPhone 17 Simulator MobileSafari 26.5 passed 8/8, including old backup integrity, waiting, capacity, and offline reopen.",
+    "homeScreenWorkflowResults": "https://github.com/Easonlin1018/Anime/actions/workflows/ios-pwa-home-screen.yml",
+    "homeScreenInstallRun": "https://github.com/Easonlin1018/Anime/actions/runs/47630243747",
+    "homeScreenInstallResult": "XCTest compiled, installed the web app through Safari and tapped the new SpringBoard icon. App process foreground state was ambiguous. The next test measures the browser's standalone display mode and rediscovers the icon on relaunch.",
+    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/artifacts/16172954645",
+    "latestHomeScreenResult": "Exact v13 product passed installed, standalone and offline relaunch after origin shutdown; pinned v7 reference also passed the workflow.",
+    "physicalIPhoneSafari": "pending-for-v29",
+    "physicalIPhoneHomeScreen": "pending-for-v29",
+    "nativeIOS": "The independent native prototype and device testing are tracked separately in Draft PR #12: https://github.com/Easonlin1018/Anime/pull/12",
+    "productionReleaseApproved": false,
+    "latestHomeScreenJob": "https://github.com/Easonlin1018/Anime/actions/runs/48070524442/job/147500377475",
+    "previousV10HomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/47841516967/artifacts/16070477858",
+    "previousV10HomeScreenResult": "Exact 35cb1a4 launched Safari, but Prepare left the fixture at its untouched initial status. The new single retry in 4a09432 has yet to run in the candidate.",
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49069342151",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49069342133"
+  }
 }

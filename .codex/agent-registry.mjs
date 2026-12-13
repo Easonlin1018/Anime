@@ -288,8 +288,10 @@ function currentReleaseIndex(handoff, repo) {
   const sameRuntime = (product, checkout, release, extra = []) => {
     if (!sha.test(product ?? '') || !sha.test(checkout ?? '') || !/^series-storage-integration-\d+$/u.test(release)) return null;
     if (product === checkout) return true;
+    const shared = ['index.html','sw.js','manifest.webmanifest','events.json','search-results','icons','vendor',
+      'sync-config.js','spotify-config.js','v11-core.js','v11-ui.js','v11-styles.css','cross-media.js','spotify-themes.js'];
     try {
-      execFileSync('git', ['diff','--quiet',product,checkout,'--','index.html','sw.js','manifest.webmanifest',`releases/${release}`, ...extra], { cwd:repo,stdio:'ignore' });
+      execFileSync('git', ['diff','--quiet',product,checkout,'--',...shared,`releases/${release}`, ...extra], { cwd:repo,stdio:'ignore' });
       return true;
     } catch (error) { return error.status === 1 ? false : null; }
   };
@@ -308,7 +310,7 @@ function currentReleaseIndex(handoff, repo) {
     let web = {status:"pending"};
     if (v.webCloud?.sha === record.sha) {
       const { checkoutSha = v.webCloud.sha } = v.webCloud;
-      const bytesEqual = sameRuntime(record.sha,checkoutSha,record.release,["events.json","scripts"]);
+      const bytesEqual = sameRuntime(record.sha,checkoutSha,record.release,["scripts"]);
       web = { ...v.webCloud,checkoutSha,productBytesEqual:bytesEqual,
         status:v.webCloud.status === "passed" && bytesEqual !== true ? "unverified-runtime" : v.webCloud.status };
     }

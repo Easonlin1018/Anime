@@ -185,6 +185,9 @@ test("current index verifies differing Web checkout resources and keeps release 
   const testCheckout = commit("evidence");
   await writeFile(join(cwd,"events.json"),'{"events":[],"changed":true}');
   const alteredData = commit("changed activity payload");
+  await writeFile(join(cwd,"events.json"),'{"events":[]}');
+  await writeFile(join(cwd,"sync-config.js"),"a different sync configuration");
+  const alteredSettings = commit("changed shared application config");
   const lookup = async checkoutSha => {
     await writeFile(join(cwd,"qa","handoff-state.json"), JSON.stringify({
       productionRelease:{release:"series-storage-integration-28",productSha:deployed,mergeSha:deployed,pagesRun:"recorded"},
@@ -192,7 +195,8 @@ test("current index verifies differing Web checkout resources and keeps release 
         iosSafari:{status:"passed",checkoutSha:deployed,previewRevision:deployed,productSha:deployed}
       }},
       nextProductCandidate:{release:"series-storage-integration-29",sha:candidate,verification:{
-        webCloud:{status:"passed",sha:candidate,checkoutSha}
+        webCloud:{status:"passed",sha:candidate,checkoutSha},
+        iosSafari:{status:"passed",checkoutSha,previewRevision:candidate,productSha:candidate}
       }}
     }));
     const result = spawnSync(process.execPath,[script,"current"],{cwd,encoding:"utf8"});
@@ -203,10 +207,14 @@ test("current index verifies differing Web checkout resources and keeps release 
   assert.equal(current.production.productSha,deployed);
   assert.equal(current.production.platforms.safari.status,"passed");
   assert.equal(current.candidate.productSha,candidate);
-  assert.equal(current.candidate.platforms.safari.status,"pending");
+  assert.equal(current.candidate.platforms.safari.status,"passed");
+  assert.equal(current.candidate.platforms.safari.productBytesEqual,true);
   assert.equal(current.candidate.platforms.web.productBytesEqual,true);
   assert.equal(current.candidate.platforms.web.status,"passed");
   const wrong = await lookup(alteredData);
   assert.equal(wrong.candidate.platforms.web.productBytesEqual,false);
   assert.equal(wrong.candidate.platforms.web.status,"unverified-runtime");
+  const wrongConfig = await lookup(alteredSettings);
+  assert.equal(wrongConfig.candidate.platforms.web.status,"unverified-runtime");
+  assert.equal(wrongConfig.candidate.platforms.safari.status,"unverified-runtime");
 });
