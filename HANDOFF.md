@@ -2,7 +2,7 @@
 
 ## v35 同場活動去重
 
-候選產品 35d234258417cbe347b3216145ecf69d245bfb7e。以正式 v34 為基準，目前為草稿。 [PR #41](https://github.com/Easonlin1018/Anime/pull/41)
+v35 已於台北時間 2026-12-13 19:22 發布。產品提交為 `35d234258417cbe347b3216145ecf69d245bfb7e`，合併提交為 `daeadf64b9da8b81ce6edd8484908929823713e2`。正式站 15 項資源與驗收產品一致，快閃店仍在，松菸 3 篇及華山 5 篇報導分別整理成一張活動卡。 [PR #41](https://github.com/Easonlin1018/Anime/pull/41) · [正式站](https://easonlin1018.github.io/Anime/) · [部署紀錄](https://github.com/Easonlin1018/Anime/actions/runs/49103283873)
 
 正式 v34 的 49 筆現行報導整理為 43 張卡，保留 23 張歷史活動及全部 72 個舊 ID。松菸 3 篇報導、華山 5 篇報導各整理為一場。活動日期、來源、舊 ID 偏好、人工修正及七天留存通過跨瀏覽器重測。 [松菸原文](https://gnn.gamer.com.tw/detail.php?sn=315700) · [華山原文](https://woman.tvbs.com.tw/lifestyle/69068)
 
