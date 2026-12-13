@@ -279,8 +279,65 @@ function checkRelease(handoff, candidateSha, sentinel) {
   };
 }
 
+function currentReleaseIndex(handoff, repo) {
+  const published = handoff.productionRelease;
+  const pinned = handoff.nextProductCandidate;
+  const saved = Object.entries(handoff).filter(([key]) => /^previous.*Candidate$/u.test(key)).map(([, value]) => value);
+  const releaseRecords = [pinned, ...saved];
+  const sha = /^[a-f\d]{40}$/u;
+  const sameRuntime = (product, checkout, release, extra = []) => {
+    if (!sha.test(product ?? '') || !sha.test(checkout ?? '') || !/^series-storage-integration-\d+$/u.test(release)) return null;
+    if (product === checkout) return true;
+    const shared = ['index.html','sw.js','manifest.webmanifest','events.json','search-results','icons','vendor',
+      'sync-config.js','spotify-config.js','v11-core.js','v11-ui.js','v11-styles.css','cross-media.js','spotify-themes.js'];
+    try {
+      execFileSync('git', ['diff','--quiet',product,checkout,'--',...shared,`releases/${release}`, ...extra], { cwd:repo,stdio:'ignore' });
+      return true;
+    } catch (error) { return error.status === 1 ? false : null; }
+  };
+  function platforms(record) {
+    if (!record?.sha) return null;
+    const v = record.verification ?? {};
+    const simulator = check => {
+      if (!check || check.productSha !== record.sha || check.previewRevision !== record.sha) return { status:'pending' };
+      const bytesEqual = sameRuntime(record.sha,check.checkoutSha,record.release);
+      return { status:check.status === 'passed' && bytesEqual !== true ? 'unverified-runtime' : check.status,
+        productSha:check.productSha, checkoutSha:check.checkoutSha, previewRevision:check.previewRevision,
+        productBytesEqual:bytesEqual, verifiedShell:check.productionEntry ?? null, artifact:check.artifact, run:check.url,
+        ...(check.total ? { passed:check.passed,total:check.total } : {}),
+        ...(check.installed ? { installed:!!check.installed,standalone:!!check.standalone,offlineReopen:!!check.offlineReopen } : {}) };
+    };
+    let web = {status:"pending"};
+    if (v.webCloud?.sha === record.sha) {
+      const { checkoutSha = v.webCloud.sha } = v.webCloud;
+      const bytesEqual = sameRuntime(record.sha,checkoutSha,record.release,["scripts"]);
+      web = { ...v.webCloud,checkoutSha,productBytesEqual:bytesEqual,
+        status:v.webCloud.status === "passed" && bytesEqual !== true ? "unverified-runtime" : v.webCloud.status };
+    }
+    return { node:v.node ?? {status:'pending'}, browser:v.browser ?? {status:'pending'},
+      upgrade:v.serviceWorkerUpgrade ?? {status:'pending'}, web,
+      safari:simulator(v.iosSafari), homeScreen:simulator(v.iosHomeScreen),
+      pendingAcceptance:record.pendingAcceptance ?? [] };
+  }
+  const deployed = published?.productSha && releaseRecords.find(record =>
+    record?.release === published.release && record.sha === published.productSha && record.verification);
+  const candidate = pinned?.sha && pinned.sha !== published?.productSha ? pinned : null;
+  return { current:{
+    production:published?.productSha ? { release:published.release, productSha:published.productSha,
+      mergeSha:published.mergeSha,url:published.url,pagesRun:published.pagesRun,
+      deployment:published.pagesRun && published.mergeSha ? 'recorded' : 'pending', platforms:platforms(deployed) } : null,
+    candidate:candidate ? { release:candidate.release,productSha:candidate.sha,pullRequest:candidate.pullRequest,
+      status:candidate.status,platforms:platforms(candidate) } : null,
+    tasks:handoff.maintenanceWork ?? [],
+  } };
+}
 async function main() {
   const [command, parentId] = process.argv.slice(2);
+  if (command === 'current') {
+    const repo = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding:'utf8' }).trim();
+    const handoff = JSON.parse(await readFile(join(repo, 'qa', 'handoff-state.json'), 'utf8'));
+    return currentReleaseIndex(handoff, repo);
+  }
   if (command === 'check-review' || command === 'check-release') {
     const candidateSha = required(parentId, 'full candidate SHA', /^[a-f\d]{40}$/);
     const repo = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
@@ -314,7 +371,7 @@ async function main() {
     case 'history': return scope();
     case 'route': return route(entries, await inputJson());
     case 'hook': return hookContext(entries, (await inputJson()).session_id);
-    default: throw new Error('Use path, inspect, history, record, route, hook, check-review or check-release');
+    default: throw new Error('Use path, inspect, history, record, route, hook, current, check-review or check-release');
   }
 }
 

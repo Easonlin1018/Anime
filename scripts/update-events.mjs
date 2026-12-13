@@ -2,8 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { addDays, dateFromKey, extractEventDates, makeUtcDate, safeDate, taiwanToday } from "./event-dates.mjs";
-import { mergeEventRecords } from "./event-records.mjs";
+import { addDays, dateFromKey, extractActivityDates, extractEventDates, makeUtcDate, safeDate, taiwanToday } from "./event-dates.mjs";
+import { articleKey, eventDateFields, eventPublisherUrl, eventSourceFields, mergeEventRecords, publicEventUrl } from "./event-records.mjs";
 
 const SCHEMA_VERSION = 7;
 
@@ -92,7 +92,7 @@ const activityRules = [
         keywords: [
             "漫畫博覽會", "漫畫博覽", "漫博",
             "國際動漫節", "動漫節", "動漫展",
-            "同人展", "同人誌販售會", "動漫市集"
+            "同人展", "同人誌販售會", "動漫市集", "遊戲展"
         ]
     }
 ];
@@ -159,12 +159,6 @@ const onlineOnlyWords = [
     "活動副本", "活動任務"
 ];
 
-const recapWords = [
-    "圓滿落幕", "活動落幕", "已落幕", "正式閉幕",
-    "活動回顧", "會後報導", "活動紀實", "現場直擊",
-    "精彩回顧", "順利落幕", "完美落幕"
-];
-
 const physicalWords = [
     "快閃店", "快閃商店", "限定店", "限定商店",
     "咖啡", "café", "cafe", "餐廳", "特展", "動畫展",
@@ -174,15 +168,19 @@ const physicalWords = [
     "松菸", "駁二", "入場", "門票", "售票", "開幕", "開展"
 ];
 
-const maxSingleDateDuration = {
-    "快閃店": 65,
-    "主題餐廳／咖啡廳": 75,
-    "展覽": 125,
-    "見面會": 2,
-    "簽名會": 2,
-    "舞台／演出": 2,
-    "大型展會": 10
-};
+const organizerPages = [
+    { hostname:"www.goodsmile.com", path:/^\/zh\/event\/\d+\/?$/, publisher:"Good Smile Company" },
+    { hostname:"geight.io", path:/^\/geight-official\/[^/]+\/?$/, publisher:"G-EIGHT" },
+    { hostname:"tokyo-revengers-anime.com", path:/^\/news\/archives\/\d+\/?$/, publisher:"東京卍復仇者動畫官方網站" }
+];
+
+function organizerPageFor(url) {
+    const direct = eventPublisherUrl(url);
+    if (!direct) return null;
+    const page = new URL(direct);
+    return page.protocol === "https:" && !page.port
+        ? organizerPages.find(rule => rule.hostname === page.hostname && rule.path.test(page.pathname)) : null;
+}
 
 const fetchHeaders = {
     "User-Agent":
@@ -577,7 +575,30 @@ function extractPublicationDate(html, jsonObjects, fallbackDate) {
     return safeDate(fallbackDate);
 }
 
-function extractArticle(html, fallback) {
+function articleBodyHtml(html, organizerPage) {
+    const doc = String(html).replace(/<(script|style|nav|aside|footer)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+    const content = /<div\b[^>]*\bclass=["'][^"']*\bGN-lbox3B\b[^"']*["'][^>]*>/i.exec(doc)
+        || (organizerPage && /<div\b[^>]*\bclass=["'][^"']*\bsingle__content\b[^"']*["'][^>]*>/i.exec(doc));
+    if (!content) return /<article\b[^>]*>([\s\S]*?)<\/article>/i.exec(doc)?.[1]
+        || (organizerPage && /<main\b[^>]*>([\s\S]*?)<\/main>/i.exec(doc)?.[1]) || "";
+    const start = content.index + content[0].length;
+    const divTags = /<\/?div\b[^>]*>/gi;
+    divTags.lastIndex = start;
+    let depth = 1;
+    for (const tag of doc.matchAll(divTags)) {
+        depth += tag[0].startsWith("</") ? -1 : 1;
+        if (depth === 0) return doc.slice(start, tag.index);
+    }
+    return "";
+}
+
+function articleBodyText(value) {
+    return String(value || "")
+        .replace(/<\/(?:div|p|li|tr|h[1-6])\s*>|<br\b[^>]*>/gi, "\n")
+        .split(/\r?\n/).map(stripHtml).filter(Boolean).join("\n");
+}
+
+export function extractEventArticle(html, fallback, finalUrl = fallback.url) {
     const jsonObjects = parseJsonLd(html);
     const articleObject = jsonObjects.find(item => {
         const type = item?.["@type"];
@@ -587,45 +608,60 @@ function extractArticle(html, fallback) {
         );
     }) || {};
 
-    const title = stripHtml(
+    const originalTitle = stripHtml(
         articleObject.headline ||
         getMeta(html, "og:title") ||
-        getMeta(html, "twitter:title") ||
-        fallback.title
+        getMeta(html, "twitter:title")
     )
         .replace(/\s*[-|｜]\s*巴哈姆特.*$/i, "")
         .trim();
 
+    const title = originalTitle || fallback.title;
     const rawSummary =
         articleObject.description ||
         getMeta(html, "og:description") ||
-        getMeta(html, "description") ||
-        fallback.summary ||
-        "";
+        getMeta(html, "description");
 
-    const articleBody = cleanSummary(
-        articleObject.articleBody || "",
-        title
-    );
-
-    const summary = cleanSummary(rawSummary, title);
+    const direct = eventPublisherUrl(finalUrl);
+    const page = direct && new URL(direct);
+    const organizer = organizerPageFor(direct);
+    const articleBody = articleBodyText(articleObject.articleBody || articleBodyHtml(html, organizer));
+    const articleSummary = cleanSummary(rawSummary, title);
+    const summary = articleSummary || cleanSummary(fallback.summary || fallback.description, title);
     const publishedDate = extractPublicationDate(
         html,
         jsonObjects,
         fallback.publishedAt
     );
 
+    const declared = eventPublisherUrl(getMeta(html, "og:url") || articleObject.url);
+    const canonicalArticle = direct && declared && articleKey(direct) === articleKey(declared);
+    const isGnn = page?.hostname === "gnn.gamer.com.tw" && Boolean(normalizeGnnUrl(direct));
+    const reportedProvider = eventSourceFields(fallback).articleProvider;
+    const publishedName = articleObject.publisher?.name || getMeta(html, "og:site_name");
+    const feedName = reportedProvider?.url && page?.hostname === new URL(reportedProvider.url).hostname ? reportedProvider.name : "";
+    const publisher = organizer?.publisher || (isGnn ? "巴哈姆特 GNN" : stripHtml(publishedName || feedName));
+    const organizerDates = organizer && extractActivityDates({ body:articleBody, publishedAt:publishedDate });
+    const official = organizerDates?.dateConfidence === "high" && organizerDates.role === "event";
+    const verified = canonicalArticle && originalTitle && articleBody && publisher && (!organizer || official)
+        ? { method:official ? "organizer-page" : "publisher-page", role:official ? "organizer" : "media", publisher, url:direct } : null;
+
     return {
         ...fallback,
         title,
         summary: truncate(summary || articleBody, 420),
-        articleBody: truncate(articleBody, 6000),
+        articleSummary,
+        articleBody: truncate(articleBody, 18000),
         publishedAt: publishedDate?.toISOString() || null,
-        articleFetched: true
+        articleFetched: true,
+        url:verified?.url || fallback.url,
+        discoveryUrl:fallback.discoveryUrl || (direct !== fallback.url ? publicEventUrl(fallback.url) : ""),
+        articleProvider:verified ? { name:publisher, url:page.origin } : reportedProvider,
+        publisherVerification:verified
     };
 }
 
-function determineEventStatus(dateInfo, publishedAt, type, today) {
+function determineEventStatus(dateInfo, publishedAt, today) {
     const start = dateFromKey(dateInfo.startDate);
     const end = dateFromKey(dateInfo.endDate);
     const published = safeDate(publishedAt);
@@ -638,21 +674,6 @@ function determineEventStatus(dateInfo, publishedAt, type, today) {
         return { keep: false, status: "expired", reason: "expired" };
     }
 
-    if (start && !end) {
-        const maxDays = maxSingleDateDuration[type] || 30;
-        const assumedEnd = addDays(start, maxDays);
-
-        if (assumedEnd < today) {
-            return { keep: false, status: "expired", reason: "expired" };
-        }
-
-        return {
-            keep: true,
-            status: start > today ? "upcoming" : "ongoing-unconfirmed",
-            reason: ""
-        };
-    }
-
     if (start && end) {
         return {
             keep: true,
@@ -662,6 +683,7 @@ function determineEventStatus(dateInfo, publishedAt, type, today) {
     }
 
     if (end) return { keep:true, status:"ongoing-unconfirmed", reason:"" };
+    if (start && start > today) return { keep:true, status:"upcoming", reason:"" };
 
     if (!published) {
         return { keep: false, status: "unknown", reason: "missingDate" };
@@ -675,7 +697,7 @@ function determineEventStatus(dateInfo, publishedAt, type, today) {
 
     return {
         keep: true,
-        status: "date-unknown",
+        status: start ? "ongoing-unconfirmed" : "date-unknown",
         reason: ""
     };
 }
@@ -688,7 +710,7 @@ function isExpoNoise(title, type) {
     return !/(?:簽名會|見面會|演出|活動資訊|開幕|登場|舉辦|展期|門票|總整理|日期|時間)/.test(title);
 }
 
-function evaluateArticle(item, today, counters) {
+export function evaluateArticle(item, today, counters = {}) {
     const title = item.title || "";
     const summary = item.summary || "";
     const body = item.articleBody || "";
@@ -705,11 +727,6 @@ function evaluateArticle(item, today, counters) {
     }
 
     const primaryText = `${title} ${summary}`;
-
-    if (includesAny(primaryText, recapWords)) {
-        counters.recapRemoved++;
-        return null;
-    }
 
     if (
         includesAny(primaryText, onlineOnlyWords) &&
@@ -730,52 +747,51 @@ function evaluateArticle(item, today, counters) {
         return null;
     }
 
-    const dateText = `${title} ${summary} ${body.slice(0, 3200)}`;
-    const dateInfo = extractEventDates(
-        dateText,
-        item.publishedAt
-    );
+    const source = eventSourceFields(item);
+    const dateInfo = extractActivityDates({ title, summary:source.publisherVerification ? item.articleSummary : summary,
+        body:source.publisherVerification ? body : "", publishedAt:item.publishedAt });
 
     const status = determineEventStatus(
         dateInfo,
         item.publishedAt,
-        type,
         today
     );
     const venue = extractVenue(`${title} ${summary} ${body.slice(0, 2600)}`);
     const admission = extractAdmission(`${title} ${summary} ${body.slice(0, 2600)}`);
     const workTitles = extractWorkTitles(`${title} ${summary} ${body}`);
+    const savedSummary = truncate(summary, 320);
 
-    if (!status.keep) {
+    if (!status.keep || dateInfo.retrospective) {
         counters[`${status.reason}Removed`] =
             (counters[`${status.reason}Removed`] || 0) + 1;
-        return null;
+        if (dateInfo.retrospective) counters.recapRemoved = (counters.recapRemoved || 0) + 1;
+        // Carry dated coverage into reconciliation so a previously active occurrence can be corrected.
+        if (!dateInfo.endDate || (!dateInfo.retrospective && status.status !== "expired")) return null;
     }
 
     return {
         id: item.id,
         title,
-        summary: truncate(summary, 320),
+        summary: savedSummary,
         url: item.url,
-        source: item.source || "巴哈姆特 GNN",
+        ...source,
+        discoveryUrl:item.discoveryUrl || undefined,
         discoverySource: item.discoverySource,
         sourceTag: item.sourceTag || "",
-        type,
+        type:dateInfo.retrospective ? "活動回顧" : type,
         locations: finalLocations.length > 0
             ? finalLocations
             : ["台灣"],
         confidence: finalLocations.length > 0 ? "high" : "candidate",
         publishedAt: item.publishedAt || null,
-        eventStartDate: dateInfo.startDate,
-        eventEndDate: dateInfo.endDate,
-        eventStatus: status.status,
+        ...eventDateFields(dateInfo, source),
+        eventStatus: dateInfo.retrospective ? "expired" : status.status,
+        retrospective: dateInfo.retrospective || undefined,
         venue,
         admissionType: admission.admissionType,
         feeText: admission.feeText,
         workTitles,
-        searchCorpus: truncate(`${title} ${summary} ${body}`.replace(/\s+/g, " ").trim(), 12000),
-        dateConfidence: dateInfo.dateConfidence,
-        dateSource: dateInfo.dateSource,
+        searchCorpus: truncate([title, savedSummary, ...workTitles, dateInfo.evidenceText].filter(Boolean).join("\n"), 1400),
         verification:verifiedDateText(dateInfo, status.status)
     };
 }
@@ -808,7 +824,7 @@ function sortEvents(events, today) {
     });
 }
 
-async function fetchTextWithRetries(url, attempts = 4, timeout = 25000) {
+async function fetchTextWithRetries(url, attempts = 4, timeout = 25000, includeFinalUrl = false) {
     let lastError = null;
     for (let attempt = 1; attempt <= attempts; attempt++) {
         const controller = new AbortController();
@@ -824,7 +840,8 @@ async function fetchTextWithRetries(url, attempts = 4, timeout = 25000) {
                 throw error;
             }
             if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
-            return await response.text();
+            const text = await response.text();
+            return includeFinalUrl ? { text, finalUrl:response.url } : text;
         } catch (error) {
             lastError = error;
             if (attempt < attempts && !error.rateLimited) await delay(1800 * attempt + Math.floor(Math.random() * 900));
@@ -837,13 +854,24 @@ function makeExternalId(url, title) {
     return `ext-${crypto.createHash("sha256").update(`${url}|${title}`).digest("hex").slice(0,16)}`;
 }
 
-function parseGenericRss(xml, sourceName, fetchArticle = false) {
+export function rssArticleProvider(block) {
+    const node = /<source\b([^>]*)>([\s\S]*?)<\/source>/i.exec(block);
+    const name = node && stripHtml(node[2]);
+    if (!name) return null;
+    const raw = /\burl\s*=\s*["']([^"']+)["']/i.exec(node[1])?.[1];
+    const url = raw && eventPublisherUrl(decodeEntities(raw));
+    return { name, ...(url ? { url } : {}) };
+}
+
+export function parseGenericRss(xml, sourceName, fetchArticle = false) {
     const blocks = String(xml).match(/<item\b[\s\S]*?<\/item>/gi) || [];
     return blocks.map(block => {
         const title = stripHtml(getTag(block,"title")).replace(/\s+-\s+[^-]+$/, "").trim();
         const url = stripHtml(getTag(block,"link")) || stripHtml(getTag(block,"guid"));
         const rawDescription = getTag(block,"description");
-        const summary = truncate(cleanSummary(rawDescription, title), 1200);
+        const articleProvider = rssArticleProvider(block);
+        const cleanedDescription = cleanSummary(rawDescription, title);
+        const summary = cleanedDescription === articleProvider?.name ? "" : truncate(cleanedDescription, 1200);
         return {
             id: makeExternalId(url,title),
             title,
@@ -851,10 +879,11 @@ function parseGenericRss(xml, sourceName, fetchArticle = false) {
             summary,
             publishedAt: safeDate(stripHtml(getTag(block,"pubDate")))?.toISOString() || null,
             discoverySource: sourceName,
+            discoveryUrl: publicEventUrl(url),
             sourceTag: "外部來源",
-            source: sourceName,
+            articleProvider,
             isRss: true,
-            skipFetch: !fetchArticle,
+            skipFetch: !fetchArticle && !organizerPageFor(url),
             articleFetched: false,
             externalArticle: fetchArticle
         };
@@ -1030,9 +1059,10 @@ async function enrichArticles(items, sourceErrors, counters) {
     for (const item of items) {
         if (item.skipFetch) { results.push(item); continue; }
         try {
-            const html = await fetchTextWithRetries(item.url, 3, 22000);
+            const { text, finalUrl } = await fetchTextWithRetries(item.url, 3, 22000, true);
             counters.articleFetchSuccess++;
-            results.push(extractArticle(html,item));
+            const original = extractEventArticle(text,item,finalUrl);
+            results.push(original.publisherVerification ? original : item);
         } catch (error) {
             counters.articleFetchFailure++;
             if (error.rateLimited) counters.rateLimited++;
@@ -1087,38 +1117,36 @@ function verifiedDateText(dates, status) {
     return dates.endDate ? "已自動擷取活動期間，仍請以原文與主辦方公告為準。" : "只擷取到開始日期，結束日期請查看原文確認。";
 }
 
-function reparseStoredDates(event) {
-    const corpus = (event.searchCorpus || `${event.title || ""} ${event.summary || ""}`).slice(0, 3200);
-    const parsed = extractEventDates(corpus, event.publishedAt, { includeTicketDates:true });
-    const correctingTicketDate = parsed.ticketDates.includes(event.eventStartDate)
-        && parsed.startDate !== event.eventStartDate;
-    // Preserve dates confirmed by the older fetch unless the original text
-    // identifies them as ticket dates. The same start can gain a known end.
-    if (!parsed.startDate && !parsed.endDate && !correctingTicketDate) return event;
-    if (event.eventStartDate && parsed.startDate !== event.eventStartDate && !correctingTicketDate) return event;
-    if (event.eventEndDate && !parsed.endDate && !correctingTicketDate) return event;
-    const repaired = { ...event, eventStartDate:parsed.startDate, eventEndDate:parsed.endDate,
-        dateConfidence:parsed.dateConfidence, dateSource:parsed.dateSource };
-    if (event.eventStartDate !== parsed.startDate || event.eventEndDate !== parsed.endDate) {
+export function reparseStoredEvent(event) {
+    const source = eventSourceFields(event);
+    const carried = { ...event, ...source };
+    if (event.dateEvidence?.kind === "verified" && source.publisherVerification &&
+        articleKey(event.dateEvidence.url) === articleKey(source.publisherVerification.url)) return carried;
+    const parsed = extractActivityDates({ ...event, body:String(event.searchCorpus || "").slice(0, 12000) });
+    // A stored date alone cannot prove that the activity is running or has ended.
+    const repaired = { ...carried, ...eventDateFields(parsed, {}), retrospective:parsed.retrospective || undefined };
+    if (parsed.retrospective) repaired.type = "活動回顧";
+    if (parsed.retrospective || event.eventStartDate !== parsed.startDate || event.eventEndDate !== parsed.endDate) {
         repaired.verification = verifiedDateText(parsed, parsed.startDate || parsed.endDate ? "" : "date-unknown");
     }
     return repaired;
 }
 
 export function reconcileEventCatalog(existing, freshEvents, today, now) {
-    const merged = mergeEventRecords(existing.events.map(reparseStoredDates), freshEvents, existing.archive);
+    const storedArchive = existing.archive.map(reparseStoredEvent);
+    const merged = mergeEventRecords(existing.events.map(reparseStoredEvent), freshEvents, storedArchive);
     const active = [], expired = [];
     for (const row of merged.events) {
         const status = determineEventStatus({
             startDate:row.eventStartDate, endDate:row.eventEndDate
-        }, row.publishedAt, row.type, today);
-        if (status.keep) active.push({ ...row, eventStatus:status.status });
-        else expired.push({ ...row, eventStatus:"expired", archivedAt:now.toISOString() });
+        }, row.publishedAt, today);
+        if (status.keep && !row.retrospective) active.push({ ...row, eventStatus:status.status });
+        else expired.push({ ...row, eventStatus:row.retrospective || status.status === "expired" ? "expired" : "date-unknown", archivedAt:now.toISOString() });
     }
     const activeIds = new Set(active.map(event => event.id));
     const archiveCutoff = addDays(today, -ARCHIVE_DAYS);
     const archiveMap = new Map();
-    for (const event of [...existing.archive, ...expired]) {
+    for (const event of [...storedArchive, ...expired]) {
         const ended = dateFromKey(event.eventEndDate) || safeDate(event.archivedAt) || safeDate(event.publishedAt);
         if (event.id && !activeIds.has(event.id) && ended && ended >= archiveCutoff) archiveMap.set(event.id, event);
     }
@@ -1302,7 +1330,6 @@ function runSelfTests() {
         const status = determineEventStatus(
             dates,
             test.publishedAt,
-            test.type,
             today
         );
 

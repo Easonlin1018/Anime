@@ -40,11 +40,12 @@ const predecessors = new Map([
     ["series-storage-integration-24","7de5136ea6946c7532d94fde61062a55c295b0d1"],
     ["series-storage-integration-25","ee30d6b556e26a8e512d66385c0f587c528eb134"],
     ["series-storage-integration-26","84c76e02e260d2de0e173d845374f757574fe43a"],
-    ["series-storage-integration-27","4af7fc42e8229e8a5acf4791ab23d0881d924ac5"]
+    ["series-storage-integration-27","4af7fc42e8229e8a5acf4791ab23d0881d924ac5"],
+    ["series-storage-integration-28","c4d25bdc58c9fdc5985a231f5e441b57d62e9f76"]
 ]);
 const old = "currently-watching-1";
 const legacyCache = "anime-tracker-v11-" + old;
-const version = "series-storage-integration-28";
+const version = "series-storage-integration-29";
 const release = "releases/" + version + "/";
 const currentCache = "anime-tracker-v11-" + version;
 const area = "/Anime/";

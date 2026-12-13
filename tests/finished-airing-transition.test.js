@@ -6,6 +6,7 @@ const { test } = require("node:test");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const eventSettingsSource = require("./event-settings-source.cjs");
 const V = require(appSourcePath("v11-core.js"));
 
 const root = path.resolve(__dirname, "..");
@@ -25,6 +26,7 @@ function between(source, start, end) {
 // Actual category/metadata/migration/startup functions and the actual v11
 // persistence wrapper. Browser, clock, network and storage are isolated I/O.
 const production = [
+    eventSettingsSource(html),
     between(html, "function stripDisplayYear", "async function searchWikipedia"),
     between(html, "function normalizeAnimeAliasList", "function deriveAliasVariants"),
     between(html, "function getAniListMediaId", "function getMediaIdentityTitles"),
