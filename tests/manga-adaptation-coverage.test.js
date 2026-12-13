@@ -111,7 +111,7 @@ test("conflicting independent citations remain visible, and manual records never
 
 test("a publisher can explicitly suggest a starting volume without supplying chapter or coverage bounds", () => {
     const source = {label:"講談社官方來源",url:"https://kodansha.us/2024/04/05/kodanshas-spring-2024-anime-season/",checkedOn:"2026-12-13"};
-    for (const [animation,currentManga] of [["151970","122063"],["1900001773","1900001337"]]) {
+    for (const [animation,currentManga,unrelatedWikidata] of [["151970","122063","Q42"],["1900001773","1900001337","Q710000001"]]) {
         const publisher = {kind:"official",manga:{provider:"anilist",id:currentManga},
             anime:{id:animation,format:"TV",label:"第一季"},edition:{kind:"other",label:"講談社英文單行本"},source,nextVolume:7};
         const entry = manga(library({sourceId:currentManga, anilistMangaId:currentManga,sourceUrl:`https://anilist.co/manga/${currentManga}`}));
@@ -127,6 +127,8 @@ test("a publisher can explicitly suggest a starting volume without supplying cha
         assert.deepEqual(project({...entry,title:"同名", sourceId:"199999999", anilistMangaId:"199999999",
             sourceUrl:"https://anilist.co/manga/199999999"},publisher),[]);
         assert.deepEqual(project({...entry,sourceProvider:undefined},publisher),[]);
+        assert.deepEqual(project({...entry,sourceProvider:"wikidata",dataSource:"Wikidata",sourceId:unrelatedWikidata,
+            sourceUrl:`https://www.wikidata.org/wiki/${unrelatedWikidata}`,anilistMangaId:currentManga},publisher),[]);
         assert.deepEqual(project(entry,{...publisher,nextVolume:"7"}),[]);
         assert.deepEqual(project({...entry,verifiedEvidence:[publisher]}),[]);
         const [disputed] = project(entry,publisher,{...publisher,nextVolume:8,source:{...source,url:"https://example.org/a-second-source"}});
@@ -138,6 +140,17 @@ test("a publisher can explicitly suggest a starting volume without supplying cha
         assert.equal(groups.find(group => group.anime.id === "176508").advice,null);
         assert.equal(groups.find(group => group.edition.kind === "ja-volume").advice,null);
         assert.equal(groups.find(group => group.edition.label === "講談社英文單行本").advice.volume,7);
+        for (const source of [{},{url:"https://example.net/alternate-range",checkedOn:"2026-12-12"}]) {
+            const coverage = volumes => record("same-cut",animation,{edition:publisher.edition,chapterRanges:[],volumeRanges:volumes,source});
+            const [conflict] = project({...entry,adaptationCoverage:[coverage([range(1,9)])]},publisher);
+            assert.equal(conflict.conflict,true);
+            assert.equal(conflict.advice,null);
+            assert.equal(conflict.verifiedSources[0].nextVolume,7);
+            assert.deepEqual(conflict.entries[0].volumeRanges,[range(1,9)]);
+            const [partialVolume] = project({...entry,adaptationCoverage:[coverage([range(1,7)])]},publisher);
+            assert.equal(partialVolume.conflict,false);
+            assert.equal(partialVolume.advice.volume,7);
+        }
     }
 });
 
@@ -152,12 +165,15 @@ test("precise add, edit and delete change only coverage; stale, moved, deleted a
     assert.deepEqual(preserved,unmodified);
     const [rangeEntry] = adaptationCoverage;
     assert.notEqual(rangeEntry.id,fields.id);
-    assert.equal(updatedAt,edited);
+    assert.equal(updatedAt,originalUpdatedAt);
+    assert.equal(add.works[0].updatedAt,works[0].updatedAt);
+    assert.equal(rangeEntry.updatedAt,edited);
     assert.equal(V.changeMangaAdaptationCoverage(works,context(works,{coverage:{...fields,source:{url:"javascript:alert(1)"}}}),edited).reason,"invalid");
     assert.equal(V.changeMangaAdaptationCoverage(works,context(works,{coverage:{...fields,source:{checkedOn:"2099-12-12"}}}),edited).reason,"invalid");
     const selection = context(add.works,{coverageId:rangeEntry.id,updatedAt:rangeEntry.updatedAt,coverage:{...fields,notes:"修訂"}});
     const update = V.changeMangaAdaptationCoverage(add.works,selection,later);
     assert.equal(manga(update.works).adaptationCoverage[0].notes,"修訂");
+    assert.equal(manga(update.works).updatedAt,originalUpdatedAt);
     assert.equal(V.changeMangaAdaptationCoverage(update.works,selection,later).reason,"stale");
     const changedSource = library({sourceId:"199111",adaptationCoverage});
     assert.equal(V.changeMangaAdaptationCoverage(changedSource,selection,later).reason,"stale");
@@ -167,7 +183,30 @@ test("precise add, edit and delete change only coverage; stale, moved, deleted a
     const remove = V.changeMangaAdaptationCoverage(update.works,context(update.works,{coverageId:rangeEntry.id,updatedAt:later,remove:true}),later);
     assert.equal(remove.reason,"deleted");
     assert.ok(manga(remove.works).adaptationCoverage[0].deletedAt);
+    assert.equal(manga(remove.works).updatedAt,originalUpdatedAt);
     assert.deepEqual(project(manga(remove.works)),[]);
+});
+
+test("a real later coverage-only edit cannot overwrite another device's progress or notes in either merge order", () => {
+    const works = library({currentChapter:4,notes:"Old note"});
+    const reader = V.updateMangaProgress(works,mediaId,10,0,edited);
+    const freshWork = {...reader.work,mediaEntries:[{...reader.media,notes:"New note"}]};
+    const authorship = V.changeMangaAdaptationCoverage(works,context(works,{coverage:record("season","154587")}),later);
+    assert.equal(authorship.changed,true);
+    assert.equal(manga(authorship.works).updatedAt,manga(works).updatedAt);
+    const edits = {animeList:[],works:authorship.works,mangaReadHistory:[]};
+    const readings = {animeList:[],works:[freshWork],mangaReadHistory:[reader.historyRecord]};
+    for (const [local,remote] of [[readings,edits],[edits,readings]]) {
+        for (const merged of [V.mergeCloudPayload(local,remote),V.importBackup(local,V.createBackup(remote),"merge")]) {
+            assert.equal(manga(merged.works).currentChapter,14);
+            assert.equal(manga(merged.works).lastReadAt,edited);
+            assert.equal(manga(merged.works).notes,"New note");
+            assert.equal(manga(merged.works).adaptationCoverage[0].updatedAt,later);
+            assert.equal(manga(merged.works).updatedAt,edited);
+            assert.equal(merged.works[0].updatedAt,edited);
+            assert.deepEqual(merged.mangaReadHistory,[reader.historyRecord]);
+        }
+    }
 });
 
 test("older backup and cloud merges keep coverage edits and tombstones independently of reading metadata", () => {

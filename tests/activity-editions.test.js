@@ -5,7 +5,7 @@ const {test} = require("node:test");
 const records = import("../scripts/event-records.mjs");
 const updater = import("../scripts/update-events.mjs");
 const dates = import("../scripts/event-dates.mjs");
-const V = require("../releases/series-storage-integration-32/v11-core.js");
+const V = require(require("./release-path.cjs")("v11-core.js"));
 
 function edition(id, title, options = {}) {
     const url = `https://${id}.example/activity`;
@@ -174,4 +174,42 @@ test("a shared ticket URL retains verified distinct occurrences and still permit
         assert.deepEqual(mergeEventRecords([legacy],[corrected]).events.map(row=>row.id),[legacy.id]);
         assert.deepEqual(V.mergeActivityRows([legacy,corrected]).map(row=>row.id),[legacy.id]);
     }
+});
+
+test("shared ticket links do not erase explicitly different names or discovered cities", async () => {
+    const {mergeEventRecords,sameEventEdition} = await records;
+    for (const [aId,bId,aName,bName] of [
+        ["paper-193","gallery-193","天然紙路藝術節","無聲映像文化展"],
+        ["echo-762","horizon-762","湖濱季風展演","海線走讀博覽會"]
+    ]) {
+        const a = { ...edition(aId,`「${aName}」活動公告`), eventName:aName };
+        const named = { ...a,id:bId,eventName:bName };
+        const quoted = { ...a,id:bId,title:`「${bName}」活動公告`,eventName:undefined };
+        const discovery = { ...a,dateEvidence:{kind:"discovery",role:"event"} };
+        const otherCity = { ...discovery,id:bId,locations:["高雄市"] };
+        for (const [first,second] of [[a,named],[{...a,eventName:undefined},quoted],[discovery,otherCity]]) {
+            assert.equal(sameEventEdition(first,second),false);
+            for (const [left,right] of [[first,second],[second,first]]) {
+                assert.equal(mergeEventRecords([left],[right]).events.length,2);
+                assert.equal(V.mergeActivityRows([left,right]).length,2);
+            }
+        }
+        const syndicated = { ...a,id:bId,title:`現場新聞：「${aName}」完整資訊`,locations:["臺北市"] };
+        assert.equal(mergeEventRecords([a],[syndicated]).events.length,1);
+        assert.equal(V.mergeActivityRows([a,syndicated]).length,1);
+        const revision = { ...named,id:a.id,locations:["高雄"],lastSeenAt:"2026-12-24T10:00:00Z" };
+        assert.deepEqual(mergeEventRecords([a],[revision]).events.map(row=>[row.id,row.eventName,row.locations]),[[a.id,bName,["高雄"]]]);
+        assert.deepEqual(V.mergeActivityRows([a,revision]).map(row=>[row.id,row.eventName,row.locations]),[[a.id,bName,["高雄"]]]);
+    }
+});
+
+test("a stored alias proves only the source URL recorded for that exact member", () => {
+    const a = edition("alias-proof-a","「潮汐旅行聯展」");
+    const b = edition("alias-proof-b","「潮汐旅行聯展」媒體現場");
+    const group = {...a,eventAliasIds:[a.id,b.id],eventSources:[a,b],alternateSourceUrls:[b.url]};
+    assert.equal(V.activitySourceIdentityProof(group,{...b,url:`${b.url}?utm_source=rss#heading`}),true);
+    assert.equal(V.activitySourceIdentityProof(group,{...b,url:"https://redirect.example/article",alternateSourceUrls:[b.url]}),true);
+    assert.equal(V.activitySourceIdentityProof(group,{...b,url:a.url}),false);
+    assert.equal(V.activitySourceIdentityProof(group,{...b,url:"https://other.example/unrelated"}),false);
+    assert.equal(V.activitySourceIdentityProof(group,{...b,id:"unknown-member"}),false);
 });

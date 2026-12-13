@@ -144,7 +144,8 @@ function eventIdentity(event) {
             editionClaims.filter(value => value.startsWith("第")), editionClaims.filter(value => /^[春夏秋冬]/u.test(value)),
             editionClaims.filter(value => value.endsWith("站"))],
         timed:/簽名|見面|演唱會|音樂會|舞台|演出|開幕式|場次/u.test(`${event.type || ""} ${heading}`),
-        names, works, listedWorks, heading:headingName.length >= 4 && !broadName.test(headingName) ? headingName : "",
+        eventName:typeof event.eventName === "string" ? eventText(event.eventName) : "", names, works, listedWorks,
+        heading:headingName.length >= 4 && !broadName.test(headingName) ? headingName : "",
         namedWorkHeading:fromWork.length >= 6 && !works.includes(fromWork) ? fromWork : "",
         publisher:/^(?:googlenews|bingnews)/.test(publisher) ? "" : publisher
     };
@@ -152,6 +153,7 @@ function eventIdentity(event) {
 
 const intersects = (left, right) => left.some(value => right.includes(value));
 const conflicts = (left, right) => left.length > 0 && right.length > 0 && !intersects(left, right);
+const different = (left, right) => Boolean(left && right && left !== right);
 
 export function sameEventEdition(left, right) {
     if (!left.type || left.type !== right.type || left.retrospective || right.retrospective
@@ -165,7 +167,7 @@ export function sameEventEdition(left, right) {
     if (!(a.venue && a.venue === b.venue) && !(a.address && a.address === b.address)) return false;
     if ((a.timed || b.timed || a.session.length || b.session.length)
         && (!a.session.length || !b.session.length || a.session.slice().sort().join("|") !== b.session.slice().sort().join("|"))) return false;
-    if (conflicts(a.works,b.works) || conflicts(a.names,b.names)) return false;
+    if (different(a.eventName,b.eventName) || conflicts(a.works,b.works) || conflicts(a.names,b.names)) return false;
     const aTitle = eventText(left.title), bTitle = eventText(right.title);
     const sharedName = intersects(a.names,b.names) || Boolean(a.heading && a.heading === b.heading);
     const sharedWork = intersects([...a.works, ...a.listedWorks], [...b.works, ...b.listedWorks]);
@@ -202,11 +204,12 @@ function sharedArticleScopeConflict(left, right) {
     const a = eventIdentity(left), b = eventIdentity(right);
     const clocks = session => session.filter(value => /^\d{4,}$/u.test(value));
     const labels = session => session.filter(value => !/^\d{4,}$/u.test(value));
-    if (conflicts(clocks(a.session),clocks(b.session)) || conflicts(labels(a.session),labels(b.session))
+    // A shared ticket page can list separate editions even before their dates have been verified.
+    if (different(a.eventName,b.eventName) || conflicts(a.names,b.names) || different(a.city,b.city)
+        || conflicts(clocks(a.session),clocks(b.session)) || conflicts(labels(a.session),labels(b.session))
         || a.editions.some((values,index) => conflicts(values,b.editions[index]))) return true;
     if (left.dateEvidence?.kind !== "verified" || right.dateEvidence?.kind !== "verified") return false;
-    if ((a.city && b.city && a.city !== b.city) || (a.address && b.address && a.address !== b.address)
-        || a.rooms.some((values,index) => conflicts(values,b.rooms[index]))) return true;
+    if (different(a.address,b.address) || a.rooms.some((values,index) => conflicts(values,b.rooms[index]))) return true;
     if (a.venue && b.venue && a.venue !== b.venue && !(a.address && a.address === b.address)) return true;
     if (left.dateEvidence.role === "closing" || right.dateEvidence.role === "closing") return false;
     return ["eventStartDate","eventEndDate"].some(field => left[field] && right[field] && left[field] !== right[field]);

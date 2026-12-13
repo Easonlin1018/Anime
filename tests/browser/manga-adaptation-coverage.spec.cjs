@@ -50,13 +50,14 @@ async function openAdaptation(page) {
     return details;
 }
 
-async function addCoverage(panel,{ id,label,format,edition,chapters = "",volumes = "",citation = "" }) {
+async function addCoverage(panel,{ id,label,format,edition,editionLabel = "",chapters = "",volumes = "",citation = "" }) {
     await panel.getByText("新增改編範圍",{exact:true}).click();
     const form = panel.locator('.manga-adaptation-form[data-coverage-id=""]');
     await form.getByLabel("動畫的 AniList 網址或 ID").fill(id);
     await form.getByLabel("季別或劇場版名稱").fill(label);
     await form.getByLabel("動畫型態").selectOption(format);
     await form.getByLabel("漫畫版本",{exact:true}).selectOption(edition);
+    if (editionLabel) await form.getByLabel("其他版本名稱").fill(editionLabel);
     if (chapters) await form.getByLabel("涵蓋話數").fill(chapters);
     if (volumes) await form.getByLabel("涵蓋冊數").fill(volumes);
     if (citation) {
@@ -118,6 +119,9 @@ test("the official Shangri-La Frontier continuation applies only to the exact ma
         id,title:name,currentChapter:12,sourceProvider:"anilist",sourceId,anilistMangaId:sourceId,
         sourceUrl:`https://anilist.co/manga/${sourceId}`,sourceFormat:"MANGA",dataSource:"AniList"
     },stamp));
+    works.push(V.createStandaloneWork("manga",{id:"raw-cross-id",title:name,currentChapter:12,
+        sourceProvider:"wikidata",sourceId:"Q42",sourceUrl:"https://www.wikidata.org/wiki/Q42",dataSource:"Wikidata",anilistMangaId:"122063"
+    },stamp));
     await openFixture(page,context,{works,history:[]});
     await page.locator('[data-v11-page="manga"]').click();
     const modal = page.getByRole("dialog",{name,exact:true});
@@ -134,10 +138,23 @@ test("the official Shangri-La Frontier continuation applies only to the exact ma
     await expect(season.getByText(/第 59 話|1–6 冊/u)).toHaveCount(0);
     const stored = await page.evaluate(workKey => JSON.parse(localStorage.getItem(workKey)),V.WORKS_KEY);
     expect(stored.flatMap(work => work.mediaEntries).find(entry => entry.id === "official").adaptationCoverage).toBeUndefined();
-    await page.keyboard.press("Escape");
-    await expect(modal).toBeHidden();
-    await page.locator('#cross-media-list button[data-media-id="same-title"][data-open-work]').click();
-    await panel.getByText("動畫改編範圍",{exact:true}).click();
-    await expect(panel).toContainText("目前沒有可核對的接續建議");
-    await expect(panel.locator("[data-adaptation-recommendation]")).toHaveCount(0);
+
+    await addCoverage(panel,{id:"151970",label:"第一季",format:"TV",edition:"ja-volume",volumes:"1–12"});
+    const official = panel.locator('[data-adaptation-anime="151970"][data-edition-kind="other"]');
+    await official.getByText("第一季 · 講談社英文單行本",{exact:true}).click();
+    await expect(official.locator("[data-adaptation-recommendation]")).toBeVisible();
+    await addCoverage(panel,{id:"151970",label:"第一季",format:"TV",edition:"other",editionLabel:"講談社英文單行本",
+        volumes:"1–9",citation:"https://example.org/alternative-range"});
+    await expect(official).toContainText("範圍或來源有衝突");
+    await expect(official.getByText("1–9 冊",{exact:true})).toBeVisible();
+    await expect(official).toContainText("出版方記錄的接續冊數 · 第 7 冊");
+    await expect(official.locator("[data-adaptation-recommendation]")).toHaveCount(0);
+    for (const id of ["same-title","raw-cross-id"]) {
+        await page.keyboard.press("Escape");
+        await expect(modal).toBeHidden();
+        await page.locator(`#cross-media-list button[data-media-id="${id}"][data-open-work]`).click();
+        await panel.getByText("動畫改編範圍",{exact:true}).click();
+        await expect(panel).toContainText("目前沒有可核對的接續建議");
+        await expect(panel.locator("[data-adaptation-recommendation]")).toHaveCount(0);
+    }
 });
