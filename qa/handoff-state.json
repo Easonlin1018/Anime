@@ -3016,5 +3016,74 @@
       "https://github.com/Easonlin1018/Anime/pull/33#scout",
       "HANDOFF.md"
     ]
-  }
+  },
+  "maintenanceWork": [
+    {
+      "id": "T01",
+      "priority": "P0",
+      "title": "活動日期與狀態",
+      "status": "candidate-validation"
+    },
+    {
+      "id": "T02",
+      "priority": "P0",
+      "title": "可核實的活動來源",
+      "status": "candidate-validation"
+    },
+    {
+      "id": "T03",
+      "priority": "P0",
+      "title": "隔離損壞的活動設定",
+      "status": "candidate-validation"
+    },
+    {
+      "id": "T04",
+      "priority": "P1",
+      "title": "同場活動與舊 ID",
+      "status": "pending"
+    },
+    {
+      "id": "T05",
+      "priority": "P1",
+      "title": "安全跨裝置同步",
+      "status": "deployment-verification-blocked",
+      "blocker": "Production sync-config has no project or test identities. Repository RLS SQL was inspected. Live schema/RLS and real two-account tests are pending."
+    },
+    {
+      "id": "T06",
+      "priority": "P1",
+      "title": "分頁、捲動與返回",
+      "status": "baseline-confirmed"
+    },
+    {
+      "id": "T07",
+      "priority": "P1",
+      "title": "首次使用與空狀態",
+      "status": "baseline-confirmed"
+    },
+    {
+      "id": "T08",
+      "priority": "P1",
+      "title": "繼續觀看與閱讀",
+      "status": "in-development"
+    },
+    {
+      "id": "T09",
+      "priority": "P1",
+      "title": "資料管理、活動與提醒層級",
+      "status": "baseline-confirmed"
+    },
+    {
+      "id": "T10",
+      "priority": "P1",
+      "title": "目前版本與驗收索引",
+      "status": "candidate-validation"
+    },
+    {
+      "id": "T11",
+      "priority": "P2",
+      "title": "動畫與原作接續資訊",
+      "status": "design-ready"
+    }
+  ]
 }

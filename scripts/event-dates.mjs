@@ -31,16 +31,32 @@ export function taiwanToday(now = new Date()) {
     return makeUtcDate(Number(parts.year), Number(parts.month), Number(parts.day));
 }
 
-const datePattern = /(?<![\d./-])(?:(?:(20\d{2})\s*年\s*|(明年|今年)\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*(?:日|號)?|(?:(20\d{2})\s*[/.-]\s*)?(\d{1,2})\s*[/.-]\s*(\d{1,2}))(?!\d)/g;
-const rangeSeparator = /^(?:\s*[（(][一二三四五六日天月火水木金土週星期]+[）)])?(?:\s*\d{1,2}[:：]\d{2})?\s*(?:起|開始|開展|登場|展出|舉辦|舉行)?\s*(?:至|到|迄|~|-)\s*$/;
+const datePattern = /(?<![\d./])(?<!\d{4}-)(?:(?:(20\d{2})\s*年\s*|(明年|今年)\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*(?:日|號)?|(?:(20\d{2})\s*[/.-]\s*)?(\d{1,2})\s*[/.-]\s*(\d{1,2}))(?!\d)/g;
+const rangeSeparator = /^(?:\s*[（(](?:[一二三四五六日天月火水木金土週星期]+|Mon|Tue|Wed|Thu|Fri|Sat|Sun)[）)])?(?:\s*\d{1,2}[:：]\d{2})?\s*(?:起|開始|開展|登場|展出|舉辦|舉行)?\s*(?:至|到|迄|~|-)\s*$/i;
 const compactRange = /^\s*(至|到|迄|~|-|、)\s*(\d{1,2})\s*[日號](?!\d)/;
 const consecutiveSeparator = /^\s*[、,，]\s*$/;
-const endOnlyLabel = /(?:(?:展覽|活動|展期|展出|開放|持續|展至|展到|延長|營業|展覽會期)[^。；;，,]{0,12}(?:至|到|迄))\s*$/;
-const explicitEventLabel = /(?:展覽日期|展覽期間|活動日期|活動期間|演出日期|演出時間|展出日期|展出期間|展期)\s*[:：|｜]?\s*$/;
+const endOnlyLabel = /(?:展覽|活動|展期|展出|開放|持續|延長|營業|舉辦|舉行|展)[^，,。；;！？!?\n]{0,18}(?:至|到|迄)\s*$/;
+const explicitEventLabel = /(?:展覽日期|展覽期間|活動日期|活動時間|活動期間|演出日期|演出時間|展出日期|展出期間|展期|開催期間|Event Dates?|(?:^|[。；;\n])\s*日期\s*[:：\n])\s*\/?\s*[:：|｜]?\s*$/i;
 const clauseBoundary = /[，,。；;！？!?\n|｜]/;
-const ticketWord = /預購|預售|早鳥|售票|開賣|啟售|報名|登記|抽選|抽籤|發售|截止|新聞發布/g;
-const eventWord = /展覽日期|展覽期間|活動日期|活動時間|活動期間|演出日期|展出日期|展出期間|展期|開展|開幕|登場|展出|正式展開|舉辦|舉行|開演|演出|開唱/g;
-const relativeStart = /(?:自)?(?:即日|今日|今天|明日|明天)(?:起|於)|(?:自)?[今明]起/g;
+const ticketWord = /預購|預售|早鳥|售票|開賣|啟售|報名|登記|抽選|抽籤|發售|截止|新聞發布|特賣|優惠|折扣|線上販售|取貨|領取/g;
+const eventWord = /展覽日期|展覽期間|活動日期|活動時間|活動期間|演出日期|展出日期|展出期間|展期|開展|開幕|登場|展出|正式展開|正式營運|開張|進駐|舉辦|舉行|開演|演出|開唱/g;
+const relativeStart = /(?:自)?(?:即日|今日|今天|明日|明天)(?:起|於)|(?:自)?[今明]起|[今明][（(]\d{1,2}[）)]日/g;
+const retiredActivity = /(?:圓滿|完美|順利|正式|已經?|現已|宣告)?(?:落幕|閉幕)|(?:展期|展覽|活動)(?:已經?)?結束/;
+const recapLabel = /活動回顧|會後報導|活動紀實|精彩回顧|入場(?:人數|人次)再?破紀錄/;
+const futureMarker = /即將|將(?:會|於|在)?|預計|預定|預告|預定於|即將於/;
+const earlierOccurrence = /去年|前年|上屆|上一屆|上次|前一屆|前一站|先前|曾於/;
+
+export function isRetrospectiveActivity(title, lead = "") {
+    const headline = String(title || "").normalize("NFKC");
+    const leadClause = String(lead || "").normalize("NFKC").split(clauseBoundary)[0].slice(0, 145);
+    for (const section of [headline, leadClause]) {
+        const closing = section.match(retiredActivity);
+        if (!closing) continue;
+        const before = section.slice(0, closing.index);
+        if (!earlierOccurrence.test(before) && !futureMarker.test(before.slice(-34))) return true;
+    }
+    return recapLabel.test(headline) && !/(?:將|預告|預計|預定|即將).{0,14}(?:活動|展出|登場|舉行)/.test(headline);
+}
 
 function yearOf(month, base) {
     const baseMonth = base.getUTCMonth() + 1;
@@ -59,7 +75,7 @@ function calendarDate(token, base, start = null) {
 
 function nearbyMarkers(left, right, pattern) {
     const beforeClause = left.split(clauseBoundary).at(-1).slice(-22);
-    const afterClause = right.split(clauseBoundary)[0].slice(0, 22);
+    const afterClause = right.split(clauseBoundary)[0].slice(0, 26);
     const before = [...beforeClause.matchAll(pattern)].at(-1);
     const after = [...afterClause.matchAll(pattern)][0];
     return {
@@ -68,17 +84,28 @@ function nearbyMarkers(left, right, pattern) {
     };
 }
 
-function scoreCandidate(text, candidate, previous, next) {
+function scoreCandidate(text, candidate, previous, next, strict) {
     const left = text.slice(previous?.to ?? 0, candidate.from);
     const right = text.slice(candidate.to, next?.from ?? text.length);
     const ticket = nearbyMarkers(left, right, ticketWord);
     const event = nearbyMarkers(left, right, eventWord);
+    const lead = left.split(clauseBoundary).at(-1).slice(-34);
+    const tail = right.split(clauseBoundary)[0].slice(0, 36);
+    const closing = tail.match(retiredActivity);
     if (explicitEventLabel.test(left)) return candidate.endDate ? 48 : 32;
+    if (candidate.closing && !candidate.startDate) {
+        if (ticket.before < 26 || ticket.after < 12) return -1;
+        return 34;
+    }
+    if (closing && !futureMarker.test(`${lead}${tail.slice(0, closing.index)}`)) return -2;
     // A verb following the date describes that date. A leading ticket label
     // is still useful when the date has no own event verb.
     if (ticket.after <= event.after && ticket.after < 12) return -1;
-    if (event.after < 16 && event.after < ticket.after) return (candidate.endDate ? 30 : 14) + (16 - event.after);
+    const eventWindow = candidate.endDate && ticket.before >= 12 ? 25 : 16;
+    if (event.after < eventWindow && event.after < ticket.after) return (candidate.endDate ? 30 : 14) + (eventWindow - event.after);
     if (ticket.before <= event.before && ticket.before < 12) return -1;
+    if (strict && !candidate.endDate && event.before >= 16) return -2;
+    if (strict && event.before >= 16 && event.after >= 16) return -2;
     return (candidate.endDate ? 24 : 8) + (event.before < 16 ? 16 - event.before : 0);
 }
 
@@ -96,7 +123,7 @@ function nearbyDuration(text, candidate) {
     return amount > 0 && amount <= 60 ? amount * (/週|星期/.test(match[2]) ? 7 : 1) : 0;
 }
 
-export function extractEventDates(text, publishedAt, { includeTicketDates = false } = {}) {
+export function extractEventDates(text, publishedAt, { includeTicketDates = false, strict = false } = {}) {
     const source = String(text || "").normalize("NFKC").replace(/[–—−]/g, "-").replace(/[～〜]/g, "~");
     const publication = safeDate(publishedAt);
     const base = publication ? taiwanToday(publication) : null;
@@ -106,7 +133,10 @@ export function extractEventDates(text, publishedAt, { includeTicketDates = fals
         month:Number(match[3] || match[6]), day:Number(match[4] || match[7])
     }));
     for (const match of source.matchAll(relativeStart)) {
-        tokens.push({ from:match.index, to:match.index + match[0].length, relativeDay:/明/.test(match[0]) ? 1 : 0 });
+        const relativeDay = /明/.test(match[0]) ? 1 : 0;
+        const printedDay = match[0].match(/\((\d{1,2})\)/)?.[1];
+        if (printedDay && (!base || addDays(base, relativeDay).getUTCDate() !== Number(printedDay))) continue;
+        tokens.push({ from:match.index, to:match.index + match[0].length, relativeDay });
     }
     tokens.sort((a, b) => a.from - b.from);
 
@@ -136,27 +166,53 @@ export function extractEventDates(text, publishedAt, { includeTicketDates = fals
             }
         }
         if (!startDate || (to > token.to && (!endDate || endDate < startDate))) continue;
-        if (!endDate && endOnlyLabel.test(source.slice(previous?.to ?? 0, token.from))) {
+        const left = source.slice(previous?.to ?? 0, token.from);
+        const right = source.slice(token.to, next?.from ?? source.length).split(clauseBoundary)[0];
+        const closing = !endDate && (endOnlyLabel.test(left) || /^\s*(?:\([^)]{1,5}\)\s*)?(?:截止營業|結束營業|閉幕|落幕)/.test(right));
+        if (closing) {
             endDate = startDate;
             startDate = null;
         }
-        const candidate = { from:token.from, to, startDate, endDate };
-        candidate.score = scoreCandidate(source, candidate, previous, tokens[index + 1]);
+        const candidate = { from:token.from, to, startDate, endDate, closing };
+        candidate.score = scoreCandidate(source, candidate, previous, tokens[index + 1], strict);
         if (token.relativeDay !== undefined && !endDate && candidate.score >= 0) candidate.score -= 6;
         if (candidate.score >= 0) candidates.push(candidate);
-        else if (token.relativeDay === undefined) {
+        else if (candidate.score === -1 && token.relativeDay === undefined) {
             if (startDate) ticketDates.add(dateKey(startDate));
             if (endDate) ticketDates.add(dateKey(endDate));
         }
     }
     candidates.sort((a, b) => b.score - a.score);
-    const best = candidates[0];
     const assessment = includeTicketDates ? { ticketDates:[...ticketDates] } : {};
-    if (!best) return { startDate:null, endDate:null, dateConfidence:"unknown", dateSource:"", ...assessment };
+    const best = candidates[0];
+    const ambiguous = strict && best?.score >= 48 && candidates.some(candidate => candidate.score === best.score && (
+        dateKey(candidate.startDate) !== dateKey(best.startDate) || dateKey(candidate.endDate) !== dateKey(best.endDate)
+    ));
+    if (!best || ambiguous) return { startDate:null, endDate:null, dateConfidence:"unknown", dateSource:"", ...assessment };
     const duration = best.endDate ? 0 : nearbyDuration(source, best);
     const end = best.endDate || (duration ? addDays(best.startDate, duration - 1) : null);
-    return {
+    const dates = {
         startDate:dateKey(best.startDate), endDate:dateKey(end),
         dateConfidence:best.startDate && end ? "high" : "medium", dateSource:source.slice(best.from, best.to), ...assessment
     };
+    if (strict) {
+        dates.role = best.closing ? "closing" : "event";
+        const before = source.slice(0, best.from).trimEnd().split(clauseBoundary).at(-1).slice(-26);
+        const after = source.slice(best.to).split(clauseBoundary)[0].slice(0, 20);
+        dates.evidenceText = [before,`${source.slice(best.from, best.to)}${after}`].filter(Boolean).join(" ").trim();
+    }
+    return dates;
+}
+
+export function extractActivityDates({ title = "", summary = "", body = "", publishedAt }) {
+    if (isRetrospectiveActivity(title, summary || body)) {
+        const lead = String(summary || body).normalize("NFKC").split(clauseBoundary)[0];
+        const closed = lead.match(retiredActivity);
+        const parsed = closed ? extractEventDates(lead.slice(Math.max(0, closed.index - 44), closed.index), publishedAt) : null;
+        const endDate = parsed?.endDate || parsed?.startDate || null;
+        return { startDate:null, endDate, dateConfidence:endDate ? "medium" : "unknown", dateSource:parsed?.dateSource || "",
+            evidenceText:closed ? lead.slice(Math.max(0, closed.index - 44), closed.index + closed[0].length).trim() : "",
+            role:"closing", retrospective:true };
+    }
+    return extractEventDates([title, summary, body].filter(Boolean).join("\n"), publishedAt, { includeTicketDates:true, strict:true });
 }

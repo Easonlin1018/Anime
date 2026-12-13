@@ -1,9 +1,10 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
-import { extractEventDates } from "./event-dates.mjs";
-import { mergeEventRecords } from "./event-records.mjs";
-import { eventLocationEvidence } from "./update-events.mjs";
+import { pathToFileURL } from "node:url";
+import { extractActivityDates } from "./event-dates.mjs";
+import { eventDateFields, eventSourceFields, mergeEventRecords, publicEventUrl } from "./event-records.mjs";
+import { eventLocationEvidence, extractEventArticle, reparseStoredEvent, rssArticleProvider } from "./update-events.mjs";
 
 const ROOT = process.cwd();
 const EVENTS_FILE = path.join(ROOT, "events.json");
@@ -18,9 +19,6 @@ const ARTICLE_DELAY_MS = Number(process.env.ARTICLE_DELAY_MS || 650);
 const UNDATED_MAX_AGE_DAYS = Number(process.env.UNDATED_MAX_AGE_DAYS || 180);
 const SINGLE_DATE_GRACE_DAYS = Number(process.env.SINGLE_DATE_GRACE_DAYS || 21);
 const SEARCH_HISTORY_DAYS = Number(process.env.SEARCH_HISTORY_DAYS || 420);
-
-if (!QUERY) throw new Error("缺少 QUERY");
-if (!REQUEST_ID) throw new Error("缺少 REQUEST_ID");
 
 const EVENT_TERMS = [
     "漫畫博覽會", "漫博", "動漫節", "動畫節", "快閃店", "快閃", "展覽",
@@ -290,33 +288,26 @@ function buildSearchQueries(aliases) {
     return queries.slice(0, MAX_RSS_QUERIES);
 }
 
-function parseRss(xml, source, searchAlias) {
+export function parseSearchRss(xml, source, searchAlias) {
     const blocks = String(xml).match(/<item\b[\s\S]*?<\/item>/gi) || [];
     return blocks.map(block => {
         const title = stripHtml(getTag(block, "title")).replace(/\s+-\s+[^-]+$/, "").trim();
         const url = stripHtml(getTag(block, "link")) || stripHtml(getTag(block, "guid"));
+        const articleProvider = rssArticleProvider(block);
         const description = stripHtml(getTag(block, "description"));
         const publishedRaw = stripHtml(getTag(block, "pubDate"));
         return {
             id: `live-${hash(`${url}|${title}`)}`,
             title,
             url,
-            description,
+            description:description === articleProvider?.name ? "" : description,
             publishedAt: safeDate(publishedRaw)?.toISOString() || null,
             discoverySource: source,
+            discoveryUrl:publicEventUrl(url),
+            articleProvider,
             searchAlias
         };
     }).filter(item => item.title && item.url);
-}
-
-function articleTextFromHtml(html) {
-    const meta = [...String(html).matchAll(/<meta[^>]+(?:name|property)=["'](?:description|og:description|twitter:description)["'][^>]+content=["']([^"']+)["']/gi)]
-        .map(match => decodeEntities(match[1]));
-    const body = stripHtml(String(html)
-        .replace(/<header\b[\s\S]*?<\/header>/gi, " ")
-        .replace(/<nav\b[\s\S]*?<\/nav>/gi, " ")
-        .replace(/<footer\b[\s\S]*?<\/footer>/gi, " "));
-    return truncate([...meta, body].filter(Boolean).join(" "), 18000);
 }
 
 function matchedAliases(corpus, aliases) {
@@ -336,9 +327,12 @@ function containsAny(text, terms) {
     return terms.some(term => lower.includes(String(term).toLowerCase()));
 }
 
-function extractDates(text, publishedAt) {
-    const { startDate, endDate, dateSource, dateConfidence } = extractEventDates(text, publishedAt);
-    return { start:startDate, end:endDate, source:dateSource, confidence:dateConfidence };
+function datesFromArticle(item) {
+    const original = Boolean(item.publisherVerification);
+    const dates = extractActivityDates({ title:item.title,
+        summary:original ? item.articleSummary : item.description,
+        body:original ? item.articleBody : "", publishedAt:item.publishedAt });
+    return { ...dates, start:dates.startDate, end:dates.endDate };
 }
 
 function extractVenue(text) {
@@ -379,13 +373,14 @@ function eventStatus(start, end, publishedAt, corpus = "") {
         if (daysAfterStart !== null && daysAfterStart > SINGLE_DATE_GRACE_DAYS) {
             const openEnded = /即日起|起至|開始販售|開幕|長期|常設|持續舉辦|展期未定/.test(String(corpus));
             const recentPublication = (daysSince(publishedAt) ?? 9999) <= UNDATED_MAX_AGE_DAYS;
-            if (!openEnded || !recentPublication) return "expired";
+            if (!openEnded || !recentPublication) return "date-unknown";
             return "ongoing-unconfirmed";
         }
         return "ongoing-unconfirmed";
     }
 
-    if (start || end) return "ongoing";
+    if (start && end) return "ongoing";
+    if (end) return "ongoing-unconfirmed";
     return "date-unknown";
 }
 
@@ -441,6 +436,7 @@ function isStoredLiveSearchEvent(event) {
 
 function staleStoredLiveSearchEvent(event) {
     if (!isStoredLiveSearchEvent(event)) return false;
+    if (event.retrospective) return true;
     const corpus = [event.title, event.summary, event.searchCorpus].filter(Boolean).join(" ");
     const dates = {
         start: event.eventStartDate || null,
@@ -450,25 +446,24 @@ function staleStoredLiveSearchEvent(event) {
     return !recency.keep || eventStatus(dates.start, dates.end, event.publishedAt, corpus) === "expired";
 }
 
-function sourceNameFromTitle(title, fallback) {
-    const match = String(title).match(/\s+-\s+([^-]{2,50})$/);
-    return match?.[1]?.trim() || fallback;
-}
-
-function evaluateCandidate(item, aliases, article) {
-    const corpus = [item.title, item.description, article?.text].filter(Boolean).join(" ");
+export function evaluateSearchCandidate(item, aliases) {
+    const source = eventSourceFields(item);
+    const body = source.publisherVerification ? item.articleBody : "";
+    const summary = source.publisherVerification ? item.articleSummary : item.description;
+    const corpus = [item.title, summary, body].filter(Boolean).join(" ");
     const matches = matchedAliases(corpus, aliases);
     if (!matches.length) return null;
     if (!containsAny(corpus, EVENT_TERMS)) return null;
 
-    const { hasTaiwan, locations } = eventLocationEvidence([item.title, item.description].filter(Boolean).join(" "), article?.text);
+    const { hasTaiwan, locations } = eventLocationEvidence([item.title, summary].filter(Boolean).join(" "), body);
     if (!hasTaiwan) return null;
 
-    const dates = extractDates(corpus, item.publishedAt);
+    const dates = datesFromArticle(item);
+    if (dates.retrospective) return null;
     const recency = candidateRecency(item, dates, corpus);
     if (!recency.keep) return null;
     const venue = extractVenue(corpus);
-    const fullArticle = Boolean(article?.text && article.text.length > 500);
+    const fullArticle = Boolean(source.publisherVerification && body);
     let score = 45;
     score += Math.min(matches.length * 6, 24);
     if (fullArticle) score += 10;
@@ -476,17 +471,15 @@ function evaluateCandidate(item, aliases, article) {
     if (locations.length || venue) score += 8;
     if (matches.some(alias => normalize(item.title).includes(normalize(alias)))) score += 8;
     score = Math.min(score, 99);
-
-    const finalUrl = article?.finalUrl && !article.finalUrl.includes("news.google.com")
-        ? article.finalUrl
-        : item.url;
+    const savedSummary = truncate(summary || body || "", 520);
 
     return {
-        id: `live-${hash(finalUrl || item.url)}`,
+        id: `live-${hash(item.url)}`,
         title: item.title.replace(/\s+-\s+[^-]+$/, "").trim(),
-        summary: truncate(item.description || article?.text || "", 520),
-        url: finalUrl,
-        source: sourceNameFromTitle(item.title, item.discoverySource),
+        summary: savedSummary,
+        url: item.url,
+        discoveryUrl:item.discoveryUrl || undefined,
+        ...source,
         discoverySource: `即時搜尋：${item.discoverySource}`,
         sourceTag: "即時搜尋",
         type: detectType(corpus),
@@ -498,15 +491,12 @@ function evaluateCandidate(item, aliases, article) {
         matchedAliases: [...new Set(matches)].slice(0, 20),
         workTitles: [...new Set(matches)].slice(0, 20),
         publishedAt: item.publishedAt,
-        eventStartDate: dates.start,
-        eventEndDate: dates.end,
+        ...eventDateFields(dates, source),
         eventStatus: eventStatus(dates.start, dates.end, item.publishedAt, corpus),
-        dateConfidence: dates.confidence,
-        dateSource: dates.source,
         verification: fullArticle
-            ? "即時搜尋已讀取文章內容並確認作品名稱；日期與地點仍請以主辦方公告為準。"
-            : "即時搜尋在新聞標題或摘要找到作品名稱；請開啟原文確認完整資訊。",
-        searchCorpus: truncate(corpus, 12000),
+            ? "已核對刊登媒體原文，日期與地點仍請以主辦方公告為準。"
+            : "新聞索引提供候選線索，刊登媒體原文與活動資訊待確認。",
+        searchCorpus: truncate([item.title, savedSummary, ...matches, dates.evidenceText].filter(Boolean).join("\n"), 1500),
         liveSearchQuery: QUERY,
         liveSearchRequestId: REQUEST_ID,
         recencyReason: recency.reason,
@@ -547,7 +537,7 @@ async function main() {
     for (const search of searchQueries) {
         try {
             const response = await fetchText(search.url, { attempts: 2, timeout: 18000 });
-            items.push(...parseRss(response.text, search.engine, search.label));
+            items.push(...parseSearchRss(response.text, search.engine, search.label));
         } catch (error) {
             errors.push(`${search.engine} ${search.label}：${error.message}`);
         }
@@ -560,20 +550,21 @@ async function main() {
     const prelim = deduped.filter(item => {
         const corpus = `${item.title} ${item.description}`;
         if (matchedAliases(corpus, aliases).length === 0 || !containsAny(corpus, EVENT_TERMS)) return false;
-        const dates = extractDates(corpus, item.publishedAt);
-        return candidateRecency(item, dates, corpus).keep;
+        const dates = datesFromArticle(item);
+        return !dates.retrospective && candidateRecency(item, dates, corpus).keep;
     });
 
     const found = [];
     for (const item of prelim.slice(0, MAX_ARTICLE_FETCHES)) {
-        let article = null;
+        let article = item;
         try {
             const response = await fetchText(item.url, { attempts: 2, timeout: 18000 });
-            article = { text: articleTextFromHtml(response.text), finalUrl: response.finalUrl };
+            const original = extractEventArticle(response.text, item, response.finalUrl);
+            if (original.publisherVerification) article = original;
         } catch (error) {
             errors.push(`文章 ${item.title.slice(0, 40)}：${error.message}`);
         }
-        const event = evaluateCandidate(item, aliases, article);
+        const event = evaluateSearchCandidate(article, aliases);
         if (event && event.eventStatus !== "expired") found.push(event);
         await delay(ARTICLE_DELAY_MS + Math.floor(Math.random() * 220));
     }
@@ -582,8 +573,9 @@ async function main() {
         .sort((a, b) => (b.confidenceScore || 0) - (a.confidenceScore || 0));
 
     const existing = await readEvents();
-    const staleLiveEvents = existing.events.filter(staleStoredLiveSearchEvent);
-    const activeExistingEvents = existing.events.filter(event => !staleStoredLiveSearchEvent(event));
+    const carried = existing.events.map(event => isStoredLiveSearchEvent(event) ? reparseStoredEvent(event) : event);
+    const staleLiveEvents = carried.filter(staleStoredLiveSearchEvent);
+    const activeExistingEvents = carried.filter(event => !staleStoredLiveSearchEvent(event));
     const merged = mergeEventRecords(activeExistingEvents, uniqueFound, [...existing.archive, ...staleLiveEvents]);
     const mergedById = new Map(merged.events.map(event => [event.id, event]));
     const confirmedResults = [...new Set(merged.resolvedIds)].map(id => mergedById.get(id));
@@ -591,7 +583,8 @@ async function main() {
     const archiveMap = new Map(existing.archive.filter(event => !activeIds.has(event.id)).map(event => [event.id || event.url, event]));
     for (const event of staleLiveEvents) {
         if (activeIds.has(event.id)) continue;
-        archiveMap.set(event.id || event.url, { ...event, eventStatus:"expired", archivedAt:new Date().toISOString() });
+        const elapsed = event.retrospective || (event.eventEndDate && event.eventEndDate < taiwanToday());
+        archiveMap.set(event.id || event.url, { ...event, eventStatus:elapsed ? "expired" : "date-unknown", archivedAt:new Date().toISOString() });
     }
     const completedAt = new Date().toISOString();
 
@@ -637,16 +630,20 @@ async function main() {
     console.log(JSON.stringify({ query: QUERY, aliases: aliases.length, sources: searchQueries.length, events: confirmedResults.length, added: merged.added, staleRemoved: staleLiveEvents.length }, null, 2));
 }
 
-main().catch(async error => {
-    const resultFile = path.join(RESULTS_DIR, `${REQUEST_ID}.json`);
-    await writeJson(resultFile, {
-        schemaVersion: 2,
-        status: "error",
-        requestId: REQUEST_ID,
-        query: QUERY,
-        events: [],
-        message: `即時搜尋失敗：${error.message}`,
-        completedAt: new Date().toISOString()
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    if (!QUERY) throw new Error("缺少 QUERY");
+    if (!REQUEST_ID) throw new Error("缺少 REQUEST_ID");
+    await main().catch(async error => {
+        const resultFile = path.join(RESULTS_DIR, `${REQUEST_ID}.json`);
+        await writeJson(resultFile, {
+            schemaVersion: 2,
+            status: "error",
+            requestId: REQUEST_ID,
+            query: QUERY,
+            events: [],
+            message: `即時搜尋失敗：${error.message}`,
+            completedAt: new Date().toISOString()
+        });
+        console.error(error);
     });
-    console.error(error);
-});
+}
