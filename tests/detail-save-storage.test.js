@@ -89,7 +89,7 @@ function runtime(list = [anime()], options = {}) {
     const context = vm.createContext({
         V, AnimeTrackerV11:V, STORAGE_KEY:V.STORAGE_KEY, animeList:memory,
         EVENT_OVERRIDES_KEY:"anime_event_overrides_v10", EVENT_ANIME_OVERRIDES_KEY:"anime_event_anime_overrides_v11",
-        watchHistory:clone(initialHistory), eventList:[], eventArchive:[], detailEditSessions:new WeakMap(),
+        watchHistory:clone(initialHistory), visibleEventCatalog:() => [], detailEditSessions:new WeakMap(),
         localStorage, FormData:TestFormData, autoSyncTimer:null,
         window:{ __ANIME_STARTUP_STORAGE__:{ persisted:!options.deferred, recoveryPending:!!options.pending, originalList:clone(list), warnings:[] } },
         document:{ getElementById:node, createElement:() => ({ className:"", textContent:"" }) },
@@ -112,7 +112,7 @@ function runtime(list = [anime()], options = {}) {
     vm.runInContext(["escapeHtml", "restoreAnimeStartupStorage", "commitAnimeStartupChanges"].map(name => productionFunction(html, name)).join("\n"), context);
     vm.runInContext(ui.slice(ui.indexOf("    const ANIME_POSTER_PLACEHOLDER"), ui.indexOf("    function renderReminders")), context);
     vm.runInContext(["requestAnimeAutoSync", "wireAnimeAniListIdentity", "sameAnimeDetailData", "showAnimeSeriesMembership", "showAnimeSeriesReview",
-        "animeDetailProgressText", "animeDetailHistory", "openAnimeDetail", "saveDetail", "saveDetailLocked"].map(name => productionFunction(ui, name, "    ")).join("\n"), context);
+        "animeDetailProgressText", "animeDetailHistory", "animeDetailActivities", "openAnimeDetail", "saveDetail", "saveDetailLocked"].map(name => productionFunction(ui, name, "    ")).join("\n"), context);
     context.openAnimeDetail(form.dataset.id);
     if (options.writerError) context.commitAnimeStartupChanges = () => { throw Error("Synthetic safe writer/journal failure"); };
     if (options.missingWriter) context.commitAnimeStartupChanges = undefined;
