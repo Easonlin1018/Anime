@@ -5660,11 +5660,30 @@ function hasCompletedEventMatch(event, matches) {
     if (completed.some(anime => matchEventToAnime(event,anime).reasons.includes("manual-include"))) return true;
 
     const {normalizeText,eventMatchAliases} = AnimeTrackerV11;
-    const title = String(event.title || "");
-    const references = title.split(/《([^》]+)》|「([^」]+)」|『([^』]+)』/gu).map(normalizeText).filter(Boolean);
-    const continuation = /^(?:第[0-9一二三四五六七八九十百]+[季期部篇章]|season[0-9]+|part[0-9]+|s[0-9]+|劇場版|電影版|特別篇|外傳)/iu;
+    const continuation = /^(?:(?:電視動畫|動畫版|動畫)?第[0-9一二三四五六七八九十百]+[季期部篇章]|season[0-9]+|[0-9]+(?:st|nd|rd|th)season|part[0-9]+|s[0-9]+|劇場版|電影版|特別篇|外傳)/iu;
+    const firstSeason = /^(?:(?:電視動畫|動畫版|動畫)?第(?:1|一)[季期]|(?:season|s)0?1(?!\d)|1stseason)/iu;
     const adaptationPrefix = /(?:劇場版|電影版|特別篇|外傳)$/u;
-    const qualifiesTitle = (title,start,end) => continuation.test(title.slice(end)) || adaptationPrefix.test(title.slice(0,start));
+    const qualifiesTitle = (title,start,end) => {
+        const suffix = title.slice(end);
+        return (continuation.test(suffix) && !firstSeason.test(suffix)) || adaptationPrefix.test(title.slice(0,start));
+    };
+    const activityTitleReferences = value => {
+        const parts = String(value || "").split(/《([^》]+)》|「([^」]+)」|『([^』]+)』/gu);
+        const divided = text => String(text || "").split(/[、，,。；;｜|×+＋＆&]|\s+(?:x|vs\.?|與|及)\s+/iu).map(normalizeText);
+        const references = [];
+        for (let index=0; index<parts.length; index+=4) {
+            const outside = divided(parts[index]);
+            references.push(...outside);
+            const quoted = parts.slice(index+1,index+4).find(Boolean);
+            if (!quoted) continue;
+            // A qualifier next to the quotation still belongs to that title. List separators break the connection.
+            const prefix = outside.at(-1).match(adaptationPrefix)?.[0] || "";
+            const suffix = divided(parts[index+4])[0].match(continuation)?.[0] || "";
+            references.push(prefix+normalizeText(quoted)+suffix);
+        }
+        return references.filter(Boolean);
+    };
+    const references = activityTitleReferences(event.title);
     const names = matches.flatMap(anime => {
         const canonical = normalizeText(anime.title);
         return eventMatchAliases(anime).flatMap(({normalized:name}) => {
@@ -5673,7 +5692,7 @@ function hasCompletedEventMatch(event, matches) {
         });
     });
     if (event.sourceTitleOfficial && !references.some(reference => names.some(({name}) => reference.includes(name)))) {
-        references.push(normalizeText(event.sourceTitle));
+        references.push(...activityTitleReferences(event.sourceTitle));
     }
 
     // A longer work title in the same mention takes precedence over its franchise prefix.
