@@ -789,28 +789,27 @@ async function acceptAppearance(safari) {
     await waitFor("selected Sakura theme",() => safari.js('return document.documentElement.dataset.animeTheme === "sakura";'));
     await screenshot(safari,"10-appearance-gallery");
     await safari.domClick('[data-preview-theme="photo"]',"show the local photo controls",true);
-    await safari.asyncJs(async () => {
+    // Supply the same 90 x 120 pixels without asking the test device to encode a second canvas.
+    await safari.js(`
         const file = document.getElementById("appearance-file");
         if (!file || file.disabled || !file.getClientRects().length) throw Error("Photo input is not visible");
-        const canvas = document.createElement("canvas");
-        canvas.width = 90;
-        canvas.height = 120;
-        const paint = canvas.getContext("2d");
-        paint.fillStyle = "#2b4566";
-        paint.fillRect(0,0,90,120);
-        paint.fillStyle = "#ed9585";
-        paint.fillRect(10,15,40,40);
-        const png = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
+        const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAFoAAAB4CAIAAAD9rnJoAAAAwklEQVR4nO3QQQmAQAAAwetjDqvYxAjGtMP9DCDCHjiwAZYZ237oaeQHS4UDBw4cOHDgwIEDRx8OHDi+4bivMwkHDhw4cODAgQMHDhw4cODAgQMHDhw4cODAgQMHDhw4cODAgQMHDhw4cODAgQPHWhx/CwcOHDhw4MCBAweOPhw4cODAgQMHDhw4+nDgwIEDBw4cOHDg6MOBAwcOHDhw4MCBow8HDhw4cODAgQMHjj4cOHDgwIEDBw4cOPpw4MCB400Tugy412F19r8AAAAASUVORK5CYII="), char => char.charCodeAt(0));
         const transfer = new DataTransfer();
         transfer.items.add(new File([png],"local-picture.png",{type:"image/png"}));
         file.files = transfer.files;
         file.dispatchEvent(new Event("change",{bubbles:true}));
-    });
+    `);
     const ready = () => safari.js(`
         const root = document.documentElement;
         return root.dataset.animeTheme === "photo" && root.style.getPropertyValue("--appearance-photo").includes("blob:");
     `);
-    await waitFor("local photo theme",ready);
+    try { await waitFor("local photo theme",ready); } catch (error) {
+        const state = await safari.js("return [document.documentElement.dataset.animeTheme, document.querySelector('.appearance-status')?.textContent];")
+            .catch(() => null);
+        console.error("Photo theme state at failure:",JSON.stringify(state));
+        await screenshot(safari,"11-appearance-photo-failed");
+        throw error;
+    }
     await safari.domClick("[data-appearance-close]","close the appearance gallery to preview the wallpaper",true);
     await screenshot(safari,"11-appearance-photo");
     await safari.navigate(url);
