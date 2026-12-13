@@ -1,5 +1,14 @@
 # Anime Tracker 開發交接
 
+## v34 已結束活動保留一週
+
+候選產品 9478277bd91d299ab2158dfd796542abab892bda。活動結束後以台灣日曆計算，留到第 7 天的最後一刻，第 8 天 00:00 自動從活動列表、月曆與作品相關活動移除。可確認落幕但欠缺結束日的活動沿用現有分類。原始資料、收藏、隱藏及手動修正保留供備份與還原。 [草稿 PR #39](https://github.com/Easonlin1018/Anime/pull/39)
+
+同候選 Node 706／706，四種瀏覽器環境的活動回歸 24／24。Sentinel 01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923 以手機 Chromium（洛杉磯）和 WebKit（巴黎）確認台灣午夜、即時搜尋、手動改期及既有偏好。Scout 01a25af0-d43a-74a3-8d40-c074640489ff 通過 Edge 及 WebKit 的 320／390 px 觸控、離線跨日、設定保留及人工改期。正式站為 v30。
+
+Web 252／252、離線升級 40／40（含正式版 v30）。iPhone 17 模擬器 Safari 9／9，主畫面通過安裝、獨立開啟和斷線後重開。兩份模擬器證據使用同一候選與正式入口雜湊。 [Web 工件](https://github.com/Easonlin1018/Anime/actions/runs/49078708755/artifacts/16661920115) · [Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/49078708754/artifacts/16661787006) · [主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/49078708749/artifacts/16661528448)
+
+
 ## v30
 
 v30 已於台北時間 2026-12-13 14:37 發布。先合併 #37，再合併 #38，產品提交為 1d93f50fe88e45f8c1a7bc9b80fad758a416d35c，部署的合併提交為 7a2eb25478c04d69af8effacff6ece0c2002d56c。兩個正式入口及共 15 項公開資源皆與同一產品一致。 [正式站](https://easonlin1018.github.io/Anime/) · [部署紀錄](https://github.com/Easonlin1018/Anime/actions/runs/49077562411) · [PR #38](https://github.com/Easonlin1018/Anime/pull/38)
