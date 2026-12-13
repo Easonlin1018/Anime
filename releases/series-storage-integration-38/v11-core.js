@@ -5404,6 +5404,7 @@
     }
 
     const syncMediaType = entry => String(entry.mediaType || "anime").toLowerCase();
+    const syncRecordId = id => id ? backupId(id) : "";
 
     function indexSyncMedia(works) {
         const entries = [...works].flatMap(([owner,work]) => {
@@ -5411,13 +5412,25 @@
             if (!Array.isArray(work.mediaEntries)) throw Error("同步資料中的 works.mediaEntries 必須是陣列。");
             return work.mediaEntries.map(entry => ({ owner,entry }));
         });
-        return indexSyncRecords(entries, ({ entry }) => isBackupRecord(entry) && backupId(entry.id)
-            ? JSON.stringify([syncMediaType(entry),backupId(entry.id)]) : "", "works.mediaEntries");
+        return indexSyncRecords(entries, ({ entry }) => {
+            if (!isBackupRecord(entry)) return "";
+            const type = syncMediaType(entry), id = syncRecordId(entry.id);
+            return id && ["anime","manga","novel"].includes(type) ? JSON.stringify([type,id]) : "";
+        }, "works.mediaEntries");
     }
 
     function requireCloudSyncIdentities(backup) {
-        indexSyncRecords(backup[STORAGE_KEY], item => backupId(item.id), STORAGE_KEY);
-        indexSyncMedia(indexSyncRecords(backup.works, work => backupId(work.workId), "works"));
+        const anime = indexSyncRecords(backup[STORAGE_KEY], item => syncRecordId(item.id), STORAGE_KEY);
+        const works = indexSyncRecords(backup.works, work => syncRecordId(work.workId), "works");
+        const media = indexSyncMedia(works);
+        const occupied = new Set(works.keys());
+        for (const [id,item] of anime) {
+            if (!item.workId || media.has(JSON.stringify(["anime",id]))) continue;
+            // Import creates a new Work when an anime has no existing media owner.
+            const workId = syncRecordId(item.workId);
+            if (!workId || occupied.has(workId)) throw Error("同步資料包含重複或無法辨識的作品歸屬。");
+            occupied.add(workId);
+        }
     }
 
     function syncRecordLifecycle(base, localBase, local, remote, restoreType) {
@@ -5564,7 +5577,7 @@
         }
         const snapshots = [baseline,deviceBaseline,local,remote];
         const records = (key, identify) => snapshots.map(state => indexSyncRecords(Object.hasOwn(state,key) ? state[key] : [],identify,key));
-        const animeMaps = records("animeList", item => backupId(item.id));
+        const animeMaps = records("animeList", item => syncRecordId(item.id));
         const animeList = mergeRecordMaps(animeMaps, (before,hydrated,left,right,key) =>
             mergeRecord(before,hydrated,left,right,["animeList",key],syncAnimeFields,"anime"));
 
@@ -5580,7 +5593,7 @@
             return mirror ? Object.fromEntries(Object.entries(entry).filter(([key]) => !mirror.keys.has(key))) : entry;
         };
 
-        const workMaps = records("works", work => backupId(work.workId));
+        const workMaps = records("works", work => syncRecordId(work.workId));
         const workMetadata = work => {
             const { mediaEntries, ...metadata } = work;
             return metadata;

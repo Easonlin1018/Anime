@@ -1866,11 +1866,12 @@ window.animeUiReady = (async function () {
         animeListSort = [...animeListSortSelect.options].some(option => option.value === sort) ? sort : "watching-first";
         animeListSortSelect.value = animeListSort;
     }
-    function applyImportedData(result, durableCommit = null, settingsWrites = null) {
+    function applyImportedData(result, durableCommit = null, settingsWrites = null, { cloudSync = false } = {}) {
         const original = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
         const normalized = V.migrateList(result.animeList);
         const nextList = window.migrateExistingAnimeRecords?.(normalized)?.list ?? normalized;
         const nextWorks = V.migrateWorks(nextList, result.works);
+        if (cloudSync) V.requireCloudSyncIdentities({ [STORAGE_KEY]:nextList, works:nextWorks });
         const nextOverrides = result.eventOverrides || {};
         const nextAnimeOverrides = result.eventAnimeOverrides || {};
         if (!validEventSetting(EVENT_OVERRIDES_KEY,nextOverrides) || !validEventSetting(EVENT_ANIME_OVERRIDES_KEY,nextAnimeOverrides)) {
@@ -2271,6 +2272,7 @@ window.animeUiReady = (async function () {
                     if (pending?.expectedRevision !== revision || !pending?.mutationId
                         || !equalsRaw(pending.localPayload,local) || !sameCloudSnapshot(readCloudBackup(pending.backup),merged)) {
                         const backup = V.createBackup(merged,{preserveStoredRecords:true});
+                        V.requireCloudSyncIdentities(backup);
                         pending = {expectedRevision:revision,mutationId:crypto.randomUUID(),backup,localPayload:local};
                         await vault.put(pendingKey,pending);
                     }
@@ -2296,7 +2298,7 @@ window.animeUiReady = (async function () {
                         const projectedWrites = new Map(writes.map(({key,value}) => [key,value]));
                         localAccepted = snapshot({persistedOnly:true,allowEmpty:true,projectedWrites});
                         return commit(writes,originalList);
-                    },settingsWrites);
+                    },settingsWrites,{cloudSync:true});
                 }
                 requireSyncWritable();
                 if (!checkpoint?.localPayload || checkpoint.revision !== savedRevision

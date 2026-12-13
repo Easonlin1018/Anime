@@ -267,4 +267,11 @@ test("automatic cloud sync rejects missing or duplicate anime, Work, and media I
     assert.throws(()=>check({[V.STORAGE_KEY]:[{}],works:[]}),/缺少識別碼/u);
     assert.throws(()=>check({[V.STORAGE_KEY]:[anime],works:[work,work]}),/重複紀錄/u);
     assert.throws(()=>check({[V.STORAGE_KEY]:[anime],works:[work,{workId:"other",mediaEntries:[manga]}]}),/重複紀錄/u);
+    assert.throws(()=>check({[V.STORAGE_KEY]:[{id:0}],works:[]}),/缺少識別碼/u);
+    assert.doesNotThrow(()=>check({[V.STORAGE_KEY]:[{id:"0"},{id:8}],works:[]}));
+    assert.throws(()=>check({[V.STORAGE_KEY]:[],works:[work,{workId:"other",mediaEntries:[{...anime,mediaType:"unknown"}]}]}),/缺少識別碼/u);
+    const claim = {...anime,workId:"claimed"};
+    assert.throws(()=>check({[V.STORAGE_KEY]:[claim,{...claim,id:"other"}],works:[]}),/作品歸屬/u);
+    assert.throws(()=>check({[V.STORAGE_KEY]:[claim],works:[{workId:"claimed",mediaEntries:[manga]}]}),/作品歸屬/u);
+    assert.doesNotThrow(()=>check({[V.STORAGE_KEY]:[claim],works:[{workId:"claimed",mediaEntries:[anime,manga]}]}));
 });
