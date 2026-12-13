@@ -8,7 +8,9 @@ v36 已重現純下載多寫以及舊筆記別名造成的誤判衝突。v38 分
 
 真實 Supabase 測試專案以兩個獨立 Chromium 環境重測同一帳號，四次讀取均保留雲端版本 7，寫入次數為零。離線編輯同步後能保留不同裝置的修改與下修進度，同欄位真正衝突可取消或選擇，刪除標記同步成功。另一測試帳號保持在原版本，資料相互隔離。
 
-Node 742／742。四種瀏覽器的同步定向驗收 52／52。Sentinel 01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923 核對同一產品的 Work ID、異常身分、分組證據、分離紀錄、刪除標記及手機 WebKit。真實 Email 已確認 v36 寄出，當時依實際 Auth 紀錄仍未登入。v38 的正常登入與過期回呼已用本機 Auth 驗證，完整 Web 332／332。 Edge 歷史升級 43／43。Windows WebKit 的歷史升級有部分等待工作器啟用逾時，需另查。Scout 01a25af0-d43a-74a3-8d40-c074640489ff 核對同一候選的首次備份、活動入口及登入與同步狀態，真實信件回呼與 iPhone 模擬器驗收待完成。 [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49122211189) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49122211182)
+Node 742／742、完整 Web 332／332、同步定向 52／52、Edge 升級 43／43、WebKit 27.2 完整升級 42／42。WebKit 只調整測試等待，35 條歷史直升都驗證實際離線控制與原樣資料。Sentinel 01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923 和 Scout 01a25af0-d43a-74a3-8d40-c074640489ff 已核對同一產品。台北時間 2026-12-13 22:42，隔離 Supabase 的真實信件登入完成，使用者介面與後端登入時間均已核對。 [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49122211241) · [WebKit 升級報告](https://github.com/Easonlin1018/Anime/blob/96bcc275b4b36a62953a994b0eb40c7cd2cb07ff/qa/evidence/v38-webkit-upgrade.json)
+
+iPhone 模擬器兩項重測中。Safari 上一輪停在 Apple WebDriver 啟動。主畫面上一輪已載入 v38，系統分享表單仍未顯示安裝選項。兩項都在新的執行環境重測同一產品。正式站的同步設定仍未配置。 [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49124087041) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49124577149)
 
 ## v37 漫畫下一話公告
 
