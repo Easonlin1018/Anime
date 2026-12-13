@@ -11,6 +11,7 @@ final class HomeScreenTests: XCTestCase {
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let webApp = XCUIApplication(bundleIdentifier: "com.apple.webapp")
+        let candidates = [webApp, safari]
         let heading = "全自動動漫追番基地"
         let verified = "正在運行 \(homeScreenExpectedRelease) · 快取及 JS 已驗證"
 
@@ -55,10 +56,9 @@ final class HomeScreenTests: XCTestCase {
         )
         attach("02-install-as-web-app")
         readyAddButton.tap()
-        try await tapHomeIcon(in: springboard, screenshot: "03-installed-home-screen-icon")
-        captureLaunchedWindow(webApp, screenshot: "04-first-web-app-window")
+        try await launchFromHome(in: springboard, candidates: candidates,
+            iconScreenshot: "03-installed-home-screen-icon", windowScreenshot: "04-first-web-app-window")
 
-        let candidates = [webApp, safari]
         let first = try await waitForStandalone(in: candidates)
         let readyApp: XCUIApplication
         if let first, webLabel(containing: verified, in: first).waitForExistence(timeout: 15) {
@@ -67,8 +67,8 @@ final class HomeScreenTests: XCTestCase {
             // Allow one online relaunch when the new Web view is blank or the worker is not controlling it yet.
             attach("04-first-web-app-not-ready")
             terminateSessions(candidates)
-            try await tapHomeIcon(in: springboard)
-            captureLaunchedWindow(webApp, screenshot: "05-second-web-app-window")
+            try await launchFromHome(in: springboard, candidates: candidates,
+                windowScreenshot: "05-second-web-app-window")
             readyApp = try await standaloneContent(in: candidates, screenshot: "05-second-web-app-missing-content")
         }
         XCTAssertTrue(webLabel(containing: heading, in: readyApp).exists)
@@ -80,8 +80,8 @@ final class HomeScreenTests: XCTestCase {
 
         terminateSessions(candidates)
         await stopOrigin()
-        try await tapHomeIcon(in: springboard)
-        captureLaunchedWindow(webApp, screenshot: "07-offline-web-app-window")
+        try await launchFromHome(in: springboard, candidates: candidates,
+            windowScreenshot: "07-offline-web-app-window")
         let offline: XCUIApplication
         if let first = try await waitForStandalone(in: candidates) {
             offline = first
@@ -89,8 +89,8 @@ final class HomeScreenTests: XCTestCase {
             // SpringBoard or WebKit can leave the first relaunch unready. The origin stays stopped.
             attach("07-offline-first-launch-unready")
             terminateSessions(candidates)
-            try await tapHomeIcon(in: springboard)
-            captureLaunchedWindow(webApp, screenshot: "07-offline-second-window")
+            try await launchFromHome(in: springboard, candidates: candidates,
+                windowScreenshot: "07-offline-second-window")
             offline = try await standaloneContent(in: candidates, screenshot: "07-offline-web-app-missing-content")
         }
         let offlineShell = webLabel(containing: verified, in: offline)
@@ -102,35 +102,64 @@ final class HomeScreenTests: XCTestCase {
     }
 
     @MainActor
-    private func tapHomeIcon(in springboard: XCUIApplication, screenshot: String? = nil) async throws {
+    private func launchFromHome(in springboard: XCUIApplication, candidates: [XCUIApplication],
+                                iconScreenshot: String? = nil, windowScreenshot: String) async throws {
+        for attempt in 0..<2 {
+            try await tapHomeIcon(in: springboard, screenshot: attempt == 0 ? iconScreenshot : nil)
+            let deadline = Date().addingTimeInterval(12)
+            repeat {
+                if candidates.contains(where: { $0.state == .runningForeground }) {
+                    attach(windowScreenshot)
+                    return
+                }
+                try await Task.sleep(nanoseconds: 300_000_000)
+            } while Date() < deadline
+            attach("\(windowScreenshot)-wrong-foreground-\(attempt + 1)")
+        }
+        _ = try XCTUnwrap(nil as XCUIApplication?,
+            "The installed web app did not enter the foreground after tapping \(homeScreenAppDisplayName)")
+    }
+
+    @MainActor
+    private func tapHomeIcon(in springboard: XCUIApplication, screenshot: String?) async throws {
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 10))
         let icon = springboard.icons[homeScreenAppDisplayName].firstMatch
+        var previousFrame = CGRect.null
         for page in 0..<6 {
             let deadline = Date().addingTimeInterval(3)
             repeat {
                 if icon.exists {
                     let frame = icon.frame
                     let window = springboard.frame
-                    // SpringBoard can expose the installed icon before it supplies an AX activation point.
                     if !frame.isEmpty && window.contains(frame) {
-                        if let screenshot { attach(screenshot) }
-                        springboard.coordinate(withNormalizedOffset: .zero)
-                            .withOffset(CGVector(dx: frame.midX - window.minX, dy: frame.midY - window.minY)).tap()
-                        return
+                        if icon.isHittable {
+                            if let screenshot { attach(screenshot) }
+                            icon.tap()
+                            return
+                        }
+                        // Some SpringBoard icons have a frame before AX can provide an activation point.
+                        if frame == previousFrame {
+                            if let screenshot { attach(screenshot) }
+                            springboard.coordinate(withNormalizedOffset: .zero)
+                                .withOffset(CGVector(dx: frame.midX - window.minX, dy: frame.midY - window.minY)).tap()
+                            return
+                        }
+                        previousFrame = frame
+                    } else {
+                        previousFrame = .null
                     }
+                } else {
+                    previousFrame = .null
                 }
                 try await Task.sleep(nanoseconds: 300_000_000)
             } while Date() < deadline
-            if page < 5 { springboard.swipeLeft() }
+            if page < 5 {
+                springboard.swipeLeft()
+                previousFrame = .null
+            }
         }
         _ = try XCTUnwrap(nil as XCUIElement?, springboard.debugDescription)
-    }
-
-    @MainActor
-    private func captureLaunchedWindow(_ webApp: XCUIApplication, screenshot: String) {
-        _ = webApp.wait(for: .runningForeground, timeout: 10)
-        attach(screenshot)
     }
 
     @MainActor
