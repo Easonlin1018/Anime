@@ -12,7 +12,7 @@ const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
-    "index.html": "02cda8630aaf72913c2cdd513c4bb495a832c20f3d84360b40a06f871d7d66db",
+    "index.html": "022b271b3420016d5456e20ac34ad7b5e984a962d5f9653fe6f2eeb89cc064cd",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "c14b19887a959cee1bd64aa4ba9c30156c1447d592381b2be94ba16b63ec62d7",
     "v11-ui.js": "dbad630dbef36f043bbbe06ac6a1566c4ffcf7b21e608e7f518fa851ad348b66",
@@ -154,30 +154,53 @@ self.addEventListener("message", event => {
     })));
 });
 
-async function matchData(cacheKey) {
+// Keep this shape check aligned with the app's direct-fetch guard.
+function isValidEventFeed(data) {
+    const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+    const isEventList = value => Array.isArray(value) && value.every(item => isObject(item)
+        && ((typeof item.id === "string" && item.id.trim()) || Number.isSafeInteger(item.id))
+        && typeof item.title === "string" && item.title.trim()
+        && (item.locations == null || Array.isArray(item.locations)));
+    return isObject(data) && isEventList(data.events)
+        && (!Object.hasOwn(data, "archive") || isEventList(data.archive))
+        && (!Object.hasOwn(data, "meta") || isObject(data.meta));
+}
+
+async function validEventResponse(response) {
+    try { return response.ok && isValidEventFeed(await response.clone().json()); }
+    catch { return false; }
+}
+
+async function matchData(cacheKey, events) {
     for (const name of [DATA_CACHE, LEGACY_CACHE]) {
         try {
             if (!await caches.has(name)) continue;
             const response = await (await caches.open(name)).match(cacheKey);
-            if (response) return response;
+            if (response && (!events || await validEventResponse(response))) return response;
         } catch {}
     }
     return undefined;
 }
 
 async function networkFirstData(request, cacheKey, events = false) {
+    let invalidFeed = false;
     try {
         const response = await fetch(request, { cache:"no-store" });
         if (!response.ok) throw new Error("網站資源暫時無法取得");
-        if (events) {
-            const payload = await response.clone().json();
-            if (!payload || typeof payload !== "object") throw new Error("活動資料格式無效");
+        if (events && !await validEventResponse(response)) {
+            invalidFeed = true;
+            throw new Error("活動資料格式無效");
         }
         try { await (await caches.open(DATA_CACHE)).put(cacheKey, response.clone()); }
         catch { /* Cache quota must not prevent a successful network response. */ }
         return response;
     } catch (error) {
-        const cached = await matchData(cacheKey);
+        const cached = await matchData(cacheKey, events);
+        if (events && (cached || invalidFeed)) {
+            const headers = { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store",
+                "X-Anime-Event-Fallback":invalidFeed ? "invalid-feed" : "unavailable" };
+            return new Response(cached?.body ?? null, { status:cached ? 200 : 502, headers });
+        }
         if (cached) return cached;
         throw error;
     }

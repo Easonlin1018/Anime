@@ -1,6 +1,7 @@
 "use strict";
 
 const { test, expect } = require("@playwright/test");
+const { createServer, get } = require("node:http");
 const { appReady } = require("./series-category-audit.cjs");
 
 async function openPage(page, name) {
@@ -9,8 +10,8 @@ async function openPage(page, name) {
     await button.click();
 }
 
-async function openPreview(page) {
-    const preview = await page.goto("/",{waitUntil:"domcontentloaded"});
+async function openPreview(page, url = "/") {
+    const preview = await page.goto(url,{waitUntil:"domcontentloaded"});
     await page.locator("#prepare").click();
     await expect(page.locator("#status")).toContainText("離線資源已就緒",{ timeout:55_000 });
     await page.locator("#open-app").click();
@@ -166,10 +167,129 @@ test("activity status leaves raw source, fetch and render diagnostics inside the
     await expectDiagnostics("更新暫時失敗，仍可查看先前","events.json HTTP 429");
     await expect(card).toBeVisible();
 
-    await reloadWith({ events:[{ ...event, title:"載入失敗的活動",locations:42 }],archive:[],
+    await reloadWith({ events:{ error:"測試技術訊息" },archive:[],meta:{fetchStatus:"success",updatedAt:lastAttemptAt} });
+    await expectDiagnostics("更新暫時失敗，仍可查看先前","活動來源資料格式無效");
+    await expect(statusTime).toHaveAttribute("datetime",lastSuccessfulUpdateAt);
+    await expect(card).toBeVisible();
+
+    await page.evaluate(() => {
+        const render = window.renderEvents;
+        window.renderEvents = () => {
+            window.renderEvents = render;
+            throw new Error("測試技術訊息");
+        };
+    });
+    await reloadWith({ events:[{ ...event, title:"載入失敗的活動" }],archive:[],
         meta:{fetchStatus:"success",updatedAt:lastAttemptAt} });
     await expectDiagnostics("更新暫時失敗，仍可查看先前","顯示失敗");
     await expect(statusTime).toHaveAttribute("datetime",lastSuccessfulUpdateAt);
     await expect(card).toBeVisible();
     await expect(page.locator("#event-list")).not.toContainText("載入失敗的活動");
+});
+
+test("real worker rejects malformed activity feeds and keeps the last valid snapshot online and offline", async ({ page, baseURL }) => {
+    const seenKey = "anime_event_seen_v10";
+    const prefKey = "anime_event_prefs_v10";
+    const runtime = "anime-tracker-runtime-v1";
+    const legacy = "anime-tracker-v11-currently-watching-1";
+    const lastSuccessfulUpdateAt = "2026-12-12T09:30:00.000Z";
+    const good = {
+        events:[{id:"safe-event",title:"可保留的活動",url:"https://event.example/exhibition",locations:["台北"]}],
+        meta:{fetchStatus:"success",updatedAt:lastSuccessfulUpdateAt}
+    };
+    const broken = { events:{error:"upstream format mismatch"},archive:[],meta:{fetchStatus:"success",updatedAt:"2026-12-13T09:30:00.000Z"} };
+    const prefs = { "safe-event":{state:"going"} };
+    let feed = good;
+    let offline = false;
+    let eventRequests = 0;
+    const server = createServer((request,response) => {
+        if (offline) return request.socket.destroy();
+        const path = new URL(request.url,baseURL);
+        if (path.pathname === "/Anime/events.json") {
+            eventRequests++;
+            response.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});
+            return response.end(JSON.stringify(feed));
+        }
+        get(path,upstream => {
+            const headers = {...upstream.headers};
+            if (headers["content-type"]?.startsWith("text/html")) {
+                headers["content-security-policy"] = headers["content-security-policy"]?.replace("connect-src 'none'","connect-src 'self'");
+            }
+            response.writeHead(upstream.statusCode,headers);
+            upstream.pipe(response);
+        }).on("error",() => response.destroy());
+    });
+    await new Promise((resolve,reject) => server.once("error",reject).listen(0,"127.0.0.1",resolve));
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const appUrl = origin + "/Anime/";
+    const cacheRead = cache => page.evaluate(async ({cache,key}) => {
+        return (await (await caches.open(cache)).match(key))?.json();
+    },{cache,key:appUrl + "events.json"});
+    const assertStored = async () => {
+        expect(await page.evaluate(([seenKey,prefKey]) => [JSON.parse(localStorage.getItem(seenKey)),JSON.parse(localStorage.getItem(prefKey))],
+            [seenKey,prefKey])).toEqual([["safe-event","seen-only"],prefs]);
+    };
+    const status = page.locator("#event-status");
+    const card = page.locator("#event-list").getByText(good.events[0].title,{exact:true});
+    try {
+        await page.addInitScript(() => {
+            class TestNotification { static permission = "granted"; }
+            Object.defineProperty(window,"Notification",{configurable:true,value:TestNotification});
+        });
+        await openPreview(page,origin + "/");
+        await openPage(page,"events");
+        await expect(card).toBeVisible();
+        await expect(status.locator("time")).toHaveAttribute("datetime",lastSuccessfulUpdateAt);
+        expect(await cacheRead(runtime)).toEqual(good);
+        await page.evaluate(({seenKey,prefKey,prefs}) => {
+            localStorage.setItem(seenKey,JSON.stringify(["safe-event","seen-only"]));
+            localStorage.setItem(prefKey,JSON.stringify(prefs));
+        },{seenKey,prefKey,prefs});
+
+        for (const invalid of [broken,[],{events:[],archive:{}},{events:[null]},{events:[{...good.events[0],locations:42}]}]) {
+            feed = invalid;
+            const previousRequests = eventRequests;
+            await page.getByRole("button",{name:"重新載入",exact:true}).click();
+            await expect.poll(() => eventRequests).toBeGreaterThan(previousRequests);
+            await expect(status).toContainText("仍可查看先前的活動資料");
+            await expect(status.locator("time")).toHaveAttribute("datetime",lastSuccessfulUpdateAt);
+            await expect(card).toBeVisible();
+            expect(await cacheRead(runtime)).toEqual(good);
+            await assertStored();
+        }
+        await expect(page.locator("#event-diagnostics")).toBeHidden();
+        await page.locator("#event-secondary-tools > summary").click();
+        await expect(page.locator("#event-diagnostics")).toContainText("活動來源資料格式無效");
+
+        offline = true;
+        await page.goto(appUrl,{waitUntil:"domcontentloaded"});
+        await appReady(page,await page.locator('meta[name="anime-shell-release"]').getAttribute("content"));
+        await openPage(page,"events");
+        await expect(status).toContainText("仍可查看先前的活動資料");
+        await expect(card).toBeVisible();
+        await assertStored();
+
+        // Simulate a previously poisoned runtime entry while retaining the valid legacy cache.
+        await page.evaluate(async ({key,runtime,legacy,good,broken}) => {
+            await (await caches.open(runtime)).put(key,Response.json(broken));
+            await (await caches.open(legacy)).put(key,Response.json(good));
+        },{key:appUrl + "events.json",runtime,legacy,good,broken});
+        await page.goto(appUrl,{waitUntil:"domcontentloaded"});
+        await openPage(page,"events");
+        await expect(card).toBeVisible();
+        await expect(status.locator("time")).toHaveAttribute("datetime",lastSuccessfulUpdateAt);
+        expect(await cacheRead(runtime)).toEqual(broken);
+        expect(await cacheRead(legacy)).toEqual(good);
+        await assertStored();
+
+        offline = false;
+        feed = {events:[],archive:[],meta:{fetchStatus:"success",updatedAt:lastSuccessfulUpdateAt}};
+        await page.getByRole("button",{name:"重新載入",exact:true}).click();
+        await expect(status).toContainText("目前沒有活動資料");
+        await expect(card).toHaveCount(0);
+        expect(await cacheRead(runtime)).toEqual(feed);
+    } finally {
+        server.closeAllConnections();
+        await new Promise(resolve => server.close(resolve));
+    }
 });
