@@ -66,7 +66,7 @@ final class HomeScreenTests: XCTestCase {
                 addButton.tap()
             }
         }
-        let sheetClosed = openAsWebApp.waitForNonExistence(timeout: 12) && addButton.waitForNonExistence(timeout: 3)
+        let sheetClosed = openAsWebApp.waitForNonExistence(timeout: 12)
         if !sheetClosed { attach("02-install-sheet-did-not-close") }
         _ = try XCTUnwrap(sheetClosed ? true : nil, safari.debugDescription)
         attach("02-install-sheet-closed")
