@@ -6,15 +6,17 @@
 
 已核對《FAIRY TAIL 100 YEARS QUEST》K MANGA 英文版下一次更新是 2026 年 12 月 22 日。只對主要 AniList 來源一致的收藏顯示，手動日期優先。撤回公告後，各分頁和離線重開都清除舊日期，保留閱讀進度、筆記、評分及歷史。公告收錄仍需核對。 [出版社公告](https://kmanga.kodansha.com/title/10027/episode/369932) · [收錄流程](MANGA-SCHEDULE-SOURCES.md)
 
-Node 727／727、四種瀏覽器定向 48／48、完整 Web 280／280、原生共用核心 4／4。Sentinel 與 Scout 核對同一候選。 [Web 驗收](https://github.com/Easonlin1018/Anime/actions/runs/49098070070) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49098070075) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49098070079)
+Node 727／727、四種瀏覽器定向 48／48、完整 Web 280／280、原生共用核心 4／4。Sentinel 與 Scout 核對同一候選。 [Web 驗收](https://github.com/Easonlin1018/Anime/actions/runs/49098070070) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49098070075) · [iPhone 17 主畫面通過工件](https://github.com/Easonlin1018/Anime/actions/runs/49100563697/artifacts/16670749191)
 
 ## v35 同場活動去重
 
-候選產品 35d234258417cbe347b3216145ecf69d245bfb7e。以正式 v34 為基準，目前為草稿。 [PR #41](https://github.com/Easonlin1018/Anime/pull/41)
+v35 已於台北時間 2026-12-13 19:22 發布。產品提交為 `35d234258417cbe347b3216145ecf69d245bfb7e`，合併提交為 `daeadf64b9da8b81ce6edd8484908929823713e2`。正式站 15 項資源與驗收產品一致，快閃店仍在，松菸 3 篇及華山 5 篇報導分別整理成一張活動卡。 [PR #41](https://github.com/Easonlin1018/Anime/pull/41) · [正式站](https://easonlin1018.github.io/Anime/) · [部署紀錄](https://github.com/Easonlin1018/Anime/actions/runs/49103283873)
 
 正式 v34 的 49 筆現行報導整理為 43 張卡，保留 23 張歷史活動及全部 72 個舊 ID。松菸 3 篇報導、華山 5 篇報導各整理為一場。活動日期、來源、舊 ID 偏好、人工修正及七天留存通過跨瀏覽器重測。 [松菸原文](https://gnn.gamer.com.tw/detail.php?sn=315700) · [華山原文](https://woman.tvbs.com.tw/lifestyle/69068)
 
 Node 720／720，跨瀏覽器定向 32／32。 Sentinel 與 Scout 已沿用實際工作階段，核對同一候選的手機畫面、舊 ID 偏好、人工改期、來源連結與離線七天留存。 [Web 驗收](https://github.com/Easonlin1018/Anime/actions/runs/49096479359) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49096479345) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49096479383)
+
+iPhone 17 / iOS 26.5 主畫面通過安裝、獨立開啟、停掉來源後離線重開和備份匯出入口。Safari 9／9。 [主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/49101959571/artifacts/16671247610) · [Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/49096479345/artifacts/16669631455)
 
 ## v34 活動排序與來源
 

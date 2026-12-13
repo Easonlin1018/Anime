@@ -1104,81 +1104,23 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-34",
-    "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
-    "mergeSha": "0ac936914974a3e225079a76c7de93e1e05c89f0",
+    "release": "series-storage-integration-35",
+    "productSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
+    "mergeSha": "daeadf64b9da8b81ce6edd8484908929823713e2",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49089371523",
-    "publishedAt": "2026-12-13T08:52:11Z",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49103283873",
+    "publishedAt": "2026-12-13T11:22:03Z",
     "publicActivityFlow": {
       "status": "passed",
-      "verifiedAt": "2026-12-13T08:52:21.497Z",
+      "verifiedAt": "2026-12-13T11:22:07.598Z",
       "verifiedResourceCount": 15,
-      "rootSha256": "14912410007d314b2f4e71ec9dde1126ae3e9edcaf6c818f578c8bf4eca0fdca",
-      "event": {
-        "id": "ext-acfb6df637f6493b",
-        "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
-        "url": "https://www.moelong.com/moelongnews/archives/70870",
-        "start": "2026-12-03",
-        "end": "2026-12-17",
-        "address": "台北市大安區忠孝東路四段181巷33號1樓",
-        "publisher": "萌朧動漫情報網",
-        "publisherRole": "media"
-      },
-      "scoutSessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
-      "liveSearch": {
-        "first-open": {
-          "at": "2026-12-13T08:52:14.833Z",
-          "phase": "first-open",
-          "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
-          "browser": "159.0.4402.55",
-          "initialHttp": 200,
-          "firstOpen": {
-            "release": "series-storage-integration-34",
-            "url": "https://easonlin1018.github.io/Anime/",
-            "online": true,
-            "scope": "https://easonlin1018.github.io/Anime/",
-            "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-34",
-            "shellCache": "anime-tracker-v11-series-storage-integration-34-shell-1797151934212-485764689-940831408",
-            "width": 390,
-            "scrollWidth": 390
-          },
-          "navigations": [
-            {
-              "target": "https://easonlin1018.github.io/Anime/",
-              "at": "2026-12-13T08:52:13.672Z"
-            },
-            {
-              "target": "https://easonlin1018.github.io/Anime/",
-              "at": "2026-12-13T08:52:14.370Z"
-            }
-          ],
-          "manualRefreshes": 0,
-          "profileWasEmpty": true,
-          "workerSha256": "bea19b909aeb5cf4063c1915133e4a34cb4f9e81189f306c73ea190610f69282"
-        },
-        "popup-card": {
-          "at": "2026-12-13T08:52:15.055Z",
-          "phase": "popup-card",
-          "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
-          "query": "我們不可能成為戀人",
-          "cardCount": 1,
-          "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
-          "dates": "活動期間：2026/12/03 ～ 2026/12/17",
-          "address": "📍 地址：台北市大安區忠孝東路四段181巷33號1樓",
-          "sourceStatus": "🟢 進行中 媒體報導 地點已確認",
-          "originalArticle": "https://www.moelong.com/moelongnews/archives/70870",
-          "uiRelease": "series-storage-integration-34"
-        },
-        "opened-original-article": {
-          "at": "2026-12-13T08:52:15.842Z",
-          "phase": "opened-original-article",
-          "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
-          "url": "https://www.moelong.com/moelongnews/archives/70870",
-          "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
-          "noAccountUsed": true
-        }
-      }
+      "rootSha256": "cd1319239ab6997a73e87db9a06fcec3ff9a72bb0687c3af3068d055a9ba784c",
+      "eventsSha256": "4d7339777f5654b003c9c9837b58f65d03ffb7aade3d5d9fb372f467647ec377",
+      "active": 43,
+      "archived": 23,
+      "popup": "ext-acfb6df637f6493b",
+      "songshanReports": 3,
+      "huashanReports": 5
     }
   },
   "approval": {
@@ -3148,15 +3090,15 @@
       "id": "T04",
       "priority": "P1",
       "title": "同場活動與舊 ID",
-      "status": "candidate-platform-test",
-      "evidence": "Exact v35 on Chrome, touch Chromium, Firefox and iPhone WebKit. The verified feed goes from 49 reports to 43 active cards with 23 archive cards; all 72 source IDs remain. The Taipei midnight threshold, watched ordering, public popup and local choices survive.",
+      "status": "production-verified",
+      "evidence": "Exact v35: Sentinel, Scout, Safari, and Home Screen passed. The public feed has 43 active cards and 23 archived cards, preserving all 72 prior report and event IDs. Songshan and Huashan appear once each with 3 and 5 reports respectively. The Taipei popup remains present.",
       "candidateSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
-      "reviewedSha": "559434cd1ff040b11c9f46ab660aafcde8011a18",
+      "reviewedSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "ref": "https://github.com/Easonlin1018/Anime/tree/feat/activity-edition-grouping",
-      "pending": "Sentinel and Scout acceptance for the exact candidate. iPhone Simulator Safari and Home Screen, then production deployment.",
       "previousReviewedCandidate": "559434cd1ff040b11c9f46ab660aafcde8011a18",
-      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/41"
+      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/41",
+      "productionRelease": "series-storage-integration-35"
     },
     {
       "id": "T05",
@@ -3978,7 +3920,7 @@
     "sha": "35d234258417cbe347b3216145ecf69d245bfb7e",
     "baseSha": "83cf4588f8cf7fad623226ea98ca1c820af9cd39",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/41",
-    "status": "awaiting-home-screen-environment",
+    "status": "published",
     "verification": {
       "node": {
         "status": "passed",
@@ -4025,26 +3967,45 @@
         }
       },
       "iosHomeScreen": {
-        "status": "home-screen-installation-unverified",
+        "status": "passed",
         "productSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
-        "checkoutSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
+        "checkoutSha": "cf4a3045b9ea15e1b0c6be351f14aac418265963",
         "previewRevision": "35d234258417cbe347b3216145ecf69d245bfb7e",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49096479383",
-        "priorAttempt": {
-          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479383/artifacts/16669450792",
-          "result": "Cold Safari shell verified. SpringBoard did not show the installed icon after Add."
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49101959571",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49101959571/artifacts/16671247610",
+        "installed": true,
+        "standalone": true,
+        "offlineReopen": true,
+        "device": "iPhone 17",
+        "ios": "26.5",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "cd1319239ab6997a73e87db9a06fcec3ff9a72bb0687c3af3068d055a9ba784c",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
         },
-        "toolRetry": {
-          "checkoutSha": "88428185335d83a2585f21211d8a9d727b32c0a9",
+        "previousReport": {
+          "status": "home-screen-installation-unverified",
           "productSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
-          "url": "https://github.com/Easonlin1018/Anime/actions/runs/49098035029",
-          "status": "failed-in-xctest",
-          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49098035029/artifacts/16670216799",
-          "detail": "v35 verified in Safari; the native keyboard introduction was dismissed; XCTest timed out evaluating the Apple installation sheet before Home Screen launch."
-        },
-        "repeatedAttempt": {
-          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479383/artifacts/16669184045",
-          "result": "The second standard run timed out waiting for the initial Safari shell."
+          "checkoutSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
+          "previewRevision": "35d234258417cbe347b3216145ecf69d245bfb7e",
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/49096479383",
+          "priorAttempt": {
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479383/artifacts/16669450792",
+            "result": "Cold Safari shell verified. SpringBoard did not show the installed icon after Add."
+          },
+          "toolRetry": {
+            "checkoutSha": "88428185335d83a2585f21211d8a9d727b32c0a9",
+            "productSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/49098035029",
+            "status": "failed-in-xctest",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49098035029/artifacts/16670216799",
+            "detail": "v35 verified in Safari; the native keyboard introduction was dismissed; XCTest timed out evaluating the Apple installation sheet before Home Screen launch."
+          },
+          "repeatedAttempt": {
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479383/artifacts/16669184045",
+            "result": "The second standard run timed out waiting for the initial Safari shell."
+          }
         }
       },
       "browser": {
@@ -4056,9 +4017,17 @@
       }
     },
     "pendingAcceptance": [
-      "iPhone Simulator Home Screen install, standalone launch and offline reopen in a responsive Simulator.",
-      "Production release approval."
-    ]
+      "Physical iPhone has not been tested for v35."
+    ],
+    "releaseApproval": {
+      "date": "2026-12-13",
+      "pullRequest": 41,
+      "status": "released",
+      "condition": "Exact candidate Home Screen retry passes, then merge.",
+      "productSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
+      "mergeSha": "daeadf64b9da8b81ce6edd8484908929823713e2",
+      "publishedAt": "2026-12-13T11:22:03Z"
+    }
   },
   "previousV35Usability": {
     "name": "Scout",
@@ -4081,5 +4050,83 @@
     "candidateSha": "1d93f50fe88e45f8c1a7bc9b80fad758a416d35c",
     "scope": "Mobile WebKit exact candidate; Edge and WebKit prior matching cases with unchanged real feed. Verified adjacent installment labels, completed priority and search.",
     "summary": "Actual feed in Edge and WebKit at 320px and 390px, one card for each edition, source links, old preferences, no horizontal overflow and offline Taipei expiry."
+  },
+  "previousV34ProductionRelease": {
+    "release": "series-storage-integration-34",
+    "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
+    "mergeSha": "0ac936914974a3e225079a76c7de93e1e05c89f0",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49089371523",
+    "publishedAt": "2026-12-13T08:52:11Z",
+    "publicActivityFlow": {
+      "status": "passed",
+      "verifiedAt": "2026-12-13T08:52:21.497Z",
+      "verifiedResourceCount": 15,
+      "rootSha256": "14912410007d314b2f4e71ec9dde1126ae3e9edcaf6c818f578c8bf4eca0fdca",
+      "event": {
+        "id": "ext-acfb6df637f6493b",
+        "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
+        "url": "https://www.moelong.com/moelongnews/archives/70870",
+        "start": "2026-12-03",
+        "end": "2026-12-17",
+        "address": "台北市大安區忠孝東路四段181巷33號1樓",
+        "publisher": "萌朧動漫情報網",
+        "publisherRole": "media"
+      },
+      "scoutSessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+      "liveSearch": {
+        "first-open": {
+          "at": "2026-12-13T08:52:14.833Z",
+          "phase": "first-open",
+          "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
+          "browser": "159.0.4402.55",
+          "initialHttp": 200,
+          "firstOpen": {
+            "release": "series-storage-integration-34",
+            "url": "https://easonlin1018.github.io/Anime/",
+            "online": true,
+            "scope": "https://easonlin1018.github.io/Anime/",
+            "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-34",
+            "shellCache": "anime-tracker-v11-series-storage-integration-34-shell-1797151934212-485764689-940831408",
+            "width": 390,
+            "scrollWidth": 390
+          },
+          "navigations": [
+            {
+              "target": "https://easonlin1018.github.io/Anime/",
+              "at": "2026-12-13T08:52:13.672Z"
+            },
+            {
+              "target": "https://easonlin1018.github.io/Anime/",
+              "at": "2026-12-13T08:52:14.370Z"
+            }
+          ],
+          "manualRefreshes": 0,
+          "profileWasEmpty": true,
+          "workerSha256": "bea19b909aeb5cf4063c1915133e4a34cb4f9e81189f306c73ea190610f69282"
+        },
+        "popup-card": {
+          "at": "2026-12-13T08:52:15.055Z",
+          "phase": "popup-card",
+          "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
+          "query": "我們不可能成為戀人",
+          "cardCount": 1,
+          "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
+          "dates": "活動期間：2026/12/03 ～ 2026/12/17",
+          "address": "📍 地址：台北市大安區忠孝東路四段181巷33號1樓",
+          "sourceStatus": "🟢 進行中 媒體報導 地點已確認",
+          "originalArticle": "https://www.moelong.com/moelongnews/archives/70870",
+          "uiRelease": "series-storage-integration-34"
+        },
+        "opened-original-article": {
+          "at": "2026-12-13T08:52:15.842Z",
+          "phase": "opened-original-article",
+          "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
+          "url": "https://www.moelong.com/moelongnews/archives/70870",
+          "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
+          "noAccountUsed": true
+        }
+      }
+    }
   }
 }
