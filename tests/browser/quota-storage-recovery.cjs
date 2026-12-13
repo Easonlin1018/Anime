@@ -297,7 +297,11 @@ async function recordExistsInVault(page, value) {
 
 async function verifyBackupWithoutWriting(page, prior) {
     await page.locator('[data-v11-page="data"]').click();
+    const storageTools = page.locator("#v11-storage-tools > summary");
+    if (await storageTools.count()) await storageTools.click();
     await page.locator("#v11-storage-diagnostics").waitFor({state:"visible"});
+    const backupTools = page.locator("#v11-backup-tools > summary");
+    if (await backupTools.count()) await backupTools.click();
     await page.locator("#v11-backup-verify").setInputFiles(backupFile);
     const hash = createHash("sha256").update(backupFile.buffer).digest("hex");
     const result = page.locator("#v11-backup-report").filter({hasText:hash});
