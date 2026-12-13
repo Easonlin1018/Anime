@@ -2,11 +2,11 @@
 
 ## v37 漫畫下一話公告
 
-候選產品 a6a57117c24cd1205e3aa0980c069d47148d1757，接在 v35 活動修正上。 [PR #42](https://github.com/Easonlin1018/Anime/pull/42)
+v37 已於台北時間 2026-12-13 19:31 發布。產品提交為 `a6a57117c24cd1205e3aa0980c069d47148d1757`，合併提交為 `afbaca07d8c0ab620e676be7fad9b05862287e5a`。正式站首次使用的手機 WebKit 載入 v37，同時核對 K MANGA 公告、兩場去重後的活動與《我們不可能成為戀人》快閃店。正式站 16 項資源與產品版本一致。 [PR #42](https://github.com/Easonlin1018/Anime/pull/42) · [正式站](https://easonlin1018.github.io/Anime/) · [部署紀錄](https://github.com/Easonlin1018/Anime/actions/runs/49104160196)
 
 已核對《FAIRY TAIL 100 YEARS QUEST》K MANGA 英文版下一次更新是 2026 年 12 月 22 日。只對主要 AniList 來源一致的收藏顯示，手動日期優先。撤回公告後，各分頁和離線重開都清除舊日期，保留閱讀進度、筆記、評分及歷史。公告收錄仍需核對。 [出版社公告](https://kmanga.kodansha.com/title/10027/episode/369932) · [收錄流程](MANGA-SCHEDULE-SOURCES.md)
 
-Node 727／727、四種瀏覽器定向 48／48、完整 Web 280／280、原生共用核心 4／4。Sentinel 與 Scout 核對同一候選。 [Web 驗收](https://github.com/Easonlin1018/Anime/actions/runs/49098070070) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49098070075) · [iPhone 17 主畫面通過工件](https://github.com/Easonlin1018/Anime/actions/runs/49100563697/artifacts/16670749191)
+Node 727／727、四種瀏覽器定向 48／48、完整 Web 280／280、原生共用核心 4／4。Sentinel 與 Scout 核對同一候選。 [Web 驗收](https://github.com/Easonlin1018/Anime/actions/runs/49098070070)
 
 iPhone 17 / iOS 26.5 主畫面通過安裝、獨立開啟、停掉來源後離線重開和備份匯出入口。Safari 9／9。 [主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/49100563697/artifacts/16670749191) · [Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/49103075254/artifacts/16672320773)
 
