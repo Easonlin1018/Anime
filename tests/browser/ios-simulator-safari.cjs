@@ -768,6 +768,16 @@ async function acceptMangaSchedule(safari) {
 
 
 async function acceptAppearance(safari) {
+    const url = await safari.js("return location.href;");
+    // The previous check deliberately seeds a legacy work with unnormalized aliases.
+    // Let startup migrate it before the appearance test takes its raw-data baseline.
+    await safari.navigate(url);
+    await waitFor("existing collection normalized before appearance changes",() => safari.js(`
+        const V = window.AnimeTrackerV11;
+        const media = window.CrossMediaTracker;
+        return !!(V && media && navigator.serviceWorker.controller &&
+            localStorage.getItem(V.WORKS_KEY) === JSON.stringify(media.snapshot().works));
+    `));
     const baseline = await safari.js("return [localStorage.getItem('anime_tracker_works_v1'),localStorage.getItem('manga_read_history_v1')];");
     await safari.domClick(".appearance-launch","open the appearance gallery",true);
     assert.deepEqual(await safari.js(`
@@ -803,7 +813,7 @@ async function acceptAppearance(safari) {
     await waitFor("local photo theme",ready);
     await safari.domClick("[data-appearance-close]","close the appearance gallery to preview the wallpaper",true);
     await screenshot(safari,"11-appearance-photo");
-    await safari.navigate(await safari.js("return location.href;"));
+    await safari.navigate(url);
     await waitFor("saved photo after reload",ready);
     await safari.domClick(".appearance-launch","open the saved photo controls",true);
     await safari.domClick("[data-appearance-remove]","remove the stored photo",true);
