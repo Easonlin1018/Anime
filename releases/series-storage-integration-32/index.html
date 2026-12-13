@@ -792,6 +792,7 @@ let eventList = [];
 let eventArchive = [];
 let eventMeta = {};
 let latestEventLoad = 0;
+let hasLoadedEventSnapshot = false;
 let eventTab = "all";
 let activeWorkSearch = { query: "", terms: [], animeId: "", mediaContext: null };
 let animeSyncing = false;
@@ -6109,25 +6110,50 @@ function renderEvents() {
     }).join("");
 }
 
+// Match the service worker's feed shape without requiring an archive in older releases.
+function isValidEventFeed(data) {
+    const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+    const isEventList = value => Array.isArray(value) && value.every(item => isObject(item)
+        && ((typeof item.id === "string" && item.id.trim()) || Number.isSafeInteger(item.id))
+        && typeof item.title === "string" && item.title.trim()
+        && ["locations","workTitles","matchedAliases","alternateSourceUrls"].every(key => item[key] == null
+            || (Array.isArray(item[key]) && item[key].every(part => typeof part === "string")))
+        && ["publishedAt","updatedAt","discoveredAt"].every(key => item[key] == null || typeof item[key] === "string")
+        && (item.duplicateSources == null || (Array.isArray(item.duplicateSources) && item.duplicateSources.every(source =>
+            source && typeof source === "object" && typeof source.url === "string"))));
+    return isObject(data) && isEventList(data.events)
+        && (!Object.hasOwn(data, "archive") || isEventList(data.archive))
+        && (!Object.hasOwn(data, "meta") || isObject(data.meta));
+}
+
 async function loadEvents(showMessage = false) {
     const request = ++latestEventLoad;
     document.getElementById("event-status").textContent = "正在讀取活動資料……";
     let stage = "讀取";
     let previous;
+    let fallbackMessage = "";
     try {
         const response = await fetch(`events.json?t=${Date.now()}`,{cache:"no-store"});
-        if (!response.ok) throw new Error(`events.json HTTP ${response.status}`);
+        if (request !== latestEventLoad) return;
+        const fallback = response.headers.get("X-Anime-Event-Fallback");
+        if (fallback === "invalid-feed") fallbackMessage = "活動來源資料格式無效";
+        if (fallback === "unavailable") fallbackMessage = "暫時無法連線更新活動資料";
+        if (!response.ok) throw new Error(fallbackMessage || `events.json HTTP ${response.status}`);
+        if (fallbackMessage && hasLoadedEventSnapshot) {
+            updateEventStatus(fallbackMessage);
+            return;
+        }
         const data = await response.json();
         if (request !== latestEventLoad) return;
         stage = "處理";
-        const rows = value => (Array.isArray(value) ? value : []).map(normalizeEventRecord).filter(Boolean);
+        if (!isValidEventFeed(data)) throw new Error("活動來源資料格式無效");
         const counter = document.getElementById("event-count");
         const filters = ["event-location", "event-type", "event-admission"].map(id => document.getElementById(id));
         previous = { meta:eventMeta, list:eventList, archive:eventArchive, count:counter.textContent,
             filters:filters.map(select => ({ select, options:select.innerHTML, value:select.value })) };
-        eventMeta = data?.meta || {};
-        eventList = rows(data?.events);
-        eventArchive = rows(data?.archive);
+        eventMeta = data.meta || {};
+        eventList = data.events.map(normalizeEventRecord);
+        eventArchive = (data.archive || []).map(normalizeEventRecord);
         stage = "顯示";
         fillEventFilters();
         renderEvents();
@@ -6148,7 +6174,9 @@ async function loadEvents(showMessage = false) {
         }
         return;
     }
-    updateEventStatus();
+    hasLoadedEventSnapshot = true;
+    updateEventStatus(fallbackMessage);
+    if (fallbackMessage) return;
     try {
         notifyNewEvents(eventList);
     } catch (error) {
