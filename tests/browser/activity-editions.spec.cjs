@@ -237,7 +237,8 @@ test("one activity keeps old favorites, hidden states, manual overrides and orig
 
 test("published reports show one card per venue edition and keep the popup until its Taipei cutoff", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-12-13T02:00:00Z"));
-    const publicCatalog = require("../../events.json");
+    // Pin the verified Taipei editions and their original source counts across daily feed refreshes.
+    const publicCatalog = require("./fixtures/published-venue-editions-v37.json");
     await page.addInitScript(catalog => {
         if (location.pathname !== "/Anime/") return;
         const original = window.fetch.bind(window);
