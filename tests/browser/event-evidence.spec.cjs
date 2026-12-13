@@ -155,3 +155,30 @@ test("invalid activity restore leaves valid stored preferences intact", async ({
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("anime_event_prefs_v10")))).toEqual(original);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("anime_event_settings_v10")))).toEqual({region:"高雄"});
 });
+
+test("activity restore rolls back every supplied field after a quota error", async ({page}) => {
+    const keys = ["anime_event_prefs_v10","anime_event_settings_v10"];
+    const original = ['{"fixture":{"state":"going","dismissed":false}}','{"region":"台北"}'];
+    await page.addInitScript(({keys,original}) => {
+        keys.forEach((key,i) => { if (localStorage.getItem(key) === null) localStorage.setItem(key,original[i]); });
+    },{keys,original});
+    await page.goto("/Anime/",{waitUntil:"domcontentloaded"});
+    const release = await page.locator('meta[name="anime-shell-release"]').getAttribute("content");
+    await appReady(page,release);
+    await page.getByRole("button",{name:"活動",exact:true}).click();
+    await page.evaluate(keys => {
+        const originalWrite = Storage.prototype.setItem;
+        window.activityWrites = [];
+        Storage.prototype.setItem = function (key,value) {
+            if (keys.includes(key)) window.activityWrites.push(key);
+            if (key === keys[1]) throw new DOMException("Test quota","QuotaExceededError");
+            return originalWrite.call(this,key,value);
+        };
+    },keys);
+    await page.locator("#event-import-file").setInputFiles({name:"activity.json",mimeType:"application/json",
+        buffer:Buffer.from(JSON.stringify({prefs:{fixture:{state:"want"}},settings:{region:"台北市大安區"}}))});
+    await expect(page.getByText(/活動資料尚未儲存/)).toBeVisible();
+    expect(await page.evaluate(() => window.activityWrites)).toEqual([keys[0],keys[1],keys[0]]);
+    expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)),keys)).toEqual(original);
+    expect(await page.evaluate(() => localStorage.getItem("anime_tracker_startup_pending_v1"))).toBeNull();
+});

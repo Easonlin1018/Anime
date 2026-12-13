@@ -1018,6 +1018,8 @@ function loadStoredAnime({ readOnly = false, lockError = null, archiveStartupBac
     };
     const fallback = () => {
         animeList = startupAnimeView(startup.originalList);
+        eventPrefs = readEventSetting(EVENT_PREFS_KEY,getAnimeStartupStoredItem);
+        eventSettings = readEventSetting(EVENT_SETTINGS_KEY,getAnimeStartupStoredItem);
         eventOverrides = originalOverrides;
         eventAnimeOverrides = originalAnimeOverrides;
         window.__ANIME_EXISTING_MEDIA_MIGRATION__ = { totalChanged:0, deferred:true };
@@ -1192,7 +1194,7 @@ function isAnimeStartupSnapshot(snapshot) {
     const keys = [STORAGE_KEY, EVENT_OVERRIDES_KEY, EVENT_ANIME_OVERRIDES_KEY,
         AnimeTrackerV11.HISTORY_KEY, AnimeTrackerV11.WORKS_KEY, AnimeTrackerV11.MANGA_HISTORY_KEY,
         "anime_theme_lookup_cache_v1", "anime_theme_last_undo_v1", "anime_tracker_last_undo_v11",
-        "anime_event_settings_v10", "anime_tracker_filters_v11", "anime_list_sort_v10_6",
+        "anime_event_prefs_v10", "anime_event_settings_v10", "anime_tracker_filters_v11", "anime_list_sort_v10_6",
         "anime_notification_prompted_v11", "anime_tracker_preferences_v11"];
     return snapshot && typeof snapshot === "object" && !Array.isArray(snapshot)
         && [0, 1].includes(snapshot.state) && Array.isArray(snapshot.originalList)
@@ -5894,13 +5896,15 @@ function importEventData(inputEvent) {
                 [EVENT_ANIME_OVERRIDES_KEY,"animeOverrides"],[EVENT_SETTINGS_KEY,"settings"]];
             const values = new Map(fields.filter(([,field]) => Object.hasOwn(data,field)).map(([key,field]) => [key,data[field]]));
             if (!values.size || [...values].some(([key,value]) => !validEventSetting(key,value))) throw Error("Invalid activity backup fields");
-            void runAnimeStorageWrite(() => {
+            void Promise.resolve().then(() => window.withAnimeDurableStorageWrite(async commit => {
                 ensureEventSettingsWritable(...values.keys());
                 if (values.has(EVENT_ANIME_OVERRIDES_KEY)) {
-                    values.set(EVENT_ANIME_OVERRIDES_KEY,migrateEventAnimeOverrides(values.get(EVENT_OVERRIDES_KEY) ?? eventOverrides,
+                    values.set(EVENT_ANIME_OVERRIDES_KEY,migrateEventAnimeOverrides(values.get(EVENT_OVERRIDES_KEY) ?? readEventSetting(EVENT_OVERRIDES_KEY),
                         values.get(EVENT_ANIME_OVERRIDES_KEY)));
                 }
-                commitAnimeStartupChanges([...values].map(([key,value]) => ({key,value:JSON.stringify(value)})),animeList);
+                const original = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+                if (!Array.isArray(original)) throw Error("無法安全讀取收藏");
+                await commit([...values].map(([key,value]) => ({key,value:JSON.stringify(value)})),original);
                 eventPrefs = readEventSetting(EVENT_PREFS_KEY);
                 eventOverrides = readEventSetting(EVENT_OVERRIDES_KEY);
                 eventAnimeOverrides = readEventSetting(EVENT_ANIME_OVERRIDES_KEY);
@@ -5908,7 +5912,7 @@ function importEventData(inputEvent) {
                 fillEventFilters();
                 renderEvents();
                 showToast("📥 活動收藏與修正資料已還原");
-            });
+            })).catch(error => showToast("活動資料尚未儲存：" + escapeHtml(error.message),7000));
         } catch { showToast("❌ 活動資料格式錯誤"); }
         finally { inputEvent.target.value = ""; }
     };
