@@ -32,14 +32,14 @@ final class HomeScreenTests: XCTestCase {
         let browserShell = webLabel(containing: verified, in: safari)
         _ = try XCTUnwrap(browserShell.waitForExistence(timeout: 30) ? browserShell : nil, safari.debugDescription)
         print("ANIME_QA_BROWSER \(browserShell.label)")
-        attach("01-Safari-isolated-preview")
+        recordPhase("01-Safari-isolated-preview")
 
         let addToHome = try addToHomeScreenAction(in: safari)
         addToHome.tap()
 
         let openAsWebApp = safari.switches["Open as Web App"].firstMatch
         if !openAsWebApp.waitForExistence(timeout: 35), addToHome.isHittable {
-            attach("02-Safari-add-sheet-still-visible")
+            recordPhase("02-Safari-add-sheet-still-visible")
             addToHome.tap()
         }
         _ = try XCTUnwrap(openAsWebApp.waitForExistence(timeout: 55) ? openAsWebApp : nil, safari.debugDescription)
@@ -56,10 +56,10 @@ final class HomeScreenTests: XCTestCase {
             addButton.exists && addButton.isEnabled && addButton.isHittable ? addButton : nil, safari.debugDescription
         )
         try dismissQuickPathOnboarding(in: safari)
-        attach("02-install-as-web-app")
+        recordPhase("02-install-as-web-app")
         readyAddButton.tap()
         if !openAsWebApp.waitForNonExistence(timeout: 10), openAsWebApp.exists {
-            attach("02-install-sheet-remains-after-add")
+            recordPhase("02-install-sheet-remains-after-add")
             try dismissQuickPathOnboarding(in: safari)
             if safari.state == .runningForeground, openAsWebApp.exists,
                 openAsWebApp.value as? String == "1", addButton.exists, addButton.isEnabled, addButton.isHittable {
@@ -67,9 +67,9 @@ final class HomeScreenTests: XCTestCase {
             }
         }
         let sheetClosed = openAsWebApp.waitForNonExistence(timeout: 12)
-        if !sheetClosed { attach("02-install-sheet-did-not-close") }
+        if !sheetClosed { recordPhase("02-install-sheet-did-not-close") }
         _ = try XCTUnwrap(sheetClosed ? true : nil, safari.debugDescription)
-        attach("02-install-sheet-closed")
+        recordPhase("02-install-sheet-closed")
         try await launchFromHome(in: springboard, candidates: candidates,
             iconScreenshot: "03-installed-home-screen-icon", windowScreenshot: "04-first-web-app-window")
 
@@ -79,7 +79,7 @@ final class HomeScreenTests: XCTestCase {
             readyApp = first
         } else {
             // Allow one online relaunch when the new Web view is blank or the worker is not controlling it yet.
-            attach("04-first-web-app-not-ready")
+            recordPhase("04-first-web-app-not-ready")
             terminateSessions(candidates)
             try await launchFromHome(in: springboard, candidates: candidates,
                 windowScreenshot: "05-second-web-app-window")
@@ -90,7 +90,7 @@ final class HomeScreenTests: XCTestCase {
         _ = try XCTUnwrap(verifiedShell.waitForExistence(timeout: 30) ? verifiedShell : nil, readyApp.debugDescription)
         print("ANIME_QA_STANDALONE \(verifiedShell.label)")
         XCTAssertTrue(readyApp.buttons["資料管理"].firstMatch.waitForExistence(timeout: 10))
-        attach("06-online-standalone-shell")
+        recordPhase("06-online-standalone-shell")
 
         terminateSessions(candidates)
         await stopOrigin()
@@ -101,7 +101,7 @@ final class HomeScreenTests: XCTestCase {
             offline = first
         } else {
             // SpringBoard or WebKit can leave the first relaunch unready. The origin stays stopped.
-            attach("07-offline-first-launch-unready")
+            recordPhase("07-offline-first-launch-unready")
             terminateSessions(candidates)
             try await launchFromHome(in: springboard, candidates: candidates,
                 windowScreenshot: "07-offline-second-window")
@@ -112,7 +112,7 @@ final class HomeScreenTests: XCTestCase {
         print("ANIME_QA_OFFLINE \(offlineShell.label)")
         offline.buttons["資料管理"].firstMatch.tap()
         XCTAssertTrue(offline.buttons["匯出完整 JSON 備份"].firstMatch.waitForExistence(timeout: 10))
-        attach("08-offline-standalone-relaunch")
+        recordPhase("08-offline-standalone-relaunch")
     }
 
     @MainActor
@@ -124,14 +124,14 @@ final class HomeScreenTests: XCTestCase {
         guard !promptFrame.isEmpty, safari.frame.contains(promptFrame) else { return }
 
         let continueButton = safari.buttons["Continue"].firstMatch
-        attach("02-Safari-QuickPath-onboarding")
+        recordPhase("02-Safari-QuickPath-onboarding")
         let ready = continueButton.waitForExistence(timeout: 5) && continueButton.isEnabled
             && continueButton.isHittable && continueButton.frame.midY > promptFrame.midY
         _ = try XCTUnwrap(ready ? continueButton : nil, safari.debugDescription).tap()
         let dismissed = prompt.waitForNonExistence(timeout: 8)
-        if !dismissed { attach("02-Safari-QuickPath-still-visible") }
+        if !dismissed { recordPhase("02-Safari-QuickPath-still-visible") }
         _ = try XCTUnwrap(dismissed ? true : nil, safari.debugDescription)
-        attach("02-Safari-QuickPath-dismissed")
+        recordPhase("02-Safari-QuickPath-dismissed")
     }
 
     @MainActor
@@ -142,12 +142,12 @@ final class HomeScreenTests: XCTestCase {
             let deadline = Date().addingTimeInterval(12)
             repeat {
                 if candidates.contains(where: { $0.state == .runningForeground }) {
-                    attach(windowScreenshot)
+                    recordPhase(windowScreenshot)
                     return
                 }
                 try await Task.sleep(nanoseconds: 300_000_000)
             } while Date() < deadline
-            attach("\(windowScreenshot)-wrong-foreground-\(attempt + 1)")
+            recordPhase("\(windowScreenshot)-wrong-foreground-\(attempt + 1)")
         }
         _ = try XCTUnwrap(nil as XCUIApplication?,
             "The installed web app did not enter the foreground after tapping \(homeScreenAppDisplayName)")
@@ -167,13 +167,13 @@ final class HomeScreenTests: XCTestCase {
                     let window = springboard.frame
                     if !frame.isEmpty && window.contains(frame) {
                         if icon.isHittable {
-                            if let screenshot { attach(screenshot) }
+                            if let screenshot { recordPhase(screenshot) }
                             icon.tap()
                             return
                         }
                         // Some SpringBoard icons have a frame before AX can provide an activation point.
                         if frame == previousFrame {
-                            if let screenshot { attach(screenshot) }
+                            if let screenshot { recordPhase(screenshot) }
                             springboard.coordinate(withNormalizedOffset: .zero)
                                 .withOffset(CGVector(dx: frame.midX - window.minX, dy: frame.midY - window.minY)).tap()
                             return
@@ -221,7 +221,7 @@ final class HomeScreenTests: XCTestCase {
     @MainActor
     private func standaloneContent(in candidates: [XCUIApplication], screenshot: String) async throws -> XCUIApplication {
         if let app = try await waitForStandalone(in: candidates) { return app }
-        attach(screenshot)
+        recordPhase(screenshot)
         let debug = candidates.map { $0.debugDescription }.joined(separator: "\n")
         return try XCTUnwrap(nil as XCUIApplication?,debug)
     }
@@ -234,7 +234,7 @@ final class HomeScreenTests: XCTestCase {
             let card = safari.cells["onboardingItemIdentifierContent-CustomizeStartPage"].firstMatch
             let close = card.buttons["close"].firstMatch
             if close.isHittable {
-                attach("00-Safari-start-page-onboarding")
+                recordPhase("00-Safari-start-page-onboarding")
                 close.tap()
                 safari.open(origin)
             }
@@ -248,11 +248,11 @@ final class HomeScreenTests: XCTestCase {
         if !enter.waitForExistence(timeout: 6), initial.exists, prepare.exists, prepare.isEnabled {
             // Safari can consume the first tap while showing or dismissing its tip.
             if tipClose.exists {
-                attach("00-Safari-tip-intercepted-prepare")
+                recordPhase("00-Safari-tip-intercepted-prepare")
                 try dismissSafariTip(in: safari)
             }
             if !enter.exists, initial.exists, prepare.exists, prepare.isEnabled, prepare.isHittable {
-                attach("00-prepare-still-initial-before-retry")
+                recordPhase("00-prepare-still-initial-before-retry")
                 prepare.tap()
             }
         }
@@ -295,7 +295,7 @@ final class HomeScreenTests: XCTestCase {
             let window = safari.frame
             let panel = popover.frame
             guard !content, !panel.isEmpty, panel.minY > window.minY else { break }
-            attach("01-Safari-share-empty-before-reopen")
+            recordPhase("01-Safari-share-empty-before-reopen")
             safari.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: window.width / 2, dy: (panel.minY - window.minY) / 2)).tap()
             guard popover.waitForNonExistence(timeout: 5) else { break }
@@ -364,11 +364,8 @@ final class HomeScreenTests: XCTestCase {
     }
 
     @MainActor
-    private func attach(_ name: String) {
-        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        screenshot.name = name
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
+    private func recordPhase(_ name: String) {
+        print("ANIME_QA_PHASE \(name)")
     }
 
     @MainActor
