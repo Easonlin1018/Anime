@@ -4502,7 +4502,8 @@ function activityPair(left, right, scope) {
         const ambiguous = scope.publications.has(key(left.url)) || scope.publications.has(key(right.url));
         if (seeded || ambiguous) {
             const publicationUrls = new Set([...leftReports,...rightReports].map(report => key(report.url)));
-            const originals = reports => reports.flatMap(report => [key(report.upstreamArticleUrl),key(report.discoveryUrl)])
+            // A search or feed link can be shared before the other result is visible.
+            const originals = reports => reports.map(report => key(report.upstreamArticleUrl) || key(report.discoveryUrl))
                 .filter(url => url && !publicationUrls.has(url) && !scope.originals.has(url));
             const leftOriginals = originals(leftReports), rightOriginals = originals(rightReports);
             if (!leftOriginals.some(url => rightOriginals.includes(url))) return null;

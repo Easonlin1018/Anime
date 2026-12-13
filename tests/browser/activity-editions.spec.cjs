@@ -177,14 +177,19 @@ test("one activity keeps old favorites, hidden states, manual overrides and orig
                 localStorage.setItem(prefsKey,JSON.stringify(eventPrefs));
                 eventList = [orphan];
                 eventArchive = [];
-                const single = tickets[0].discoveryUrl === tickets[1].discoveryUrl ? null : mergeLiveSearchEvents([tickets[0]]);
+                const single = mergeLiveSearchEvents([tickets[0]]);
+                const singleRows = eventList.map(row=>[row.id,row.eventAliasIds || []]);
+                const thenBoth = mergeLiveSearchEvents(tickets);
+                const thenBothRows = eventList.map(row=>[row.id,row.eventAliasIds || []]);
                 eventList = [orphan];
                 const added = mergeLiveSearchEvents(tickets);
                 setEventTab("all");
-                return {single,added,rows:eventList.map(row=>[row.id,row.eventAliasIds || []])};
+                return {single,singleRows,thenBoth,thenBothRows,added,rows:eventList.map(row=>[row.id,row.eventAliasIds || []])};
             },{orphan,tickets,prefsKey});
-            expect(first).toEqual({ single:sharedDiscovery ? null : 1,added:2,
-                rows:[[orphan.id,[]],...tickets.map(row=>[row.id,[]])] });
+            const separateRows = [[orphan.id,[]],...tickets.map(row=>[row.id,[]])];
+            expect(first).toEqual({ single:1,singleRows:separateRows.slice(0,2),
+                thenBoth:1,thenBothRows:[separateRows[0],[tickets[0].id,[tickets[0].id]],separateRows[2]],
+                added:2,rows:separateRows });
             await expect(cards).toHaveCount(3);
             await expect(cards.locator(".going.selected")).toHaveCount(1);
             const refreshed = await page.evaluate(({ticket,id}) => {
@@ -210,6 +215,18 @@ test("one activity keeps old favorites, hidden states, manual overrides and orig
                 await expect(cards.locator(".going.selected")).toHaveCount(1);
                 await page.evaluate(() => setEventTab("going"));
                 await expect(cards.first()).toHaveAttribute("data-event-id",orphan.id);
+
+                const directSource = await page.evaluate(({orphan,tickets}) => {
+                    eventArchive = [];
+                    eventList = [{...orphan,discoveryUrl:tickets[0].upstreamArticleUrl}];
+                    const added = mergeLiveSearchEvents(tickets);
+                    setEventTab("going");
+                    return {added,rows:eventList.map(row=>[row.id,row.eventAliasIds || []])};
+                },{orphan,tickets});
+                expect(directSource).toEqual({added:1,rows:[[orphan.id,[orphan.id,tickets[0].id]],[tickets[1].id,[]]]});
+                await expect(cards).toHaveCount(1);
+                await expect(cards.first()).toHaveAttribute("data-event-id",orphan.id);
+                await expect(cards.first().getByRole("button",{name:"要去"})).toHaveClass(/selected/);
             }
         }
     } finally {
