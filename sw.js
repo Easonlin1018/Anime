@@ -12,7 +12,7 @@ const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
-    "index.html": "496ef2008d8b9d6c71cd69447d924db1dd19a0617fcae78eb7e2d4b977208905",
+    "index.html": "19e7879cfb56a075373f302085159236b080172a98035f8a267fca6db2ccc142",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "09e535acd145a2f3ccdb6af6c260b9322fa67f63f6809b09c191c47a4f84c4d0",
     "v11-ui.js": "bb9527039ec408064022ca0024cfe303b06fd7408570425e05c2184fcc6025f7",
@@ -154,30 +154,57 @@ self.addEventListener("message", event => {
     })));
 });
 
-async function matchData(cacheKey) {
+// Keep this shape check aligned with the app's direct-fetch guard.
+function isValidEventFeed(data) {
+    const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+    const isEventList = value => Array.isArray(value) && value.every(item => isObject(item)
+        && ((typeof item.id === "string" && item.id.trim()) || Number.isSafeInteger(item.id))
+        && typeof item.title === "string" && item.title.trim()
+        && ["locations","workTitles","matchedAliases","alternateSourceUrls"].every(key => item[key] == null
+            || (Array.isArray(item[key]) && item[key].every(part => typeof part === "string")))
+        && ["publishedAt","updatedAt","discoveredAt"].every(key => item[key] == null || typeof item[key] === "string")
+        && (item.duplicateSources == null || (Array.isArray(item.duplicateSources) && item.duplicateSources.every(source =>
+            source && typeof source === "object" && typeof source.url === "string"))));
+    return isObject(data) && isEventList(data.events)
+        && (!Object.hasOwn(data, "archive") || isEventList(data.archive))
+        && (!Object.hasOwn(data, "meta") || isObject(data.meta));
+}
+
+async function validEventResponse(response) {
+    try { return response.ok && isValidEventFeed(await response.clone().json()); }
+    catch { return false; }
+}
+
+async function matchData(cacheKey, events) {
     for (const name of [DATA_CACHE, LEGACY_CACHE]) {
         try {
             if (!await caches.has(name)) continue;
             const response = await (await caches.open(name)).match(cacheKey);
-            if (response) return response;
+            if (response && (!events || await validEventResponse(response))) return response;
         } catch {}
     }
     return undefined;
 }
 
 async function networkFirstData(request, cacheKey, events = false) {
+    let invalidFeed = false;
     try {
         const response = await fetch(request, { cache:"no-store" });
         if (!response.ok) throw new Error("網站資源暫時無法取得");
-        if (events) {
-            const payload = await response.clone().json();
-            if (!payload || typeof payload !== "object") throw new Error("活動資料格式無效");
+        if (events && !await validEventResponse(response)) {
+            invalidFeed = true;
+            throw new Error("活動資料格式無效");
         }
         try { await (await caches.open(DATA_CACHE)).put(cacheKey, response.clone()); }
         catch { /* Cache quota must not prevent a successful network response. */ }
         return response;
     } catch (error) {
-        const cached = await matchData(cacheKey);
+        const cached = await matchData(cacheKey, events);
+        if (events && (cached || invalidFeed)) {
+            const headers = { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store",
+                "X-Anime-Event-Fallback":invalidFeed ? "invalid-feed" : "unavailable" };
+            return new Response(cached?.body ?? null, { status:cached ? 200 : 502, headers });
+        }
         if (cached) return cached;
         throw error;
     }
