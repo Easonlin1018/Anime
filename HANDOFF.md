@@ -2,11 +2,13 @@
 
 ## v34 活動排序與來源
 
-候選 709565b6e1c8c33a19e691f7545d98f7e46e4245。已追完作品的活動優先，同組維持原本的狀態與日期排序。標題明示特定續季時，依該季判定。保留已結束活動七天規則。 [草稿 PR #39](https://github.com/Easonlin1018/Anime/pull/39)
+v34 已於台北時間 2026-12-13 16:52 發布，產品提交為 709565b6e1c8c33a19e691f7545d98f7e46e4245，合併提交為 0ac936914974a3e225079a76c7de93e1e05c89f0。正式站從全新手機尺寸瀏覽器開啟新版，在「活動」搜尋「我們不可能成為戀人」找到一張台北快閃店卡片，展期 2026/12/03–12/17，地址台北市大安區忠孝東路四段181巷33號1樓，來源可開啟文章。正式站 15 項公開資源與已驗證候選一致。 [正式站](https://easonlin1018.github.io/Anime/) · [部署紀錄](https://github.com/Easonlin1018/Anime/actions/runs/49089371523) · [快閃店原文](https://www.moelong.com/moelongnews/archives/70870)
+
+候選 709565b6e1c8c33a19e691f7545d98f7e46e4245。已追完作品的活動優先，同組維持原本的狀態與日期排序。標題明示特定續季時，依該季判定。保留已結束活動七天規則。 [PR #39](https://github.com/Easonlin1018/Anime/pull/39)
 
 每日更新與即時搜尋加入媒體快閃索引，以實際原文核對日期、來源和地點。確切總展期與立牌輪替、售票日期分開。正式資料與候選比較原有 71 筆逐欄相同，新增一筆已查證的台北快閃店。手機 WebKit 輸入相同作品名稱，舊資料 0 筆、候選 1 筆。 [萌朧動漫情報網](https://www.moelong.com/moelongnews/archives/70870) · [4Gamers](https://www.4gamers.com.tw/news/detail/83505/watashi-ga-koibito-ni-nareru-wakenaijan-muri-muri-pop-up-store)
 
-Node 707／707；最終括號版名與續季對照在四種瀏覽器均通過。前次排序、留存與導覽 24／24 的結果另留在測試紀錄。Sentinel 01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923 與 Scout 01a25af0-d43a-74a3-8d40-c074640489ff 均已核對確切候選。正式站仍為 v30。
+Node 707／707；最終括號版名與續季對照在四種瀏覽器均通過。前次排序、留存與導覽 24／24 的結果另留在測試紀錄。Sentinel 01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923 與 Scout 01a25af0-d43a-74a3-8d40-c074640489ff 均已核對確切候選。
 
 Web 256／256、離線升級 40／40（含正式版 v30），iPhone 17 模擬器 Safari 9／9。iPhone 17／iOS 26.2 主畫面通過安裝、獨立開啟、關閉來源後離線重開及開啟備份匯出入口。測試工具提交 51a680d5de0d2c931b0c5d523cf77d6362b997a8 仍驗證原候選產品，透過前景 App 核對排除主畫面誤觸。 [Web 工件](https://github.com/Easonlin1018/Anime/actions/runs/49084513009/artifacts/16664465659) · [Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/49084513020/artifacts/16664376044) · [主畫面通過工件](https://github.com/Easonlin1018/Anime/actions/runs/49088314094/artifacts/16665772146) · [前兩次工件](https://github.com/Easonlin1018/Anime/actions/runs/49084513015)
 
