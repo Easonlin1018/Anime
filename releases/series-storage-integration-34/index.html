@@ -5654,6 +5654,34 @@ function matchingAnime(event, limit = 3) {
     }).slice(0, limit);
 }
 
+function hasCompletedEventMatch(event, matches) {
+    const completed = matches.filter(anime => anime.category === "completed");
+    if (!completed.length) return false;
+    if (completed.some(anime => matchEventToAnime(event,anime).reasons.includes("manual-include"))) return true;
+
+    const normalize = title => String(title || "").normalize("NFKC").toLowerCase().replace(/[\p{P}\p{S}\s]+/gu,"");
+    const title = String(event.title || "");
+    const references = title.split(/《([^》]+)》|「([^」]+)」|『([^』]+)』/gu).map(normalize).filter(Boolean);
+    const names = matches.flatMap(anime => [anime.title,...(Array.isArray(anime.aliases) ? anime.aliases : [])].map(normalize)
+        .filter(name => name.length >= 4).map(name => ({anime,name})));
+    if (event.sourceTitleOfficial && !references.some(reference => names.some(({name}) => reference.includes(name)))) {
+        references.push(normalize(event.sourceTitle));
+    }
+    const continuation = /^(?:第[0-9一二三四五六七八九十百]+[季期部篇章]|season[0-9]+|part[0-9]+|s[0-9]+|劇場版|電影版|特別篇|外傳)/iu;
+    const adaptationPrefix = /(?:劇場版|電影版|特別篇|外傳)$/u;
+
+    // A longer work title in the same mention takes precedence over its franchise prefix.
+    return references.some(reference => {
+        const hits = names.map(match => ({...match,start:reference.indexOf(match.name)})).filter(match => match.start >= 0);
+        return hits.some(({anime,name,start}) => {
+            const end = start+name.length;
+            return anime.category === "completed" && !continuation.test(reference.slice(end))
+                && !adaptationPrefix.test(reference.slice(0,start))
+                && !hits.some(other => other.name.length > name.length && other.start <= start && other.start+other.name.length >= end);
+        });
+    });
+}
+
 function isOldLiveSearchEvent(event) {
     const isLive = event?.sourceTag === "即時搜尋" || String(event?.discoverySource || "").startsWith("即時搜尋：");
     if (!isLive) return false;
@@ -6078,7 +6106,7 @@ function renderEvents() {
     const source = activeAnime ? filterEventsForAnime(overriddenSource, activeAnime) : overriddenSource;
     const filtered = source.map(event => {
         const matches = matchingAnime(event, Infinity);
-        return { event, matches:matches.slice(0,3), hasCompletedAnime:matches.some(anime => anime.category === "completed") };
+        return { event, matches:matches.slice(0,3), hasCompletedAnime:hasCompletedEventMatch(event,matches) };
     }).filter(({event,matches}) => {
         const pref = eventPreference(event.id);
         if (eventTab === "want" && pref.state !== "want") return false;
