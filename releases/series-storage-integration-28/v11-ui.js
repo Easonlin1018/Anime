@@ -1844,6 +1844,8 @@ window.animeUiReady = (async function () {
     let busy = false;
     let reading = 0;
     let needsRefresh = false;
+    let dimPointer = null;
+    let dimTimer;
     let channel;
     try { channel = new BroadcastChannel(dbName); } catch { /* Re-read on returning to the page. */ }
 
@@ -2051,16 +2053,15 @@ window.animeUiReady = (async function () {
         const theme = button.dataset.previewTheme;
         if (theme === "photo") {
             showPhotoControls(true);
+            controls.scrollIntoView({block:"nearest"});
             if (!current.photo) {
                 say("");
-                fileInput.focus();
+                fileInput.focus({preventScroll:true});
                 return;
             }
             if (current.theme !== "photo") {
-                controls.scrollIntoView({block:"nearest"});
                 void apply(stored => ({...stored,theme:stored.photo ? "photo" : stored.preset}),"已套用自訂照片。");
-            }
-            else fileInput.focus();
+            } else fileInput.focus({preventScroll:true});
             return;
         }
         showPhotoControls(false);
@@ -2076,11 +2077,31 @@ window.animeUiReady = (async function () {
         await apply(stored => ({...stored,photo:null,theme:stored.preset}),"已移除照片。");
         if (dialog.open && !current.photo) fileInput.focus();
     });
-    slider.addEventListener("input",() => drawDim(Number(slider.value)));
-    slider.addEventListener("change",() => {
+    function commitDim() {
+        clearTimeout(dimTimer);
         const value = Number(slider.value);
-        void apply(stored => ({...stored,dim:value}),"已儲存背景遮罩。");
+        if (busy || value === current.dim || current.theme !== "photo") return;
+        void apply(stored => stored.theme === "photo" ? {...stored,dim:value} : stored,"已儲存背景遮罩。");
+    }
+
+    slider.addEventListener("pointerdown",event => {
+        dimPointer = event.pointerId;
+        clearTimeout(dimTimer);
     });
+    const finishDim = event => {
+        if (event.pointerId !== dimPointer) return;
+        dimPointer = null;
+        // A touch on a WebKit range control can finish without a change event.
+        queueMicrotask(commitDim);
+    };
+    window.addEventListener("pointerup",finishDim,true);
+    window.addEventListener("pointercancel",finishDim,true);
+    slider.addEventListener("input",() => {
+        drawDim(Number(slider.value));
+        clearTimeout(dimTimer);
+        if (dimPointer === null) dimTimer = setTimeout(commitDim,180);
+    });
+    slider.addEventListener("change",() => { if (dimPointer === null) commitDim(); });
     if (channel) channel.onmessage = () => { void refresh(); };
     document.addEventListener("visibilitychange",() => { if (!document.hidden) void refresh(); });
     window.addEventListener("pageshow",() => { void refresh(); });

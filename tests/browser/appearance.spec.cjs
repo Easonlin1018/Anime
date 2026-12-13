@@ -117,7 +117,12 @@ test("photos survive offline use, are safely replaced and are removed in both op
 
     const offline = await openAppearance(page);
     const slider = offline.dialog.getByRole("slider",{name:/背景遮罩/u});
-    await slider.press("End");
+    if (await page.evaluate(() => navigator.maxTouchPoints > 0)) {
+        await page.bringToFront();
+        await slider.scrollIntoViewIfNeeded();
+        const box = await slider.boundingBox();
+        await page.touchscreen.tap(box.x + box.width - 5,box.y + box.height / 2);
+    } else await slider.press("End");
     await expect.poll(async () => (await readAppearance(page)).dim).toBe(75);
     await expect.poll(async () => (await readAppearance(another)).dim).toBe(75);
     await page.evaluate(() => {

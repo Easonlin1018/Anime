@@ -12,10 +12,10 @@ const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
-    "index.html": "6432c12b3683a6f999642aff0ff3bd72b22a2362dd6caaf5242b758d2381f82c",
+    "index.html": "edd43c9bc07e7d39b2158835f627db2521034540e6f95fd6518baf39babd9adf",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "c14b19887a959cee1bd64aa4ba9c30156c1447d592381b2be94ba16b63ec62d7",
-    "v11-ui.js": "140b3c3f357ff7503bef327e76e711b1f594c5f33e9d9c78b1623ee248aced26",
+    "v11-ui.js": "d8951ddfeb9f78e50dd9c3d96ac04831b8e862acdaa24a7137aaee65b577382a",
     "v11-styles.css": "8159fcc4bf04238c250bb9d273c40f15f4129d58e0ffb0bf2a6142552a8cf4f6",
     "cross-media.js": "61f7ebee3378f95484308c6debabfd1b8c5461445b797f7c1b38083a28f46e0d",
     "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10"
