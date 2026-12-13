@@ -288,7 +288,7 @@ function currentReleaseIndex(handoff, repo) {
   const sameRuntime = (product, checkout, release, extra = []) => {
     if (!sha.test(product ?? '') || !sha.test(checkout ?? '') || !/^series-storage-integration-\d+$/u.test(release)) return null;
     if (product === checkout) return true;
-    const shared = ['index.html','sw.js','manifest.webmanifest','events.json','search-results','icons','vendor',
+    const shared = ['index.html','sw.js','manifest.webmanifest','events.json','manga-next-chapter-schedules.json','search-results','icons','vendor',
       'sync-config.js','spotify-config.js','v11-core.js','v11-ui.js','v11-styles.css','cross-media.js','spotify-themes.js'];
     try {
       execFileSync('git', ['diff','--quiet',product,checkout,'--',...shared,`releases/${release}`, ...extra], { cwd:repo,stdio:'ignore' });
