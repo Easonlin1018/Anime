@@ -1,5 +1,13 @@
 # Anime Tracker 開發交接
 
+## v31 本機驗收
+
+候選產品 `57bcdb7930d0d615ba95f7c1560e45828cb14a09`。目前部署與共同驗收狀態以版本索引為準。 [目前版本索引](https://github.com/Easonlin1018/Anime/blob/fix/event-evidence-and-startup/qa/handoff-state.json)
+
+- Sentinel `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 核對此產品的離線、刪除、下修進度、明確衝突及重試。在另一個帳號或專案登入，原本收藏保持可用，雲端零讀寫。Node 714／714，本機 PostgreSQL 的角色與版本規則測試通過，四種瀏覽器環境 12／12。
+- 正式站仍沒有 Supabase 設定。線上權限、登入與兩個真實裝置的驗收須在有授權的 Supabase 專案內完成。
+
+
 ## 安全跨裝置同步工作樹
 
 目前正式站的同步設定沒有 Supabase 專案，沒有可核對的線上 schema、RLS 或測試帳號。這個分支的遷移只在隔離 PostgreSQL 執行。上線狀態仍為未設定。
