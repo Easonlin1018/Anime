@@ -415,8 +415,9 @@ test("fresh ONA additions distinguish the automatic broadcast category from an e
         await openApp(page, release);
         const read = () => page.evaluate(key => JSON.parse(localStorage.getItem(key) || "[]"), rowsKey);
         expect(await read()).toEqual([]);
-        await page.locator("#add-section > summary").click();
-        await page.locator("#search-input").fill(medias[0].title.native);
+        const titleSearch = page.locator("#search-input");
+        if (!(await titleSearch.isVisible())) await page.locator("#add-section > summary").click();
+        await titleSearch.fill(medias[0].title.native);
         await page.locator("#search-btn").click();
         const add = page.locator(`[data-add-single-anime-search-result="${medias[0].id}"]`);
         await expect(add).toBeVisible();
