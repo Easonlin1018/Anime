@@ -1,5 +1,5 @@
-const SHELL_RELEASE = "series-storage-integration-34";
-const CACHE_VERSION = "anime-tracker-v11-series-storage-integration-34";
+const SHELL_RELEASE = "series-storage-integration-35";
+const CACHE_VERSION = "anime-tracker-v11-series-storage-integration-35";
 const SHELL_CACHE_PREFIX = `${CACHE_VERSION}-shell-`;
 const LEGACY_CACHE = "anime-tracker-v11-currently-watching-1";
 const DATA_CACHE = "anime-tracker-runtime-v1";
@@ -12,10 +12,10 @@ const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
-    "index.html": "f86556b5ccb9dd04176a1a73e2806860392fecfb0cf63b4cedf50f1487e6ded6",
+    "index.html": "431c6e1baa689fa39f6b653a86e0cf1b43e8d8c561099aa5c026c93540b84850",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
-    "v11-core.js": "c9ae55f9fe9eb2464973afe981c1a82274e0ffa3e68e37f05519f462ebf3ac73",
-    "v11-ui.js": "434a4d60247938172f6f0e9144e822b1ebf3a7c9edd9deef5a590f1c3acdffb6",
+    "v11-core.js": "a5e14caa65b20b508621eba4a7a4fac15fdb42f42322c422e1fa079209b51306",
+    "v11-ui.js": "a8991961611af5fd0f35a6ee54d69befdd8a07efa4030363719ef041d80d3e0f",
     "v11-styles.css": "8a31ea2f9e339820e77ee68261480b0128de3d4111df9302ce92273b4f36fb39",
     "cross-media.js": "cf69cd048d47443009e9972b0fe3fc016aec07a5a4d0fd73ed4948f6fa352f7f",
     "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10"
@@ -157,14 +157,16 @@ self.addEventListener("message", event => {
 // Keep this shape check aligned with the app's direct-fetch guard.
 function isValidEventFeed(data) {
     const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+    const isId = id => (typeof id === "string" && id.trim()) || Number.isSafeInteger(id);
     const isEventList = value => Array.isArray(value) && value.every(item => isObject(item)
-        && ((typeof item.id === "string" && item.id.trim()) || Number.isSafeInteger(item.id))
+        && isId(item.id)
         && typeof item.title === "string" && item.title.trim()
         && ["locations","workTitles","matchedAliases","alternateSourceUrls"].every(key => item[key] == null
             || (Array.isArray(item[key]) && item[key].every(part => typeof part === "string")))
         && ["publishedAt","updatedAt","discoveredAt"].every(key => item[key] == null || typeof item[key] === "string")
-        && (item.duplicateSources == null || (Array.isArray(item.duplicateSources) && item.duplicateSources.every(source =>
-            source && typeof source === "object" && typeof source.url === "string"))));
+        && (item.eventAliasIds == null || (Array.isArray(item.eventAliasIds) && item.eventAliasIds.every(isId)))
+        && ["duplicateSources","eventSources"].every(key => item[key] == null
+            || (Array.isArray(item[key]) && item[key].every(source => isObject(source) && typeof source.url === "string"))));
     return isObject(data) && isEventList(data.events)
         && (!Object.hasOwn(data, "archive") || isEventList(data.archive))
         && (!Object.hasOwn(data, "meta") || isObject(data.meta));
