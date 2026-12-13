@@ -5,6 +5,7 @@
 候選產品 `559434cd1ff040b11c9f46ab660aafcde8011a18`。目前部署與共同驗收狀態以版本索引為準。 [目前版本索引](https://github.com/Easonlin1018/Anime/blob/fix/event-evidence-and-startup/qa/handoff-state.json)
 
 - 正式快取整理為 44 張現行卡與 23 張歷史卡，保留所有 71 個報導 ID 與原始來源。舊收藏視情境透過別名對應，單場晚到或既有場次歸檔時，須有對應原始報導才能繼承。共用票務和搜尋網址的其他場次維持獨立。
+- 收藏與隱藏各自採最近一次明確操作。沒有時間戳的舊收藏依「去過、要去、想去」取原有狀態，任一舊報導已隱藏則繼續隱藏。手動修正保留在原 ID，以欄位合併，同欄位以主卡修正優先。
 - Sentinel `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 在手機 Chromium 和 WebKit 重現場次先後順序，核對「要去」「去過」和手動名稱。Node 719／719，四種瀏覽器環境 8／8。此版本留在測試分支。 [回歸案例](tests/browser/activity-editions.spec.cjs)
 
 
