@@ -767,17 +767,24 @@ async function acceptMangaSchedule(safari) {
 
 
 
+async function requestAppearanceReload(safari) {
+    const previousDocument = await safari.js("return performance.timeOrigin;");
+    await safari.js("setTimeout(() => location.reload(), 100);");
+    return previousDocument;
+}
+
 async function acceptAppearance(safari) {
     const url = await safari.js("return location.href;");
     // The previous check deliberately seeds a legacy work with unnormalized aliases.
     // Let startup migrate it before the appearance test takes its raw-data baseline.
-    await safari.navigate(url);
+    const earlierDocument = await requestAppearanceReload(safari);
     await waitFor("existing collection normalized before appearance changes",() => safari.js(`
         const V = window.AnimeTrackerV11;
         const media = window.CrossMediaTracker;
-        return !!(V && media && navigator.serviceWorker.controller &&
-            localStorage.getItem(V.WORKS_KEY) === JSON.stringify(media.snapshot().works));
-    `));
+        return location.href === arguments[0] && performance.timeOrigin !== arguments[1]
+            && !!(V && media && navigator.serviceWorker.controller &&
+                localStorage.getItem(V.WORKS_KEY) === JSON.stringify(media.snapshot().works));
+    `,url,earlierDocument));
     const baseline = await safari.js("return [localStorage.getItem('anime_tracker_works_v1'),localStorage.getItem('manga_read_history_v1')];");
     await safari.domClick(".appearance-launch","open the appearance gallery",true);
     assert.deepEqual(await safari.js(`
@@ -799,10 +806,11 @@ async function acceptAppearance(safari) {
         file.files = transfer.files;
         file.dispatchEvent(new Event("change",{bubbles:true}));
     `);
-    const ready = () => safari.js(`
+    const ready = async (earlierDocument = null) => safari.js(`
         const root = document.documentElement;
-        return root.dataset.animeTheme === "photo" && root.style.getPropertyValue("--appearance-photo").includes("blob:");
-    `);
+        const didReload = arguments[1] == null || (location.href === arguments[0] && performance.timeOrigin !== arguments[1]);
+        return didReload && root.dataset.animeTheme === "photo" && root.style.getPropertyValue("--appearance-photo").includes("blob:");
+    `,url,earlierDocument);
     try { await waitFor("local photo theme",ready); } catch (error) {
         const state = await safari.js("return [document.documentElement.dataset.animeTheme, document.querySelector('.appearance-status')?.textContent];")
             .catch(() => null);
@@ -812,8 +820,8 @@ async function acceptAppearance(safari) {
     }
     await safari.domClick("[data-appearance-close]","close the appearance gallery to preview the wallpaper",true);
     await screenshot(safari,"11-appearance-photo");
-    await safari.navigate(url);
-    await waitFor("saved photo after reload",ready);
+    const photoDocument = await requestAppearanceReload(safari);
+    await waitFor("saved photo in the reloaded document",() => ready(photoDocument));
     await safari.domClick(".appearance-launch","open the saved photo controls",true);
     await safari.domClick("[data-appearance-remove]","remove the stored photo",true);
     await waitFor("prior preset after removing the photo",() => safari.js(`
