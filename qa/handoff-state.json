@@ -643,7 +643,7 @@
     "sha": "a5cc09672317da708438c6300bb478efe2c184d0",
     "baseSha": "a0edaffdd4e596a539f40c8de4f100d779235fd5",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/40",
-    "status": "verified-awaiting-release",
+    "status": "published",
     "verification": {
       "node": {
         "status": "passed",
@@ -882,20 +882,21 @@
       }
     },
     "pendingAcceptance": [
-      "Verify the Pages deployment after the approved merge.",
-      "Production Supabase setup is a separate task."
+      "Production Supabase is unconfigured. Connect and validate a separately authorized production project before enabling public sync."
     ],
     "releaseApproval": {
       "date": "2026-12-13",
       "pullRequest": 40,
-      "status": "approved",
+      "status": "released",
       "condition": "Merge once the exact v38 product passes the WebKit upgrade rerun and both iPhone Simulator Safari and Home Screen checks.",
       "productSha": "a5cc09672317da708438c6300bb478efe2c184d0",
       "approvedGates": [
         "WebKit upgrade 42/42",
         "iPhone Simulator Safari",
         "iPhone Simulator Home Screen"
-      ]
+      ],
+      "mergeSha": "8a7d327b19dad9156a8ec8688b409e896bb2160d",
+      "publishedAt": "2026-12-13T15:28:44Z"
     }
   },
   "openDefects": [],
@@ -1292,27 +1293,33 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-37",
-    "productSha": "a6a57117c24cd1205e3aa0980c069d47148d1757",
-    "mergeSha": "afbaca07d8c0ab620e676be7fad9b05862287e5a",
+    "release": "series-storage-integration-38",
+    "productSha": "a5cc09672317da708438c6300bb478efe2c184d0",
+    "mergeSha": "8a7d327b19dad9156a8ec8688b409e896bb2160d",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49104160196",
-    "publishedAt": "2026-12-13T11:31:31Z",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49127849391",
+    "publishedAt": "2026-12-13T15:28:44Z",
+    "pagesSha": "8a7d327b19dad9156a8ec8688b409e896bb2160d",
+    "runtimeProof": {
+      "verifiedAt": "2026-12-13T15:29:23.687Z",
+      "verifiedResourceCount": 16,
+      "rootSha256": "c546269947967911b0185ffc20a5bf13e6b08b0454f58b6da42689912a269768",
+      "workerSha256": "6f1d245e4d895e9965b4efc7a5abd2b4638514ef776923d19bbdf44fef0ee334",
+      "syncConfig": "unconfigured"
+    },
     "publicActivityFlow": {
       "status": "passed",
-      "verifiedAt": "2026-12-13T11:31:32.840Z",
-      "verifiedResourceCount": 16,
-      "rootSha256": "9202a758a1da989e8bae4866393bf8376b3daba8ba1141e62d246b3a1b3ee615",
-      "eventsSha256": "4d7339777f5654b003c9c9837b58f65d03ffb7aade3d5d9fb372f467647ec377",
-      "active": 43,
-      "archived": 23,
+      "verifiedAt": "2026-12-13T15:29:23.687Z",
+      "eventsSha256": "2e41843a331c601b239ce8b78faa052f347c3ef1bb0c070552116e005d4f5d92",
+      "active": 54,
+      "archived": 24,
       "popup": "ext-acfb6df637f6493b",
       "songshanReports": 3,
-      "huashanReports": 5
+      "huashanReports": 6
     },
     "publicScheduleFlow": {
       "status": "passed",
-      "verifiedAt": "2026-12-13T11:31:32.840Z",
+      "verifiedAt": "2026-12-13T15:29:23.687Z",
       "catalogSha256": "a550895e41539764703e077630f004ad3364d33b96f323816cfcc59946ad487c",
       "record": {
         "manga": {
@@ -1329,57 +1336,36 @@
           "checkedOn": "2026-12-13",
           "expiresOn": "2026-12-22"
         }
+      }
+    },
+    "publicMobileFirstOpen": {
+      "status": "passed",
+      "reviewerSessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+      "firstOpen": {
+        "release": "series-storage-integration-38",
+        "verifiedAt": "2026-12-13T15:29:12.647Z",
+        "browser": "mobile WebKit",
+        "viewport": "390x844",
+        "readyMs": 3499,
+        "oneManualNavigation": true,
+        "noManualReload": true,
+        "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-38",
+        "workerState": "activated",
+        "scope": "https://easonlin1018.github.io/Anime/"
       },
-      "mobileFirstOpen": {
-        "status": "passed",
-        "release": "series-storage-integration-37",
-        "scoutSessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
-        "firstOpen": {
-          "verifiedAt": "2026-12-13T11:31:36.660Z",
-          "profile": "empty",
-          "engine": "mobile WebKit",
-          "viewport": "390x844",
-          "firstManualNavigations": 1,
-          "noManualReload": true,
-          "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-37"
-        },
-        "activities": {
-          "verifiedAt": "2026-12-13T11:31:37.665Z",
-          "feedSha256": "4d7339777f5654b003c9c9837b58f65d03ffb7aade3d5d9fb372f467647ec377",
-          "found": [
-            {
-              "query": "偶像盛典感謝祭",
-              "id": "ext-4bdc12db351c0ed8",
-              "visibleCards": 1,
-              "sourceCount": 3
-            },
-            {
-              "query": "動漫主場",
-              "id": "ext-587b194a543db278",
-              "visibleCards": 1,
-              "sourceCount": 5
-            },
-            {
-              "query": "我們不可能成為戀人",
-              "id": "ext-acfb6df637f6493b",
-              "visibleCards": 1,
-              "sourceCount": 1
-            }
-          ]
-        },
-        "manga": {
-          "verifiedAt": "2026-12-13T11:31:38.981Z",
-          "catalogueSha256": "a550895e41539764703e077630f004ad3364d33b96f323816cfcc59946ad487c",
-          "label": "下一話：2026年12月22日 時間待定 · K MANGA 英文版 設定",
-          "source": {
-            "url": "https://kmanga.kodansha.com/title/10027/episode/369932",
-            "title": "Fairy Tail: 100 Years Quest | CHAPTER 226 PATERNAL FEELINGS / K MANGA - You can read the latest chapter on the Kodansha official comic site!",
-            "updateNotice": "Next update available 12/22"
-          },
-          "manualDateStillBlank": true,
-          "readingUnchanged": true,
-          "offlinePreview": true
-        }
+      "sync": {
+        "status": "unconfigured",
+        "verifiedAt": "2026-12-13T15:29:12.812Z",
+        "output": "尚未設定雲端同步。資料仍儲存在這個瀏覽器。",
+        "backupVisible": true,
+        "authRequests": 0
+      },
+      "activity": {
+        "verifiedAt": "2026-12-13T15:29:15.270Z",
+        "query": "我們不可能成為戀人",
+        "visibleCards": 1,
+        "dates": "活動期間：2026/12/03 ～ 2026/12/17",
+        "original": "https://www.moelong.com/moelongnews/archives/70870"
       }
     }
   },
@@ -3366,15 +3352,15 @@
       "id": "T05",
       "priority": "P1",
       "title": "安全跨裝置同步",
-      "status": "verified-awaiting-release",
-      "blocker": "Approved product merge and Pages verification pending. Production cloud sync remains unconfigured.",
+      "status": "v38-deployed-production-sync-unconfigured",
+      "blocker": "Production Supabase configuration is still unconfigured.",
       "evidence": "Actual Hosted Supabase: four downloads at revision 7, zero RPCs; separate device edits converged at revisions 8/9, cancelled same-field conflict left revision 10 unchanged, and deletion propagated at revision 12. The other account remained isolated at revision 1. Actual hosted v38 Magic Link completed. Full WebKit upgrade matrix passed 42/42.",
       "candidateSha": "a5cc09672317da708438c6300bb478efe2c184d0",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "ref": "https://github.com/Easonlin1018/Anime/tree/feat/cloud-sync-safety",
       "reviewedSha": "a5cc09672317da708438c6300bb478efe2c184d0",
       "pullRequest": "https://github.com/Easonlin1018/Anime/pull/40",
-      "pending": "Verify the merged and published v38 runtime. Production Supabase setup remains separate."
+      "pending": "Configure and validate a separately authorized production Supabase project before enabling public sync."
     },
     {
       "id": "T06",
@@ -4699,5 +4685,97 @@
     "candidateSha": "a6a57117c24cd1205e3aa0980c069d47148d1757",
     "scope": "Mobile WebKit exact candidate; Edge and WebKit prior matching cases with unchanged real feed. Verified adjacent installment labels, completed priority and search.",
     "summary": "Exact mobile WebKit at 320/390, real K MANGA notice, manual override and expiry, two-tab withdrawal and offline continuity without modifying the collection."
+  },
+  "previousV37ProductionRelease": {
+    "release": "series-storage-integration-37",
+    "productSha": "a6a57117c24cd1205e3aa0980c069d47148d1757",
+    "mergeSha": "afbaca07d8c0ab620e676be7fad9b05862287e5a",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49104160196",
+    "publishedAt": "2026-12-13T11:31:31Z",
+    "publicActivityFlow": {
+      "status": "passed",
+      "verifiedAt": "2026-12-13T11:31:32.840Z",
+      "verifiedResourceCount": 16,
+      "rootSha256": "9202a758a1da989e8bae4866393bf8376b3daba8ba1141e62d246b3a1b3ee615",
+      "eventsSha256": "4d7339777f5654b003c9c9837b58f65d03ffb7aade3d5d9fb372f467647ec377",
+      "active": 43,
+      "archived": 23,
+      "popup": "ext-acfb6df637f6493b",
+      "songshanReports": 3,
+      "huashanReports": 5
+    },
+    "publicScheduleFlow": {
+      "status": "passed",
+      "verifiedAt": "2026-12-13T11:31:32.840Z",
+      "catalogSha256": "a550895e41539764703e077630f004ad3364d33b96f323816cfcc59946ad487c",
+      "record": {
+        "manga": {
+          "provider": "anilist",
+          "id": "103255"
+        },
+        "nextChapterDate": "2026-12-22",
+        "source": {
+          "publisher": "k-manga",
+          "language": "en",
+          "market": "platform",
+          "kind": "next-chapter",
+          "url": "https://kmanga.kodansha.com/title/10027/episode/369932",
+          "checkedOn": "2026-12-13",
+          "expiresOn": "2026-12-22"
+        }
+      },
+      "mobileFirstOpen": {
+        "status": "passed",
+        "release": "series-storage-integration-37",
+        "scoutSessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+        "firstOpen": {
+          "verifiedAt": "2026-12-13T11:31:36.660Z",
+          "profile": "empty",
+          "engine": "mobile WebKit",
+          "viewport": "390x844",
+          "firstManualNavigations": 1,
+          "noManualReload": true,
+          "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-37"
+        },
+        "activities": {
+          "verifiedAt": "2026-12-13T11:31:37.665Z",
+          "feedSha256": "4d7339777f5654b003c9c9837b58f65d03ffb7aade3d5d9fb372f467647ec377",
+          "found": [
+            {
+              "query": "偶像盛典感謝祭",
+              "id": "ext-4bdc12db351c0ed8",
+              "visibleCards": 1,
+              "sourceCount": 3
+            },
+            {
+              "query": "動漫主場",
+              "id": "ext-587b194a543db278",
+              "visibleCards": 1,
+              "sourceCount": 5
+            },
+            {
+              "query": "我們不可能成為戀人",
+              "id": "ext-acfb6df637f6493b",
+              "visibleCards": 1,
+              "sourceCount": 1
+            }
+          ]
+        },
+        "manga": {
+          "verifiedAt": "2026-12-13T11:31:38.981Z",
+          "catalogueSha256": "a550895e41539764703e077630f004ad3364d33b96f323816cfcc59946ad487c",
+          "label": "下一話：2026年12月22日 時間待定 · K MANGA 英文版 設定",
+          "source": {
+            "url": "https://kmanga.kodansha.com/title/10027/episode/369932",
+            "title": "Fairy Tail: 100 Years Quest | CHAPTER 226 PATERNAL FEELINGS / K MANGA - You can read the latest chapter on the Kodansha official comic site!",
+            "updateNotice": "Next update available 12/22"
+          },
+          "manualDateStillBlank": true,
+          "readingUnchanged": true,
+          "offlinePreview": true
+        }
+      }
+    }
   }
 }
