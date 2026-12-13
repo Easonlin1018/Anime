@@ -446,3 +446,51 @@ test("an expired email callback clears the URL and reports expiration without sy
         await device.context.close();
     }
 });
+test("a fresh or previously synced device will not apply ambiguous cloud IDs",async ({browser}) => {
+    const server = oldCloudBackup();
+    const first = await openDevice(browser,server,[]);
+    const second = await openDevice(browser,server,[]);
+    const stored = page => page.evaluate(key => localStorage.getItem(key),V.STORAGE_KEY);
+    try {
+        await synchronize(first.page);
+        const original = await stored(first.page);
+        const empty = await stored(second.page);
+        const corrupt = structuredClone(server.record.payload);
+        const duplicate = {...corrupt[V.STORAGE_KEY][0],title:"Duplicate cloud identity"};
+        corrupt[V.STORAGE_KEY].push(duplicate);
+        server.record = {revision:downloadRevision+1,payload:corrupt};
+
+        await synchronize(first.page,/尚未完成同步/);
+        await synchronize(second.page,/尚未完成同步/);
+        expect(await stored(first.page)).toBe(original);
+        expect(await stored(second.page)).toBe(empty);
+        expect(await second.page.evaluate(key=>window.animeStorageVault.get(key),bindingKey)).toBeUndefined();
+        expect(server.writes).toBe(0);
+    } finally {
+        await Promise.all([first.context.close(),second.context.close()]);
+    }
+});
+test("a later legacy cloud download preserves the already generated local Work ID",async ({browser}) => {
+    const server = oldCloudBackup();
+    server.record.payload.works = [];
+    server.record.payload.mediaEntries = [];
+    const device = await openDevice(browser,server,[]);
+    const localWork = page => page.evaluate(key=>JSON.parse(localStorage.getItem(key))[0].workId,V.WORKS_KEY);
+    try {
+        await synchronize(device.page);
+        const workId = await localWork(device.page);
+        expect(workId).toBeTruthy();
+
+        const newBackup = structuredClone(server.record.payload);
+        const revised = newBackup[V.STORAGE_KEY][0];
+        revised.note = revised.notes = "雲端的新版筆記";
+        server.record = {revision:downloadRevision+1,payload:newBackup};
+        await synchronize(device.page);
+        expect(await trackingRow(device.page)).toEqual({progress:5,note:"雲端的新版筆記"});
+        expect(await localWork(device.page)).toBe(workId);
+        expect(server.record.payload.works).toEqual([]);
+        expect(server.rpcRevisions).toEqual([]);
+    } finally {
+        await device.context.close();
+    }
+});

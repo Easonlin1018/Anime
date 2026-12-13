@@ -32,6 +32,17 @@ window.animeUiReady = (async function () {
     const state = { filters: parse(FILTER_KEY, {}), selected: new Set(), batchMode: false, calendarDate: new Date(), calendarView: "month", calendarSelectedDay: "", calendarTypes: new Set(["episode", "manga-chapter", "movie", "season", "event-start", "event-end"]), installPrompt: null, lastImportRestore: null };
     let watchHistory = parse(V.HISTORY_KEY, []);
     let autoSyncTimer = null;
+    function readSyncLoginCallback() {
+        const hash = window.location?.hash;
+        if (!hash) return "";
+        const params = new URLSearchParams(hash.slice(1));
+        const type = params.get("type");
+        if ((!type || ["magiclink","signup","email"].includes(type)) && params.get("access_token") && params.get("refresh_token")) {
+            return "login";
+        }
+        return params.get("error_code") === "otp_expired" ? "expired" : "";
+    }
+
     const syncLoginCallback = readSyncLoginCallback();
     let waitForManualSyncAfterLogin = Boolean(syncLoginCallback);
     let detailOpener = null;
@@ -2058,17 +2069,6 @@ window.animeUiReady = (async function () {
         return Boolean(window.ANIME_SYNC_CONFIG?.supabaseUrl && window.ANIME_SYNC_CONFIG?.anonKey && window.supabase?.createClient);
     }
 
-    function readSyncLoginCallback() {
-        const hash = window.location?.hash;
-        if (!hash) return "";
-        const params = new URLSearchParams(hash.slice(1));
-        const type = params.get("type");
-        if ((!type || ["magiclink","signup","email"].includes(type)) && params.get("access_token") && params.get("refresh_token")) {
-            return "login";
-        }
-        return params.get("error_code") === "otp_expired" ? "expired" : "";
-    }
-
     function getSyncClient() {
         const config = window.ANIME_SYNC_CONFIG;
         const endpoint = new URL(config.supabaseUrl);
@@ -2129,6 +2129,7 @@ window.animeUiReady = (async function () {
         const checked = V.validateBackup(payload);
         if (!checked.valid) throw Error("雲端備份格式無法核對。");
         const value = checked.normalized;
+        V.requireCloudSyncIdentities(value);
         return { animeList:value[V.STORAGE_KEY], works:value.works, mangaReadHistory:value[V.MANGA_HISTORY_KEY],
             watchHistory:value.watchHistory, eventOverrides:value.eventOverrides, eventAnimeOverrides:value.eventAnimeOverrides,
             settings:value.settings, preferences:value.preferences, reminders:value.reminders };
@@ -2288,7 +2289,8 @@ window.animeUiReady = (async function () {
                     await requireSyncAccount(client,user);
                     if (!pristine) await createRestorePoint("雲端同步前自動還原點");
                     if (!equalsRaw(capture(),local)) return null;
-                    await applyImportedData(merged,(writes,originalList) => {
+                    const localProjection = local.works.length ? V.preserveCloudDownloadWorkIds(merged,local) : merged;
+                    await applyImportedData(localProjection,(writes,originalList) => {
                         // A view setting may change while the durable commit releases its journal.
                         // The checkpoint must reflect the writes we applied, not that newer edit.
                         const projectedWrites = new Map(writes.map(({key,value}) => [key,value]));

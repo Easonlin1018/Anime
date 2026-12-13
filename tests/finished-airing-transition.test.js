@@ -127,7 +127,7 @@ function runtime(list = [watching()], options = {}) {
         window:{ AnimeTrackerV11:V }, localStorage, Date:Clock,
         STORAGE_KEY:V.STORAGE_KEY, OLD_KEYS:[], ANIME_SYNC_KEY:"anime_metadata_sync_v10_1",
         EVENT_ANIME_OVERRIDES_KEY:"anime_event_anime_overrides_v11", EVENT_OVERRIDES_KEY:"anime_event_overrides_v10",
-        EVENT_MATCH_DEBUG:false, eventOverrides:{}, eventAnimeOverrides:{}, autoSyncTimer:null,
+        EVENT_MATCH_DEBUG:false, eventOverrides:{}, eventAnimeOverrides:{}, autoSyncTimer:null, waitForManualSyncAfterLogin:false,
         document:{ getElementById:id => id === "calendar-status" ? calendarStatus : null, addEventListener:() => {} },
         console:{ error:error => trace.errors.push(error), warn:(...args) => trace.warnings.push(args), info:() => {} },
         setTimeout:() => { trace.timers++; return trace.timers; }, clearTimeout:() => {}, handleSync:() => {},

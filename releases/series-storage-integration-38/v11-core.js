@@ -5403,6 +5403,23 @@
         return result;
     }
 
+    const syncMediaType = entry => String(entry.mediaType || "anime").toLowerCase();
+
+    function indexSyncMedia(works) {
+        const entries = [...works].flatMap(([owner,work]) => {
+            if (!Object.hasOwn(work,"mediaEntries")) return [];
+            if (!Array.isArray(work.mediaEntries)) throw Error("同步資料中的 works.mediaEntries 必須是陣列。");
+            return work.mediaEntries.map(entry => ({ owner,entry }));
+        });
+        return indexSyncRecords(entries, ({ entry }) => isBackupRecord(entry) && backupId(entry.id)
+            ? JSON.stringify([syncMediaType(entry),backupId(entry.id)]) : "", "works.mediaEntries");
+    }
+
+    function requireCloudSyncIdentities(backup) {
+        indexSyncRecords(backup[STORAGE_KEY], item => backupId(item.id), STORAGE_KEY);
+        indexSyncMedia(indexSyncRecords(backup.works, work => backupId(work.workId), "works"));
+    }
+
     function syncRecordLifecycle(base, localBase, local, remote, restoreType) {
         const roots = [local,remote,base,localBase].filter(record => record.deletedAt || record.category === "_deleted");
         if (!roots.length) return null;
@@ -5432,6 +5449,45 @@
             !Array.isArray(work?.mediaEntries) ? work : { ...work, mediaEntries:work.mediaEntries.map(entry =>
                 String(entry?.mediaType || "anime").toLowerCase() === "anime" ? withoutSeriesProjection(entry) : entry) });
         return comparable;
+    }
+
+    function preserveCloudDownloadWorkIds(remote, local) {
+        if (!Array.isArray(remote?.animeList) || !Array.isArray(local?.works)) return remote;
+        const remoteWorks = arrayOf(remote.works);
+        const occupied = new Set([...remoteWorks.map(work => backupId(work?.workId)),
+            ...remote.animeList.map(anime => backupId(anime?.workId))]);
+        const represented = new Set(remoteWorks.flatMap(work => arrayOf(work?.mediaEntries)
+            .filter(entry => String(entry?.mediaType || "anime").toLowerCase() === "anime")
+            .map(entry => backupId(entry?.id))));
+        const localOwners = new Map();
+        for (const work of local.works) {
+            const workId = backupId(work?.workId);
+            if (workId) localOwners.set(workId,(localOwners.get(workId) || 0) + 1);
+        }
+        const candidates = new Map();
+        for (const work of local.works) {
+            const members = arrayOf(work?.mediaEntries);
+            const entry = members[0];
+            const workId = backupId(work?.workId);
+            if (members.length !== 1 || String(entry?.mediaType || "anime").toLowerCase() !== "anime" || localOwners.get(workId) !== 1) continue;
+            const animeId = backupId(entry?.id);
+            if (!animeId) continue;
+            candidates.set(animeId,candidates.has(animeId) ? null : {workId,entry});
+        }
+
+        let changed = false;
+        const animeList = remote.animeList.map(anime => {
+            const id = backupId(anime?.id);
+            const candidate = candidates.get(id);
+            if (!candidate || backupId(anime.workId) || represented.has(id) || occupied.has(candidate.workId)) return anime;
+            const oldSourceId = getConfirmedAnimeAniListId(candidate.entry);
+            const remoteSourceId = getConfirmedAnimeAniListId(anime);
+            if (oldSourceId && remoteSourceId && oldSourceId !== remoteSourceId) return anime;
+            occupied.add(candidate.workId);
+            changed = true;
+            return { ...anime, workId:candidate.workId };
+        });
+        return changed ? { ...remote, animeList } : remote;
     }
 
     function mergeCloudPayloadThreeWay(base, local, remote, { resolutions = {}, localBaseline = base } = {}) {
@@ -5518,8 +5574,7 @@
                 [item,...animeMaps.map(map => map.get(id) || {})].some(row => Object.hasOwn(row,key)));
             return [id, { keys:new Set(keys), item:syncPick(item,keys) }];
         }));
-        const mediaTypeOf = entry => String(entry.mediaType || "anime").toLowerCase();
-        const animeMirror = entry => mediaTypeOf(entry) === "anime" ? animeMirrors.get(backupId(entry.id)) : null;
+        const animeMirror = entry => syncMediaType(entry) === "anime" ? animeMirrors.get(backupId(entry.id)) : null;
         const withoutAnimeMirror = entry => {
             const mirror = animeMirror(entry);
             return mirror ? Object.fromEntries(Object.entries(entry).filter(([key]) => !mirror.keys.has(key))) : entry;
@@ -5534,15 +5589,7 @@
             mergeRecord(workMetadata(before),workMetadata(hydrated),workMetadata(left),workMetadata(right),["works",key],{},null),
             (before,after) => syncEqual(workMetadata(before),workMetadata(after)))
             .map(work => ({ ...work, mediaEntries:[] }));
-        const mediaMaps = workMaps.map(map => {
-            const entries = [...map].flatMap(([owner,work]) => {
-                if (!Object.hasOwn(work,"mediaEntries")) return [];
-                if (!Array.isArray(work.mediaEntries)) throw Error("同步資料中的 works.mediaEntries 必須是陣列。");
-                return work.mediaEntries.map(entry => ({ owner,entry }));
-            });
-            return indexSyncRecords(entries, ({ entry }) => isBackupRecord(entry) && backupId(entry.id)
-                ? JSON.stringify([mediaTypeOf(entry),backupId(entry.id)]) : "", "works.mediaEntries");
-        });
+        const mediaMaps = workMaps.map(indexSyncMedia);
         const media = mergeRecordMaps(mediaMaps,(before,hydrated,left,right,key) => {
             const [type,id] = JSON.parse(key);
             const path = ["works","mediaEntries",type,id];
@@ -5671,7 +5718,7 @@
         createBackup, normalizeImportedBackup, validateBackup, verifyAnimeBackup, importBackup, mergeById,
         searchFilterSort, matchesAnimeFilters, applyBatch, watchStats, resetWatchStatistics, restoreWatchStatistics, calendarItems,
         canonicalEventUrl, areDuplicateEvents, mergeDuplicateEvents, activityRecordIds, activitySourceLinks, activitySourceIdentityProof, mergeActivityRows,
-        activityPreference, activityDisplayOverride, matchEventToAnime, filterEventsForAnime, mergeCloudPayload, mergeCloudPayloadThreeWay, cloudSyncComparablePayload,
+        activityPreference, activityDisplayOverride, matchEventToAnime, filterEventsForAnime, mergeCloudPayload, mergeCloudPayloadThreeWay, cloudSyncComparablePayload, preserveCloudDownloadWorkIds, requireCloudSyncIdentities,
         eventMatchAliases, pruneTombstones, purgeExpiredTombstones, shouldCacheRequest, normalizeText, toTraditionalChinese,
         hasManualAnimeTitle, hasAnimeParentRelation, isSafeAnimeSeriesRelation, buildVerifiedAnimeSeriesMetadata,
         getVerifiedAnimeSeriesMetadata, getAnimeSeriesMetadataReview, applyConfirmedAnimeSeriesMetadata,

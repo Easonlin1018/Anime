@@ -235,3 +235,36 @@ test("cloud comparison removes calculated series display fields but preserves ex
     assert.notDeepEqual(project(snapshot({...decorated,seriesMembership:{mode:"link",anchor:"other",updatedAt:secondEdit}})),project(payload));
     assert.deepEqual(decorated.seriesRootId,11);
 });
+test("successive downloads of a legacy cloud backup keep its already projected local Work ID", () => {
+    const incoming = { ...snapshot(notes("New cloud note")), works:[] };
+    const previousLocal = { ...snapshot(seed), works:V.migrateWorks([seed],[],seedTime) };
+    const workId = previousLocal.works[0].workId;
+    const restored = V.preserveCloudDownloadWorkIds(incoming,previousLocal);
+    assert.equal(restored.animeList[0].workId,workId);
+    assert.equal(incoming.animeList[0].workId,undefined);
+    const regenerated = V.migrateWorks(restored.animeList,restored.works,secondEdit);
+    assert.equal(regenerated[0].workId,workId);
+    assert.equal(regenerated[0].mediaEntries[0].notes,"New cloud note");
+});
+
+test("cloud Work IDs and ambiguous local mappings take precedence over projected replacements", () => {
+    const incoming = { ...snapshot(seed), works:[] };
+    const local = snapshot(seed);
+    const assigned = { ...incoming, works:[{...local.works[0],workId:"remote-owner"}] };
+    assert.equal(V.preserveCloudDownloadWorkIds(assigned,local),assigned);
+    const duplicated = { ...local, works:[...local.works,{...local.works[0],workId:"another-owner"}] };
+    assert.equal(V.preserveCloudDownloadWorkIds(incoming,duplicated),incoming);
+    const occupied = { ...incoming, works:[{workId:local.works[0].workId,mediaEntries:[{id:"unrelated",mediaType:"manga"}]}] };
+    assert.equal(V.preserveCloudDownloadWorkIds(occupied,local),occupied);
+});
+test("automatic cloud sync rejects missing or duplicate anime, Work, and media IDs", () => {
+    const check = V.requireCloudSyncIdentities;
+    const anime = { id:"same", mediaType:"anime" };
+    const manga = { id:"same", mediaType:"manga" };
+    const work = { workId:"owner", mediaEntries:[anime,manga] };
+    assert.doesNotThrow(()=>check({[V.STORAGE_KEY]:[anime],works:[work]}));
+    assert.throws(()=>check({[V.STORAGE_KEY]:[anime,anime],works:[]}),/重複紀錄/u);
+    assert.throws(()=>check({[V.STORAGE_KEY]:[{}],works:[]}),/缺少識別碼/u);
+    assert.throws(()=>check({[V.STORAGE_KEY]:[anime],works:[work,work]}),/重複紀錄/u);
+    assert.throws(()=>check({[V.STORAGE_KEY]:[anime],works:[work,{workId:"other",mediaEntries:[manga]}]}),/重複紀錄/u);
+});
