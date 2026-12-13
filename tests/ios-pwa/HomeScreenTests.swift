@@ -34,7 +34,19 @@ final class HomeScreenTests: XCTestCase {
         print("ANIME_QA_BROWSER \(browserShell.label)")
         attach("01-Safari-isolated-preview")
 
-        let addToHome = try addToHomeScreenAction(in: safari)
+        let addToHome: XCUIElement
+        do {
+            addToHome = try addToHomeScreenAction(in: safari)
+        } catch ShareSheetError.actionsUnavailable {
+            attach("01-Safari-share-empty-before-browser-restart")
+            safari.terminate()
+            safari.launch()
+            safari.open(URL(string: homeScreenEntryPath, relativeTo: origin)!.absoluteURL)
+            if homeScreenEntryPath == "/" { try openPreparedPreview(in: safari) }
+            _ = try XCTUnwrap(browserHeading.waitForExistence(timeout: 40) ? browserHeading : nil, safari.debugDescription)
+            _ = try XCTUnwrap(browserShell.waitForExistence(timeout: 30) ? browserShell : nil, safari.debugDescription)
+            addToHome = try addToHomeScreenAction(in: safari, retryEmptySheet: false)
+        }
         addToHome.tap()
 
         let openAsWebApp = safari.switches["Open as Web App"].firstMatch
@@ -266,8 +278,10 @@ final class HomeScreenTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "MoreMenuButton", "More")).firstMatch
     }
 
+    private enum ShareSheetError: Error { case actionsUnavailable }
+
     @MainActor
-    private func addToHomeScreenAction(in safari: XCUIApplication) throws -> XCUIElement {
+    private func addToHomeScreenAction(in safari: XCUIApplication, retryEmptySheet: Bool = true) throws -> XCUIElement {
         let action = label(containing: "Add to Home Screen", in: safari)
         let remote = safari.otherElements["ShareSheet.RemoteContainerView"].firstMatch
         let popover = safari.popovers.firstMatch
@@ -300,7 +314,12 @@ final class HomeScreenTests: XCTestCase {
                 .withOffset(CGVector(dx: window.width / 2, dy: (panel.minY - window.minY) / 2)).tap()
             guard popover.waitForNonExistence(timeout: 5) else { break }
         }
-        return try XCTUnwrap(action.isHittable ? action : nil, safari.debugDescription)
+        if retryEmptySheet, !action.exists, remote.exists, popover.exists {
+            let hasActions = [XCUIElement.ElementType.button, .cell, .staticText]
+                .contains { remote.descendants(matching: $0).firstMatch.exists }
+            if !hasActions { throw ShareSheetError.actionsUnavailable }
+        }
+        return try XCTUnwrap(action.exists && action.isHittable ? action : nil, safari.debugDescription)
     }
 
     @MainActor
