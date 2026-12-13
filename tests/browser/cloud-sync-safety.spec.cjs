@@ -49,6 +49,7 @@ async function openDevice(browser, server, startWith = seed) {
     await appReady(page,release);
     await page.locator(".app-nav-secondary summary").click();
     await page.getByRole("button",{name:"設定／同步"}).click();
+    await page.locator("#v11-sync-controls summary").click();
     return {context,page};
 }
 

@@ -142,7 +142,7 @@ test("compact details save explicit naming changes only and retain separate reco
     assert.equal(run.traces.closed, 1);
     assert.equal(run.timers.size, 1);
     run.flush();
-    assert.deepEqual(run.traces.uploads, [{ action:"upload", config:{ persistedOnly:true } }]);
+    assert.deepEqual(run.traces.uploads, [{ action:"sync", config:{ automatic:true } }]);
 });
 
 for (const options of [{ failKey:V.STORAGE_KEY }, { writerError:true }, { missingWriter:true }]) {

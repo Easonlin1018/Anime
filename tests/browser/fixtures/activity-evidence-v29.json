@@ -1,0 +1,84 @@
+{
+  "events": [],
+  "archive": [
+    {
+      "id": "gnn-315692",
+      "title": "《東京復仇者》亞洲巡迴快閃活動今日起正式於台北 OU-EN 松菸二號店登場",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315692",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "標籤：快閃店",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315692"
+      },
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315692",
+        "text": "活動日期: 2026 年 11 月 27 日(五)~12 月 6 日(日)",
+        "role": "event"
+      },
+      "eventStartDate": "2026-11-27",
+      "eventEndDate": "2026-12-06",
+      "eventStatus": "expired"
+    },
+    {
+      "id": "gnn-316471",
+      "title": "G-EIGHT 2026 入場人數再破紀錄 揭開 2027 四大新願景、計畫推出周邊快閃店等",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=316471",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=316471"
+      },
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=316471",
+        "text": "第五屆 G-EIGHT 獨立遊戲展於 12 月 6 日在台北花博爭艷館落幕",
+        "role": "closing"
+      },
+      "eventStartDate": null,
+      "eventEndDate": "2026-12-06",
+      "eventStatus": "expired",
+      "retrospective": true
+    },
+    {
+      "id": "gnn-309443",
+      "title": "黏土人 20 週年紀念展於高雄開展 活動將持續至 8 月 20 日為止",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=309443",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=309443"
+      },
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=309443",
+        "text": "日期: 2026 年 8 月 5 日(三)~8 月 20 日(四)",
+        "role": "event"
+      },
+      "eventStartDate": "2026-08-05",
+      "eventEndDate": "2026-08-20",
+      "eventStatus": "expired"
+    }
+  ]
+}

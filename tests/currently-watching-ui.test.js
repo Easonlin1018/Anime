@@ -350,13 +350,13 @@ test("deferred startup retains raw export data after a successful single-progres
 
 test("successful progress reuses the existing debounce with persistedOnly and no second main save",()=>{
     const run=runtime([anime()],{autoSync:true});assert.equal(run.api.updateProgress("one",1),true);assert.equal(run.timers.size,1);
-    run.flush();assert.deepEqual(run.traces.uploads,[{action:"upload",config:{persistedOnly:true}}]);
+    run.flush();assert.deepEqual(run.traces.uploads,[{action:"sync",config:{automatic:true}}]);
     assert.equal(run.localStorage.trace.filter(op=>op.key===V.STORAGE_KEY&&op.action==="set").length,1);
 });
 
 test("only a successfully saved cold-start category transition queues automatic raw sync",()=>{
     const saved=runtime([anime()],{autoSync:true,categoryChanged:1});assert.equal(saved.timers.size,1);saved.flush();
-    assert.deepEqual(saved.traces.uploads,[{action:"upload",config:{persistedOnly:true}}]);
+    assert.deepEqual(saved.traces.uploads,[{action:"sync",config:{automatic:true}}]);
     assert.equal(saved.localStorage.trace.filter(op=>op.key===V.STORAGE_KEY).length,0);
     for(const options of [{autoSync:true,categoryChanged:0},{autoSync:true,categoryChanged:1,deferred:true},{autoSync:false,categoryChanged:1}])assert.equal(runtime([anime()],options).timers.size,0);
 });

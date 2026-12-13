@@ -1469,3 +1469,117 @@ html[data-has-appearance-photo] .appearance-choice[data-preview-theme="photo"] .
     .appearance-launch,
     .appearance-upload { transition: background-color .15s ease, border-color .15s ease; }
 }
+
+.workspace-section-title { margin-block-start: 0; }
+
+.data-status-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 12px;
+    margin: 0 0 12px;
+    padding: 4px 12px;
+    background: var(--surface-inset);
+    border: 1px solid var(--surface-line);
+    border-radius: 10px;
+}
+
+.data-status-list > div { padding-block: 8px; }
+
+.data-status-list dt {
+    color: var(--text-muted);
+    font-size: .8125rem;
+}
+
+.data-status-list dd {
+    margin: 1px 0 0;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.data-backup-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.data-backup-actions button,
+#event-secondary-tools button,
+.event-reload {
+    min-height: 44px;
+    margin: 0;
+}
+
+#v11-export {
+    background: var(--accent);
+    color: #fff;
+}
+
+@media (hover: hover) {
+    #v11-export:not(:disabled):hover { background: var(--accent-hover); }
+}
+
+[data-v11-page-group="data"] h3,
+.reminder-group h3 {
+    margin: 12px 0 7px;
+    font-size: .95rem;
+}
+
+.restore-point-label { margin: 0 0 8px; }
+
+[data-v11-page-group="data"] .collection-tools-body,
+[data-v11-page-group="reminders"] .collection-tools-body {
+    font-size: .875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+#v11-backup-report:empty { margin: 0; }
+
+#v11-reminders .v11-card strong { overflow-wrap: anywhere; }
+.reminder-date { margin: 3px 0; color: var(--accent-text); }
+
+.event-reload {
+    flex: none;
+    width: auto;
+    padding: 6px 10px;
+    font-size: .8125rem;
+}
+
+.event-key-facts {
+    display: grid;
+    justify-items: start;
+    gap: 5px;
+    margin: 6px 0 9px;
+}
+
+.event-key-facts .event-date {
+    width: 100%;
+    margin: 0;
+    font-size: .875rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.event-trust {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px;
+}
+
+.event-key-facts .event-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+@media (max-width: 480px) {
+    .data-status-list { grid-template-columns: minmax(0, 1fr); }
+    .data-status-list > div {
+        display: grid;
+        grid-template-columns: 5em minmax(0, 1fr);
+        align-items: baseline;
+        gap: 8px;
+    }
+    .data-status-list > div + div { border-block-start: 1px solid var(--surface-line); }
+}

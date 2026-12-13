@@ -141,7 +141,8 @@ test("fresh isolated launch is responsive and controlled by the verified worker"
             await expect(page.locator("#v11-export")).toBeVisible();
             await anime.click();
         }
-        await expect(page.locator("#anime-list-search")).toBeVisible();
+        await expect(page.locator("#search-input")).toBeVisible();
+        await expect(page.getByRole("button",{name:"匯入 JSON 備份"})).toBeVisible();
         const state = await page.evaluate(async () => {
             const registration = await navigator.serviceWorker.getRegistration();
             return {
@@ -295,7 +296,7 @@ test("event cards and search keep separate source articles and retain edited eve
                 eventArchive.push({ ...incoming, eventStatus:"expired" });
                 const added = mergeLiveSearchEvents([{
                     ...incoming, url:"https://syndication.example/events/corrected", alternateSourceUrls:[incoming.url],
-                    eventStartDate:"2027-02-06", eventStatus:"upcoming"
+                    eventStartDate:"2027-02-06", eventStatus:"upcoming", dateEvidence:{kind:"verified",role:"event"}
                 }]);
                 mergeLiveSearchEvents([{ ...incoming, url:conflict.url, eventStartDate:"2027-01-05" }]);
                 return { added, rows:eventList.filter(row => row.id === incoming.id).map(row => row.eventStartDate),

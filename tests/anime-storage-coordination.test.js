@@ -12,7 +12,8 @@ const html = fs.readFileSync(appSourcePath("index.html"), "utf8");
 const start = html.indexOf("const ANIME_WRITE_LOCK");
 const end = html.indexOf("function loadStoredAnime", start);
 assert.ok(start > 0 && end > start);
-const production = html.slice(start, end);
+const eventSettingsCode = html.slice(html.indexOf("const eventStorageKeys"),html.indexOf("let eventPrefs"));
+const production = eventSettingsCode + html.slice(start, end);
 const key = "anime_list_v8_8";
 
 function fixture() {
@@ -37,7 +38,7 @@ function fixture() {
         const controller = {
             postMessage(message, [port]) {
                 assert.equal(message.type, "CHECK_STORAGE_CLIENTS");
-                queueMicrotask(() => port.reply({ type:"ANIME_SW_STORAGE_CLIENTS", release:"series-storage-integration-28", safe }));
+                queueMicrotask(() => port.reply({ type:"ANIME_SW_STORAGE_CLIENTS", release:"series-storage-integration-31", safe }));
             }
         };
         class Channel {
@@ -49,7 +50,8 @@ function fixture() {
         const api = vm.createContext({
             window:{ refreshAnimeWriterState:refresh }, navigator:{ locks:supported ? locks : null, serviceWorker:{ controller } },
             MessageChannel:Channel, setTimeout, clearTimeout, STORAGE_KEY:key, EVENT_PREFS_KEY:"prefs",
-            EVENT_SETTINGS_KEY:"settings", animeList:[], eventPrefs:{}, eventSettings:{},
+            EVENT_SETTINGS_KEY:"settings", EVENT_OVERRIDES_KEY:"overrides", EVENT_ANIME_OVERRIDES_KEY:"anime-overrides",
+            EVENT_SEEN_KEY:"seen", animeList:[], eventPrefs:{}, eventSettings:{},
             startupAnimeView:list => list, assertAnimeStartupWritable() {},
             localStorage:{
                 getItem(name) { read?.(name); return store.getItem(name); },

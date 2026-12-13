@@ -6,6 +6,7 @@ const { test } = require("node:test");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const eventSettingsSource = require("./event-settings-source.cjs");
 const V = require(appSourcePath("v11-core.js"));
 
 const html = fs.readFileSync(appSourcePath("index.html"), "utf8");
@@ -33,6 +34,7 @@ function productionFunction(name) {
 // renderer. Browser confirmation/storage/render callbacks are observable I/O.
 // The raw legacy fixtures deliberately bypass migrations in the action harness.
 const production = [
+    eventSettingsSource(html),
     between("function stripDisplayYear", "async function searchWikipedia"),
     between("function normalizeAnimeAliasList", "function deriveAliasVariants"),
     between("function getAniListMediaId", "function getMediaIdentityTitles"),
@@ -108,7 +110,7 @@ function storage(list, options = {}) {
 
 function runtime(list = [legacy()], options = {}) {
     const localStorage = options.storage || storage(list, options);
-    const trace = { confirms:[], toasts:[], warnings:[], errors:[], renders:[], refreshes:[], clickHandlers:[], uploads:[], clients:0 };
+    const trace = { confirms:[], toasts:[], warnings:[], errors:[], renders:[], refreshes:[], clickHandlers:[], uploads:[], checkpoints:[], clients:0 };
     const timers = new Map();
     const migratedCalls = [];
     const guardedV = { ...V, migrateList:() => { migratedCalls.push("migrateList"); throw new Error("Confirmation must not migrate unrelated records"); } };
@@ -143,7 +145,21 @@ function runtime(list = [legacy()], options = {}) {
     const syncStatus = { textContent:"" };
     if (options.enableSync) {
         if (options.autoSync !== false) localStorage.setItem("anime_tracker_auto_sync_v11", "1");
-        context.document.getElementById = () => syncStatus;
+        context.document.getElementById = id => id === "v11-sync-status" ? syncStatus : null;
+        context.window.__ANIME_STARTUP_STORAGE__ ||= {persisted:true,originalList:copy(list)};
+        context.URL = URL;
+        context.AbortSignal = AbortSignal;
+        context.crypto = {randomUUID:() => "33333333-1111-4111-8111-111111111111"};
+        context.navigator = {onLine:true,locks:{request:(_name,_options,callback) => callback({})}};
+        context.animeListSortSelect = {options:[{value:"watching-first"}]};
+        context.window.withAnimeDurableStorageWrite = operation => operation(() => { throw Error("Upload-only confirmation must not reapply collection"); });
+        context.window.animeStorageVault = {
+            get:async () => ({revision:0,payload:null}),
+            put:async (key,value) => {
+                if (options.failCheckpoint) throw Error("Synthetic checkpoint quota");
+                trace.checkpoints.push({key,...copy(value)});
+            }
+        };
         context.setTimeout = callback => { const id = Symbol(); timers.set(id, callback); return id; };
         context.clearTimeout = id => timers.delete(id);
         context.window.CrossMediaTracker = { snapshot:() => { throw Error("Confirmation sync must not migrate or persist cross-media data"); } };
@@ -151,14 +167,21 @@ function runtime(list = [legacy()], options = {}) {
         context.window.supabase = { createClient:() => {
             trace.clients++;
             return {
-                auth:{ getUser:async () => { options.onGetUser?.(context); return { data:{ user:{ id:"synthetic-user" } } }; } },
+                auth:{
+                    getUser:async () => { options.onGetUser?.(context); return {data:{user:{id:"synthetic-user"}}}; },
+                    getSession:async () => ({data:{session:{user:{id:"synthetic-user"}}}})
+                },
                 from:table => {
-                    assert.equal(table, "anime_tracker_payloads");
-                    return { upsert:async value => {
-                        trace.uploads.push(copy(value)); options.onUpload?.(context);
-                        return { error:options.uploadError || null };
-                    } };
-                }
+                    assert.equal(table,"anime_tracker_payloads");
+                    return {select:() => ({eq:() => ({abortSignal:() => ({maybeSingle:async () => ({data:null})})})})};
+                },
+                rpc:(name,request) => ({abortSignal:async () => {
+                    assert.equal(name,"anime_tracker_compare_and_save");
+                    assert.equal(request.expected_user_id,"synthetic-user");
+                    trace.uploads.push({payload:copy(request.incoming_payload)});
+                    options.onUpload?.(context);
+                    return {data:{status:"saved",revision:1},error:options.uploadError || null};
+                }})
             };
         } };
         const ui = fs.readFileSync(appSourcePath("v11-ui.js"), "utf8");
@@ -171,7 +194,8 @@ function runtime(list = [legacy()], options = {}) {
             return rest.slice(0, match.index);
         };
         vm.runInContext(ui.slice(0, ui.indexOf("    function bootstrapAnimeStorage")) + "\n"
-            + ["requestAnimeAutoSync", "syncConfigured", "renderSyncStatus", "handleSync"].map(uiFunction).join("\n")
+            + ["requestAnimeAutoSync", "renderDataStatus", "importedSettingsWrites"].map(uiFunction).join("\n")
+            + ui.slice(ui.indexOf("    let syncClient;"),ui.indexOf("    function refreshV11()"))
             + "\nwindow.requestAnimeAutoSync=requestAnimeAutoSync;\n})();", context);
         localStorage.operations.length = 0;
     }
@@ -648,9 +672,10 @@ test("enabled auto-sync uploads only saved raw records without extra migration o
     assert.deepEqual(payload.watchHistory, JSON.parse(beforeStorage[V.HISTORY_KEY]));
     assert.deepEqual(payload.works, JSON.parse(beforeStorage[V.WORKS_KEY]));
     assert.deepEqual(payload[V.MANGA_HISTORY_KEY], JSON.parse(beforeStorage[V.MANGA_HISTORY_KEY]));
-    assert.deepEqual(run.localStorage.operations.map(op => op.key), [V.STORAGE_KEY, "anime_tracker_last_sync_v11"]);
+    assert.deepEqual(run.localStorage.operations.map(op => op.key), [V.STORAGE_KEY]);
+    assert.equal(run.trace.checkpoints.length,1);
     assert.deepEqual(run.migratedCalls, []);
-    assert.equal(run.syncStatus.textContent, "上傳完成");
+    assert.match(run.syncStatus.textContent,/同步完成/u);
     for (const [key, value] of Object.entries(beforeStorage)) if (key !== V.STORAGE_KEY)
         assert.equal(run.localStorage.getItem(key), value, `Sync leaves original auxiliary ${key} unchanged`);
 });
@@ -705,7 +730,7 @@ test("recovery beginning while cloud auth is awaited prevents the upload and loc
     assert.equal(run.api.confirmAnimeWatching("local-101"), true);
     await run.flushSync();
     assert.equal(run.trace.uploads.length, 0);
-    assert.equal(run.localStorage.getItem("anime_tracker_last_sync_v11"), null);
+    assert.equal(run.trace.checkpoints.length,0);
     assert.deepEqual(run.localStorage.operations.map(op => op.key), [V.STORAGE_KEY]);
 });
 
@@ -714,8 +739,8 @@ test("cloud upload failure preserves the local confirmation and reports sync fai
     assert.equal(run.api.confirmAnimeWatching("local-101"), true);
     await run.flushSync();
     assert.deepEqual(JSON.parse(run.localStorage.getItem(V.STORAGE_KEY)), expectedConfirmed(list, "local-101"));
-    assert.equal(run.localStorage.getItem("anime_tracker_last_sync_v11"), null);
-    assert.match(run.syncStatus.textContent, /同步失敗/u);
+    assert.equal(run.trace.checkpoints.length,0);
+    assert.match(run.syncStatus.textContent, /尚未完成同步/u);
 });
 
 test("an upload already in flight cannot write a sync marker after recovery becomes read-only", async () => {
@@ -724,19 +749,19 @@ test("an upload already in flight cannot write a sync marker after recovery beco
     assert.equal(run.api.confirmAnimeWatching("local-101"), true);
     await run.flushSync();
     assert.equal(run.trace.uploads.length, 1);
-    assert.equal(run.localStorage.getItem("anime_tracker_last_sync_v11"), null);
+    assert.equal(run.trace.checkpoints.length,0);
     assert.deepEqual(run.localStorage.operations.map(op => op.key), [V.STORAGE_KEY]);
 });
 
 test("quota failure writing the optional last-sync marker cannot undo or repeat the category save", async () => {
-    const list = [legacy()], run = runtime(list, { enableSync:true, failKey:"anime_tracker_last_sync_v11" });
+    const list = [legacy()], run = runtime(list, { enableSync:true, failCheckpoint:true });
     assert.equal(run.api.confirmAnimeWatching("local-101"), true);
     await run.flushSync();
     assert.equal(run.trace.uploads.length, 1);
     assert.equal(run.localStorage.operations.filter(op => op.key === V.STORAGE_KEY).length, 1);
-    assert.equal(run.localStorage.getItem("anime_tracker_last_sync_v11"), null);
+    assert.equal(run.trace.checkpoints.length,0);
     assert.deepEqual(JSON.parse(run.localStorage.getItem(V.STORAGE_KEY)), expectedConfirmed(list, "local-101"));
-    assert.match(run.syncStatus.textContent, /同步失敗/u);
+    assert.match(run.syncStatus.textContent, /尚未完成同步/u);
 });
 
 for (const phase of ["before debounce", "while awaiting cloud auth"]) {
@@ -753,8 +778,8 @@ for (const phase of ["before debounce", "while awaiting cloud auth"]) {
             if (phase === "before debounce") corrupt(run.localStorage);
             await run.flushSync();
             assert.equal(run.trace.uploads.length, 0);
-            assert.equal(run.localStorage.getItem("anime_tracker_last_sync_v11"), null);
-            assert.match(run.syncStatus.textContent, /同步失敗/u);
+            assert.equal(run.trace.checkpoints.length,0);
+            assert.match(run.syncStatus.textContent, /尚未完成同步/u);
             assert.equal(run.api.animeList[0].category, "watching", "The independently saved local confirmation remains visible");
             assert.equal(run.localStorage.operations.filter(op => op.key === V.STORAGE_KEY).length,
                 label.startsWith("malformed") || label.startsWith("invalid main") || label.startsWith("missing") ? 2 : 1,
