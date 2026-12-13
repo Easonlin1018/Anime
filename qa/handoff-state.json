@@ -749,9 +749,19 @@
         "environment": "Windows Chromium desktop/touch, Firefox and mobile WebKit"
       },
       "upgrade": {
-        "status": "running",
+        "status": "edge-passed-webkit-retest-pending",
         "checkoutSha": "a5cc09672317da708438c6300bb478efe2c184d0",
-        "independentWebKitHistoricalRun": "Some historical WebKit upgrades timed out waiting for worker activation after the old tab closed."
+        "edge": {
+          "status": "passed",
+          "passed": 43,
+          "total": 43
+        },
+        "windowsWebKit": {
+          "status": "worker-activation-timeouts",
+          "passed": 31,
+          "total": 42,
+          "currentV37ToV38": "Three of four isolated retries passed. Confirmed timing varies after closing the old tab."
+        }
       },
       "iosSafari": {
         "status": "running",
@@ -773,7 +783,8 @@
     "pendingAcceptance": [
       "Hosted Email Magic Link round trip on v38.",
       "Exact iPhone Simulator Safari and Home Screen acceptance.",
-      "Explicit production release authorization and production Supabase setup."
+      "Explicit production release authorization and production Supabase setup.",
+      "Investigate the intermittent Windows WebKit worker activation observed during historical upgrades."
     ]
   },
   "openDefects": [],
