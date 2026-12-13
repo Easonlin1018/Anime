@@ -1,18 +1,18 @@
 {
   "repository": "Easonlin1018/Anime",
-  "branch": "feat/collection-flow-p1",
-  "pullRequest": 38,
+  "branch": "feat/activity-ended-retention",
+  "pullRequest": 39,
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
   "checkpointDate": "2026-12-13",
   "verifiedCandidate": {
     "release": "series-storage-integration-34",
-    "sha": "9478277bd91d299ab2158dfd796542abab892bda",
+    "sha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
     "webPassed": true,
-    "webTestSha": "9478277bd91d299ab2158dfd796542abab892bda",
+    "webTestSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
     "simulatorSafariPassed": true,
-    "safariTestSha": "9478277bd91d299ab2158dfd796542abab892bda",
+    "safariTestSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
     "simulatorHomeScreenPassed": true,
-    "homeScreenTestSha": "9478277bd91d299ab2158dfd796542abab892bda"
+    "homeScreenTestSha": "51a680d5de0d2c931b0c5d523cf77d6362b997a8"
   },
   "deployedIsolatedRelease": {
     "url": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
@@ -617,7 +617,7 @@
     "sha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
     "baseSha": "f6bf5c9aeeb4d88186148c0f7b587a640eecfb98",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/39",
-    "status": "awaiting-home-screen-retest",
+    "status": "verified-awaiting-release",
     "verification": {
       "node": {
         "status": "passed",
@@ -658,13 +658,36 @@
         }
       },
       "iosHomeScreen": {
-        "status": "retrying",
+        "status": "passed",
         "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
-        "checkoutSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
+        "checkoutSha": "51a680d5de0d2c931b0c5d523cf77d6362b997a8",
         "previewRevision": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49084513015",
-        "priorArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/49084513015/artifacts/16663534159",
-        "detail": "On the first attempt Safari displayed the preview download timeout before installation. The candidate is unchanged for the second attempt."
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49088314094",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49088314094/artifacts/16665772146",
+        "device": "iPhone 17",
+        "ios": "26.2",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "14912410007d314b2f4e71ec9dde1126ae3e9edcaf6c818f578c8bf4eca0fdca",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "installed": true,
+        "standalone": true,
+        "offlineReopen": true,
+        "earlierAttempts": [
+          {
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49084513015/artifacts/16663534159",
+            "checkoutSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
+            "result": "Safari displayed the download timeout before installation."
+          },
+          {
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49084513015/artifacts/16664638358",
+            "checkoutSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
+            "result": "Installed and opened standalone. The first offline reopen displayed an iOS connection error, and the retry opened Calendar."
+          }
+        ],
+        "detail": "Production entry, foreground, installed standalone, terminated origin, offline reopen and backup entry all passed. XCTest and evidence collection changed with the same candidate product."
       },
       "browser": {
         "status": "passed",
@@ -682,8 +705,8 @@
       }
     },
     "pendingAcceptance": [
-      "iPhone Simulator Home Screen candidate retest.",
-      "Approval and production deployment."
+      "Production deployment and live popup verification.",
+      "Physical iPhone has not been tested for v34."
     ],
     "historicalReferences": {
       "safari": {
@@ -696,6 +719,11 @@
         "release": "series-storage-integration-7",
         "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49084513015/artifacts/16664870087"
       }
+    },
+    "releaseApproval": {
+      "date": "2026-12-13",
+      "pullRequest": 39,
+      "condition": "iPhone Simulator Home Screen retest passes on the same product. Merge, publish and verify the pop-up on the public site."
     }
   },
   "openDefects": [],
@@ -811,12 +839,12 @@
     "latestVerifiedWebSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
     "latestVerifiedWebResult": "707 Node regression, 256 Web, 40 offline upgrade checks passed.",
     "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49084513020",
-    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49084513015",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49088314094",
     "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49084513020/artifacts/16664376044",
-    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49078708749/artifacts/16661528448",
+    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49088314094/artifacts/16665772146",
     "physicalIPhoneSafari": "not-tested-for-v34",
     "physicalIPhoneHomeScreen": "not-tested-for-v34",
-    "productionReleaseApproved": false,
+    "productionReleaseApproved": true,
     "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
     "latestVerifiedIsolatedRelease": "series-storage-integration-12"
   },

@@ -8,7 +8,7 @@
 
 Node 707／707；最終括號版名與續季對照在四種瀏覽器均通過。前次排序、留存與導覽 24／24 的結果另留在測試紀錄。Sentinel 01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923 與 Scout 01a25af0-d43a-74a3-8d40-c074640489ff 均已核對確切候選。正式站仍為 v30。
 
-Web 256／256、離線升級 40／40（含正式版 v30），iPhone 17 模擬器 Safari 9／9。主畫面首次出現預覽下載逾時，已以同一產品提交重跑。 [Web 工件](https://github.com/Easonlin1018/Anime/actions/runs/49084513009/artifacts/16664465659) · [Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/49084513020/artifacts/16664376044) · [主畫面重測](https://github.com/Easonlin1018/Anime/actions/runs/49084513015)
+Web 256／256、離線升級 40／40（含正式版 v30），iPhone 17 模擬器 Safari 9／9。iPhone 17／iOS 26.2 主畫面通過安裝、獨立開啟、關閉來源後離線重開及開啟備份匯出入口。測試工具提交 51a680d5de0d2c931b0c5d523cf77d6362b997a8 仍驗證原候選產品，透過前景 App 核對排除主畫面誤觸。 [Web 工件](https://github.com/Easonlin1018/Anime/actions/runs/49084513009/artifacts/16664465659) · [Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/49084513020/artifacts/16664376044) · [主畫面通過工件](https://github.com/Easonlin1018/Anime/actions/runs/49088314094/artifacts/16665772146) · [前兩次工件](https://github.com/Easonlin1018/Anime/actions/runs/49084513015)
 
 ## v34 已結束活動保留一週
 
