@@ -285,11 +285,13 @@ function currentReleaseIndex(handoff, repo) {
   const saved = Object.entries(handoff).filter(([key]) => /^previous.*Candidate$/u.test(key)).map(([, value]) => value);
   const releaseRecords = [pinned, ...saved];
   const sha = /^[a-f\d]{40}$/u;
-  const sameRuntime = (product, checkout, release) => {
+  const sameRuntime = (product, checkout, release, extra = []) => {
     if (!sha.test(product ?? '') || !sha.test(checkout ?? '') || !/^series-storage-integration-\d+$/u.test(release)) return null;
     if (product === checkout) return true;
+    const shared = ['index.html','sw.js','manifest.webmanifest','events.json','search-results','icons','vendor',
+      'sync-config.js','spotify-config.js','v11-core.js','v11-ui.js','v11-styles.css','cross-media.js','spotify-themes.js'];
     try {
-      execFileSync('git', ['diff','--quiet',product,checkout,'--','index.html','sw.js','manifest.webmanifest',`releases/${release}`], { cwd:repo,stdio:'ignore' });
+      execFileSync('git', ['diff','--quiet',product,checkout,'--',...shared,`releases/${release}`, ...extra], { cwd:repo,stdio:'ignore' });
       return true;
     } catch (error) { return error.status === 1 ? false : null; }
   };
@@ -305,8 +307,15 @@ function currentReleaseIndex(handoff, repo) {
         ...(check.total ? { passed:check.passed,total:check.total } : {}),
         ...(check.installed ? { installed:!!check.installed,standalone:!!check.standalone,offlineReopen:!!check.offlineReopen } : {}) };
     };
+    let web = {status:"pending"};
+    if (v.webCloud?.sha === record.sha) {
+      const { checkoutSha = v.webCloud.sha } = v.webCloud;
+      const bytesEqual = sameRuntime(record.sha,checkoutSha,record.release,["scripts"]);
+      web = { ...v.webCloud,checkoutSha,productBytesEqual:bytesEqual,
+        status:v.webCloud.status === "passed" && bytesEqual !== true ? "unverified-runtime" : v.webCloud.status };
+    }
     return { node:v.node ?? {status:'pending'}, browser:v.browser ?? {status:'pending'},
-      upgrade:v.serviceWorkerUpgrade ?? {status:'pending'}, web:v.webCloud?.sha === record.sha ? v.webCloud : {status:'pending'},
+      upgrade:v.serviceWorkerUpgrade ?? {status:'pending'}, web,
       safari:simulator(v.iosSafari), homeScreen:simulator(v.iosHomeScreen),
       pendingAcceptance:record.pendingAcceptance ?? [] };
   }

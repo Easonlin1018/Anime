@@ -1,5 +1,27 @@
 # Anime Tracker 開發交接
 
+## v30
+
+候選產品提交 1d93f50fe88e45f8c1a7bc9b80fad758a416d35c。第一批 v29 活動修正的發布狀態在 #37。正式站為 v28。 [草稿 PR #38](https://github.com/Easonlin1018/Anime/pull/38)
+
+- T06／T07 可保存分頁及捲動位置，也可選擇開啟頁。返回先關閉動畫或漫畫詳情。首屏可搜尋或匯入，離線、篩選和讀取失敗各自提示。
+- T08 離線續讀會將進度及唯一新增歷史寫入同一交易。舊控制拒絕對同 ID 換來源或重新還原的漫畫寫入。
+- T09 活動主畫面顯示日期、可信來源、可用狀態及最後成功更新時間。HTTP 細節收合，巢狀欄位格式錯誤的回應不能取代先前的活動快取。保留完整備份、還原和診斷入口。
+- Sentinel 01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923 與 Scout 01a25af0-d43a-74a3-8d40-c074640489ff 已核對確切產品。Scout 以 320 和 390 px WebKit 及 Edge 重測，含實際工作器、離線重開與有效空清單。Node 706／706，活動診斷與快取定向 12／12。
+- Web 248／248，離線升級 39／39。第一次驗收有 4 項操作腳本關閉了已開啟的新增表單。修正後的驗收提交 edf846583dba8cae87eb7264693c3904d3a726e7 只改 tests/browser/integration-acceptance.spec.cjs，產品資源逐位元相同。 [Web 工件](https://github.com/Easonlin1018/Anime/actions/runs/49074007733/artifacts/16659741923)
+- iPhone 17 模擬器 Safari 9／9（iOS 26.5），主畫面（iOS 26.2）通過安裝、獨立開啟及斷線後離線重開。從正式入口開始，兩項工件的首頁雜湊都是 8bd4575a3705db945e246f9e902b8d289b156baea81a8966a600041abaa8dca9。實體 iPhone 尚待驗收。 [Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/49072888830/artifacts/16658134557) · [主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057)
+
+## v29
+
+正式站目前仍為 v28。候選 v29 完整提交為 `34b82574e4e0cd2f4bdaa46660cf1385627da9a6`。執行 `node .codex/agent-registry.mjs current` 查看部署、產品 SHA、平台驗收與待辦。 [草稿 PR #37](https://github.com/Easonlin1018/Anime/pull/37)
+
+- T01 核對 44 篇既有 GNN 原文，38 筆補到日期或來源的充分證據。活動資料保留全部 71 個 ID。高雄黏土人展是 8/5–8/20，東京復仇者台北原場是 11/27–12/6。G-EIGHT 後記只確認 12/6 落幕。三筆均可從歷史活動核對。 [高雄原文](https://gnn.gamer.com.tw/detail.php?sn=309443) · [東京復仇者原文](https://gnn.gamer.com.tw/detail.php?sn=315692) · [G-EIGHT 原文](https://gnn.gamer.com.tw/detail.php?sn=316471)
+- T02 顯示原始發布者與發現管道，主辦方核實依據可另開。發布者類型與查證方式須一致。
+- T03 部分匯入只改指定欄位。損壞設定降級為預設值並保留原始 bytes，寫到一半失敗或重開可復原，測得收藏、進度、筆記、評分與兩種歷史仍可保留及匯出。
+- Sentinel 01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923 通過同候選，獨立核對配額回滾、IndexedDB 未完成交易重開、同證據替換日期與識別及 71 個原 ID。Scout 01a25af0-d43a-74a3-8d40-c074640489ff 通過同候選，WebKit 與 Edge 320／390 px 共 20 項。 Node 705／705，活動瀏覽器定向共 20／20。 [回歸驗收](tests/browser/event-evidence.spec.cjs)
+- Web 192／192，Service Worker 升級 38／38。首輪舊活動 fixture 未提供核實日期，依新規則顯示待確認。更新測試資料後，驗收提交 4a5dc0f6d0abc5d69f26880c488ab019b70ac4a1 與 v29 首頁、工作器、manifest、完整版本資源、活動資料及擷取程式逐位元相同。 [Web 工件](https://github.com/Easonlin1018/Anime/actions/runs/49070255109/artifacts/16657932396)
+- iPhone 17 Simulator Safari 9／9（iOS 26.5），主畫面（iOS 26.2）通過安裝、獨立開啟、斷開來源後離線重開。兩份工件的正式入口雜湊皆為 6b9a5dbb33aca18abcabbba9e54fb013c7c7921a487e743909c7c78c5387ee52，驗收及產品都是相同 SHA。實體 iPhone 未測，正式站仍為 v28。 [Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/49069342151/artifacts/16657750421) · [主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/49069342133/artifacts/16657547478)
+
 ## 2026-12-12 v24 漫畫搜尋、收藏與下一話
 
 [PR #27](https://github.com/Easonlin1018/Anime/pull/27) 的產品提交為 `b06f93bc99d9844862da92144ff4e82a36f8aa76`。
@@ -382,7 +404,7 @@ v28 已合併並上線。產品 `2fd0893d8f5641cf839291776e197205d076a007`，發
 
 執行 `node .codex/agent-registry.mjs current` 讀取唯一的當前版本及驗收摘要。正式站與未部署候選各有完整產品 SHA。候選缺少同 SHA 工件即標為等待，測試工具提交不同會比對實際工作器、入口與版號資源。工作紀錄在 `qa/handoff-state.json` 的 `maintenanceWork`，歷代工件仍留在原有歷史區。
 
-優先處理 T01–T03，再分批驗收 T04–T09。已查核的正式站沒有配置 Supabase 端點。[版本與資料狀態](qa/handoff-state.json)
+P0 修正、收藏操作、同步、同場活動及原作接續分批驗收。以版本索引記錄實際候選和待辦。正式站尚未配置 Supabase，實際權限與跨裝置驗收仍待完成。 [版本與資料狀態](qa/handoff-state.json)
 
 ### T11 原作接續設計
 
