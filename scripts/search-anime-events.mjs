@@ -3,7 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { extractActivityDates } from "./event-dates.mjs";
-import { eventDateFields, eventSourceFields, mergeEventRecords, publicEventUrl } from "./event-records.mjs";
+import { articleKey, collapseEventEditions, eventDateFields, eventRecordIds, eventSessionEvidence, eventSourceFields, mergeEventRecords, publicEventUrl } from "./event-records.mjs";
 import { eventLocationEvidence, extractEventArticle, fetchPublisherActivityIndex, reparseStoredEvent, rssArticleProvider, verifiedEventStreetAddress } from "./update-events.mjs";
 
 const ROOT = process.cwd();
@@ -80,6 +80,15 @@ function truncate(value, max = 500) {
 
 function hash(value) {
     return crypto.createHash("sha256").update(String(value)).digest("hex").slice(0, 18);
+}
+
+function liveArticleId(url) {
+    const key = articleKey(url);
+    return key ? `live-${hash(`article\n${key}`)}` : "";
+}
+
+function originalArticleUrl(item) {
+    return publicEventUrl(item.upstreamArticleUrl) || publicEventUrl(item.discoveryUrl) || publicEventUrl(item.url);
 }
 
 function safeDate(value) {
@@ -292,22 +301,26 @@ export function parseSearchRss(xml, source, searchAlias) {
     const blocks = String(xml).match(/<item\b[\s\S]*?<\/item>/gi) || [];
     return blocks.map(block => {
         const title = stripHtml(getTag(block, "title")).replace(/\s+-\s+[^-]+$/, "").trim();
-        const url = stripHtml(getTag(block, "link")) || stripHtml(getTag(block, "guid"));
+        const link = publicEventUrl(stripHtml(getTag(block,"link")));
+        const guid = publicEventUrl(stripHtml(getTag(block,"guid")));
+        const url = link || guid;
+        const upstreamArticleUrl = guid || url;
         const articleProvider = rssArticleProvider(block);
         const description = stripHtml(getTag(block, "description"));
         const publishedRaw = stripHtml(getTag(block, "pubDate"));
         return {
-            id: `live-${hash(`${url}|${title}`)}`,
+            id:liveArticleId(upstreamArticleUrl),
             title,
             url,
             description:description === articleProvider?.name ? "" : description,
             publishedAt: safeDate(publishedRaw)?.toISOString() || null,
             discoverySource: source,
-            discoveryUrl:publicEventUrl(url),
+            discoveryUrl:url,
+            upstreamArticleUrl,
             articleProvider,
             searchAlias
         };
-    }).filter(item => item.title && item.url);
+    }).filter(item => item.title && item.id && item.url);
 }
 
 function matchedAliases(corpus, aliases) {
@@ -446,7 +459,23 @@ function staleStoredLiveSearchEvent(event) {
     return !recency.keep || eventStatus(dates.start, dates.end, event.publishedAt, corpus) === "expired";
 }
 
+export function searchArticleFromResponse(item, { text, finalUrl }) {
+    const article = extractEventArticle(text,item,finalUrl);
+    if (!article.publisherVerification) return item;
+    if (articleKey(article.url) !== articleKey(originalArticleUrl(item))) {
+        const discovery = eventLocationEvidence([item.title,item.description].filter(Boolean).join(" "));
+        const published = eventLocationEvidence([article.title,article.articleSummary].filter(Boolean).join(" "),article.articleBody);
+        // A redirected ticket page can cover more than one stop. Its dates cannot verify a separately named RSS stop.
+        if (discovery.locations.length === 1 && published.locations.length
+            && (published.locations.length > 1 || published.locations[0] !== discovery.locations[0])) return { ...item,url:article.url };
+    }
+    return article;
+}
+
 export function evaluateSearchCandidate(item, aliases) {
+    const upstreamArticleUrl = originalArticleUrl(item);
+    const id = liveArticleId(upstreamArticleUrl);
+    if (!id) return null;
     const source = eventSourceFields(item);
     if (item.publisherIndexArticle && !source.publisherVerification) return null;
     const body = source.publisherVerification ? item.articleBody : "";
@@ -466,6 +495,7 @@ export function evaluateSearchCandidate(item, aliases) {
     const venue = extractVenue(corpus);
     const address = verifiedEventStreetAddress(body);
     const fullArticle = Boolean(source.publisherVerification && body);
+    const sessionTimes = eventSessionEvidence(item.title,summary,body);
     let score = 45;
     score += Math.min(matches.length * 6, 24);
     if (fullArticle) score += 10;
@@ -476,11 +506,12 @@ export function evaluateSearchCandidate(item, aliases) {
     const savedSummary = truncate(summary || body || "", 520);
 
     return {
-        id: `live-${hash(item.url)}`,
+        id,
         title: item.title.replace(/\s+-\s+[^-]+$/, "").trim(),
         summary: savedSummary,
         url: item.url,
-        discoveryUrl:item.discoveryUrl || undefined,
+        discoveryUrl:publicEventUrl(item.discoveryUrl) || upstreamArticleUrl,
+        upstreamArticleUrl,
         ...source,
         discoverySource: `即時搜尋：${item.discoverySource}`,
         sourceTag: "即時搜尋",
@@ -493,6 +524,7 @@ export function evaluateSearchCandidate(item, aliases) {
         confidenceScore: score,
         matchedAliases: [...new Set(matches)].slice(0, 20),
         workTitles: [...new Set(matches)].slice(0, 20),
+        ...(sessionTimes.length ? { sessionTimes } : {}),
         publishedAt: item.publishedAt,
         ...eventDateFields(dates, source),
         eventStatus: eventStatus(dates.start, dates.end, item.publishedAt, corpus),
@@ -527,6 +559,84 @@ async function writeJson(file, data) {
     await fs.writeFile(file, `${JSON.stringify(data, null, 2)}\n`, "utf8");
 }
 
+function publishedArticleKeys(event) {
+    const sources = Array.isArray(event.eventSources) ? event.eventSources : [];
+    return new Set([event.url, ...sources.map(source => source?.url)].map(articleKey).filter(Boolean));
+}
+
+function upstreamArticleKeys(event) {
+    const sources = Array.isArray(event.eventSources) ? event.eventSources : [];
+    return new Set([event.discoveryUrl,event.upstreamArticleUrl, ...sources.map(source => source?.discoveryUrl)].map(articleKey).filter(Boolean));
+}
+
+function legacyPublicationId(event) {
+    return event.url && `live-${hash(event.url)}`;
+}
+
+function reconnectLegacyPublications(active, archive, candidates) {
+    const records = [...active.map(row => ({row, archived:false})), ...archive.map(row => ({row, archived:true}))];
+    const legacy = records.filter(({row}) => row.id && row.id === legacyPublicationId(row));
+    const scopes = candidates.map(row => ({published:publishedArticleKeys(row), upstream:upstreamArticleKeys(row)}));
+    const protectedRows = new Set();
+    const claims = new Map();
+    for (const previous of legacy) {
+        const {row} = previous;
+        const published = articleKey(row.url);
+        const related = scopes.flatMap((scope,index) => scope.published.has(published) ? [index] : []);
+        if (!related.length) continue;
+        protectedRows.add(row);
+        const evidence = articleKey(row.discoveryUrl);
+        if (!evidence || (evidence === published && related.length > 1)) continue;
+        const matches = related.filter(index => scopes[index].upstream.has(evidence));
+        if (matches.length !== 1 || legacy.filter(other => other.row.id === row.id).length !== 1) continue;
+        const target = matches[0];
+        claims.set(target,[...(claims.get(target) || []),previous]);
+    }
+
+    const joined = new Set();
+    const refreshed = candidates.map((event,index) => {
+        const claim = claims.get(index);
+        if (claim?.length !== 1) return event;
+        const [{row, archived}] = claim;
+        const candidate = {...event,eventAliasIds:[...new Set([...eventRecordIds(event),row.id])]};
+        const {events} = archived ? mergeEventRecords([], [candidate], [row]) : mergeEventRecords([row], [candidate]);
+        joined.add(row);
+        return events[0];
+    });
+    return {
+        refreshed,
+        active:active.filter(row => !protectedRows.has(row)),
+        archive:archive.filter(row => !protectedRows.has(row)),
+        retainedActive:active.filter(row => protectedRows.has(row) && !joined.has(row)),
+        retainedArchive:archive.filter(row => protectedRows.has(row) && !joined.has(row))
+    };
+}
+
+export function mergeLiveSearchCatalog(existing, found) {
+    const uniqueFound = mergeEventRecords([],found).events.sort((a,b) => (b.confidenceScore || 0) - (a.confidenceScore || 0));
+    const carried = existing.events.map(event => isStoredLiveSearchEvent(event) ? reparseStoredEvent(event) : event);
+    const staleLiveEvents = carried.filter(staleStoredLiveSearchEvent);
+    const active = carried.filter(event => !staleStoredLiveSearchEvent(event));
+    const separated = reconnectLegacyPublications(active,[...existing.archive,...staleLiveEvents],uniqueFound);
+    const merged = mergeEventRecords(separated.active,separated.refreshed,separated.archive);
+    const mergedById = new Map(merged.events.map(event => [event.id,event]));
+    const confirmedResults = [...new Set(merged.resolvedIds)].map(id => mergedById.get(id));
+    const activeIds = new Set(merged.events.flatMap(eventRecordIds));
+    const isolated = new Set(separated.retainedArchive);
+    const stale = new Set(staleLiveEvents);
+    const archive = [], retainedArchive = [];
+    for (const event of [...existing.archive,...staleLiveEvents]) {
+        if (eventRecordIds(event).some(id => activeIds.has(id))) continue;
+        const ended = event.retrospective || (event.eventEndDate && event.eventEndDate < taiwanToday());
+        const row = stale.has(event) ? { ...event,eventStatus:ended ? "expired" : "date-unknown",archivedAt:new Date().toISOString() } : event;
+        (isolated.has(event) ? retainedArchive : archive).push(row);
+    }
+    const previousIds = new Set([...existing.events,...existing.archive].flatMap(eventRecordIds));
+    const added = confirmedResults.filter(event => !eventRecordIds(event).some(id => previousIds.has(id))).length;
+    return {events:[...merged.events,...separated.retainedActive],archive:[...collapseEventEditions(archive),...retainedArchive],
+        confirmedResults,added,staleRemoved:staleLiveEvents.length};
+}
+
 async function main() {
     const startedAt = new Date().toISOString();
     const errors = [];
@@ -551,7 +661,7 @@ async function main() {
         await delay(220);
     }
 
-    const deduped = [...new Map(items.map(item => [item.url || `${item.title}|${item.publishedAt}`, item])).values()]
+    const deduped = [...new Map(items.map(item => [item.id,item])).values()]
         .sort((a, b) => String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")));
 
     const prelim = deduped.filter(item => {
@@ -569,9 +679,8 @@ async function main() {
         let article = item;
         try {
             const response = await fetchText(item.url, { attempts: 2, timeout: 18000 });
-            const original = extractEventArticle(response.text, item, response.finalUrl);
-            if (original.publisherVerification) article = original;
-            else if (item.publisherIndexArticle) errors.push(`文章 ${item.title.slice(0,40)}：無法核對活動索引所列原文`);
+            article = searchArticleFromResponse(item,response);
+            if (item.publisherIndexArticle && !article.publisherVerification) errors.push(`文章 ${item.title.slice(0,40)}：無法核對活動索引所列原文`);
         } catch (error) {
             errors.push(`文章 ${item.title.slice(0, 40)}：${error.message}`);
         }
@@ -580,23 +689,8 @@ async function main() {
         await delay(ARTICLE_DELAY_MS + Math.floor(Math.random() * 220));
     }
 
-    const uniqueFound = mergeEventRecords([], found).events
-        .sort((a, b) => (b.confidenceScore || 0) - (a.confidenceScore || 0));
-
     const existing = await readEvents();
-    const carried = existing.events.map(event => isStoredLiveSearchEvent(event) ? reparseStoredEvent(event) : event);
-    const staleLiveEvents = carried.filter(staleStoredLiveSearchEvent);
-    const activeExistingEvents = carried.filter(event => !staleStoredLiveSearchEvent(event));
-    const merged = mergeEventRecords(activeExistingEvents, uniqueFound, [...existing.archive, ...staleLiveEvents]);
-    const mergedById = new Map(merged.events.map(event => [event.id, event]));
-    const confirmedResults = [...new Set(merged.resolvedIds)].map(id => mergedById.get(id));
-    const activeIds = new Set(merged.events.map(event => event.id));
-    const archiveMap = new Map(existing.archive.filter(event => !activeIds.has(event.id)).map(event => [event.id || event.url, event]));
-    for (const event of staleLiveEvents) {
-        if (activeIds.has(event.id)) continue;
-        const elapsed = event.retrospective || (event.eventEndDate && event.eventEndDate < taiwanToday());
-        archiveMap.set(event.id || event.url, { ...event, eventStatus:elapsed ? "expired" : "date-unknown", archivedAt:new Date().toISOString() });
-    }
+    const {events,archive,confirmedResults,added,staleRemoved} = mergeLiveSearchCatalog(existing,found);
     const completedAt = new Date().toISOString();
 
     await writeJson(EVENTS_FILE, {
@@ -605,11 +699,11 @@ async function main() {
             liveSearchUpdatedAt: completedAt,
             liveSearchQuery: QUERY,
             liveSearchResultCount: confirmedResults.length,
-            liveSearchAddedCount: merged.added,
-            liveSearchStaleRemovedCount: staleLiveEvents.length
+            liveSearchAddedCount: added,
+            liveSearchStaleRemovedCount: staleRemoved
         },
-        events: merged.events,
-        archive: [...archiveMap.values()]
+        events,
+        archive
     });
 
     await writeJson(path.join(RESULTS_DIR, `${REQUEST_ID}.json`), {
@@ -628,8 +722,8 @@ async function main() {
         candidateArticles: prelim.length,
         articleFetchesAttempted: Math.min(prelim.length, MAX_ARTICLE_FETCHES),
         events: confirmedResults,
-        addedToEventsJson: merged.added,
-        staleLiveEventsRemoved: staleLiveEvents.length,
+        addedToEventsJson: added,
+        staleLiveEventsRemoved: staleRemoved,
         errors: errors.slice(0, 20),
         startedAt,
         completedAt,
@@ -638,7 +732,7 @@ async function main() {
             : `已即時搜尋 ${aliases.length} 個作品名稱與 ${searchQueries.length} 個活動來源，但沒有找到明確提及作品的活動。`
     });
 
-    console.log(JSON.stringify({ query: QUERY, aliases: aliases.length, sources: searchQueries.length, events: confirmedResults.length, added: merged.added, staleRemoved: staleLiveEvents.length }, null, 2));
+    console.log(JSON.stringify({ query: QUERY, aliases: aliases.length, sources: searchQueries.length, events: confirmedResults.length, added, staleRemoved }, null, 2));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
