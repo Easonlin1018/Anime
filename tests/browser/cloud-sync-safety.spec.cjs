@@ -21,6 +21,7 @@ async function openDevice(browser, server, startWith = seed) {
         if (op === "session") return {data:{session:{user:account}},error:null};
         if (op === "user") return {data:{user:account},error:null};
         if (op !== "write") throw Error("Unexpected operation");
+        expect(request.expected_user_id).toBe(account.id);
         if (request.expected_revision !== (server.record?.revision ?? 0)) {
             return {data:{status:"conflict",revision:server.record?.revision ?? 0},error:null};
         }

@@ -10,6 +10,7 @@ revoke all on public.anime_tracker_payloads from public, anon, authenticated;
 grant select on public.anime_tracker_payloads to authenticated;
 
 create or replace function public.anime_tracker_compare_and_save(
+  expected_user_id uuid,
   expected_revision bigint,
   incoming_payload jsonb,
   mutation_id uuid
@@ -22,7 +23,7 @@ declare
   owner_id uuid := auth.uid();
   saved public.anime_tracker_payloads%rowtype;
 begin
-  if owner_id is null then
+  if owner_id is null or owner_id is distinct from expected_user_id then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
   if expected_revision is null or expected_revision < 0 or mutation_id is null
@@ -59,7 +60,7 @@ begin
 end;
 $function$;
 
-revoke all on function public.anime_tracker_compare_and_save(bigint,jsonb,uuid) from public, anon, authenticated;
-grant execute on function public.anime_tracker_compare_and_save(bigint,jsonb,uuid) to authenticated;
+revoke all on function public.anime_tracker_compare_and_save(uuid,bigint,jsonb,uuid) from public, anon, authenticated;
+grant execute on function public.anime_tracker_compare_and_save(uuid,bigint,jsonb,uuid) to authenticated;
 
 commit;

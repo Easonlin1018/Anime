@@ -20,8 +20,9 @@ const sample = id => ({anime_list_v8_8:[{id}],works:[]});
     await db.exec(migrate);
     await db.exec(migrate);
     const currentUser = subject => db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[subject]);
-    const commit = async (revision,payload,mutation) => (await db.query(
-        "SELECT public.anime_tracker_compare_and_save($1,$2,$3) AS response",[revision,payload,mutation])).rows[0].response;
+    let subject = user1;
+    const commit = async (revision,payload,mutation,expectedUser = subject) => (await db.query(
+        "SELECT public.anime_tracker_compare_and_save($1,$2,$3,$4) AS response",[expectedUser,revision,payload,mutation])).rows[0].response;
     const fetchOwn = async () => (await db.query("SELECT user_id,payload,revision FROM public.anime_tracker_payloads")).rows;
     await db.exec("SET ROLE anon");
     await assert.rejects(fetchOwn,{code:"42501"});
@@ -29,6 +30,7 @@ const sample = id => ({anime_list_v8_8:[{id}],works:[]});
     await db.exec("RESET ROLE; SET ROLE authenticated");
     await assert.rejects(()=>commit(0,sample("no-claim"),changeA),{code:"42501"});
     await currentUser(user1);
+    await assert.rejects(()=>commit(1,sample("wrong-session"),changeA,user2),{code:"42501"});
     assert.deepEqual(await fetchOwn(),[{user_id:user1,payload:sample("existing"),revision:1}]);
     await assert.rejects(()=>db.query("UPDATE public.anime_tracker_payloads SET payload = $1",[sample("legacy-write")]),{code:"42501"});
     await assert.rejects(()=>commit(1,{works:[]},changeA),{code:"22023"});
@@ -37,6 +39,7 @@ const sample = id => ({anime_list_v8_8:[{id}],works:[]});
     assert.deepEqual(await commit(2,sample("changed-replay"),changeA),{status:"conflict",revision:2});
     assert.deepEqual(await commit(1,sample("stale-b"),changeB),{status:"conflict",revision:2});
     assert.deepEqual(await commit(2,sample("rebased-b"),changeB),{status:"saved",revision:3});
+    subject = user2;
     await currentUser(user2);
     assert.deepEqual(await fetchOwn(),[]);
     assert.deepEqual(await commit(0,sample("initialization"),changeC),{status:"saved",revision:1});

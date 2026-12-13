@@ -1751,7 +1751,7 @@ window.animeUiReady = (async function () {
     function renderSyncStatus(message) {
         const box = document.getElementById("v11-sync-status");
         if (message) syncStatus = message;
-        if (box) box.textContent = syncStatus || (syncConfigured() ? "請登入並核對雲端備份" : "尚未設定雲端同步");
+        if (box) box.textContent = syncStatus || (syncConfigured() ? "同步已設定，按「立即同步」可核對狀態" : "尚未設定雲端同步");
     }
 
     function readCloudBackup(payload) {
@@ -1831,7 +1831,7 @@ window.animeUiReady = (async function () {
                 let savedRevision = revision;
                 if (!remote || !compare(merged,remote)) {
                     const {data,error} = await client.rpc("anime_tracker_compare_and_save",{
-                        expected_revision:revision, incoming_payload:V.createBackup(merged,{preserveStoredRecords:true}),
+                        expected_user_id:user.id, expected_revision:revision, incoming_payload:V.createBackup(merged,{preserveStoredRecords:true}),
                         mutation_id:crypto.randomUUID()
                     }).abortSignal(AbortSignal.timeout(syncTimeoutMs));
                     if (error) throw error;
@@ -1898,6 +1898,8 @@ window.animeUiReady = (async function () {
     window.refreshAnimeDetailProgress = refreshAnimeDetailProgress;
     if (window.getAnimeStartupStoredItem) refreshLocalSettings();
     addShell(); renderList(); refreshV11();
+    requestAnimeAutoSync();
+    document.addEventListener("visibilitychange",() => { if (!document.hidden) requestAnimeAutoSync(); });
     document.documentElement.dataset.animeUiRelease = "series-storage-integration-31";
     void window.recoverAnimeCovers?.();
     void window.recoverAnimeSeriesMetadata?.();
