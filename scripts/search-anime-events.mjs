@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { extractActivityDates } from "./event-dates.mjs";
 import { eventDateFields, eventSourceFields, mergeEventRecords, publicEventUrl } from "./event-records.mjs";
-import { eventLocationEvidence, extractEventArticle, reparseStoredEvent, rssArticleProvider } from "./update-events.mjs";
+import { eventLocationEvidence, extractEventArticle, fetchPublisherActivityIndex, reparseStoredEvent, rssArticleProvider, verifiedEventStreetAddress } from "./update-events.mjs";
 
 const ROOT = process.cwd();
 const EVENTS_FILE = path.join(ROOT, "events.json");
@@ -448,6 +448,7 @@ function staleStoredLiveSearchEvent(event) {
 
 export function evaluateSearchCandidate(item, aliases) {
     const source = eventSourceFields(item);
+    if (item.publisherIndexArticle && !source.publisherVerification) return null;
     const body = source.publisherVerification ? item.articleBody : "";
     const summary = source.publisherVerification ? item.articleSummary : item.description;
     const corpus = [item.title, summary, body].filter(Boolean).join(" ");
@@ -463,6 +464,7 @@ export function evaluateSearchCandidate(item, aliases) {
     const recency = candidateRecency(item, dates, corpus);
     if (!recency.keep) return null;
     const venue = extractVenue(corpus);
+    const address = verifiedEventStreetAddress(body);
     const fullArticle = Boolean(source.publisherVerification && body);
     let score = 45;
     score += Math.min(matches.length * 6, 24);
@@ -485,6 +487,7 @@ export function evaluateSearchCandidate(item, aliases) {
         type: detectType(corpus),
         locations,
         venue,
+        ...(address ? { address } : {}),
         admissionType: detectAdmission(corpus),
         confidence: score >= 82 ? "high" : score >= 65 ? "medium" : "low",
         confidenceScore: score,
@@ -533,6 +536,10 @@ async function main() {
     });
 
     const searchQueries = buildSearchQueries(aliases);
+    const publisherItems = await fetchPublisherActivityIndex().catch(error => {
+        errors.push(`媒體活動索引：${error.message}`);
+        return [];
+    });
     const items = [];
     for (const search of searchQueries) {
         try {
@@ -554,13 +561,17 @@ async function main() {
         return !dates.retrospective && candidateRecency(item, dates, corpus).keep;
     });
 
+    const publisherMatches = publisherItems.filter(item => matchedAliases(item.title,aliases).length && containsAny(item.title,EVENT_TERMS));
+    const publisherUrls = new Set(publisherMatches.map(item => item.url));
+    const candidates = [...publisherMatches,...prelim.filter(item => !publisherUrls.has(item.url))].slice(0,MAX_ARTICLE_FETCHES);
     const found = [];
-    for (const item of prelim.slice(0, MAX_ARTICLE_FETCHES)) {
+    for (const item of candidates) {
         let article = item;
         try {
             const response = await fetchText(item.url, { attempts: 2, timeout: 18000 });
             const original = extractEventArticle(response.text, item, response.finalUrl);
             if (original.publisherVerification) article = original;
+            else if (item.publisherIndexArticle) errors.push(`文章 ${item.title.slice(0,40)}：無法核對活動索引所列原文`);
         } catch (error) {
             errors.push(`文章 ${item.title.slice(0, 40)}：${error.message}`);
         }

@@ -106,7 +106,11 @@ jobs:
           mkdir -p "$ANIME_PWA_RESULTS"
           node tests/ios-pwa/serve.cjs > "$ANIME_PWA_RESULTS/loopback.log" 2>&1 &
           preview_pid=$!
-          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          cleanup_preview() {
+            curl -fsS --max-time 3 http://127.0.0.1:43278/status > "$ANIME_PWA_RESULTS/terminal-preview.json" || true
+            kill "$preview_pid" 2>/dev/null || true
+          }
+          trap cleanup_preview EXIT
           curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:43278/status | tee "$ANIME_PWA_RESULTS/preview.json"
           run_home_screen() {
             local output="$1"

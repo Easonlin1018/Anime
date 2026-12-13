@@ -122,8 +122,10 @@ test("the updated activity cache archives past reports under their original IDs"
     await page.getByRole("button",{name:"活動",exact:true}).click();
     await expect(page.locator(".event-card")).toHaveCount(0);
     await page.locator('#event-tabs [data-tab="archive"]').click();
-    await expect(page.locator(".event-card")).toHaveCount(3);
+    await expect(page.locator(".event-card")).toHaveCount(2);
+    await expect(page.getByText(reports[0].title,{exact:true})).toHaveCount(0);
     for (const [i,row] of reports.entries()) {
+        if (i === 0) continue;
         const card = page.locator(".event-card").filter({has:page.getByText(row.title,{exact:true})});
         await expect(card).toContainText(i === 2 ? "落幕回顧" : "已結束");
         await expect(card).toContainText("媒體報導");

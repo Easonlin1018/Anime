@@ -59,6 +59,24 @@ test("activity end, ticket phases, retrospective reporting and publication are s
         ["大型展會將於年底舉行", "上屆曾於 11/02 在台北圓滿落幕。", "活動日期：12/24–12/28", ["2026-12-24","2026-12-28","event",false]],
         ["百貨展覽 12/14～1/4 北區商場信義分店二館限時開張", "", "", ["2026-12-14","2027-01-04","event",false]],
         ["動漫快閃展覽 12/18 進駐台北園區", "", "", ["2026-12-18",null,"event",false]],
+        ["紙月快閃展登場", "活動期間為2026年12月4日至12月20日，每日開館。",
+            "12月4日至12月8日將展出序章，12月9日至12月17日將輪替展出剪影。", ["2026-12-04","2026-12-20","event",false]],
+        ["北區紙橋巡展", "", "展期是2026年12月6日至12月24日，首次展出。\n12月6日至12月10日將展出限時主題。",
+            ["2026-12-06","2026-12-24","event",false]],
+        ["紙月快閃展公布新資訊", "12/04至12/08將展出序章，12/09至12/17將輪替展出剪影。總活動期間未公布。",
+            "", [null,null,undefined,false]],
+        ["紙橋週末展", "制服立牌展示活動期間為 2027/01/04–01/08。總活動期間未公布。",
+            "", [null,null,undefined,false]],
+        ["流光劇場特展", "特典展示活動期間為 2027/01/06–01/10。完整展期尚未公告。",
+            "", [null,null,undefined,false]],
+        ["紙橋週末展", "整體活動期間為 2027/01/04–01/20。",
+            "制服立牌展示活動期間為 2027/01/04–01/08。", ["2027-01-04","2027-01-20","event",false]],
+        ["流光劇場特展", "活動期間為 2027/01/03–01/27。",
+            "特典展示活動期間為 2027/01/06–01/10。", ["2027-01-03","2027-01-27","event",false]],
+        ["紙月快閃展票務公告", "預售活動期間為 2026/12/08–12/10。展覽日期另行公布。",
+            "", [null,null,undefined,false]],
+        ["紙月快閃展公布入場統計", "已於12/04在台北花博落幕。票券登記活動期間為 12/07至12/10。",
+            "", [null,"2026-12-04","closing",true]],
         ["預售票 12/16～12/19 北區商場信義分店展覽前先行登記", "活動日待公告。", "", [null,null,undefined,false]],
         ["巡迴展覽公告", "", "台北站\n活動日期：12/12–12/13\n海外站\n活動日期：12/22–12/23", [null,null,undefined,false]]
     ]) {
@@ -164,6 +182,54 @@ test("scheduled and live RSS identify discovery separately from media and verifi
     const media = "https://press.example.tw/entries/123";
     const report = articleHtml(media,document.title,"活動日期請見下方","<article><p>活動日期：2026/12/23～2027/01/03</p></article>");
     assert.equal(extractEventArticle(report,document,media).publisherVerification.role,"media");
+});
+
+test("publisher index retrieves distinct articles and requires the listed original before confirming a popup", async () => {
+    const { extractEventArticle, evaluateArticle, parsePublisherActivityIndex, reconcileEventCatalog, verifiedEventStreetAddress } = await updaterModule;
+    const { evaluateSearchCandidate } = await searchModule;
+    const url = "https://www.moelong.com/moelongnews/archives/560123";
+    const second = "https://www.moelong.com/moelongnews/archives/560321";
+    const title = "《紙月旅人》新竹快閃店";
+    const html = `<a href="${url}" rel="bookmark"><strong>${title}</strong></a>`
+        + `<a href="${url}/?utm_source=browse" rel="bookmark">同一原文</a>`
+        + `<a href="/moelongnews/archives/560321" rel="bookmark">《紙舟手帳》新竹快閃店</a>`
+        + `<a href="${second}0">非文章卡</a>`
+        + '<a href="https://example.test/moelongnews/archives/560456" rel="bookmark">外部廣告</a>'
+        + '<a href="/moelongnews/archives/category/event-info" rel="bookmark">文章分類</a>';
+    const listed = parsePublisherActivityIndex(html);
+    assert.deepEqual(listed.map(item => [item.title,item.url,item.discoveryUrl]),[
+        [title,url,url],["《紙舟手帳》新竹快閃店",second,second]
+    ]);
+    assert.equal(parsePublisherActivityIndex(html.replace(title,"新名稱"))[0].id,listed[0].id);
+
+    const now = new Date();
+    const year = now.getUTCFullYear() + 1;
+    const makeArticle = (index, htmlUrl = index.url) => {
+        const summary = "主辦展出輪替場景，資訊見本文。";
+        const body = `<article><p>活動期間為 ${year} 年 1 月 4 日至 1 月 20 日。</p>`
+            + '<p>1 月 4 日至 1 月 8 日將展出序章圖像。</p>'
+            + '<p>活動地點：新竹市東區中正路 18 號 2 樓</p></article>';
+        return extractEventArticle(articleHtml(htmlUrl,index.title,summary,body),
+            {...index,publishedAt:now.toISOString()},htmlUrl);
+    };
+    const firstArticle = makeArticle(listed[0]);
+    const nextArticle = makeArticle(listed[1]);
+    const first = evaluateArticle(firstArticle,now);
+    assert.equal(first.publisherVerification.role,"media");
+    assert.equal(first.dateEvidence.kind,"verified");
+    assert.deepEqual([first.eventStartDate,first.eventEndDate,first.address],
+        [`${year}-01-04`,`${year}-01-20`,"新竹市東區中正路18號2樓"]);
+    assert.equal(evaluateSearchCandidate(firstArticle,["紙月旅人"]).address,first.address);
+    assert.equal(evaluateSearchCandidate(firstArticle,["紙舟手帳"]),null);
+    assert.equal(evaluateSearchCandidate(listed[0],["紙月旅人"]),null);
+    const redirected = makeArticle(listed[0], second);
+    assert.equal(redirected.publisherVerification,null);
+    assert.equal(evaluateArticle(redirected,now),null);
+    assert.equal(verifiedEventStreetAddress("地址：新竹市東區中正路18號\n地址：台北市大安區信義路19號"),undefined);
+    const carried = reconcileEventCatalog({events:[first],archive:[]},[
+        evaluateArticle(nextArticle,now),{...first,title:"《紙月旅人》新竹快閃店新消息"}
+    ],now,now);
+    assert.deepEqual(new Set(carried.events.map(event=>event.id)),new Set(listed.map(item=>item.id)));
 });
 
 test("newer discovery-only articles cannot overwrite or inherit verified dates across syndicated links", async () => {

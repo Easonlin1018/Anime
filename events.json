@@ -2186,6 +2186,57 @@
       "dateEvidence": {
         "kind": "unknown"
       }
+    },
+    {
+      "id": "ext-acfb6df637f6493b",
+      "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
+      "summary": "由經營動漫周邊商品平台「colleize」的日本株式會社 Smarprise 所營運的快閃店品牌「Global pop up」宣布，將於 2026 年 12 月 3 日至 12 月 17 日，在台北市大安區舉辦動畫《我們不可能成為戀人！絕對不行。（※似乎可行？）》（簡稱《わたなれ》）台灣首次主題快閃店。",
+      "url": "https://www.moelong.com/moelongnews/archives/70870",
+      "source": "萌朧動漫情報網",
+      "articleProvider": {
+        "name": "萌朧動漫情報網",
+        "url": "https://www.moelong.com/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "萌朧動漫情報網",
+        "url": "https://www.moelong.com/moelongnews/archives/70870"
+      },
+      "discoveryUrl": "https://www.moelong.com/moelongnews/archives/70870",
+      "discoverySource": "萌朧動漫情報網－快閃店",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-25T16:02:00.000Z",
+      "eventStartDate": "2026-12-03",
+      "eventEndDate": "2026-12-17",
+      "dateConfidence": "high",
+      "dateSource": "2026 年 12 月 3 日(四)至 12 月 17 日",
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://www.moelong.com/moelongnews/archives/70870",
+        "text": "活動日期: 2026 年 12 月 3 日(四)至 12 月 17 日(四)",
+        "role": "event"
+      },
+      "eventStatus": "ongoing",
+      "venue": "",
+      "address": "台北市大安區忠孝東路四段181巷33號1樓",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "我們不可能成為戀人！絕對不行。（※似乎可行？）",
+        "わたなれ",
+        "colleize",
+        "Global pop up"
+      ],
+      "searchCorpus": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網\n由經營動漫周邊商品平台「colleize」的日本株式會社 Smarprise 所營運的快閃店品牌「Global pop up」宣布，將於 2026 年 12 月 3 日至 12 月 17 日，在台北市大安區舉辦動畫《我們不可能成為戀人！絕對不行。（※似乎可行？）》（簡稱《わたなれ》）台灣首次主題快閃店。\n我們不可能成為戀人！絕對不行。（※似乎可行？）\nわたなれ\ncolleize\nGlobal pop up\n活動日期: 2026 年 12 月 3 日(四)至 12 月 17 日(四)",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-12-13T07:44:51.794Z",
+      "lastSeenAt": "2026-12-13T07:44:51.794Z"
     }
   ],
   "archive": [
