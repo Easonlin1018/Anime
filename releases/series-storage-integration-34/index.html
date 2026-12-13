@@ -776,7 +776,7 @@
 </div>
 
 <script src="releases/series-storage-integration-34/vendor/opencc-js-1.4.1-full.js" integrity="sha256-8E6PcA06NrAaMrsPBR5uWv9LKd0csZ8Hh7sMlZq+Nqg=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-34/v11-core.js" integrity="sha256-wUsZiHqVnO4b1kqkupwwFWwUR9WSOBsr6Uuha2PsYtc=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-34/v11-core.js" integrity="sha256-ya5V+f6eskZJc6/pgcGoInTg/6PmjjfwVRn0YuvzrHM=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script>
 const STORAGE_KEY = "anime_list_v8_8";
 const ANIME_SORT_KEY = "anime_list_sort_v10_6";
@@ -5659,24 +5659,29 @@ function hasCompletedEventMatch(event, matches) {
     if (!completed.length) return false;
     if (completed.some(anime => matchEventToAnime(event,anime).reasons.includes("manual-include"))) return true;
 
-    const normalize = title => String(title || "").normalize("NFKC").toLowerCase().replace(/[\p{P}\p{S}\s]+/gu,"");
+    const {normalizeText,eventMatchAliases} = AnimeTrackerV11;
     const title = String(event.title || "");
-    const references = title.split(/《([^》]+)》|「([^」]+)」|『([^』]+)』/gu).map(normalize).filter(Boolean);
-    const names = matches.flatMap(anime => [anime.title,...(Array.isArray(anime.aliases) ? anime.aliases : [])].map(normalize)
-        .filter(name => name.length >= 4).map(name => ({anime,name})));
-    if (event.sourceTitleOfficial && !references.some(reference => names.some(({name}) => reference.includes(name)))) {
-        references.push(normalize(event.sourceTitle));
-    }
+    const references = title.split(/《([^》]+)》|「([^」]+)」|『([^』]+)』/gu).map(normalizeText).filter(Boolean);
     const continuation = /^(?:第[0-9一二三四五六七八九十百]+[季期部篇章]|season[0-9]+|part[0-9]+|s[0-9]+|劇場版|電影版|特別篇|外傳)/iu;
     const adaptationPrefix = /(?:劇場版|電影版|特別篇|外傳)$/u;
+    const qualifiesTitle = (title,start,end) => continuation.test(title.slice(end)) || adaptationPrefix.test(title.slice(0,start));
+    const names = matches.flatMap(anime => {
+        const canonical = normalizeText(anime.title);
+        return eventMatchAliases(anime).flatMap(({normalized:name}) => {
+            const start = canonical.indexOf(name);
+            return start >= 0 && qualifiesTitle(canonical,start,start+name.length) ? [] : [{anime,name}];
+        });
+    });
+    if (event.sourceTitleOfficial && !references.some(reference => names.some(({name}) => reference.includes(name)))) {
+        references.push(normalizeText(event.sourceTitle));
+    }
 
     // A longer work title in the same mention takes precedence over its franchise prefix.
     return references.some(reference => {
         const hits = names.map(match => ({...match,start:reference.indexOf(match.name)})).filter(match => match.start >= 0);
         return hits.some(({anime,name,start}) => {
             const end = start+name.length;
-            return anime.category === "completed" && !continuation.test(reference.slice(end))
-                && !adaptationPrefix.test(reference.slice(0,start))
+            return anime.category === "completed" && !qualifiesTitle(reference,start,end)
                 && !hits.some(other => other.name.length > name.length && other.start <= start && other.start+other.name.length >= end);
         });
     });

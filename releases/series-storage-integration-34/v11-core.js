@@ -5156,7 +5156,7 @@
         createBackup, normalizeImportedBackup, validateBackup, verifyAnimeBackup, importBackup, mergeById,
         searchFilterSort, matchesAnimeFilters, applyBatch, watchStats, resetWatchStatistics, restoreWatchStatistics, calendarItems,
         canonicalEventUrl, areDuplicateEvents, mergeDuplicateEvents, matchEventToAnime, filterEventsForAnime, mergeCloudPayload,
-        pruneTombstones, purgeExpiredTombstones, shouldCacheRequest, normalizeText, toTraditionalChinese,
+        eventMatchAliases, pruneTombstones, purgeExpiredTombstones, shouldCacheRequest, normalizeText, toTraditionalChinese,
         hasManualAnimeTitle, hasAnimeParentRelation, isSafeAnimeSeriesRelation, buildVerifiedAnimeSeriesMetadata,
         getVerifiedAnimeSeriesMetadata, getAnimeSeriesMetadataReview, applyConfirmedAnimeSeriesMetadata,
         preserveAnimeSeriesDisplayMetadata,

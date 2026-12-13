@@ -22,6 +22,7 @@ test("activity order prioritizes explicitly completed anime without changing dat
         anime("sky",title.sky,"backlog",0),
         anime("moon",title.moon,completed,12),
         anime("moon-sequel",title.moon+" 第二季","backlog",0),
+        anime("library","雪鴞圖書館（週年紀念版）",completed,12),
         {...anime("deleted",title.harbor,completed,12),deletedAt:"2026-12-12T13:00:00.000Z",category:"_deleted"}
     ];
     const exhibition = (id,name,eventStartDate,eventEndDate) => ({
@@ -37,7 +38,8 @@ test("activity order prioritizes explicitly completed anime without changing dat
         exhibition("excluded",title.moon+"・同名博覽會","2026-12-05","2026-12-15"),
         exhibition("only-deleted",title.harbor+"・海灣拍照會","2026-12-02","2026-12-16"),
         exhibition("sequel","《"+title.moon+" 第二季》先行放映","2026-12-03","2026-12-17"),
-        exhibition("untracked-sequel","《"+title.moon+" 第三季》公開錄影","2026-12-04","2026-12-17")
+        exhibition("untracked-sequel","《"+title.moon+" 第三季》公開錄影","2026-12-04","2026-12-17"),
+        exhibition("base-title","《雪鴞圖書館》紀念展","2026-12-07","2026-12-17")
     ];
     const archive = [
         exhibition("recent-unwatched",title.sky+"・活動後記","2026-12-09","2026-12-12"),
@@ -67,7 +69,7 @@ test("activity order prioritizes explicitly completed anime without changing dat
         return Object.fromEntries(keys.map(key => [key,localStorage.getItem(key)]));
     });
     const baseline = await state();
-    await expect(titles).toHaveText([4,3,1,0,6,7,8,5,2].map(index => events[index].title));
+    await expect(titles).toHaveText([9,4,3,1,0,6,7,8,5,2].map(index => events[index].title));
     await page.locator('#event-tabs [data-tab="archive"]').click();
     await expect(titles).toHaveText([archive[1].title,archive[0].title]);
     await navigation("anime").click();
@@ -82,7 +84,7 @@ test("activity order prioritizes explicitly completed anime without changing dat
     })).toBe(true);
     await navigation("events").click();
     await page.locator('#event-tabs [data-tab="all"]').click();
-    await expect(titles).toHaveText([0,4,3,1,6,7,8,5,2].map(index => events[index].title));
+    await expect(titles).toHaveText([0,9,4,3,1,6,7,8,5,2].map(index => events[index].title));
     const updated = await state();
     expect(JSON.parse(updated.anime_list_v8_8).find(work=>work.id==="clock").category).toBe("completed");
     expect(updated.anime_event_prefs_v10).toBe(baseline.anime_event_prefs_v10);
