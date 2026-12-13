@@ -1,5 +1,15 @@
 # Anime Tracker 開發交接
 
+## v34 活動排序與來源
+
+候選 709565b6e1c8c33a19e691f7545d98f7e46e4245。已追完作品的活動優先，同組維持原本的狀態與日期排序。標題明示特定續季時，依該季判定。保留已結束活動七天規則。 [草稿 PR #39](https://github.com/Easonlin1018/Anime/pull/39)
+
+每日更新與即時搜尋加入媒體快閃索引，以實際原文核對日期、來源和地點。確切總展期與立牌輪替、售票日期分開。正式資料與候選比較原有 71 筆逐欄相同，新增一筆已查證的台北快閃店。手機 WebKit 輸入相同作品名稱，舊資料 0 筆、候選 1 筆。 [萌朧動漫情報網](https://www.moelong.com/moelongnews/archives/70870) · [4Gamers](https://www.4gamers.com.tw/news/detail/83505/watashi-ga-koibito-ni-nareru-wakenaijan-muri-muri-pop-up-store)
+
+Node 707／707；最終括號版名與續季對照在四種瀏覽器均通過。前次排序、留存與導覽 24／24 的結果另留在測試紀錄。Sentinel 01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923 與 Scout 01a25af0-d43a-74a3-8d40-c074640489ff 均已核對確切候選。正式站仍為 v30。
+
+Web 256／256、離線升級 40／40（含正式版 v30），iPhone 17 模擬器 Safari 9／9。主畫面首次出現預覽下載逾時，已以同一產品提交重跑。 [Web 工件](https://github.com/Easonlin1018/Anime/actions/runs/49084513009/artifacts/16664465659) · [Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/49084513020/artifacts/16664376044) · [主畫面重測](https://github.com/Easonlin1018/Anime/actions/runs/49084513015)
+
 ## v34 已結束活動保留一週
 
 候選產品 9478277bd91d299ab2158dfd796542abab892bda。活動結束後以台灣日曆計算，留到第 7 天的最後一刻，第 8 天 00:00 自動從活動列表、月曆與作品相關活動移除。可確認落幕但欠缺結束日的活動沿用現有分類。原始資料、收藏、隱藏及手動修正保留供備份與還原。 [草稿 PR #39](https://github.com/Easonlin1018/Anime/pull/39)
