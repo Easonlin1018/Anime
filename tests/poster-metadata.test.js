@@ -63,7 +63,7 @@ function runtime(list = [], responses = [], options = {}) {
         animeList:copy(list), animeSyncing:false, AnimeTrackerV11:V, V,
         assertAnimeStorageAvailable:() => {},
         withAnimeStorageWrite:operation => operation(),
-        window:{ AnimeTrackerV11:V }, autoSyncTimer:null,
+        window:{ AnimeTrackerV11:V }, autoSyncTimer:null, waitForManualSyncAfterLogin:false,
         STORAGE_KEY:V.STORAGE_KEY, ANIME_SYNC_KEY:syncKey,
         localStorage:{ getItem:key => store.get(key) ?? null,
             setItem(key, value) { writes.push(key); store.set(key, value); } },

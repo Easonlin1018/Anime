@@ -1,5 +1,17 @@
 # Anime Tracker 開發交接
 
+## v38 安全跨裝置同步
+
+候選產品 a5cc09672317da708438c6300bb478efe2c184d0 以正式 v37 及其最新活動資料為基準，保留 v36 的驗收記錄與原 PR。正式站仍使用 v37。 [PR #40](https://github.com/Easonlin1018/Anime/pull/40)
+
+v36 已重現純下載多寫以及舊筆記別名造成的誤判衝突。v38 分開保留雲端基準和實際套用後的本機基準。未變更時只下載，既有舊收藏的作品 ID 在下載後保持一致。可能因正規化造成重複的識別欄位在套用前會拒絕，保留裝置原有資料。
+
+真實 Supabase 測試專案以兩個獨立 Chromium 環境重測同一帳號，四次讀取均保留雲端版本 7，寫入次數為零。離線編輯同步後能保留不同裝置的修改與下修進度，同欄位真正衝突可取消或選擇，刪除標記同步成功。另一測試帳號保持在原版本，資料相互隔離。
+
+Node 742／742、完整 Web 332／332、同步定向 52／52、Edge 升級 43／43、WebKit 27.2 完整升級 42／42。WebKit 只調整測試等待，35 條歷史直升都驗證實際離線控制與原樣資料。Sentinel 01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923 和 Scout 01a25af0-d43a-74a3-8d40-c074640489ff 已核對同一產品。台北時間 2026-12-13 22:42，隔離 Supabase 的真實信件登入完成，使用者介面與後端登入時間均已核對。 [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49122211241) · [WebKit 升級報告](https://github.com/Easonlin1018/Anime/blob/96bcc275b4b36a62953a994b0eb40c7cd2cb07ff/qa/evidence/v38-webkit-upgrade.json)
+
+iPhone 17（iOS 26.5）Safari 通過 9／9。iOS 26.4.1 主畫面通過安裝、獨立開啟及切斷來源後重開。兩份報告都驗證同一產品 SHA、正式入口與 HTML 雜湊。 正式站的同步設定仍待配置。 [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49125138361/artifacts/16680439606) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49126484078/artifacts/16681437597)
+
 ## v37 漫畫下一話公告
 
 v37 已於台北時間 2026-12-13 19:31 發布。產品提交為 `a6a57117c24cd1205e3aa0980c069d47148d1757`，合併提交為 `afbaca07d8c0ab620e676be7fad9b05862287e5a`。正式站首次使用的手機 WebKit 載入 v37，同時核對 K MANGA 公告、兩場去重後的活動與《我們不可能成為戀人》快閃店。正式站 16 項資源與產品版本一致。 [PR #42](https://github.com/Easonlin1018/Anime/pull/42) · [正式站](https://easonlin1018.github.io/Anime/) · [部署紀錄](https://github.com/Easonlin1018/Anime/actions/runs/49104160196)

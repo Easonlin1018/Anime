@@ -1,0 +1,399 @@
+{
+  "sourceCommit": "a6a57117c24cd1205e3aa0980c069d47148d1757",
+  "events": [
+    {
+      "id": "ext-4bdc12db351c0ed8",
+      "title": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店 12/11 起限時四日開啟應援",
+      "summary": "GNN 新聞網",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315700",
+      "source": "",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-27T08:00:00.000Z",
+      "eventStartDate": "2026-12-11",
+      "eventEndDate": "2026-12-14",
+      "eventStatus": "date-unknown",
+      "venue": "松山文創園區",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "2026 偶像盛典感謝祭",
+        "2026偶像盛典感謝祭"
+      ],
+      "searchCorpus": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店 12/11 起限時四日開啟應援 GNN 新聞網",
+      "dateConfidence": "high",
+      "dateSource": "2026年12月11日(五)~2026年12月14日",
+      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
+      "discoveredAt": "2026-12-07T08:03:39.960Z",
+      "lastSeenAt": "2026-12-12T14:47:20.459Z",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315700"
+      },
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315700",
+        "text": "活動日期: 2026年12月11日(五)~2026年12月14日(一)",
+        "role": "event"
+      },
+      "eventAliasIds": [
+        "ext-0225c62dd7a9e058",
+        "ext-31ca80626e240920",
+        "ext-4bdc12db351c0ed8"
+      ],
+      "eventSources": [
+        {
+          "id": "ext-4bdc12db351c0ed8",
+          "title": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店 12/11 起限時四日開啟應援",
+          "url": "https://gnn.gamer.com.tw/detail.php?sn=315700",
+          "source": "",
+          "discoverySource": "Google News－官方主辦單位",
+          "articleProvider": {
+            "name": "巴哈姆特 GNN",
+            "url": "https://gnn.gamer.com.tw/"
+          },
+          "publisherVerification": {
+            "method": "publisher-page",
+            "role": "media",
+            "publisher": "巴哈姆特 GNN",
+            "url": "https://gnn.gamer.com.tw/detail.php?sn=315700"
+          },
+          "dateEvidence": {
+            "kind": "verified",
+            "url": "https://gnn.gamer.com.tw/detail.php?sn=315700",
+            "text": "活動日期: 2026年12月11日(五)~2026年12月14日(一)",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-11",
+          "eventEndDate": "2026-12-14",
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "松山文創園區",
+          "workTitles": [
+            "2026 偶像盛典感謝祭"
+          ],
+          "publishedAt": "2026-11-27T08:00:00.000Z"
+        },
+        {
+          "id": "ext-31ca80626e240920",
+          "title": "台灣角川「2026偶像盛典感謝祭」松菸快閃店12/11~12/14盛大登場！",
+          "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1yRG4tbE4wZG5DSGJtdG1nbmUwOVlRVXNlam9EVlR6a0FWenRMUUswLUtYUjhsR1puT1FWWGllOG4tMDJlUDdodFRaU1RnUTI4Ri1pOURDUWdRLUltUE9GdnVpZjNkZnJDZlpzS0NrNXZVTTZjY0lGUHp0TQ?oc=5",
+          "source": "",
+          "discoverySource": "Google News－台灣動漫活動",
+          "articleProvider": null,
+          "publisherVerification": null,
+          "dateEvidence": {
+            "kind": "discovery",
+            "text": "台灣角川「2026偶像盛典感謝祭」松菸快閃店 12/11~12/14盛大登場",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-11",
+          "eventEndDate": "2026-12-14",
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "松菸",
+          "workTitles": [
+            "2026偶像盛典感謝祭"
+          ],
+          "publishedAt": "2026-11-27T08:00:00.000Z"
+        },
+        {
+          "id": "ext-0225c62dd7a9e058",
+          "title": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店即日起開幕",
+          "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5uOENYRjVNQWFLM3pOVnFUTVhDSXZHV0hwcmFDOVZCeDhvVmhzMVZqNWRhUjJhcTlUNTVORm0wdncwb1Q0SVBlSnJCbHhQQ1E2YWlaeXU5Q3A?oc=5",
+          "source": "",
+          "discoverySource": "Google News－台灣動漫活動、Google News－官方主辦單位",
+          "articleProvider": null,
+          "publisherVerification": null,
+          "dateEvidence": {
+            "kind": "discovery",
+            "text": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店 即日起開幕",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-11",
+          "eventEndDate": null,
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "松菸",
+          "workTitles": [
+            "2026 偶像盛典感謝祭"
+          ],
+          "publishedAt": "2026-12-11T09:03:39.000Z"
+        }
+      ],
+      "alternateSourceUrls": [
+        "https://news.google.com/rss/articles/CBMie0FVX3lxTE1yRG4tbE4wZG5DSGJtdG1nbmUwOVlRVXNlam9EVlR6a0FWenRMUUswLUtYUjhsR1puT1FWWGllOG4tMDJlUDdodFRaU1RnUTI4Ri1pOURDUWdRLUltUE9GdnVpZjNkZnJDZlpzS0NrNXZVTTZjY0lGUHp0TQ?oc=5",
+        "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5uOENYRjVNQWFLM3pOVnFUTVhDSXZHV0hwcmFDOVZCeDhvVmhzMVZqNWRhUjJhcTlUNTVORm0wdncwb1Q0SVBlSnJCbHhQQ1E2YWlaeXU5Q3A?oc=5"
+      ]
+    },
+    {
+      "id": "ext-587b194a543db278",
+      "title": "動漫迷必逛！《宅一番》《動漫主場》華山快閃店登場，8大IP、600款周邊新品一次收藏",
+      "summary": "迷必逛！《宅一番》《動漫主場》華山快閃店登場，8大IP、600款周邊新品一次收藏 女人我最大",
+      "url": "https://woman.tvbs.com.tw/lifestyle/69068",
+      "source": "",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-11T09:16:00.000Z",
+      "eventStartDate": "2026-12-18",
+      "eventEndDate": "2027-04-06",
+      "eventStatus": "date-unknown",
+      "venue": "華山1914",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "動漫主場",
+        "宅一番"
+      ],
+      "searchCorpus": "動漫迷必逛！《宅一番》《動漫主場》華山快閃店登場，8大IP、600款周邊新品一次收藏 迷必逛！《宅一番》《動漫主場》華山快閃店登場，8大IP、600款周邊新品一次收藏 女人我最大",
+      "dateConfidence": "high",
+      "dateSource": "2026年12月18日~2027年4月6日",
+      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
+      "discoveredAt": "2026-12-10T14:26:30.073Z",
+      "lastSeenAt": "2026-12-12T14:47:20.459Z",
+      "articleProvider": {
+        "name": "女人我最大",
+        "url": "https://woman.tvbs.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "女人我最大",
+        "url": "https://woman.tvbs.com.tw/lifestyle/69068"
+      },
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://woman.tvbs.com.tw/lifestyle/69068",
+        "text": "日期: 2026年12月18日~2027年4月6日",
+        "role": "event"
+      },
+      "eventAliasIds": [
+        "ext-4c9919fcc39e785e",
+        "ext-4ea72f88b5652d3b",
+        "ext-587b194a543db278",
+        "ext-950780e923c51e7e",
+        "ext-f1568bdc766534ad"
+      ],
+      "eventSources": [
+        {
+          "id": "ext-587b194a543db278",
+          "title": "宅一番「動漫主場」快閃店 12 月 18 日進駐華山！八大人氣 IP、600 款周邊一次逛",
+          "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE9IZEFqdUNQRmo4NnF1QjhmTWo5RTFyMGZFZG1XU0RaY3BNTGx3V1IyREZnN0JRVXlDQ0JnN2lMc3hqZmlmU2tXSzNCczltTEZONTdMQV9KOWpIck5UVzlfMFhZOTZ0dm9lUWtCcVdzSkxkQW51c1Nfa0pubW4?oc=5",
+          "source": "",
+          "discoverySource": "Google News－官方主辦單位",
+          "articleProvider": null,
+          "publisherVerification": null,
+          "dateEvidence": {
+            "kind": "discovery",
+            "text": "宅一番「動漫主場」快閃店 12 月 18 日進駐華山",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-18",
+          "eventEndDate": null,
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "華山！八大人氣 IP、600 款周邊一次",
+          "workTitles": [
+            "動漫主場"
+          ],
+          "publishedAt": "2026-12-10T07:39:28.000Z"
+        },
+        {
+          "id": "ext-f1568bdc766534ad",
+          "title": "《宅一番》動漫主場快閃店12/18進駐華山！集結8大人氣IP打卡點 600款周邊商品開賣",
+          "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFB3TGdaY194U1JXX2FkQ0U1NXo1WFhFUXFDLVU5V2JVb29fWldEc0RLM2pvLUlBdTh2bkluRF9CeXRTb1hpcjJ5S0tjZ2FqMHFrLWc?oc=5",
+          "source": "",
+          "discoverySource": "Google News－官方主辦單位",
+          "articleProvider": null,
+          "publisherVerification": null,
+          "dateEvidence": {
+            "kind": "discovery",
+            "text": "《宅一番》動漫主場快閃店 12/18進駐華山",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-18",
+          "eventEndDate": null,
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "華山！集結8大人氣IP打卡點 600款周",
+          "workTitles": [
+            "宅一番"
+          ],
+          "publishedAt": "2026-12-10T08:35:00.000Z"
+        },
+        {
+          "id": "ext-950780e923c51e7e",
+          "title": "動漫迷的天堂 《宅一番》《動漫主場》快閃店12/18-4/6熱血進駐華山1914文創園區",
+          "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE9JaUhXeXBYRVpUWUF0cFFJLV9PY01DUzVIRWlpT2tKSEhlX0lDc3BEazBTNzVPOGVNMDJhQ1o0ajIyS2xrZUMwbTdIRFYtWl92WHc?oc=5",
+          "source": "",
+          "discoverySource": "Google News－官方主辦單位",
+          "articleProvider": null,
+          "publisherVerification": null,
+          "dateEvidence": {
+            "kind": "discovery",
+            "text": "動漫迷的天堂 《宅一番》《動漫主場》快閃店 12/18-4/6熱血進駐華山1914文創園區",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-18",
+          "eventEndDate": "2027-04-06",
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "華山1914",
+          "workTitles": [
+            "宅一番",
+            "動漫主場"
+          ],
+          "publishedAt": "2026-12-11T13:01:34.000Z"
+        },
+        {
+          "id": "ext-4c9919fcc39e785e",
+          "title": "動漫迷必逛！《宅一番》《動漫主場》華山快閃店登場，8大IP、600款周邊新品一次收藏",
+          "url": "https://woman.tvbs.com.tw/lifestyle/69068",
+          "source": "",
+          "discoverySource": "Google News－官方主辦單位",
+          "articleProvider": {
+            "name": "女人我最大",
+            "url": "https://woman.tvbs.com.tw/"
+          },
+          "publisherVerification": {
+            "method": "publisher-page",
+            "role": "media",
+            "publisher": "女人我最大",
+            "url": "https://woman.tvbs.com.tw/lifestyle/69068"
+          },
+          "dateEvidence": {
+            "kind": "verified",
+            "url": "https://woman.tvbs.com.tw/lifestyle/69068",
+            "text": "日期: 2026年12月18日~2027年4月6日",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-18",
+          "eventEndDate": "2027-04-06",
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "華山1914",
+          "address": "臺北市中正區八德路一段1號",
+          "workTitles": [
+            "宅一番",
+            "動漫主場"
+          ],
+          "publishedAt": "2026-12-11T09:16:00.000Z"
+        },
+        {
+          "id": "ext-4ea72f88b5652d3b",
+          "title": "宅一番「動漫主場」快閃店 12/18 起至明年 4 月進駐華山 1914 文創園區",
+          "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE50VlVvYmNRWXYzZjlGcG5KSFc1VnB5R09pSXcwaDZzMGk1QUZvN0ZRNUNIcEtoUVJKcW9qQVpoX1NPR2FHWXhfTThwczZZdVQ5TGhyWS1BQnQ?oc=5",
+          "source": "",
+          "discoverySource": "Google News－官方主辦單位",
+          "articleProvider": null,
+          "publisherVerification": null,
+          "dateEvidence": {
+            "kind": "discovery",
+            "text": "宅一番「動漫主場」快閃店 12/18 起至明年 4 月進駐華山 1914 文",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-18",
+          "eventEndDate": null,
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "華山 1914",
+          "workTitles": [
+            "動漫主場"
+          ],
+          "publishedAt": "2026-12-10T04:09:07.000Z"
+        }
+      ],
+      "alternateSourceUrls": [
+        "https://news.google.com/rss/articles/CBMifEFVX3lxTE9IZEFqdUNQRmo4NnF1QjhmTWo5RTFyMGZFZG1XU0RaY3BNTGx3V1IyREZnN0JRVXlDQ0JnN2lMc3hqZmlmU2tXSzNCczltTEZONTdMQV9KOWpIck5UVzlfMFhZOTZ0dm9lUWtCcVdzSkxkQW51c1Nfa0pubW4?oc=5",
+        "https://news.google.com/rss/articles/CBMiUkFVX3lxTFB3TGdaY194U1JXX2FkQ0U1NXo1WFhFUXFDLVU5V2JVb29fWldEc0RLM2pvLUlBdTh2bkluRF9CeXRTb1hpcjJ5S0tjZ2FqMHFrLWc?oc=5",
+        "https://news.google.com/rss/articles/CBMiUkFVX3lxTE9JaUhXeXBYRVpUWUF0cFFJLV9PY01DUzVIRWlpT2tKSEhlX0lDc3BEazBTNzVPOGVNMDJhQ1o0ajIyS2xrZUMwbTdIRFYtWl92WHc?oc=5",
+        "https://news.google.com/rss/articles/CBMiWEFVX3lxTE50VlVvYmNRWXYzZjlGcG5KSFc1VnB5R09pSXcwaDZzMGk1QUZvN0ZRNUNIcEtoUVJKcW9qQVpoX1NPR2FHWXhfTThwczZZdVQ5TGhyWS1BQnQ?oc=5"
+      ],
+      "address": "臺北市中正區八德路一段1號"
+    },
+    {
+      "id": "ext-acfb6df637f6493b",
+      "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
+      "summary": "由經營動漫周邊商品平台「colleize」的日本株式會社 Smarprise 所營運的快閃店品牌「Global pop up」宣布，將於 2026 年 12 月 3 日至 12 月 17 日，在台北市大安區舉辦動畫《我們不可能成為戀人！絕對不行。（※似乎可行？）》（簡稱《わたなれ》）台灣首次主題快閃店。",
+      "url": "https://www.moelong.com/moelongnews/archives/70870",
+      "source": "萌朧動漫情報網",
+      "articleProvider": {
+        "name": "萌朧動漫情報網",
+        "url": "https://www.moelong.com/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "萌朧動漫情報網",
+        "url": "https://www.moelong.com/moelongnews/archives/70870"
+      },
+      "discoveryUrl": "https://www.moelong.com/moelongnews/archives/70870",
+      "discoverySource": "萌朧動漫情報網－快閃店",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-25T16:02:00.000Z",
+      "eventStartDate": "2026-12-03",
+      "eventEndDate": "2026-12-17",
+      "dateConfidence": "high",
+      "dateSource": "2026 年 12 月 3 日(四)至 12 月 17 日",
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://www.moelong.com/moelongnews/archives/70870",
+        "text": "活動日期: 2026 年 12 月 3 日(四)至 12 月 17 日(四)",
+        "role": "event"
+      },
+      "eventStatus": "ongoing",
+      "venue": "",
+      "address": "台北市大安區忠孝東路四段181巷33號1樓",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "我們不可能成為戀人！絕對不行。（※似乎可行？）",
+        "わたなれ",
+        "colleize",
+        "Global pop up"
+      ],
+      "searchCorpus": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網\n由經營動漫周邊商品平台「colleize」的日本株式會社 Smarprise 所營運的快閃店品牌「Global pop up」宣布，將於 2026 年 12 月 3 日至 12 月 17 日，在台北市大安區舉辦動畫《我們不可能成為戀人！絕對不行。（※似乎可行？）》（簡稱《わたなれ》）台灣首次主題快閃店。\n我們不可能成為戀人！絕對不行。（※似乎可行？）\nわたなれ\ncolleize\nGlobal pop up\n活動日期: 2026 年 12 月 3 日(四)至 12 月 17 日(四)",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-12-13T07:44:51.794Z",
+      "lastSeenAt": "2026-12-13T07:44:51.794Z"
+    }
+  ],
+  "archive": []
+}
