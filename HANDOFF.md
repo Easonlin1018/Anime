@@ -2,7 +2,9 @@
 
 ## v30
 
-候選產品提交 1d93f50fe88e45f8c1a7bc9b80fad758a416d35c。第一批 v29 活動修正的發布狀態在 #37。正式站為 v28。 [草稿 PR #38](https://github.com/Easonlin1018/Anime/pull/38)
+v30 已於台北時間 2026-12-13 14:37 發布。先合併 #37，再合併 #38，產品提交為 1d93f50fe88e45f8c1a7bc9b80fad758a416d35c，部署的合併提交為 7a2eb25478c04d69af8effacff6ece0c2002d56c。兩個正式入口及共 15 項公開資源皆與同一產品一致。 [正式站](https://easonlin1018.github.io/Anime/) · [部署紀錄](https://github.com/Easonlin1018/Anime/actions/runs/49077562411) · [PR #38](https://github.com/Easonlin1018/Anime/pull/38)
+
+Scout 沿用工作階段 01a25af0-d43a-74a3-8d40-c074640489ff，以全新 390 px Edge 手機瀏覽器直接進入正式網址。無須手動重新整理即載入 v30。離線可重開首頁，切到漫畫後關閉分頁再開也能返回漫畫頁。
 
 - T06／T07 可保存分頁及捲動位置，也可選擇開啟頁。返回先關閉動畫或漫畫詳情。首屏可搜尋或匯入，離線、篩選和讀取失敗各自提示。
 - T08 離線續讀會將進度及唯一新增歷史寫入同一交易。舊控制拒絕對同 ID 換來源或重新還原的漫畫寫入。
@@ -13,14 +15,14 @@
 
 ## v29
 
-正式站目前仍為 v28。候選 v29 完整提交為 `34b82574e4e0cd2f4bdaa46660cf1385627da9a6`。執行 `node .codex/agent-registry.mjs current` 查看部署、產品 SHA、平台驗收與待辦。 [草稿 PR #37](https://github.com/Easonlin1018/Anime/pull/37)
+v29 先合併至 main，合併提交為 902cbbf9411fa5e8eb38f8108f36fdeb17010ce4。v29 的 Pages 工作被後續 v30 部署取代。v29 的驗收結果保留在歷史紀錄。 [PR #37](https://github.com/Easonlin1018/Anime/pull/37)
 
 - T01 核對 44 篇既有 GNN 原文，38 筆補到日期或來源的充分證據。活動資料保留全部 71 個 ID。高雄黏土人展是 8/5–8/20，東京復仇者台北原場是 11/27–12/6。G-EIGHT 後記只確認 12/6 落幕。三筆均可從歷史活動核對。 [高雄原文](https://gnn.gamer.com.tw/detail.php?sn=309443) · [東京復仇者原文](https://gnn.gamer.com.tw/detail.php?sn=315692) · [G-EIGHT 原文](https://gnn.gamer.com.tw/detail.php?sn=316471)
 - T02 顯示原始發布者與發現管道，主辦方核實依據可另開。發布者類型與查證方式須一致。
 - T03 部分匯入只改指定欄位。損壞設定降級為預設值並保留原始 bytes，寫到一半失敗或重開可復原，測得收藏、進度、筆記、評分與兩種歷史仍可保留及匯出。
 - Sentinel 01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923 通過同候選，獨立核對配額回滾、IndexedDB 未完成交易重開、同證據替換日期與識別及 71 個原 ID。Scout 01a25af0-d43a-74a3-8d40-c074640489ff 通過同候選，WebKit 與 Edge 320／390 px 共 20 項。 Node 705／705，活動瀏覽器定向共 20／20。 [回歸驗收](tests/browser/event-evidence.spec.cjs)
 - Web 192／192，Service Worker 升級 38／38。首輪舊活動 fixture 未提供核實日期，依新規則顯示待確認。更新測試資料後，驗收提交 4a5dc0f6d0abc5d69f26880c488ab019b70ac4a1 與 v29 首頁、工作器、manifest、完整版本資源、活動資料及擷取程式逐位元相同。 [Web 工件](https://github.com/Easonlin1018/Anime/actions/runs/49070255109/artifacts/16657932396)
-- iPhone 17 Simulator Safari 9／9（iOS 26.5），主畫面（iOS 26.2）通過安裝、獨立開啟、斷開來源後離線重開。兩份工件的正式入口雜湊皆為 6b9a5dbb33aca18abcabbba9e54fb013c7c7921a487e743909c7c78c5387ee52，驗收及產品都是相同 SHA。實體 iPhone 未測，正式站仍為 v28。 [Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/49069342151/artifacts/16657750421) · [主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/49069342133/artifacts/16657547478)
+- iPhone 17 Simulator Safari 9／9（iOS 26.5），主畫面（iOS 26.2）通過安裝、獨立開啟、斷開來源後離線重開。兩份工件的正式入口雜湊皆為 6b9a5dbb33aca18abcabbba9e54fb013c7c7921a487e743909c7c78c5387ee52，驗收及產品都是相同 SHA。v29 實體 iPhone 未測。 [Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/49069342151/artifacts/16657750421) · [主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/49069342133/artifacts/16657547478)
 
 ## 2026-12-12 v24 漫畫搜尋、收藏與下一話
 

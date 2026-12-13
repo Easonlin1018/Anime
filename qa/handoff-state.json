@@ -590,7 +590,7 @@
     "sha": "1d93f50fe88e45f8c1a7bc9b80fad758a416d35c",
     "baseSha": "34b82574e4e0cd2f4bdaa46660cf1385627da9a6",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38",
-    "status": "verified-awaiting-release",
+    "status": "production-verified",
     "verification": {
       "node": {
         "status": "passed",
@@ -662,8 +662,7 @@
       }
     },
     "pendingAcceptance": [
-      "PR #37 production baseline publication before the stacked v30 change.",
-      "Physical iPhone and deployment for v30."
+      "Physical iPhone v30 was not part of the simulator-approved release."
     ],
     "historicalReferences": {
       "safari": {
@@ -799,9 +798,9 @@
     "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871",
     "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49072888830/artifacts/16658134557",
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057",
-    "physicalIPhoneSafari": "pending-for-v30",
-    "physicalIPhoneHomeScreen": "pending-for-v30",
-    "productionReleaseApproved": false,
+    "physicalIPhoneSafari": "not-tested-for-v30",
+    "physicalIPhoneHomeScreen": "not-tested-for-v30",
+    "productionReleaseApproved": true,
     "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
     "latestVerifiedIsolatedRelease": "series-storage-integration-12"
   },
@@ -1077,28 +1076,38 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-28",
-    "productSha": "2fd0893d8f5641cf839291776e197205d076a007",
-    "mergeSha": "c4d25bdc58c9fdc5985a231f5e441b57d62e9f76",
+    "release": "series-storage-integration-30",
+    "productSha": "1d93f50fe88e45f8c1a7bc9b80fad758a416d35c",
+    "mergeSha": "7a2eb25478c04d69af8effacff6ece0c2002d56c",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49052168155",
-    "publicAppearance": {
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49077562411",
+    "publishedAt": "2026-12-13T06:37:59Z",
+    "publicCollectionFlow": {
       "status": "passed",
-      "browser": "Edge touch, Asia/Taipei, clean 390 px browser context",
-      "verifiedResourceCount": 12,
-      "presets": 12,
-      "photoLast": true,
-      "localPhoto": true,
-      "offlineReopen": true,
-      "photoRemoved": true,
-      "collectionUnchanged": true
+      "verifiedAt": "2026-12-13T06:38:38.309Z",
+      "verifiedResourceCount": 15,
+      "rootSha256": "8bd4575a3705db945e246f9e902b8d289b156baea81a8966a600041abaa8dca9",
+      "entryUrls": [
+        "https://easonlin1018.github.io/Anime/",
+        "https://easonlin1018.github.io/Anime/index.html"
+      ],
+      "browser": "Edge 159.0.4402.55, 390 px, clean mobile profile",
+      "scoutSessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+      "checkedAt": "2026-12-13T06:38:23.134Z",
+      "manualRefreshes": 0,
+      "controlledWorker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-30",
+      "firstUseSearchAndImport": true,
+      "offlineHome": true,
+      "offlineResumedManga": true,
+      "offlineMangaSearchVisible": true
     }
   },
   "approval": {
     "pullRequest": 38,
+    "prerequisitePullRequest": 37,
     "candidateSha": "1d93f50fe88e45f8c1a7bc9b80fad758a416d35c",
-    "status": "awaiting-maintainer",
-    "productionGitHubPagesUpdate": false
+    "status": "approved-and-published",
+    "productionGitHubPagesUpdate": true
   },
   "previousV13Approval": {
     "date": "2026-12-08",
@@ -3034,22 +3043,25 @@
       "id": "T01",
       "priority": "P0",
       "title": "活動日期與狀態",
-      "status": "verified-awaiting-release",
-      "evidence": "44 original pages checked; 38 verified inputs refreshed; 71 event/report IDs retained."
+      "status": "production-verified",
+      "evidence": "44 original pages checked; 38 verified inputs refreshed; 71 event/report IDs retained.",
+      "productionRelease": "series-storage-integration-30"
     },
     {
       "id": "T02",
       "priority": "P0",
       "title": "可核實的活動來源",
-      "status": "verified-awaiting-release",
-      "evidence": "Discovery channel and publisher verification separated; browser requires agreeing method and role."
+      "status": "production-verified",
+      "evidence": "Discovery channel and publisher verification separated; browser requires agreeing method and role.",
+      "productionRelease": "series-storage-integration-30"
     },
     {
       "id": "T03",
       "priority": "P0",
       "title": "隔離損壞的活動設定",
-      "status": "verified-awaiting-release",
-      "evidence": "Collection and histories survive malformed settings; durable backup import restores supplied fields after quota or interrupted write."
+      "status": "production-verified",
+      "evidence": "Collection and histories survive malformed settings; durable backup import restores supplied fields after quota or interrupted write.",
+      "productionRelease": "series-storage-integration-30"
     },
     {
       "id": "T04",
@@ -3078,55 +3090,59 @@
       "id": "T06",
       "priority": "P1",
       "title": "分頁、捲動與返回",
-      "status": "verified-awaiting-release",
+      "status": "production-verified",
       "evidence": "Independent browser checks for Anime and Manga detail history and async page scroll restore passed.",
       "candidateSha": "1d93f50fe88e45f8c1a7bc9b80fad758a416d35c",
       "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38",
       "safari": "https://github.com/Easonlin1018/Anime/actions/runs/49072888830/artifacts/16658134557",
       "web": "https://github.com/Easonlin1018/Anime/actions/runs/49074007733/artifacts/16659741923",
-      "homeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057"
+      "homeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057",
+      "productionRelease": "series-storage-integration-30"
     },
     {
       "id": "T07",
       "priority": "P1",
       "title": "首次使用與空狀態",
-      "status": "verified-awaiting-release",
+      "status": "production-verified",
       "evidence": "Scout confirmed initial search and backup plus missing, filtered and offline messages.",
       "candidateSha": "1d93f50fe88e45f8c1a7bc9b80fad758a416d35c",
       "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38",
       "safari": "https://github.com/Easonlin1018/Anime/actions/runs/49072888830/artifacts/16658134557",
       "web": "https://github.com/Easonlin1018/Anime/actions/runs/49074007733/artifacts/16659741923",
-      "homeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057"
+      "homeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057",
+      "productionRelease": "series-storage-integration-30"
     },
     {
       "id": "T08",
       "priority": "P1",
       "title": "繼續觀看與閱讀",
-      "status": "verified-awaiting-release",
+      "status": "production-verified",
       "evidence": "Independent browser checks proved stale provider/restore rejection, exactly one new history and offline durable rollback.",
       "candidateSha": "1d93f50fe88e45f8c1a7bc9b80fad758a416d35c",
       "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38",
       "safari": "https://github.com/Easonlin1018/Anime/actions/runs/49072888830/artifacts/16658134557",
       "web": "https://github.com/Easonlin1018/Anime/actions/runs/49074007733/artifacts/16659741923",
-      "homeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057"
+      "homeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057",
+      "productionRelease": "series-storage-integration-30"
     },
     {
       "id": "T09",
       "priority": "P1",
       "title": "資料管理、活動與提醒層級",
-      "status": "verified-awaiting-release",
+      "status": "production-verified",
       "evidence": "Collapsed raw diagnostics, storage and sync status, and valid feed snapshot preservation. Invalid nested HTTP 200 input retained the prior good cards and preferences. Exact v30 independent, Web and both simulator checks passed.",
       "candidateSha": "1d93f50fe88e45f8c1a7bc9b80fad758a416d35c",
       "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38",
       "safari": "https://github.com/Easonlin1018/Anime/actions/runs/49072888830/artifacts/16658134557",
       "web": "https://github.com/Easonlin1018/Anime/actions/runs/49074007733/artifacts/16659741923",
-      "homeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057"
+      "homeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057",
+      "productionRelease": "series-storage-integration-30"
     },
     {
       "id": "T10",
       "priority": "P1",
       "title": "目前版本與驗收索引",
-      "status": "verified-awaiting-release",
+      "status": "verified-current-index",
       "evidence": "Current index independently compares differing Web checkout bytes. Release and candidate platform evidence cannot be interchanged."
     },
     {
@@ -3304,7 +3320,7 @@
     "sha": "34b82574e4e0cd2f4bdaa46660cf1385627da9a6",
     "baseSha": "a770c0889334c1b1a3a0014e4c3c62b8aa43774d",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/37",
-    "status": "verified-awaiting-release",
+    "status": "merged-before-v30",
     "verification": {
       "node": {
         "status": "passed",
@@ -3380,12 +3396,14 @@
         "total": 38
       }
     },
-    "pendingAcceptance": [
-      "Physical iPhone v29 and deployment have not occurred.",
-      "Production merge approval for PR #37 is pending."
-    ],
+    "pendingAcceptance": [],
     "safariTestSha": "34b82574e4e0cd2f4bdaa46660cf1385627da9a6",
-    "homeScreenTestSha": "34b82574e4e0cd2f4bdaa46660cf1385627da9a6"
+    "homeScreenTestSha": "34b82574e4e0cd2f4bdaa46660cf1385627da9a6",
+    "mergeSha": "902cbbf9411fa5e8eb38f8108f36fdeb17010ce4",
+    "deployment": {
+      "status": "superseded-by-v30",
+      "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49077523467"
+    }
   },
   "previousV29UserExperience": {
     "name": "Scout",
@@ -3454,5 +3472,23 @@
     "previousV10HomeScreenResult": "Exact 35cb1a4 launched Safari, but Prepare left the fixture at its untouched initial status. The new single retry in 4a09432 has yet to run in the candidate.",
     "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49069342151",
     "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49069342133"
+  },
+  "previousV28ProductionRelease": {
+    "release": "series-storage-integration-28",
+    "productSha": "2fd0893d8f5641cf839291776e197205d076a007",
+    "mergeSha": "c4d25bdc58c9fdc5985a231f5e441b57d62e9f76",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49052168155",
+    "publicAppearance": {
+      "status": "passed",
+      "browser": "Edge touch, Asia/Taipei, clean 390 px browser context",
+      "verifiedResourceCount": 12,
+      "presets": 12,
+      "photoLast": true,
+      "localPhoto": true,
+      "offlineReopen": true,
+      "photoRemoved": true,
+      "collectionUnchanged": true
+    }
   }
 }
