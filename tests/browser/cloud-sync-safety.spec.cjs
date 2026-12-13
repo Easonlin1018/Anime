@@ -43,7 +43,11 @@ async function openDevice(browser, server, startWith = seed) {
             rpc:(_name,request) => ({abortSignal:() => send("write",request)})
         })};
     },{seed:startWith,key:V.STORAGE_KEY});
-    page.on("dialog",dialog => dialog.type() === "prompt" ? dialog.dismiss() : dialog.accept());
+    page.on("dialog",dialog => {
+        if (dialog.type() !== "prompt") return dialog.accept();
+        (server.prompts ||= []).push(dialog.message());
+        return server.choice ? dialog.accept(server.choice) : dialog.dismiss();
+    });
     await page.goto("/Anime/",{waitUntil:"domcontentloaded"});
     const release = await page.locator('meta[name="anime-shell-release"]').getAttribute("content");
     await appReady(page,release);
@@ -106,6 +110,30 @@ test("two isolated sessions converge after offline edits and a lost acknowledgme
             expect(stored.items.find(row => row.id === "b").notes).toBe("我離線補了筆記");
             expect(stored.history.filter(entry => entry.id === once.id)).toHaveLength(1);
         }
+    } finally {
+        await Promise.all([a.context.close(),b.context.close()]);
+    }
+});
+
+test("same-field cloud conflict requires an explicit choice",async ({browser}) => {
+    const server = {record:null,reads:0,writes:0,prompts:[]};
+    const a = await openDevice(browser,server);
+    const b = await openDevice(browser,server,[]);
+    try {
+        await synchronize(a.page);
+        await synchronize(b.page);
+        await edit(a.page,{id:"b",note:"裝置甲筆記",at:"2026-12-03T03:00:00.000Z"});
+        await synchronize(a.page);
+        await edit(b.page,{id:"b",note:"裝置乙筆記",at:"2026-12-03T04:00:00.000Z"});
+        const beforeChoice = server.writes;
+        await synchronize(b.page,/兩邊資料仍保留/);
+        expect(server.prompts[0]).toMatch(/裝置乙筆記.*\n.*裝置甲筆記/u);
+        expect(server.writes).toBe(beforeChoice);
+        server.choice = "1";
+        await synchronize(b.page);
+        await synchronize(a.page);
+        expect(server.writes).toBe(beforeChoice+1);
+        expect(server.record.payload[V.STORAGE_KEY].find(row => row.id === "b").notes).toBe("裝置乙筆記");
     } finally {
         await Promise.all([a.context.close(),b.context.close()]);
     }

@@ -742,7 +742,8 @@ window.animeUiReady = (async function () {
             && document.getElementById("v11-detail-form")?.dataset.id === detail.id) return;
         closeV11Modals({ fromHistory:true });
         if (changed) displayNavigationPage(page, fragment?.id);
-        if (detail) openAnimeDetail(detail.id, detail.expandThemes, true);
+        if (detail?.kind === "work") window.CrossMediaTracker?.openWorkDetail?.(detail.workId,detail.mediaId,true);
+        else if (detail) openAnimeDetail(detail.id, detail.expandThemes, true);
     }
 
     function initPageNavigation() {
@@ -1506,16 +1507,16 @@ window.animeUiReady = (async function () {
         return true;
     }
 
-    function showDetailModal(animeDetail = null, fromHistory = false) {
+    function showDetailModal(detail = null, fromHistory = false) {
         const modal = document.getElementById("v11-detail-modal");
         if (modal.hidden) {
             detailOpener = document.activeElement;
             rememberPagePosition();
         }
-        if (animeDetail && !fromHistory && state.currentPage) {
+        if (detail && !fromHistory && state.currentPage) {
             const previous = history.state?.[NAVIGATION_HISTORY_KEY];
             const method = previous?.detail ? "replaceState" : "pushState";
-            writeNavigationHistory(method, state.currentPage, animeDetail);
+            writeNavigationHistory(method, state.currentPage, detail);
         }
         modal.hidden = false;
         if (!modal.contains(document.activeElement)) modal.querySelector("[data-close-modal]").focus({ preventScroll:true });
@@ -1536,7 +1537,7 @@ window.animeUiReady = (async function () {
     }
 
     function closeV11Modals({ fromHistory = false } = {}) {
-        const closeAnimeHistory = !fromHistory && history.state?.[NAVIGATION_HISTORY_KEY]?.detail
+        const closeDetailHistory = !fromHistory && history.state?.[NAVIGATION_HISTORY_KEY]?.detail
             && !document.getElementById("v11-detail-modal")?.hidden;
         themeSongsApi()?.close();
         document.querySelectorAll(".v11-modal").forEach(modal => modal.hidden = true);
@@ -1550,7 +1551,7 @@ window.animeUiReady = (async function () {
             (replacement || document.querySelector('.v11-nav button[aria-current="page"]'))?.focus({ preventScroll:true });
         }
         detailOpener = null;
-        if (closeAnimeHistory) history.back();
+        if (closeDetailHistory) history.back();
     }
     const ANIME_POSTER_PLACEHOLDER = "data:image/svg+xml," + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="100%" height="100%" fill="#0f172a"/><text x="50%" y="50%" fill="#94a3b8" text-anchor="middle">Anime</text></svg>'

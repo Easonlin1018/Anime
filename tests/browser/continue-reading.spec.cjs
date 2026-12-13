@@ -19,7 +19,8 @@ function library() {
     const linked = V.migrateWorks(anime,[{
         workId:"work-linked",title:"葬送的芙莉蓮",createdAt:created,updatedAt:firstRead,
         mediaEntries:[{...anime[0],mediaType:"anime"},{id:"linked",mediaType:"manga",title:"葬送的芙莉蓮",
-            currentChapter:3,totalChapters:12,readingStatus:"reading",lastReadAt:firstRead,notes:"已存的筆記",createdAt:created}]
+            currentChapter:3,totalChapters:12,readingStatus:"reading",lastReadAt:firstRead,notes:"已存的筆記",createdAt:created,
+            sourceProvider:"anilist",sourceId:"118586",sourceUrl:"https://anilist.co/manga/118586",sourceFormat:"MANGA",anilistMangaId:"118586"}]
     }],created);
     const works = [...linked,former,
         manga("unstarted","等待開讀",{currentChapter:0}),
@@ -70,6 +71,19 @@ async function snapshot(page) {
         [name,JSON.parse(localStorage.getItem(key) || "[]")])),keys);
 }
 
+function rawSnapshot(page) {
+    return page.evaluate(keys => Object.fromEntries(Object.entries(keys).map(([name,key]) => [name,localStorage.getItem(key)])),keys);
+}
+
+function updateStoredManga(page,changes) {
+    return page.evaluate(({key,changes}) => {
+        const works = JSON.parse(localStorage.getItem(key));
+        const entry = works.find(work => work.workId === "work-linked").mediaEntries.find(item => item.id === "linked");
+        Object.assign(entry,changes);
+        localStorage.setItem(key,JSON.stringify(works));
+    },{key:keys.works,changes});
+}
+
 test("currently watching offers recent manga and offline +1 still records one reading event", async ({page,context}) => {
     const release = await openFixture(page,context);
     const list = page.getByRole("region",{name:"正在讀的漫畫"});
@@ -116,4 +130,61 @@ test("stale currently watching controls refuse deleted manga after acquiring the
     expect(after.history).toEqual(before.history);
     expect(after.works.find(work => work.workId === "work-linked").mediaEntries.find(entry => entry.id === "linked"))
         .toMatchObject({deletedAt:lastRead,currentChapter:3});
+});
+
+test("old controls cannot update different manga identity or a restored lifecycle with the same local IDs", async ({page,context}) => {
+    await openFixture(page,context);
+    const list = page.getByRole("region",{name:"正在讀的漫畫"});
+    const old = list.getByRole("button",{name:"葬送的芙莉蓮 +1 話"});
+    await expect(old).toBeVisible();
+
+    await updateStoredManga(page,{title:"不同漫畫",sourceId:"188001",sourceUrl:"https://anilist.co/manga/188001",anilistMangaId:"188001",currentChapter:8});
+    const rebound = await rawSnapshot(page);
+    await old.click();
+    const changed = list.getByRole("button",{name:"不同漫畫 +1 話"});
+    await expect(changed).toBeVisible();
+    expect(await rawSnapshot(page)).toEqual(rebound);
+
+    await updateStoredManga(page,{deletedAt:null,mangaRestoredFromDeletedAt:firstRead,mangaRestoredAt:lastRead,currentChapter:9});
+    const restored = await rawSnapshot(page);
+    await changed.click();
+    await expect(list.getByRole("article").filter({hasText:"不同漫畫"})).toContainText("第 9／12 話");
+    expect(await rawSnapshot(page)).toEqual(restored);
+
+    await updateStoredManga(page,{currentChapter:10,updatedAt:lastRead});
+    await changed.click();
+    await expect(list.getByRole("article").filter({hasText:"不同漫畫"})).toContainText("第 11／12 話");
+    const logged = await snapshot(page);
+    expect(logged.history).toHaveLength(JSON.parse(restored.history).length + 1);
+    expect(logged.history.at(-1)).toMatchObject({workId:"work-linked",mediaId:"linked",deltaChapters:1,deltaVolumes:0});
+});
+
+test("a second-key quota failure rolls back manga and reading history, including offline reload", async ({page,context}) => {
+    const release = await openFixture(page,context);
+    const list = page.getByRole("region",{name:"正在讀的漫畫"});
+    const card = list.getByRole("article").filter({hasText:"葬送的芙莉蓮"});
+    const before = await rawSnapshot(page);
+    await page.evaluate(keys => {
+        const write = Storage.prototype.setItem;
+        window.qaReadingWriteAttempts = [];
+        Storage.prototype.setItem = function(key,value) {
+            if (this === localStorage && [keys.works,keys.history].includes(key)) {
+                window.qaReadingWriteAttempts.push(key);
+                if (key === keys.history) throw new DOMException("simulated reading history quota","QuotaExceededError");
+            }
+            return write.call(this,key,value);
+        };
+    },keys);
+    await context.setOffline(true);
+    await card.getByRole("button",{name:"葬送的芙莉蓮 +1 話"}).click();
+    await expect(page.getByText("閱讀進度尚未儲存，請稍後再試。",{exact:true})).toBeVisible();
+    expect(await page.evaluate(() => window.qaReadingWriteAttempts)).toEqual([keys.works,keys.history,keys.works]);
+    expect(await rawSnapshot(page)).toEqual(before);
+    await expect(card).toContainText("第 3／12 話");
+
+    await page.reload({waitUntil:"domcontentloaded"});
+    await appReady(page,release);
+    await page.locator('[data-v11-page="currently-watching"]').click();
+    await expect(card).toContainText("第 3／12 話");
+    expect(await rawSnapshot(page)).toEqual(before);
 });

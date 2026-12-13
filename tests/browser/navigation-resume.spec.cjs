@@ -167,3 +167,22 @@ test("reopening activities restores the saved position after the delayed feed re
     await expect(reopened.getByText("導覽測試活動 12",{ exact:true })).toBeVisible();
     await nearPosition(reopened,950);
 });
+
+test("Back closes Manga details before returning to the previous page", async ({page,context}) => {
+    await openFixture(page,context);
+    await tapVisibleNav(page,"manga");
+    await current(page,"manga");
+    const title = page.getByRole("button",{name:"導覽測試漫畫 0",exact:true});
+    await title.click();
+    const detail = page.getByRole("dialog",{name:"導覽測試漫畫 0"});
+    await expect(detail).toBeVisible();
+    await page.goBack();
+    await expect(detail).toBeHidden();
+    await current(page,"manga");
+    await page.goForward();
+    await expect(detail).toBeVisible();
+    await page.goBack();
+    await expect(detail).toBeHidden();
+    await page.goBack();
+    await current(page,"anime");
+});

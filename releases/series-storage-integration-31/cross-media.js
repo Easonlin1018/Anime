@@ -846,6 +846,10 @@
         }).sort((a,b) => b.readAt - a.readAt || mangaDisplayName(a.manga).localeCompare(mangaDisplayName(b.manga),"zh-Hant"));
     }
 
+    function continueReadingSnapshot(work,manga) {
+        return JSON.stringify([work.createdAt,manga.createdAt,manga.title,V.mangaScheduleSnapshot(manga)]);
+    }
+
     function appendContinueReading(root) {
         if (!root) return 0;
         const entries = continueReadingManga();
@@ -864,7 +868,8 @@
                     <div class="cross-media-title"><button type="button" data-open-work="${workId}" data-media-id="${mediaId}">${name}</button></div>
                     <div class="manga-card-progress">閱讀進度：${[chapter,volume].filter(Boolean).join(" · ")}</div>
                     <div class="v11-toolbar"><button type="button" data-manga-progress="1" data-continue-reading-work="${workId}"
-                        data-media-id="${mediaId}" aria-label="${name} +1 話"${writeBlocked ? " disabled" : ""}>+1 話</button></div>
+                        data-media-id="${mediaId}" data-continue-reading-snapshot="${esc(continueReadingSnapshot(work,manga))}"
+                        aria-label="${name} +1 話"${writeBlocked ? " disabled" : ""}>+1 話</button></div>
                 </article>`;
             }).join("")}
         </section>` : "";
@@ -941,17 +946,18 @@
         progress.insertAdjacentHTML("afterend", mangaSuggestionMarkup(work, anime.id));
         startMangaSuggestions(form);
     }
-    function openWorkDetail(workId, mediaId) {
+    function openWorkDetail(workId, mediaId, fromHistory = false) {
         syncAnime(); const work=findWork(workId);if(!work)return;
         const entries=activeMediaEntries(work);
         let media=entries.find(entry=>String(entry.id)===String(mediaId));
         if(!media){media=work.mediaEntries.length===1&&work.mediaEntries[0].mediaType==="manga"?work.mediaEntries[0].deletedAt?null:work.mediaEntries[0]:entries.find(entry=>entry.mediaType==="anime")||entries.find(entry=>entry.mediaType==="manga")||entries[0];}
-        if(media?.mediaType==="anime"&&typeof window.openAnimeDetail==="function")return window.openAnimeDetail(media.id);
+        if(media?.mediaType==="anime"&&typeof window.openAnimeDetail==="function")return window.openAnimeDetail(media.id,false,fromHistory);
         const modal=document.getElementById("v11-detail-modal"),body=document.getElementById("v11-detail-body");if(!modal||!body)return;
         document.getElementById("v11-detail-title").textContent = media?.mediaType === "manga" ? mangaDisplayName(media) : work.title;
         body.innerHTML=workTabs(work,media?.mediaType||"manga")+(media?renderMediaDetail(work,media):renderMissingMedia(work,"manga"));
         repaintMangaChapters();
-        if (window.showAnimeDetailModal) window.showAnimeDetailModal();
+        if (window.showAnimeDetailModal) window.showAnimeDetailModal({kind:"work",workId:String(work.workId),
+            mediaId:media ? String(media.id) : null},fromHistory);
         else modal.hidden = false;
         startMangaSuggestions(body);
         if (media?.mediaType === "manga") {
@@ -1378,16 +1384,45 @@
     function updateProgress(mediaId, chapters, volumes=0) {
         return window.runAnimeStorageWrite(() => updateMangaProgressLocked(mediaId, chapters, volumes));
     }
-    function updateContinueReadingProgress(button) {
-        const {continueReadingWork:workId,mediaId} = button.dataset;
-        return window.runAnimeStorageWrite(() => {
-            const current = continueReadingManga().some(({work,manga}) => String(work.workId) === workId && String(manga.id) === mediaId);
-            if (!current) {
-                appendContinueReading(document.getElementById("v11-continue-reading"));
-                return showToast("這筆漫畫已變動，請重新確認閱讀進度。");
-            }
-            return updateMangaProgressLocked(mediaId,1);
-        });
+    async function updateContinueReadingProgress(button) {
+        const {continueReadingWork:workId,mediaId,continueReadingSnapshot:baseline} = button.dataset;
+        try {
+            return await window.withAnimeDurableStorageWrite(async commit => {
+                const current = continueReadingManga().find(({work,manga}) => String(work.workId) === workId && String(manga.id) === mediaId);
+                const unchanged = current && continueReadingSnapshot(current.work,current.manga) === baseline;
+                if (!unchanged) {
+                    appendContinueReading(document.getElementById("v11-continue-reading"));
+                    return showToast("這筆漫畫已變動，請重新確認閱讀進度。");
+                }
+                const storedWorks = JSON.parse(localStorage.getItem(V.WORKS_KEY) || "[]");
+                const originalList = JSON.parse(localStorage.getItem(V.STORAGE_KEY) || "[]");
+                const owner = storedWorks.find(work => String(work.workId) === workId);
+                const manga = owner?.mediaEntries?.find(entry => String(entry.id) === mediaId);
+                if (!Array.isArray(originalList) || !manga) throw Error("無法安全讀取已儲存的漫畫。");
+
+                const progress = V.updateMangaProgress([current.work],mediaId,1);
+                if (!progress.changed) return showToast("閱讀進度沒有變更。");
+                const {currentChapter,currentVolume,lastReadAt,readingStatus,updatedAt} = progress.media;
+                const nextOwner = { ...owner,updatedAt:progress.work.updatedAt,mediaEntries:owner.mediaEntries.map(entry =>
+                    entry === manga ? { ...entry,currentChapter,currentVolume,lastReadAt,readingStatus,updatedAt } : entry) };
+                const nextWorks = storedWorks.map(work => work === owner ? nextOwner : work);
+                const nextHistory = [...mangaHistory,progress.historyRecord];
+                await commit([
+                    {key:V.WORKS_KEY,value:JSON.stringify(nextWorks)},
+                    {key:V.MANGA_HISTORY_KEY,value:JSON.stringify(nextHistory)}
+                ],originalList);
+                applyPersistedSnapshot(nextWorks,nextHistory);
+                renderMangaPage();
+                window.requestAnimeAutoSync?.({persistedOnly:true});
+                return true;
+            });
+        } catch (error) {
+            if (window.__ANIME_STARTUP_STORAGE__?.recoveryPending) window.installAnimeStartupRecoveryGuard?.();
+            if (V.isStorageQuotaError(error)) window.warnAnimeStartupStorage?.("manga-reading-progress",error);
+            else console.warn("漫畫閱讀進度尚未儲存",error);
+            showToast("閱讀進度尚未儲存，請稍後再試。",7000);
+            return false;
+        }
     }
     function updateMangaProgressLocked(mediaId, chapters, volumes=0){const result=V.commitMangaProgress(localStorage,works,mangaHistory,mediaId,chapters,volumes);if(!result.found)return showToast("找不到漫畫資料");if(!result.changed)return showToast(result.reason==="at-total"?"已達總話數":"閱讀進度沒有變更");works=result.works;mangaHistory=result.history;persist();renderMangaPage();const work=findWorkByMediaId(mediaId);if(!document.getElementById("v11-detail-modal")?.hidden)openWorkDetail(work.workId,mediaId);}
     function saveMangaForm(form){
