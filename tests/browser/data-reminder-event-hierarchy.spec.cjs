@@ -20,7 +20,9 @@ test("data tools show one local backup flow before diagnostics, with clear remin
     const mangaDate = "2099-06-19";
     const event = {
         id:"t09-event",title:"測試動畫展",source:"主辦單位官方公告",url:"https://event.example/exhibition",
-        eventStartDate:"2099-06-20",eventEndDate:"2099-06-22",eventStatus:"upcoming",type:"展覽",locations:["台北"]
+        eventStartDate:"2099-06-20",eventEndDate:"2099-06-22",eventStatus:"upcoming",type:"展覽",locations:["台北"],
+        dateEvidence:{kind:"verified",role:"event",url:"https://event.example/exhibition"},
+        publisherVerification:{method:"organizer-page",role:"organizer",publisher:"展覽主辦",url:"https://organizer.example/exhibition"}
     };
     await page.addInitScript(({ episodeDate, mangaDate, event }) => {
         if (location.pathname !== "/Anime/") return;
@@ -89,6 +91,7 @@ test("data tools show one local backup flow before diagnostics, with clear remin
     const facts = card.locator(".event-key-facts");
     await expect(facts.locator(".event-date")).toBeVisible();
     await expect(facts.locator(".event-trust")).toContainText("官方來源");
+    await expect(facts.getByRole("link",{name:"查看核實依據"})).toHaveAttribute("href",event.publisherVerification.url);
     await expect(facts.getByRole("link",{ name:"查看原始資料" })).toHaveAttribute("href",event.url);
     await expect(page.locator("#event-secondary-tools .event-toolbar")).toBeHidden();
     await checkLayout("events");
