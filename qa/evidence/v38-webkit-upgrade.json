@@ -1,0 +1,529 @@
+{
+  "engine": "webkit",
+  "legacySha": "53f12d5abca2ee8b29a965a2cede2d6b4421d868",
+  "isolation": "loopback synthetic records, temp browser contexts, no external API or profiles",
+  "sourceSha256": {
+    "sw.js": "6f1d245e4d895e9965b4efc7a5abd2b4638514ef776923d19bbdf44fef0ee334",
+    "index.html": "c546269947967911b0185ffc20a5bf13e6b08b0454f58b6da42689912a269768",
+    "v11-core.js": "30df87e679d4cff372e5c7d4aa64b23183f7774270db48d48b1753c6f7b429af",
+    "v11-ui.js": "06e2d8ff2640b8094971d67062a82d351f76f52ee7c7abc31ebf55839d4712fe",
+    "v11-styles.css": "3f9b0ddd58df85b1089676baa52be34f087c68a700818761485685790bf08b57",
+    "cross-media.js": "81884ea1b8c26a1f6d485b2629ce5540b7c922bbcd7521af92a146eec8733c18",
+    "spotify-themes.js": "5d764d6a39c4c9423d17e814c05257a87b83a35b9ad1c6cfe1d70ca0a719e47f",
+    "vendor/opencc-js-1.4.1-full.js": "51654f335c06272bc91fa748904efd568a8a12b95d4f11f474067c388c7ef6a8",
+    "manifest.webmanifest": "c64a9d062529840dce0520dc62c165ee9afa03933e71ea361b5992ebd9968175",
+    "icons/app-icon.svg": "31020989888e9121512023cc8b0a9b12372cefdcf227d12ce2d8e837c52fcb9d",
+    "releases/series-storage-integration-38/index.html": "ff1327e65f70454fc6dced6e166046cd7441ab800c8ddad6f99fc01c0248210d",
+    "releases/series-storage-integration-38/vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
+    "releases/series-storage-integration-38/v11-core.js": "04b70adefefac17df4e0aad3ba52eeea0b4bfb06a319afda7836f4ecbfd080c1",
+    "releases/series-storage-integration-38/v11-ui.js": "69bd444c7e7d94ca606717699069f5b18b6a4b4345a7b83bd4a8f6c793e3057e",
+    "releases/series-storage-integration-38/v11-styles.css": "8a31ea2f9e339820e77ee68261480b0128de3d4111df9302ce92273b4f36fb39",
+    "releases/series-storage-integration-38/cross-media.js": "bccb64ece09fcfb84789e18071147d6266748832b71e4f5af7c7bc2c036b0d92",
+    "releases/series-storage-integration-38/spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10"
+  },
+  "cases": [
+    {
+      "name": "Direct upgrade preserves legacy under disconnect",
+      "details": {
+        "mode": "disconnect",
+        "legacyOffline": true,
+        "newReleaseOffline": true,
+        "eventsRetained": true,
+        "storageIdentical": true,
+        "noBridge": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct upgrade preserves legacy under missing",
+      "details": {
+        "mode": "missing",
+        "legacyOffline": true,
+        "newReleaseOffline": true,
+        "eventsRetained": true,
+        "storageIdentical": true,
+        "noBridge": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct upgrade preserves legacy under stale",
+      "details": {
+        "mode": "stale",
+        "legacyOffline": true,
+        "newReleaseOffline": true,
+        "eventsRetained": true,
+        "storageIdentical": true,
+        "noBridge": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct upgrade preserves legacy under worker",
+      "details": {
+        "mode": "worker",
+        "legacyOffline": true,
+        "newReleaseOffline": true,
+        "eventsRetained": true,
+        "storageIdentical": true,
+        "noBridge": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Online recovery after physical cache eviction",
+      "details": {
+        "offlineIncomplete503": true,
+        "wrongResponse503": true,
+        "fullVerifiedRepair": true,
+        "newOffline": true,
+        "storageIdentical": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "First-install storage client gate",
+      "details": {
+        "firstLegacyNotClaimed": true,
+        "blockedWhileUncontrolledLegacyOpen": true,
+        "unblockedAfterClose": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "First entry fails safely and retries without running old app code",
+      "details": {
+        "bootFailureVisible": true,
+        "retryOpenedCurrent": true,
+        "entryPreserved": true,
+        "storageIdentical": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-identity-1 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-identity-1",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct legacy-series-7 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "legacy-series-7",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct storage-quota-1 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "storage-quota-1",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-1 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-1",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-2 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-2",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-3 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-3",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-4 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-4",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-5 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-5",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-6 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-6",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-7 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-7",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-8 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-8",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-10 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-10",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-11 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-11",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-12 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-12",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-13 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-13",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-14 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-14",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-15 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-15",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-16 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-16",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-17 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-17",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-18 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-18",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-19 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-19",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-20 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-20",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-21 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-21",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-22 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-22",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-23 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-23",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-24 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-24",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-25 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-25",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-26 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-26",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-27 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-27",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-28 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-28",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-29 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-29",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-30 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-30",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-34 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-34",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-35 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-35",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Direct series-storage-integration-37 to series-storage-integration-38 upgrade preserves offline data on interrupted install",
+      "details": {
+        "previousRelease": "series-storage-integration-37",
+        "currentRelease": "series-storage-integration-38",
+        "previousOffline": true,
+        "currentOffline": true,
+        "storageIdentical": true,
+        "eventsRetained": true
+      },
+      "status": "PASS"
+    }
+  ],
+  "version": "27.2",
+  "summary": {
+    "pass": 42,
+    "total": 42
+  }
+}

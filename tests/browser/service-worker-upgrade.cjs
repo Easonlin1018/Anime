@@ -226,8 +226,14 @@ async function currentTab(context,previous,activateOffline = false) {
     await monitor.goto(origin + "/__probe");
     offline = activateOffline;
     await previous.close();
-    await until(() => monitor.evaluate(url => navigator.serviceWorker.getRegistration(url)
-        .then(r => r?.active?.state === "activated" && !r.waiting && !r.installing),app()),"new worker activated after old tab closes");
+    // The out-of-scope WebKit monitor can report a promoted worker as installed or activating.
+    // The offline navigation below still has to run under the exact current worker.
+    await until(() => monitor.evaluate(async ({url,webkitActiveSlot}) => {
+        const registration = await navigator.serviceWorker.getRegistration(url);
+        if (!registration || registration.waiting || registration.installing) return false;
+        const state = registration.active?.state;
+        return state === "activated" || (webkitActiveSlot && ["installed","activating"].includes(state));
+    },{url:app(),webkitActiveSlot:engine === "webkit"}),"new worker entered the active slot after old tab closes");
     await monitor.close();
     const page = await context.newPage();
     await page.goto(app());
