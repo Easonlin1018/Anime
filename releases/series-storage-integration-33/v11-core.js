@@ -5197,6 +5197,121 @@
         return groups.map(group => ({ ...(group.edited || group.primary), duplicateSources: group.sources.map(x => ({ title: x.title, url: x.url, source: x.source })).filter((x, i, all) => all.findIndex(y => y.url === x.url) === i), duplicateCount: group.sources.length }));
     }
 
+    const isActivityRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
+
+    function activityRecordIds(event) {
+        const aliases = Array.isArray(event?.eventAliasIds) ? event.eventAliasIds.slice().sort() : [];
+        return [...new Set([event?.id, ...aliases].map(id => String(id ?? ""))
+            .filter(id => /^[a-z0-9_.:-]{1,160}$/i.test(id) && !["__proto__","constructor","prototype"].includes(id)))];
+    }
+
+    function activitySourceLinks(event) {
+        const links = new Map();
+        const add = (address, label, title) => {
+            const url = canonicalEventUrl(address);
+            if (!url) return;
+            if (!links.has(url) || (label && !links.get(url).label)) links.set(url,{ url, label:typeof label === "string" ? label : "", title:typeof title === "string" ? title : "" });
+        };
+        for (const source of [...arrayOf(event?.eventSources), event].filter(isActivityRecord)) {
+            add(source.url,source.publisherVerification?.publisher || source.articleProvider?.name || source.source,source.title);
+            add(source.publisherVerification?.url,source.publisherVerification?.publisher,source.title);
+            add(source.discoveryUrl,source.discoverySource,source.title);
+            for (const url of arrayOf(source.alternateSourceUrls)) add(url,"","");
+        }
+        return [...links.values()];
+    }
+
+    function activitySourceScopeConflict(left, right) {
+        const comparable = (a,b) => a.length > 0 && b.length > 0 && !a.some(value => b.includes(value));
+        const normalize = value => normalizeText(value).replace(/臺/g,"台");
+        const sessions = event => {
+            const printed = String(event.title || "").normalize("NFKC");
+            const times = [...printed.matchAll(/\b(?:[01]?\d|2[0-3])[:：][0-5]\d\b/gu)].map(match=>match[0]);
+            const labels = [...printed.matchAll(/上午|下午|午場|晚場|早場|夜場|晨場|白天場|假日場|平日場|首場|加場|追加場|第\s*[一二三四五六七八九十\d]+\s*場/gu)].map(match=>match[0]);
+            const values = [event.sessionId,event.session,event.eventStartTime,event.startTime,event.sessionStartTime,event.eventStartAt,
+                ...arrayOf(event.sessionTimes),...times,...labels].map(value => {
+                const clock = /^(\d{1,2})[:：](\d{2})$/.exec(String(value ?? "").trim());
+                return clock ? clock[1].padStart(2,"0") + clock[2] : normalize(value);
+            }).filter(Boolean);
+            return [values.filter(value => /^\d{4,}$/u.test(value)),values.filter(value => !/^\d{4,}$/u.test(value))];
+        };
+        const firstSessions = sessions(left), secondSessions = sessions(right);
+        if (firstSessions.some((values,index) => comparable(values,secondSessions[index]))) return true;
+        if (left.dateEvidence?.kind !== "verified" || right.dateEvidence?.kind !== "verified") return false;
+        const cities = event => arrayOf(event.locations).map(value => normalize(value).replace(/[市縣]$/u, ""))
+            .filter(value => value && !/^(?:全台|台灣|北中南|北部|中部|南部|東部)$/u.test(value));
+        if (comparable(cities(left),cities(right))) return true;
+        const aAddress = normalize(left.address), bAddress = normalize(right.address);
+        if (aAddress && bAddress && aAddress !== bAddress) return true;
+        const venues = event => {
+            const text = String(event.venue || event.venueName || "").normalize("NFKC").replace(/臺/g,"台");
+            const room = [...text.matchAll(/[東西南北]?[0-9一二三四五六七八九十]+[A-Z]?\s*(?:館|樓|展廳|展間)/giu)].map(match => normalize(match[0]));
+            const name = /華山/u.test(text) ? "華山1914" : /松菸|松山文創園區/u.test(text) ? "松山文創園區"
+                : /夢時代/u.test(text) ? "高雄夢時代" : /三創/u.test(text) ? "三創生活園區" : normalize(text);
+            return [name,room.filter(value => value.endsWith("樓")),room.filter(value => !value.endsWith("樓"))];
+        };
+        const [firstVenue,firstFloor,firstRoom] = venues(left), [secondVenue,secondFloor,secondRoom] = venues(right);
+        if (comparable(firstFloor,secondFloor) || comparable(firstRoom,secondRoom)
+            || (firstVenue && secondVenue && firstVenue !== secondVenue && !(aAddress && aAddress === bAddress))) return true;
+        if (left.dateEvidence.role === "closing" || right.dateEvidence.role === "closing") return false;
+        return ["eventStartDate","eventEndDate"].some(field => left[field] && right[field] && left[field] !== right[field]);
+    }
+
+    function mergeActivityRows(rows) {
+        const result = [];
+        const sources = item => arrayOf(item.eventSources).length ? item.eventSources : [item];
+        const sorted = arrayOf(rows).filter(isActivityRecord).slice()
+            .sort((a,b) => Number(activityRecordIds(b).length > 1) - Number(activityRecordIds(a).length > 1));
+        for (const row of sorted) {
+            const ids = activityRecordIds(row);
+            const urls = eventArticleUrls(row);
+            const matches = result.flatMap((other,index) => {
+                const aliases = activityRecordIds(other);
+                if (ids.some(id => aliases.includes(id))) return [{ index, alias:true }];
+                const originals = eventArticleUrls(other);
+                if (!urls.some(url => originals.includes(url)) || urls.some(url => originals.some(original => differentEventUrlsAtSameEndpoint(url, original)))) return [];
+                if (sources(other).some(first => sources(row).some(second => activitySourceScopeConflict(first,second)))) return [];
+                return [{ index, alias:false }];
+            });
+            const aliases = matches.filter(match => match.alias);
+            const match = aliases.length === 1 ? aliases[0] : matches.length === 1 ? matches[0] : null;
+            if (!match) { result.push(row); continue; }
+            const previous = result[match.index];
+            const previousIds = activityRecordIds(previous);
+            const canonical = ids.length > previousIds.length ? row : previous;
+            const evidenceQuality = item => (item.dateEvidence?.kind === "verified" ? 4 : 0)
+                + Number(Boolean(item.eventStartDate)) + Number(Boolean(item.eventEndDate));
+            const evidenceDifference = evidenceQuality(row) - evidenceQuality(previous);
+            const seenAt = item => Date.parse(item.lastSeenAt || item.publishedAt) || 0;
+            const sameSourceCorrection = row.id && row.id === previous.id && seenAt(row) >= seenAt(previous) && evidenceDifference >= 0;
+            const preferred = sameSourceCorrection || evidenceDifference > 0 ? row : evidenceDifference < 0 ? previous : canonical;
+            const mergedSources = new Map([...sources(previous), ...sources(row)].filter(isActivityRecord)
+                .map(source => [`${source.id || ""}|${canonicalEventUrl(source.url)}`,source]));
+            const allUrls = [...activitySourceLinks(previous), ...activitySourceLinks(row)].map(link => link.url);
+            result[match.index] = { ...preferred, id:canonical.id,
+                eventAliasIds:[...new Set([...previousIds,...ids])], eventSources:[...mergedSources.values()],
+                alternateSourceUrls:[...new Set(allUrls)].filter(url => url !== canonicalEventUrl(preferred.url)),
+                workTitles:[...new Set([...arrayOf(previous.workTitles),...arrayOf(row.workTitles)])],
+                matchedAliases:[...new Set([...arrayOf(previous.matchedAliases),...arrayOf(row.matchedAliases)])] };
+        }
+        return result;
+    }
+
+    function activityPreference(event, preferences = {}) {
+        const data = activityRecordIds(event).map(id => Object.hasOwn(preferences,id) ? preferences[id] : null).filter(isActivityRecord);
+        const states = ["visited","going","want"];
+        const latest = (field, valid) => data.filter(row => valid(row[field]) && Number.isFinite(Date.parse(row.activityChangedAt?.[field])))
+            .sort((a,b) => Date.parse(b.activityChangedAt[field]) - Date.parse(a.activityChangedAt[field]))[0]?.[field];
+        return {
+            state:latest("state", value => states.includes(value)) ?? states.find(state => data.some(row => row.state === state)) ?? "",
+            dismissed:latest("dismissed", value => typeof value === "boolean") ?? data.some(row => row.dismissed === true)
+        };
+    }
+
+    function activityDisplayOverride(event, overrides = {}) {
+        return Object.assign({}, ...activityRecordIds(event).reverse().filter(id => Object.hasOwn(overrides,id) && isActivityRecord(overrides[id])).map(id => overrides[id]));
+    }
+
     function eventMatchAliases(anime) {
         const aliases = [];
         const add = (value, kind) => {
@@ -5358,7 +5473,8 @@
         updateAnimeProgress, commitAnimeProgress, updateAnimeReviewProgress, commitAnimeReviewProgress,
         createBackup, normalizeImportedBackup, validateBackup, verifyAnimeBackup, importBackup, mergeById,
         searchFilterSort, matchesAnimeFilters, applyBatch, watchStats, resetWatchStatistics, restoreWatchStatistics, calendarItems,
-        canonicalEventUrl, areDuplicateEvents, mergeDuplicateEvents, matchEventToAnime, filterEventsForAnime, mergeCloudPayload,
+        canonicalEventUrl, areDuplicateEvents, mergeDuplicateEvents, activityRecordIds, activitySourceLinks, mergeActivityRows,
+        activityPreference, activityDisplayOverride, matchEventToAnime, filterEventsForAnime, mergeCloudPayload,
         pruneTombstones, purgeExpiredTombstones, shouldCacheRequest, normalizeText, toTraditionalChinese,
         hasManualAnimeTitle, hasAnimeParentRelation, isSafeAnimeSeriesRelation, buildVerifiedAnimeSeriesMetadata,
         getVerifiedAnimeSeriesMetadata, getAnimeSeriesMetadataReview, applyConfirmedAnimeSeriesMetadata,

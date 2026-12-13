@@ -149,7 +149,7 @@ function runtime(localStorage) {
         static now() { return Date.parse(at); }
     }
     const element = id => {
-        if (!nodes.has(id)) nodes.set(id, { innerHTML:"", textContent:"", style:{}, dataset:{} });
+        if (!nodes.has(id)) nodes.set(id, { innerHTML:"", textContent:"", style:{}, dataset:{}, querySelector:selector => element(id+selector) });
         return nodes.get(id);
     };
     const context = vm.createContext({

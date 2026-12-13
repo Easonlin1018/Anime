@@ -3,7 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { addDays, dateFromKey, extractActivityDates, extractEventDates, makeUtcDate, safeDate, taiwanToday } from "./event-dates.mjs";
-import { articleKey, eventDateFields, eventPublisherUrl, eventSourceFields, mergeEventRecords, publicEventUrl } from "./event-records.mjs";
+import { articleKey, collapseEventEditions, eventDateFields, eventPublisherUrl, eventRecordIds, eventSessionEvidence, eventSourceFields, mergeEventRecords, publicEventUrl } from "./event-records.mjs";
 
 const SCHEMA_VERSION = 7;
 
@@ -759,6 +759,7 @@ export function evaluateArticle(item, today, counters = {}) {
     const venue = extractVenue(`${title} ${summary} ${body.slice(0, 2600)}`);
     const admission = extractAdmission(`${title} ${summary} ${body.slice(0, 2600)}`);
     const workTitles = extractWorkTitles(`${title} ${summary} ${body}`);
+    const sessionTimes = eventSessionEvidence(title, summary, source.publisherVerification ? body : "");
     const savedSummary = truncate(summary, 320);
 
     if (!status.keep || dateInfo.retrospective) {
@@ -791,6 +792,7 @@ export function evaluateArticle(item, today, counters = {}) {
         admissionType: admission.admissionType,
         feeText: admission.feeText,
         workTitles,
+        ...(sessionTimes.length ? { sessionTimes } : {}),
         searchCorpus: truncate([title, savedSummary, ...workTitles, dateInfo.evidenceText].filter(Boolean).join("\n"), 1400),
         verification:verifiedDateText(dateInfo, status.status)
     };
@@ -1133,7 +1135,7 @@ export function reparseStoredEvent(event) {
 }
 
 export function reconcileEventCatalog(existing, freshEvents, today, now) {
-    const storedArchive = existing.archive.map(reparseStoredEvent);
+    const storedArchive = collapseEventEditions(existing.archive.map(reparseStoredEvent));
     const merged = mergeEventRecords(existing.events.map(reparseStoredEvent), freshEvents, storedArchive);
     const active = [], expired = [];
     for (const row of merged.events) {
@@ -1143,18 +1145,17 @@ export function reconcileEventCatalog(existing, freshEvents, today, now) {
         if (status.keep && !row.retrospective) active.push({ ...row, eventStatus:status.status });
         else expired.push({ ...row, eventStatus:row.retrospective || status.status === "expired" ? "expired" : "date-unknown", archivedAt:now.toISOString() });
     }
-    const activeIds = new Set(active.map(event => event.id));
+    const activeIds = new Set(active.flatMap(eventRecordIds));
     const archiveCutoff = addDays(today, -ARCHIVE_DAYS);
-    const archiveMap = new Map();
-    for (const event of [...storedArchive, ...expired]) {
+    const retainedArchive = [...storedArchive, ...expired].filter(event => {
         const ended = dateFromKey(event.eventEndDate) || safeDate(event.archivedAt) || safeDate(event.publishedAt);
-        if (event.id && !activeIds.has(event.id) && ended && ended >= archiveCutoff) archiveMap.set(event.id, event);
-    }
-    const archive = [...archiveMap.values()].sort((a, b) =>
+        return event.id && !eventRecordIds(event).some(id => activeIds.has(id)) && ended && ended >= archiveCutoff;
+    });
+    const archive = collapseEventEditions(retainedArchive).sort((a, b) =>
         String(b.eventEndDate || b.publishedAt || "").localeCompare(String(a.eventEndDate || a.publishedAt || "")));
-    const previousIds = new Set([...existing.events, ...existing.archive].map(event => event.id));
+    const previousIds = new Set([...existing.events, ...existing.archive].flatMap(eventRecordIds));
     const events = sortEvents(active, today);
-    const newEvents = events.filter(event => !previousIds.has(event.id));
+    const newEvents = events.filter(event => !eventRecordIds(event).some(id => previousIds.has(id)));
     return { events, archive, newEvents, carriedCount:events.filter(event => event.lastSeenAt !== now.toISOString()).length };
 }
 

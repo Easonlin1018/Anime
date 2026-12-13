@@ -141,7 +141,8 @@ test("fresh isolated launch is responsive and controlled by the verified worker"
             await expect(page.locator("#v11-export")).toBeVisible();
             await anime.click();
         }
-        await expect(page.locator("#anime-list-search")).toBeVisible();
+        await expect(page.locator("#search-input")).toBeVisible();
+        await expect(page.getByRole("button",{name:"匯入 JSON 備份"})).toBeVisible();
         const state = await page.evaluate(async () => {
             const registration = await navigator.serviceWorker.getRegistration();
             return {
