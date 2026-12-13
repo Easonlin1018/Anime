@@ -655,20 +655,22 @@
         "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479767/artifacts/16669401634"
       },
       "iosSafari": {
-        "status": "failed-in-webdriver",
+        "status": "retrying",
         "productSha": "638b09ef4b9f258f6e24108199faa595fff6ec94",
         "checkoutSha": "638b09ef4b9f258f6e24108199faa595fff6ec94",
         "previewRevision": "638b09ef4b9f258f6e24108199faa595fff6ec94",
         "url": "https://github.com/Easonlin1018/Anime/actions/runs/49096479749",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479749/artifacts/16668672740",
-        "detail": "The runner started a session but timed out at the first preview navigation before app assertions."
+        "detail": "The runner started a session but timed out at the first preview navigation before app assertions.",
+        "priorArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479749/artifacts/16668672740"
       },
       "iosHomeScreen": {
-        "status": "running",
+        "status": "failed-before-install",
         "productSha": "638b09ef4b9f258f6e24108199faa595fff6ec94",
         "checkoutSha": "638b09ef4b9f258f6e24108199faa595fff6ec94",
         "previewRevision": "638b09ef4b9f258f6e24108199faa595fff6ec94",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49096479760"
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49096479760",
+        "detail": "The iPhone Simulator Safari product page timed out before the flow reached Home Screen installation. No installed or offline assertion passed on this run.",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479760/artifacts/16669388209"
       },
       "postgresql": {
         "status": "passed",
