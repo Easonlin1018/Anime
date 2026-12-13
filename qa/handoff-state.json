@@ -648,7 +648,8 @@
         "status": "passed",
         "passed": 727,
         "total": 727,
-        "checkoutSha": "a6a57117c24cd1205e3aa0980c069d47148d1757"
+        "checkoutSha": "a6a57117c24cd1205e3aa0980c069d47148d1757",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49098070070/artifacts/16669461604"
       },
       "focusedBrowser": {
         "status": "passed",
@@ -667,10 +668,11 @@
         ]
       },
       "webCloud": {
-        "status": "running",
+        "status": "passed",
         "sha": "a6a57117c24cd1205e3aa0980c069d47148d1757",
         "checkoutSha": "a6a57117c24cd1205e3aa0980c069d47148d1757",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49098070070"
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49098070070",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49098070070/artifacts/16670061336"
       },
       "iosSafari": {
         "status": "running",
@@ -685,6 +687,13 @@
         "checkoutSha": "a6a57117c24cd1205e3aa0980c069d47148d1757",
         "previewRevision": "a6a57117c24cd1205e3aa0980c069d47148d1757",
         "url": "https://github.com/Easonlin1018/Anime/actions/runs/49098070079"
+      },
+      "browser": {
+        "status": "passed",
+        "passed": 280,
+        "total": 280,
+        "checkoutSha": "a6a57117c24cd1205e3aa0980c069d47148d1757",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49098070070/artifacts/16670061336"
       }
     },
     "supersededCandidate": {
@@ -810,9 +819,9 @@
   ],
   "gates": {
     "workflowResults": "https://github.com/Easonlin1018/Anime/pull/39/checks",
-    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/49096479359",
-    "latestVerifiedWebSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
-    "latestVerifiedWebResult": "264 cross-browser checks and Node 720/720 passed.",
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/49098070070",
+    "latestVerifiedWebSha": "a6a57117c24cd1205e3aa0980c069d47148d1757",
+    "latestVerifiedWebResult": "727 Node and 280 browser checks passed.",
     "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49098070075",
     "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49098070079",
     "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49084513020/artifacts/16664376044",
