@@ -246,7 +246,10 @@ test("real worker rejects malformed activity feeds and keeps the last valid snap
             localStorage.setItem(prefKey,JSON.stringify(prefs));
         },{seenKey,prefKey,prefs});
 
-        for (const invalid of [broken,[],{events:[],archive:{}},{events:[null]},{events:[{...good.events[0],locations:42}]}]) {
+        await page.evaluate(() => localStorage.setItem("anime_event_settings_v10",JSON.stringify({region:"台北"})));
+        const badLocation = {events:[{...good.events[0],locations:[42]}]};
+        const badDate = {events:[good.events[0],{...good.events[0],id:"numeric-date",publishedAt:42}]};
+        for (const invalid of [broken,[],{events:[],archive:{}},{events:[null]},{events:[{...good.events[0],locations:42}]},badLocation,badDate]) {
             feed = invalid;
             const previousRequests = eventRequests;
             await page.getByRole("button",{name:"重新載入",exact:true}).click();
@@ -273,12 +276,12 @@ test("real worker rejects malformed activity feeds and keeps the last valid snap
         await page.evaluate(async ({key,runtime,legacy,good,broken}) => {
             await (await caches.open(runtime)).put(key,Response.json(broken));
             await (await caches.open(legacy)).put(key,Response.json(good));
-        },{key:appUrl + "events.json",runtime,legacy,good,broken});
+        },{key:appUrl + "events.json",runtime,legacy,good,broken:badLocation});
         await page.goto(appUrl,{waitUntil:"domcontentloaded"});
         await openPage(page,"events");
         await expect(card).toBeVisible();
         await expect(status.locator("time")).toHaveAttribute("datetime",lastSuccessfulUpdateAt);
-        expect(await cacheRead(runtime)).toEqual(broken);
+        expect(await cacheRead(runtime)).toEqual(badLocation);
         expect(await cacheRead(legacy)).toEqual(good);
         await assertStored();
 

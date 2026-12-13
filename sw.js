@@ -12,7 +12,7 @@ const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
-    "index.html": "022b271b3420016d5456e20ac34ad7b5e984a962d5f9653fe6f2eeb89cc064cd",
+    "index.html": "585207508ef550cc10395a53bbc9bd40d6b54561b92b2a5a83d57d4d22f67324",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "c14b19887a959cee1bd64aa4ba9c30156c1447d592381b2be94ba16b63ec62d7",
     "v11-ui.js": "dbad630dbef36f043bbbe06ac6a1566c4ffcf7b21e608e7f518fa851ad348b66",
@@ -160,7 +160,11 @@ function isValidEventFeed(data) {
     const isEventList = value => Array.isArray(value) && value.every(item => isObject(item)
         && ((typeof item.id === "string" && item.id.trim()) || Number.isSafeInteger(item.id))
         && typeof item.title === "string" && item.title.trim()
-        && (item.locations == null || Array.isArray(item.locations)));
+        && ["locations","workTitles","matchedAliases","alternateSourceUrls"].every(key => item[key] == null
+            || (Array.isArray(item[key]) && item[key].every(part => typeof part === "string")))
+        && ["publishedAt","updatedAt","discoveredAt"].every(key => item[key] == null || typeof item[key] === "string")
+        && (item.duplicateSources == null || (Array.isArray(item.duplicateSources) && item.duplicateSources.every(source =>
+            source && typeof source === "object" && typeof source.url === "string"))));
     return isObject(data) && isEventList(data.events)
         && (!Object.hasOwn(data, "archive") || isEventList(data.archive))
         && (!Object.hasOwn(data, "meta") || isObject(data.meta));

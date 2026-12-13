@@ -6082,7 +6082,11 @@ function isValidEventFeed(data) {
     const isEventList = value => Array.isArray(value) && value.every(item => isObject(item)
         && ((typeof item.id === "string" && item.id.trim()) || Number.isSafeInteger(item.id))
         && typeof item.title === "string" && item.title.trim()
-        && (item.locations == null || Array.isArray(item.locations)));
+        && ["locations","workTitles","matchedAliases","alternateSourceUrls"].every(key => item[key] == null
+            || (Array.isArray(item[key]) && item[key].every(part => typeof part === "string")))
+        && ["publishedAt","updatedAt","discoveredAt"].every(key => item[key] == null || typeof item[key] === "string")
+        && (item.duplicateSources == null || (Array.isArray(item.duplicateSources) && item.duplicateSources.every(source =>
+            source && typeof source === "object" && typeof source.url === "string"))));
     return isObject(data) && isEventList(data.events)
         && (!Object.hasOwn(data, "archive") || isEventList(data.archive))
         && (!Object.hasOwn(data, "meta") || isObject(data.meta));
