@@ -1083,7 +1083,7 @@ async function startSafari(simulator) {
         let created;
         try { created = await webdriver("/session","POST",request,120_000); }
         catch (error) {
-            if (!/session not created.*Safari|WebDriver response.*timeout/iu.test(error.message)) throw error;
+            if (!/session not created.*(?:Safari|host application never became ready)|WebDriver response.*timeout/iu.test(error.message)) throw error;
             report.safariSessionRetry = error.message;
             saveReport();
             console.warn("Apple WebDriver did not find a remote Safari session, retrying once after restarting Safari");
