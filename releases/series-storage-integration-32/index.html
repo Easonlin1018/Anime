@@ -4484,9 +4484,83 @@ async function configureLiveSearch() {
     }
 }
 
+function activityReports(event) {
+    return [event,...(Array.isArray(event.eventSources) ? event.eventSources.filter(isEventRecord) : [])];
+}
+
+function activityPair(left, right, scope) {
+    const leftIds = AnimeTrackerV11.activityRecordIds(left);
+    const rightIds = AnimeTrackerV11.activityRecordIds(right);
+    const alias = leftIds.some(id => rightIds.includes(id));
+    if (!alias) {
+        const key = AnimeTrackerV11.canonicalEventUrl;
+        const articleUrls = event => [event.url,...(Array.isArray(event.alternateSourceUrls) ? event.alternateSourceUrls : [])].map(key).filter(Boolean);
+        const leftUrls = articleUrls(left), rightUrls = articleUrls(right);
+        if (!leftUrls.some(url => rightUrls.includes(url))) return null;
+        const leftReports = activityReports(left), rightReports = activityReports(right);
+        const seeded = [...leftReports,...rightReports].some(report => key(report.upstreamArticleUrl));
+        const ambiguous = scope.publications.has(key(left.url)) || scope.publications.has(key(right.url));
+        if (seeded || ambiguous) {
+            const publicationUrls = new Set([...leftReports,...rightReports].map(report => key(report.url)));
+            const originals = reports => reports.flatMap(report => [key(report.upstreamArticleUrl),key(report.discoveryUrl)])
+                .filter(url => url && !publicationUrls.has(url) && !scope.originals.has(url));
+            const leftOriginals = originals(leftReports), rightOriginals = originals(rightReports);
+            if (!leftOriginals.some(url => rightOriginals.includes(url))) return null;
+        }
+    }
+    const grouped = AnimeTrackerV11.mergeActivityRows([left,right]);
+    return grouped.length === 1 ? { event:grouped[0], alias } : null;
+}
+
+function activityMergeScope(rows) {
+    const key = AnimeTrackerV11.canonicalEventUrl;
+    const discoveries = new Map();
+    let seeded = false;
+    for (const report of rows.flatMap(activityReports)) {
+        const upstream = key(report.upstreamArticleUrl), discovery = key(report.discoveryUrl);
+        if (!upstream) continue;
+        seeded = true;
+        if (discovery) {
+            const candidates = discoveries.get(discovery) || new Set();
+            candidates.add(upstream);
+            discoveries.set(discovery,candidates);
+        }
+    }
+    const scope = { publications:new Set(), originals:new Set([...discoveries].filter(([,ids]) => ids.size > 1).map(([url]) => url)), seeded };
+    const publications = new Map();
+    for (const row of rows) {
+        const publication = key(row.url);
+        if (!publication || scope.publications.has(publication)) continue;
+        const peers = publications.get(publication) || [];
+        if (peers.some(other => !activityPair(other,row,scope))) scope.publications.add(publication);
+        else publications.set(publication,[...peers,row]);
+    }
+    return scope;
+}
+
+function mergeActivityCards(rows, scope = activityMergeScope(rows)) {
+    if (!scope.seeded && !scope.publications.size) return AnimeTrackerV11.mergeActivityRows(rows);
+    const ordered = rows.slice().sort((a,b) => Number(AnimeTrackerV11.activityRecordIds(b).length > 1)
+        - Number(AnimeTrackerV11.activityRecordIds(a).length > 1));
+    const groups = [];
+    for (const row of ordered) {
+        const matches = groups.flatMap((group,index) => {
+            const pair = activityPair(group,row,scope);
+            return pair ? [{...pair,index}] : [];
+        });
+        const aliases = matches.filter(match => match.alias);
+        const match = aliases.length === 1 ? aliases[0] : matches.length === 1 ? matches[0] : null;
+        if (match) groups[match.index] = match.event;
+        else groups.push(row);
+    }
+    return groups;
+}
+
 function mergeLiveSearchEvents(events) {
     if (!Array.isArray(events) || !events.length) return 0;
     const next = [...eventList];
+    const incoming = events.map(normalizeEventRecord).filter(Boolean);
+    const scope = activityMergeScope([...next,...eventArchive,...incoming]);
     const positions = new Map();
     const positionsById = new Map();
     const refreshedIds = new Set();
@@ -4500,7 +4574,7 @@ function mergeLiveSearchEvents(events) {
     });
     let added = 0;
 
-    events.map(normalizeEventRecord).filter(Boolean).forEach(event => {
+    incoming.forEach(event => {
         const key = keyFor(event);
         const eventIds = AnimeTrackerV11.activityRecordIds(event);
         const stableIndex = eventIds.map(id => positionsById.get(id)).find(index => index !== undefined);
@@ -4514,9 +4588,9 @@ function mergeLiveSearchEvents(events) {
         if (archivedClaims.length && !archived) return;
         const index = stableIndex ?? (archived ? next.length : positions.get(key));
         const previous = archived || next[index];
-        const mergedRows = previous ? AnimeTrackerV11.mergeActivityRows([previous,event]) : [];
-        if (mergedRows.length === 1) {
-            const [combined] = mergedRows;
+        const pair = previous && activityPair(previous,event,scope);
+        if (pair) {
+            const combined = pair.event;
             next[index] = {
                 ...(archived ? { ...combined,...event } : combined),
                 id:combined.id,
@@ -5292,7 +5366,7 @@ window.searchEventsByMedia = function (work, media) {
 };
 
 function eventForActivityId(id) {
-    return AnimeTrackerV11.mergeActivityRows([...eventList,...eventArchive])
+    return mergeActivityCards([...eventList,...eventArchive])
         .find(event => AnimeTrackerV11.activityRecordIds(event).includes(id));
 }
 
@@ -5431,7 +5505,7 @@ function notifyNewEvents(events) {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
     const oldIds = new Set(readEventSetting(EVENT_SEEN_KEY));
     if (damagedEventSettings.has(EVENT_SEEN_KEY)) return;
-    const fresh = AnimeTrackerV11.mergeActivityRows(events).filter(event => !AnimeTrackerV11.activityRecordIds(event).some(id => oldIds.has(id)));
+    const fresh = mergeActivityCards(events).filter(event => !AnimeTrackerV11.activityRecordIds(event).some(id => oldIds.has(id)));
     if (oldIds.size > 0 && fresh.length > 0) {
         const first = fresh[0];
         new Notification(`發現 ${fresh.length} 個新動漫活動`, { body:first.title, icon:"" });
@@ -5874,7 +5948,7 @@ function fillEventFilters() {
     const locationSelect = document.getElementById("event-location");
     const typeSelect = document.getElementById("event-type");
     const admissionSelect = document.getElementById("event-admission");
-    const all = AnimeTrackerV11.mergeActivityRows([...eventList,...eventArchive]).map(applyEventOverride);
+    const all = mergeActivityCards([...eventList,...eventArchive]).map(applyEventOverride);
     const locations = [...new Set(all.flatMap(event => Array.isArray(event.locations) ? event.locations : []))].sort();
     const types = [...new Set(all.map(event => event.type).filter(Boolean))].sort();
     const admissions = [...new Set(all.map(event => event.admissionType || "待確認").filter(Boolean))].sort();
@@ -6041,9 +6115,10 @@ function renderEvents() {
     const location = document.getElementById("event-location").value;
     const type = document.getElementById("event-type").value;
     const admission = document.getElementById("event-admission")?.value || "";
-    const activeRows = AnimeTrackerV11.mergeActivityRows(eventList);
+    const activityScope = activityMergeScope([...eventList,...eventArchive]);
+    const activeRows = mergeActivityCards(eventList,activityScope);
     const mergedSource = eventTab === "archive"
-        ? AnimeTrackerV11.mergeActivityRows([...eventArchive,...activeRows.filter(event => isExpiredEvent(applyEventOverride(event)))])
+        ? mergeActivityCards([...eventArchive,...activeRows.filter(event => isExpiredEvent(applyEventOverride(event)))],activityScope)
         : activeRows;
     const overriddenSource = mergedSource.map(applyEventOverride);
     const activeAnime = activeWorkSearch.query && normalizeMatchText(activeWorkSearch.query) === normalizedKeyword
@@ -6068,7 +6143,7 @@ function renderEvents() {
         return matchesKeyword && (!type || event.type === type) && (!admission || (event.admissionType || "待確認") === admission) && (!location || (event.locations || []).includes(location));
     }).sort((a,b) => { const A=eventSortValue(a), B=eventSortValue(b); return A.rank-B.rank || A.date.localeCompare(B.date); });
 
-    const userStates = AnimeTrackerV11.mergeActivityRows([...activeRows,...eventArchive]).map(eventPreference);
+    const userStates = mergeActivityCards([...activeRows,...eventArchive],activityScope).map(eventPreference);
     document.getElementById("event-count").textContent = `顯示 ${filtered.length} 則｜收藏 ${userStates.filter(x=>x.state==='want').length}｜要去 ${userStates.filter(x=>x.state==='going').length}`;
     const container = document.getElementById("event-list");
     if (!filtered.length) { container.innerHTML='<div class="empty">目前沒有符合條件的活動。</div>'; return; }
