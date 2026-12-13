@@ -8,6 +8,8 @@
 
 Node 720／720，跨瀏覽器定向 32／32。 Sentinel 與 Scout 已沿用實際工作階段，核對同一候選的手機畫面、舊 ID 偏好、人工改期、來源連結與離線七天留存。 [Web 驗收](https://github.com/Easonlin1018/Anime/actions/runs/49096479359) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49096479345) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49096479383)
 
+iPhone 17 / iOS 26.5 主畫面通過安裝、獨立開啟、停掉來源後離線重開和備份匯出入口。Safari 9／9。 [主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/49101959571/artifacts/16671247610) · [Safari 工件](https://github.com/Easonlin1018/Anime/actions/runs/49096479345/artifacts/16669631455)
+
 ## v34 活動排序與來源
 
 v34 已於台北時間 2026-12-13 16:52 發布，產品提交為 709565b6e1c8c33a19e691f7545d98f7e46e4245，合併提交為 0ac936914974a3e225079a76c7de93e1e05c89f0。正式站從全新手機尺寸瀏覽器開啟新版，在「活動」搜尋「我們不可能成為戀人」找到一張台北快閃店卡片，展期 2026/12/03–12/17，地址台北市大安區忠孝東路四段181巷33號1樓，來源可開啟文章。正式站 15 項公開資源與已驗證候選一致。 [正式站](https://easonlin1018.github.io/Anime/) · [部署紀錄](https://github.com/Easonlin1018/Anime/actions/runs/49089371523) · [快閃店原文](https://www.moelong.com/moelongnews/archives/70870)
