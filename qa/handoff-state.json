@@ -3048,8 +3048,9 @@
       "id": "T04",
       "priority": "P1",
       "title": "同場活動與舊 ID",
-      "status": "in-development",
-      "evidence": "Separate activity grouping worktree branches from the v29 product."
+      "status": "candidate-fix-in-review",
+      "evidence": "44 active, 23 archive, all 71 IDs. Scoped runtime alias revival passed; shared-ticket RSS identity needs a separate final ingestion probe.",
+      "checkoutSha": "e7b502e3b53cfdd4b85c63cb29e18ccfefa65859"
     },
     {
       "id": "T05",
@@ -3057,53 +3058,59 @@
       "title": "安全跨裝置同步",
       "status": "deployment-verification-blocked",
       "blocker": "Production sync-config has no project or test identities. Repository RLS SQL was inspected. Live schema/RLS and real two-account tests are pending.",
-      "evidence": "713 Node checks, local PostgreSQL permissions and revision tests, four browser dual-device and lost-ack tests passed on the local integration. Production Supabase is not configured.",
-      "checkoutSha": "b61bebdab9693d4826b7e79aa68d48e06d1ba059"
+      "evidence": "Local revision, RLS, offline and conflict scenarios pass. Exact packaging and account switching findings are being corrected. Production has no configured Supabase project.",
+      "checkoutSha": "0b8cbdeaf1f449e97b45fb8c2f69185b3218e385"
     },
     {
       "id": "T06",
       "priority": "P1",
       "title": "分頁、捲動與返回",
       "status": "separate-candidate",
-      "evidence": "Navigation and scroll restore passed 12 scoped Chromium/Firefox/WebKit checks.",
-      "candidateSha": "8847720a3681b8a1d35e210e46f35273d30ab1ab"
+      "evidence": "Independent browser checks for Anime and Manga detail history and async page scroll restore passed.",
+      "candidateSha": "9ed0ee4916c8a5f2c58d02058cb5a590ceb4d4ae",
+      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38"
     },
     {
       "id": "T07",
       "priority": "P1",
       "title": "首次使用與空狀態",
       "status": "separate-candidate",
-      "evidence": "Cold-start, search and import flow exercised in desktop Chromium and mobile WebKit.",
-      "candidateSha": "8847720a3681b8a1d35e210e46f35273d30ab1ab"
+      "evidence": "Scout confirmed initial search and backup plus missing, filtered and offline messages.",
+      "candidateSha": "9ed0ee4916c8a5f2c58d02058cb5a590ceb4d4ae",
+      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38"
     },
     {
       "id": "T08",
       "priority": "P1",
       "title": "繼續觀看與閱讀",
       "status": "separate-candidate",
-      "evidence": "Combined watch/read and exactly one offline reading history passed 4 scoped Chromium/WebKit checks.",
-      "candidateSha": "8847720a3681b8a1d35e210e46f35273d30ab1ab"
+      "evidence": "Independent browser checks proved stale provider/restore rejection, exactly one new history and offline durable rollback.",
+      "candidateSha": "9ed0ee4916c8a5f2c58d02058cb5a590ceb4d4ae",
+      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38"
     },
     {
       "id": "T09",
       "priority": "P1",
       "title": "資料管理、活動與提醒層級",
       "status": "separate-candidate",
-      "evidence": "Data management, reminder and activity hierarchy implemented; testing in progress.",
-      "candidateSha": "8847720a3681b8a1d35e210e46f35273d30ab1ab"
+      "evidence": "Collapsed raw diagnostics and preservation of valid activity snapshots added; same-device CI is underway.",
+      "candidateSha": "9ed0ee4916c8a5f2c58d02058cb5a590ceb4d4ae",
+      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/38"
     },
     {
       "id": "T10",
       "priority": "P1",
       "title": "目前版本與驗收索引",
       "status": "verified-awaiting-release",
-      "evidence": "Registry projects one current record; exact product, previous deployment and verification evidence kept separately."
+      "evidence": "Current index independently compares differing Web checkout bytes. Release and candidate platform evidence cannot be interchanged."
     },
     {
       "id": "T11",
       "priority": "P2",
       "title": "動畫與原作接續資訊",
-      "status": "design-ready"
+      "status": "independent-pass",
+      "checkoutSha": "601839de6dae3a93aa046e0c499cfa660d3f8a3b",
+      "evidence": "Sentinel accepted source and edition identity, conflict suppression, and two-way backup and cloud coverage changes preserving progress and history."
     }
   ],
   "previousV28Candidate": {

@@ -162,3 +162,51 @@ test('preserves task checkpoints and only resumes verified, reachable sessions',
   assert.match(context, new RegExp(first));
   assert.doesNotMatch(context, /PRIVATE TEST|Confirmed product SHA/);
 });
+
+test("current index verifies differing Web checkout resources and keeps release history separate",async t => {
+  const root = await realpath(tmpdir());
+  const cwd = await realpath(await mkdtemp(join(root,"anime-release-index-test-")));
+  assert.equal(dirname(cwd),root);
+  t.after(() => rm(cwd,{recursive:true,force:true}));
+  const git = (...args) => execFileSync("git",args,{cwd,encoding:"utf8"}).trim();
+  git("init","--quiet");
+  const commit = message => {
+    git("add",".");
+    git("-c","user.name=Fixture","-c","user.email=fixture@example.invalid","commit","-qm",message);
+    return git("rev-parse","HEAD");
+  };
+  await mkdir(join(cwd,"qa"));
+  await writeFile(join(cwd,"index.html"),"released version");
+  const deployed = commit("published");
+  await writeFile(join(cwd,"index.html"),"different candidate");
+  await writeFile(join(cwd,"events.json"),'{"events":[]}');
+  const candidate = commit("candidate");
+  await writeFile(join(cwd,"acceptance.txt"),"fixture evidence only");
+  const testCheckout = commit("evidence");
+  await writeFile(join(cwd,"events.json"),'{"events":[],"changed":true}');
+  const alteredData = commit("changed activity payload");
+  const lookup = async checkoutSha => {
+    await writeFile(join(cwd,"qa","handoff-state.json"), JSON.stringify({
+      productionRelease:{release:"series-storage-integration-28",productSha:deployed,mergeSha:deployed,pagesRun:"recorded"},
+      previousV28Candidate:{release:"series-storage-integration-28",sha:deployed,verification:{
+        iosSafari:{status:"passed",checkoutSha:deployed,previewRevision:deployed,productSha:deployed}
+      }},
+      nextProductCandidate:{release:"series-storage-integration-29",sha:candidate,verification:{
+        webCloud:{status:"passed",sha:candidate,checkoutSha}
+      }}
+    }));
+    const result = spawnSync(process.execPath,[script,"current"],{cwd,encoding:"utf8"});
+    assert.equal(result.status,0,result.stderr);
+    return JSON.parse(result.stdout).current;
+  };
+  const current = await lookup(testCheckout);
+  assert.equal(current.production.productSha,deployed);
+  assert.equal(current.production.platforms.safari.status,"passed");
+  assert.equal(current.candidate.productSha,candidate);
+  assert.equal(current.candidate.platforms.safari.status,"pending");
+  assert.equal(current.candidate.platforms.web.productBytesEqual,true);
+  assert.equal(current.candidate.platforms.web.status,"passed");
+  const wrong = await lookup(alteredData);
+  assert.equal(wrong.candidate.platforms.web.productBytesEqual,false);
+  assert.equal(wrong.candidate.platforms.web.status,"unverified-runtime");
+});
