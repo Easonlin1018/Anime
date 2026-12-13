@@ -221,7 +221,12 @@
         .single-anime-search-discovery-label { color: #c4b5fd; font-size: 11px; overflow-wrap: anywhere; }
         .single-anime-search-result .anime-search-candidate button { justify-self: start; max-width: 100%; }
         .anime-list-summary { color: #94a3b8; font-size: 12px; margin: 0 0 12px; }
-        .anime-list-no-results { display: none; }
+        .collection-start { display: grid; gap: 0.65rem; margin-top: 0.85rem; }
+        .collection-start p { margin: 0; }
+        #anime-collection-unreadable:not([data-storage-unavailable="1"]) { display: none; }
+        .collection-start button { justify-self: start; }
+        .container:is([data-anime-collection="first-use"],[data-anime-collection="unreadable"]) :is(#anime-list-tools,#anime-section,#backlog-section,#review-section,#waiting-section,#completed-section),
+        .container[data-anime-collection="unreadable"] #add-section { display: none; }
 
         .btn-group {
             display: flex;
@@ -541,7 +546,7 @@
 
 <body>
 <div id="anime-startup-storage-warning" role="status" hidden style="padding:12px;background:#422006;color:#fef3c7;border:1px solid #a16207;border-radius:8px;margin:12px;">啟動資料更新尚未完成。</div>
-<div class="container">
+<div class="container" id="anime-app">
     <header class="app-brand">
         <span class="app-brand-mark" aria-hidden="true">▶</span>
         <div class="app-brand-copy">
@@ -580,7 +585,10 @@
             <summary class="collection-tools-title">篩選與批次操作</summary>
             <div class="collection-tools-body"></div>
         </details>
-        <div id="anime-list-no-results" class="empty anime-list-no-results">找不到符合條件的動漫</div>
+        <div id="anime-list-no-results" class="empty" hidden><span></span>
+            <button type="button" data-clear-collection-view hidden>清除搜尋與篩選</button>
+            <button type="button" data-v11-go-to="currently-watching" hidden>前往正在看</button>
+        </div>
     </div>
     <details class="section" id="add-section">
         <summary class="collection-tools-title">新增動畫</summary>
@@ -588,6 +596,11 @@
             <input type="text" id="search-input" aria-label="搜尋要新增的動畫" placeholder="輸入動畫名稱">
             <button id="search-btn" onclick="searchAnime()">搜尋並新增</button>
         </div>
+        <div id="anime-first-use" class="collection-start" hidden>
+            <p id="anime-first-use-message">搜尋並收藏第一部動畫，或匯入原本的備份。</p>
+            <button type="button" data-anime-first-import>匯入 JSON 備份</button>
+        </div>
+        <p id="anime-add-search-status" role="status" class="tiny-note" hidden></p>
         <div id="single-anime-search-result" class="single-anime-search-result" hidden></div>
         <details class="collection-tools" id="batch-add-section">
             <summary class="collection-tools-title">批次新增</summary>
@@ -605,15 +618,15 @@
         </details>
     </details>
 
-    <div class="section" id="settings-section" data-v11-page-group="sync">
-        <div class="section-title">資料工具</div>
-        <button class="btn-scan" onclick="manualScanSequels()">偵測續作</button>
+    <section class="section collection-start" id="anime-collection-unreadable" hidden>
+        <div class="section-title">目前無法讀取收藏</div>
+        <p>請到資料管理查看儲存狀態與可用的備份。</p>
+        <button type="button" data-v11-go-to="data">前往資料管理</button>
+    </section>
 
-        <div style="display:flex;gap:10px;">
-            <button class="btn-backup" onclick="exportData()" style="margin-bottom:0;flex:1;">📤 匯出資料</button>
-            <input type="file" id="import-file" accept=".json,application/json" style="display:none;" onchange="importData(event)">
-            <button class="btn-edit" onclick="document.getElementById('import-file').click()" style="margin-bottom:0;flex:1;">📥 匯入還原</button>
-        </div>
+    <div class="section" id="settings-section" data-v11-page-group="sync">
+        <div class="section-title">動畫資料</div>
+        <button class="btn-scan" onclick="manualScanSequels()">偵測續作</button>
     </div>
 
 
@@ -629,18 +642,10 @@
     <div class="section" id="events-section">
         <div class="section-title">
             <span>台灣動漫活動</span>
-            <button onclick="loadEvents(true)" style="width:auto;margin:0;padding:6px 9px;font-size:11px;background:#7c3aed;">重新載入</button>
+            <button type="button" class="event-reload" onclick="loadEvents(true)">重新載入</button>
         </div>
 
         <div id="event-status" class="event-status">正在讀取活動資料……</div>
-
-        <div class="event-toolbar">
-            <button onclick="requestEventNotifications()">🔔 開啟瀏覽器提醒</button>
-            <button onclick="configureEventRegion()">📍 設定我的地區</button>
-            <button onclick="exportEventData()">📤 匯出活動資料</button>
-            <input type="file" id="event-import-file" accept=".json,application/json" style="display:none" onchange="importEventData(event)">
-            <button onclick="document.getElementById('event-import-file').click()">📥 匯入活動資料</button>
-        </div>
 
         <div class="event-tabs" id="event-tabs">
             <button data-tab="all" class="active" onclick="setEventTab('all')">全部</button>
@@ -668,7 +673,16 @@
             <select id="event-admission"><option value="">全部入場方式</option></select>
         </div>
 
-        <div class="tiny-note">收藏、修正、隱藏與去過狀態會保存在這台裝置。Discord、Telegram、Email 通知可透過 GitHub Secrets 啟用。</div>
+        <details class="collection-tools" id="event-secondary-tools">
+            <summary class="collection-tools-title">活動工具</summary>
+            <div class="collection-tools-body event-toolbar">
+                <button type="button" onclick="requestEventNotifications()">開啟瀏覽器提醒</button>
+                <button type="button" onclick="configureEventRegion()">設定我的地區</button>
+                <button type="button" onclick="exportEventData()">匯出活動資料</button>
+                <input type="file" id="event-import-file" accept=".json,application/json" hidden onchange="importEventData(event)">
+                <button type="button" onclick="document.getElementById('event-import-file').click()">匯入活動資料</button>
+            </div>
+        </details>
         <div id="event-count" class="anime-meta"></div>
         <p id="event-storage-warning" class="tiny-note" role="status" hidden>部分活動設定無法讀取。網站暫以預設值顯示，原始設定留在裝置。</p>
         <div id="event-list"></div>
@@ -1405,7 +1419,7 @@ function installAnimeStartupRecoveryGuard() {
     window.__ANIME_STARTUP_RECOVERY_GUARD__ = true;
     const guard = event => {
         if (!window.__ANIME_STARTUP_STORAGE__?.recoveryPending) return;
-        const allowed = event.target?.closest?.("#v11-export, [data-archive-download], [data-restore-archive-id], [data-export-restore-archive], .anime-title, [data-open-detail], [data-open-themes], [data-open-work], [data-open-manga-suggestion], [data-retry-manga-suggestion], [data-media-tab], [data-close-modal], .v11-nav button, a[href], #anime-list-clear, [data-clear-filters], [data-remove-filter], [data-cal-nav], [data-cal-today], [data-calendar-day], [data-tab]");
+        const allowed = event.target?.closest?.("#v11-export, [data-archive-download], [data-restore-archive-id], [data-export-restore-archive], .anime-title, [data-open-detail], [data-open-themes], [data-open-work], [data-open-manga-suggestion], [data-retry-manga-suggestion], [data-media-tab], [data-close-modal], .v11-nav button, [data-v11-go-to], #toast-box button, a[href], #anime-list-clear, [data-clear-filters], [data-remove-filter], [data-cal-nav], [data-cal-today], [data-calendar-day], [data-tab]");
         const viewControl = event.target?.closest?.("#anime-list-search, #anime-list-sort, #event-keyword, #event-location, #event-type, #event-admission, #cross-media-search, [data-filter], [data-work-filter], #v11-calendar-view, #v11-calendar-filter, #v11-backup-verify");
         const editingControl = event.target?.closest?.("input, select, textarea");
         const mutatingAction = event.target?.closest?.("[data-sync], [data-run-batch], [data-undo], [data-stat-action], [data-restore-id], [data-import-mode], [data-progress-action], [data-confirm-anime-watching], [data-manga-progress], [data-manga-volume], [data-manga-complete], [data-manga-reset], [data-manual-media], [data-add-manga-suggestion], [data-add-ebook]");
@@ -3464,7 +3478,18 @@ async function searchAnime(
         return false;
     }
 
+    const status = isManual ? document.getElementById("anime-add-search-status") : null;
+    function showSearchStatus(message) {
+        if (!status) return;
+        status.hidden = !message;
+        status.textContent = message;
+    }
+    if (isManual && !navigator.onLine) {
+        showSearchStatus("目前離線，無法搜尋 AniList。原有收藏仍可使用。");
+        return false;
+    }
     if (isManual) {
+        showSearchStatus("");
         closeToast();
         setSearchLoading(true);
     }
@@ -3490,7 +3515,9 @@ async function searchAnime(
             if (!searchResult.entries.length) {
                 pendingSingleAnimeSearch = [];
                 renderSingleAnimeSearchCandidate([]);
-                showToast(`❌ 找不到《${escapeHtml(input)}》`);
+                const failed = searchResult.requestErrors.length > 0;
+                showSearchStatus(failed ? "AniList 搜尋未能完成，請稍後再試。" : "找不到相符的動畫，請試試其他名稱。");
+                showToast(failed ? "❌ AniList 搜尋失敗，請稍後再試。" : `❌ 找不到《${escapeHtml(input)}》`);
                 return false;
             }
             pendingSingleAnimeSearch = await buildSingleAnimeSearchEntries(searchResult.entries, {
@@ -3568,6 +3595,7 @@ async function searchAnime(
         console.error("搜尋錯誤：", error);
 
         if (!isQuiet) {
+            showSearchStatus(error.name === "AbortError" ? "AniList 搜尋逾時，請稍後再試。" : "AniList 搜尋失敗，請稍後再試。");
             showToast(
                 error.name === "AbortError"
                     ? "❌ 搜尋逾時，請稍後再試。"
@@ -5078,8 +5106,7 @@ function renderList(seriesView = AnimeTrackerV11.projectAnimeSeries(animeList),
 
     const summary = document.getElementById("anime-list-summary");
     if (summary) summary.textContent = `顯示 ${visibleAnime.length}／${activeAnime.length} 部`;
-    const noResults = document.getElementById("anime-list-no-results");
-    if (noResults) noResults.style.display = visibleAnime.length ? "none" : "block";
+    renderAnimeCollectionStatus(activeAnime.length, visibleAnime.length, getMainAnimeListEntries(seriesView).length);
 
     const emptyMessages = {
         watching: "暫無正在連載的動畫", backlog: "暫無補番中動漫", review: "目前空空如也",
@@ -5127,6 +5154,26 @@ function renderList(seriesView = AnimeTrackerV11.projectAnimeSeries(animeList),
     const dataList = document.getElementById("anime-title-options");
     if (dataList) dataList.innerHTML = activeAnime.map(anime => `<option value="${escapeHtml(anime.title)}"></option>`).join("");
     renderAiringCalendar();
+}
+
+function renderAnimeCollectionStatus(activeCount, visibleCount, unfilteredCount) {
+    const container = document.getElementById("anime-app");
+    const add = document.getElementById("add-section");
+    const first = document.getElementById("anime-first-use");
+    const unavailable = document.getElementById("anime-collection-unreadable");
+    const noResults = document.getElementById("anime-list-no-results");
+    if (!container || !add || !first || !unavailable || !noResults) return;
+    const cannotRead = Boolean(window.__ANIME_STARTUP_STORAGE__?.recoveryPending);
+    const firstUse = !cannotRead && activeCount === 0;
+    if (firstUse && container.dataset.animeCollection !== "first-use") add.open = true;
+    container.dataset.animeCollection = cannotRead && !activeCount ? "unreadable" : firstUse ? "first-use" : "ready";
+    first.hidden = !firstUse;
+    unavailable.dataset.storageUnavailable = cannotRead && !activeCount ? "1" : "";
+    noResults.hidden = !activeCount || Boolean(visibleCount);
+    if (noResults.hidden) return;
+    noResults.querySelector("span").textContent = unfilteredCount ? "找不到符合條件的動漫。" : "收藏中的動畫目前都在「正在看」。";
+    noResults.querySelector("[data-clear-collection-view]").hidden = !unfilteredCount;
+    noResults.querySelector("[data-v11-go-to]").hidden = Boolean(unfilteredCount);
 }
 
 function animeSeriesFragment(key, category) {
@@ -5995,9 +6042,12 @@ function renderEvents() {
         const cardClass = `${event.eventStatus === "upcoming" ? "upcoming" : event.confidence === "high" ? "high" : "candidate"} ${matches.length ? "matched" : ""}`;
         return `<details class="event-card ${cardClass}" data-event-id="${escapeHtml(event.id)}" ${expired ? "" : "open"}>
             <summary class="event-title">${escapeHtml(event.title)}</summary>
-            <div class="event-badges"><span class="event-badge">${escapeHtml(event.type || "活動")}</span><span class="event-state ${state.className}">${state.label}</span><span class="event-badge event-countdown">⏳ ${escapeHtml(eventCountdown(event))}</span><span class="event-badge event-admission">🎟️ ${escapeHtml(event.admissionType || "待確認")}${event.feeText ? `・${escapeHtml(event.feeText)}` : ""}</span>${(event.locations||[]).map(x=>`<span class="event-badge location">📍 ${escapeHtml(x)}</span>`).join("")}${matches.length?`<span class="event-badge event-match">💜 ${escapeHtml(matches.map(x=>x.title).join("、"))}</span>`:""}</div>
-            <div><span class="v11-badge ${origin.official ? "good" : "warn"}">${origin.official ? "官方來源" : origin.media ? "媒體報導" : "來源待確認"}</span>${origin.official ? `<a class="platform-link" href="${escapeHtml(origin.url)}" target="_blank" rel="noopener noreferrer">查看核實依據</a>` : ""}<span class="v11-badge ${locationDetails.address || locationDetails.venue ? "good" : "warn"}">${locationDetails.address || locationDetails.venue ? "地點已確認" : "地點待確認"}</span>${event._manualCorrection ? '<span class="v11-badge good">已人工修正</span>' : ""}${expired ? '<span class="v11-badge danger">已過期</span>' : ""}${aliasCount > 1 ? `<span class="v11-badge">整合 ${aliasCount} 筆同場來源</span>` : ""}</div>
-            <div class="event-date">📅 活動期間：${escapeHtml(formatEventPeriod(event))}</div>
+            <div class="event-key-facts">
+                <div class="event-date">活動期間：${escapeHtml(formatEventPeriod(event))}</div>
+                <div class="event-trust"><span class="event-state ${state.className}">${state.label}</span><span class="v11-badge ${origin.official ? "good" : "warn"}">${origin.official ? "官方來源" : origin.media ? "媒體報導" : "來源待確認"}</span>${origin.official ? `<a class="platform-link" href="${escapeHtml(origin.url)}" target="_blank" rel="noopener noreferrer">查看核實依據</a>` : ""}<span class="v11-badge ${locationDetails.address || locationDetails.venue ? "good" : "warn"}">${locationDetails.address || locationDetails.venue ? "地點已確認" : "地點待確認"}</span>${event._manualCorrection ? '<span class="v11-badge good">已人工修正</span>' : ""}${expired ? '<span class="v11-badge danger">已過期</span>' : ""}</div>
+                <a class="event-link" href="${escapeHtml(event.url)}" target="_blank" rel="noopener noreferrer">查看原始資料</a>
+            </div>
+            <div class="event-badges"><span class="event-badge">${escapeHtml(event.type || "活動")}</span><span class="event-badge event-countdown">⏳ ${escapeHtml(eventCountdown(event))}</span><span class="event-badge event-admission">🎟️ ${escapeHtml(event.admissionType || "待確認")}${event.feeText ? `・${escapeHtml(event.feeText)}` : ""}</span>${(event.locations||[]).map(x=>`<span class="event-badge location">📍 ${escapeHtml(x)}</span>`).join("")}${matches.length?`<span class="event-badge event-match">💜 ${escapeHtml(matches.map(x=>x.title).join("、"))}</span>`:""}${aliasCount > 1 ? `<span class="v11-badge">整合 ${aliasCount} 筆同場來源</span>` : ""}</div>
             ${locationDetails.venue ? `<div class="event-meta">🏢 場館：${escapeHtml(locationDetails.venue)}</div>` : ""}
             ${locationDetails.address ? `<div class="event-meta">📍 地址：${escapeHtml(locationDetails.address)}</div>` : ""}
             ${!locationDetails.venue && !locationDetails.address ? '<div class="event-meta">📍 地點待確認</div>' : ""}
@@ -6015,7 +6065,6 @@ function renderEvents() {
                 <button class="hide" onclick="markEventEnded('${event.id}')">📦 已結束</button>
                 <button class="hide" onclick="updateEventPreference('${event.id}',{dismissed:true})">🙈 隱藏</button>
             </div>
-            <a class="event-link" href="${escapeHtml(event.url)}" target="_blank" rel="noopener noreferrer">查看原始資料</a>
             ${eventMapActions(event)}
         </details>`;
     }).join("");
@@ -6143,9 +6192,9 @@ window.animeStorageReady = startAnimeStorage();
 </script>
 <script src="sync-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="releases/series-storage-integration-32/v11-ui.js" integrity="sha256-NTPeEXGSHIVK2NJteQm32ZDAQHM0JD8H+4SqrXv2gKg=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-32/v11-ui.js" integrity="sha256-SvNiAHT1tcMhw5qtCQtoMjsS4Z41xuK2jJ1exM7wfvE=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="spotify-config.js"></script>
 <script src="releases/series-storage-integration-32/spotify-themes.js" integrity="sha256-AtqHHZRVIJ1zLmZxT5w1CbEuEOeTrhokOZPF31Hi6hA=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-32/cross-media.js" integrity="sha256-Yffr7jN4+VSEMIxt66v9G4xUYURbeX98GzgIOij0bg0=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-32/cross-media.js" integrity="sha256-z2nNBI1HRDAJ6ZcrD+P8AWrsB6Wk0P1z7UlI9vo1L38=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 </body>
 </html>

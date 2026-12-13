@@ -12,6 +12,23 @@ window.animeUiReady = (async function () {
     const UNDO_KEY = "anime_tracker_last_undo_v11";
     const PREFS_KEY = "anime_tracker_preferences_v11";
     const NOTIFICATION_PROMPT_KEY = "anime_notification_prompted_v11";
+    const NAVIGATION_KEY = "anime_tracker_navigation_v1";
+    const NAVIGATION_HISTORY_KEY = "animeTrackerNavigation";
+    const navigationPages = new Map([
+        ["anime", "我的動漫"], ["currently-watching", "正在看"], ["manga", "漫畫"],
+        ["events", "活動"], ["data", "資料管理"], ["reminders", "本週待看"],
+        ["planner", "行事曆"], ["stats", "統計"], ["sync", "設定／同步"]
+    ]);
+    const savedNavigation = parse(NAVIGATION_KEY, {});
+    const navigationPositions = new Map([...navigationPages.keys()].flatMap(page => {
+        const position = savedNavigation.scroll?.[page];
+        if (!Number.isFinite(position?.top) || position.top < 0) return [];
+        return [[page, { top:position.top, offset:Number.isFinite(position.offset) && position.offset >= 0 ? position.offset : null }]];
+    }));
+    let startPage = navigationPages.has(savedNavigation.startPage) ? savedNavigation.startPage : "last";
+    let navigationScrollFrame = null, navigationScrollTimer = null;
+    let navigationPageObserver = null;
+    let stopWaitingForScrollRoom = null;
     const state = { filters: parse(FILTER_KEY, {}), selected: new Set(), batchMode: false, calendarDate: new Date(), calendarView: "month", calendarSelectedDay: "", calendarTypes: new Set(["episode", "manga-chapter", "movie", "season", "event-start", "event-end"]), installPrompt: null, lastImportRestore: null };
     let watchHistory = parse(V.HISTORY_KEY, []);
     let autoSyncTimer = null;
@@ -410,7 +427,7 @@ window.animeUiReady = (async function () {
     }
 
     function currentlyWatchingPage() {
-        return '<section class="section v11-page v11-currently-page" data-v11-page-group="currently-watching" hidden><div class="section-title">▶️ 正在看</div><p class="tiny-note">依實際正常觀看進度顯示；動畫的播出分類維持原狀，複習進度另行計算。</p><div class="v11-toolbar"><button type="button" data-v11-recover-covers>恢復舊封面</button></div><div id="v11-currently-summary" class="tiny-note" role="status"></div><div id="v11-currently-list"></div></section>';
+        return '<section class="section v11-page v11-currently-page" data-v11-page-group="currently-watching" hidden><div class="section-title">▶️ 正在看</div><p class="tiny-note">依實際正常觀看進度顯示；動畫的播出分類維持原狀，複習進度另行計算。</p><div class="v11-toolbar"><button type="button" data-v11-recover-covers>恢復舊封面</button></div><div id="v11-currently-summary" class="tiny-note" role="status"></div><div id="v11-currently-list"></div><div id="v11-continue-reading"></div></section>';
     }
 
     function renderCurrentlyWatching(seriesView = V.projectAnimeSeries(animeList)) {
@@ -465,7 +482,8 @@ window.animeUiReady = (async function () {
                 return `<div id="${id}" data-groupkey="${escapeHtml(key)}"><p class="tiny-note">系列：${escapeHtml(title)}${mainLinks ? " ｜ " + mainLinks : ""}</p>${cards}</div>`;
             }
             return `<details class="series-group" id="${id}" data-groupkey="${escapeHtml(key)}"${closedGroups.has(key) ? "" : " open"}><summary class="series-summary">📦 ${escapeHtml(title)} <small>（${members.length} 部正在看）</small></summary><div class="series-content">${mainLinks ? `<p class="tiny-note">${mainLinks}</p>` : ""}${cards}</div></details>`;
-        }).join("") || '<div class="empty">目前沒有正在看的動畫。正常觀看進度開始後，未看完的作品會自動出現在這裡。</div>';
+        }).join("") || '<div class="empty">目前沒有正在看的動畫。</div>';
+        window.CrossMediaTracker?.appendContinueReading?.(document.getElementById("v11-continue-reading"));
     }
 
     function addShell() {
@@ -475,6 +493,8 @@ window.animeUiReady = (async function () {
         nav.innerHTML = `<div class="app-nav-primary">${tabs([["anime","我的動漫"],["currently-watching","正在看"],["events","活動"],["data","資料管理"]])}</div>
             <details class="app-nav-secondary"><summary>更多頁面</summary><div>${tabs([["reminders","本週待看"],["planner","行事曆"],["stats","統計"],["sync","設定／同步"]])}</div></details>`;
         container.insertBefore(nav, container.firstElementChild.nextSibling);
+        const categoryJump = document.getElementById("anime-category-jump");
+        if (categoryJump) categoryJump.dataset.v11PageGroup = "anime";
         [...container.children].forEach(element => {
             if (!element.classList.contains("section")) return;
             element.dataset.v11Original = "1";
@@ -489,7 +509,7 @@ window.animeUiReady = (async function () {
         nav.addEventListener("click", event => {
             const button = event.target.closest("[data-v11-page]");
             if (!button) return;
-            showPage(button.dataset.v11Page);
+            navigatePage(button.dataset.v11Page);
             const more = button.closest(".app-nav-secondary");
             if (more) { more.open = false; more.querySelector("summary")?.focus({ preventScroll:true }); }
         });
@@ -502,14 +522,80 @@ window.animeUiReady = (async function () {
         });
         wireStaticControls();
         enableDebouncedSearch();
-        showPage("anime");
+        initPageNavigation();
     }
 
-    function reminderPage() { return '<section class="section v11-page" data-v11-page-group="reminders" hidden><div class="section-title">🔔 本週待看／提醒中心</div><div class="v11-toolbar"><button id="v11-notifications">開啟瀏覽器通知</button></div><div class="tiny-note">背景提醒能力依瀏覽器與裝置而異；網站關閉後不保證能持續通知。</div><div id="v11-reminders"></div></section>'; }
+    function reminderPage() {
+        return `<section class="section v11-page" data-v11-page-group="reminders" hidden>
+            <h2 class="section-title workspace-section-title">提醒中心</h2>
+            <div id="v11-reminders"></div>
+            <details class="collection-tools">
+                <summary class="collection-tools-title">瀏覽器通知</summary>
+                <div class="collection-tools-body">
+                    <p>關閉網站後，瀏覽器可能不會發送通知。</p>
+                    <button id="v11-notifications" type="button">開啟瀏覽器通知</button>
+                </div>
+            </details>
+        </section>`;
+    }
     function calendarPage() { return '<section class="section v11-page" data-v11-page-group="planner" hidden><div class="section-title">📅 行事曆</div><div class="v11-calendar-head"><button data-cal-nav="-1">上一月</button><button data-cal-today>回到今天</button><button data-cal-nav="1">下一月</button><select id="v11-calendar-view"><option value="month">月視圖</option><option value="week">週視圖</option></select><select id="v11-calendar-filter" multiple aria-label="行事曆類型"><option value="manga-chapter" selected>📚 漫畫下一話</option><option value="episode" selected>📺 動漫下一集</option><option value="event-start" selected>🎪 活動開始</option><option value="event-end" selected>🏁 活動結束</option><option value="movie" selected>🎬 電影上映</option><option value="season" selected>🌱 新一季</option></select></div><h3 id="v11-calendar-title"></h3><div id="v11-calendar" class="v11-month"></div><div id="v11-day-items"></div></section>'; }
     function statsPage() { return '<section class="section v11-page v11-stats-page" data-v11-page-group="stats" hidden><div class="section-title">📊 觀看統計</div><div class="tiny-note">觀看統計自 v11.0 啟用後開始記錄</div><div class="v11-toolbar"><button type="button" data-stat-action="reset">重設觀看統計</button><button type="button" data-stat-action="restore">復原上一次統計重設</button></div><div id="v11-stats"></div></section>'; }
-    function dataPage() { return '<section class="section v11-page" data-v11-page-group="data" hidden><div class="section-title">💾 資料管理</div><div class="v11-toolbar"><button id="v11-export">匯出完整 JSON 備份</button><button id="v11-import">匯入 JSON</button><input id="v11-import-file" type="file" accept="application/json,.json" hidden><button id="v11-undo-import">復原上一次匯入</button></div><div id="v11-storage-diagnostics" role="status"></div><label>驗證 JSON 備份（只讀取檔案）<input id="v11-backup-verify" type="file" accept=".json,application/json"></label><p id="v11-backup-report" role="status"></p><div id="v11-restores"></div></section>'; }
-    function syncPage() { return '<section class="section v11-page" data-v11-page-group="sync" hidden><div class="section-title">☁️ 設定／同步</div><div id="v11-sync-status" class="event-status">正在檢查同步設定…</div><div class="v11-toolbar"><input id="v11-sync-email" type="email" placeholder="Email"><button data-sync="login">寄送 Magic Link</button><button data-sync="logout">登出</button><button data-sync="upload">手動上傳</button><button data-sync="download">手動下載</button><label><input id="v11-auto-sync" type="checkbox"> 自動同步</label><button id="v11-install" hidden>安裝 App</button></div><div class="tiny-note">資料採 local-first。未設定 Supabase 時，所有本機功能仍可使用。</div></section>'; }
+    const LAST_BACKUP_EXPORT_KEY = "anime_tracker_last_export_v1";
+    function dataPage() {
+        return `<section class="section v11-page" data-v11-page-group="data" hidden>
+            <h2 class="section-title workspace-section-title">資料管理</h2>
+            <dl class="data-status-list">
+                <div><dt>儲存位置</dt><dd>這台裝置的瀏覽器</dd></div>
+                <div><dt>雲端同步</dt><dd id="v11-data-sync-status"></dd></div>
+                <div><dt>最近匯出</dt><dd id="v11-last-export" role="status"></dd></div>
+            </dl>
+            <div class="data-backup-actions">
+                <button id="v11-export" type="button">匯出完整 JSON 備份</button>
+                <button id="v11-import" type="button">匯入 JSON</button>
+                <input id="v11-import-file" type="file" accept="application/json,.json" hidden>
+            </div>
+            <div id="v11-restores"></div>
+            <details id="v11-backup-tools" class="collection-tools">
+                <summary class="collection-tools-title">進階備份工具</summary>
+                <div class="collection-tools-body">
+                    <button id="v11-undo-import" type="button">復原上一次匯入</button>
+                    <label>驗證 JSON 備份（只讀取檔案）<input id="v11-backup-verify" type="file" accept=".json,application/json"></label>
+                    <p id="v11-backup-report" role="status"></p>
+                </div>
+            </details>
+            <details id="v11-storage-tools" class="collection-tools">
+                <summary class="collection-tools-title">儲存診斷</summary>
+                <div id="v11-storage-diagnostics" class="collection-tools-body" role="status"></div>
+            </details>
+        </section>`;
+    }
+    function renderDataStatus() {
+        const backup = document.getElementById("v11-last-export");
+        const sync = document.getElementById("v11-data-sync-status");
+        if (backup) {
+            let lastExport;
+            try { lastExport = Date.parse(localStorage.getItem(LAST_BACKUP_EXPORT_KEY)); } catch { /* The backup remains usable. */ }
+            backup.textContent = Number.isFinite(lastExport) ? new Date(lastExport).toLocaleString("zh-TW") : "尚未記錄";
+        }
+        if (sync) sync.textContent = syncConfigured() ? "已設定" : "尚未設定";
+    }
+    function syncPage() {
+        const options = [...navigationPages].map(([id, label]) => `<option value="${id}">${label}</option>`).join("");
+        return '<section class="section v11-page" data-v11-page-group="sync" hidden><h2 class="section-title workspace-section-title">設定／同步</h2>'
+            + `<label>開啟時顯示<select id="v11-start-page"><option value="last">上次使用的頁面</option>${options}</select></label>`
+            + `<div id="v11-sync-status" class="event-status" role="status">正在檢查同步設定…</div>
+            <details id="v11-sync-controls" class="collection-tools" hidden>
+                <summary class="collection-tools-title">雲端同步工具</summary>
+                <div class="collection-tools-body v11-toolbar">
+                    <input id="v11-sync-email" type="email" aria-label="同步帳號電子郵件" placeholder="Email">
+                    <button data-sync="login" type="button">寄送 Magic Link</button><button data-sync="logout" type="button">登出</button>
+                    <button data-sync="upload" type="button">手動上傳</button><button data-sync="download" type="button">手動下載</button>
+                    <label><input id="v11-auto-sync" type="checkbox"> 自動同步</label>
+                </div>
+            </details>
+            <button id="v11-install" type="button" hidden>安裝 App</button>
+        </section>`;
+    }
     function detailModal() { return '<div id="v11-detail-modal" class="v11-modal" hidden><div class="v11-modal-panel" role="dialog" aria-modal="true" aria-labelledby="v11-detail-title"><div class="v11-modal-head"><h2 id="v11-detail-title">動漫詳細資料</h2><button data-close-modal aria-label="關閉詳細資料">關閉</button></div><div id="v11-detail-body"></div></div></div>'; }
     function importModal() { return '<div id="v11-import-modal" class="v11-modal" hidden><div class="v11-modal-panel" role="dialog" aria-modal="true"><div class="v11-modal-head"><h2>匯入預覽</h2><button data-close-modal>關閉</button></div><div id="v11-import-preview"></div><div class="v11-toolbar"><button data-import-mode="merge">合併</button><button data-import-mode="replace" class="btn-del">完全覆蓋</button></div></div></div>'; }
 
@@ -525,8 +611,172 @@ window.animeUiReady = (async function () {
         });
         if (page === "anime") renderList();
         if (page === "manga") window.CrossMediaTracker?.renderMangaPage();
-        if (page === "currently-watching") renderCurrentlyWatching(); if (page === "reminders") renderReminders(); if (page === "planner") renderCalendar(); if (page === "stats") renderStats(); if (page === "data") { void renderRestorePoints(); void renderStorageDiagnostics(); } if (page === "sync") renderSyncStatus();
-        scrollTo({ top: 0, behavior: "smooth" });
+        if (page === "currently-watching") renderCurrentlyWatching(); if (page === "reminders") renderReminders(); if (page === "planner") renderCalendar(); if (page === "stats") renderStats(); if (page === "data") { renderDataStatus(); void renderRestorePoints(); void renderStorageDiagnostics(); } if (page === "sync") renderSyncStatus();
+    }
+
+    function saveNavigation(patch) {
+        if (window.__ANIME_STARTUP_STORAGE__?.recoveryPending) return false;
+        try {
+            const previous = parse(NAVIGATION_KEY, {});
+            const updated = { ...previous, ...patch };
+            if (patch.scroll) updated.scroll = { ...previous.scroll, ...patch.scroll };
+            save(NAVIGATION_KEY, updated);
+            return true;
+        } catch { return false; }
+    }
+
+    function launchPage() {
+        if (startPage !== "last") return startPage;
+        const last = parse(NAVIGATION_KEY, {}).lastPage;
+        return navigationPages.has(last) ? last : "anime";
+    }
+
+    function rememberPagePosition() {
+        clearTimeout(navigationScrollTimer);
+        if (navigationScrollFrame !== null || stopWaitingForScrollRoom || !state.currentPage
+            || document.getElementById("v11-detail-modal")?.hidden === false) return;
+        const page = state.currentPage;
+        const top = Math.max(0, Math.round(window.scrollY));
+        const start = pageContentTop(page);
+        const position = { top, offset:start !== null && top >= start ? top - start : null };
+        const previous = navigationPositions.get(page);
+        if ((previous?.top || 0) === top && (previous?.offset ?? null) === position.offset) return;
+        navigationPositions.set(page, position);
+        saveNavigation({ scroll:{ [page]:position } });
+    }
+
+    function pageContentTop(page) {
+        const content = document.querySelector(`[data-v11-page-group="${page}"]:not([hidden])`);
+        return content?.getClientRects().length ? Math.round(window.scrollY + content.getBoundingClientRect().top) : null;
+    }
+
+    function navigationFragment(value = location.hash) {
+        let id;
+        try { id = decodeURIComponent(value.replace(/^#/, "")); } catch { return null; }
+        if (!id) return null;
+        const group = document.getElementById(id)?.closest("[data-v11-page-group]");
+        if (group && navigationPages.has(group.dataset.v11PageGroup)) return { id, page:group.dataset.v11PageGroup };
+        if (id.startsWith("watch-series-")) return { id, page:"currently-watching" };
+        if (id.startsWith("anime-series-")) return { id, page:"anime" };
+        return null;
+    }
+
+    function writeNavigationHistory(method, page, detail = null, fragment = undefined) {
+        const url = new URL(location.href);
+        if (fragment !== undefined) url.hash = fragment ? encodeURIComponent(fragment) : "";
+        try {
+            history[method]({ ...history.state, [NAVIGATION_HISTORY_KEY]:{ page, detail } }, "", url);
+        } catch { /* Browsers can temporarily reject History API writes. */ }
+    }
+
+    function restorePagePosition(page, id) {
+        stopWaitingForScrollRoom?.();
+        if (navigationScrollFrame !== null) cancelAnimationFrame(navigationScrollFrame);
+        navigationScrollFrame = requestAnimationFrame(() => {
+            navigationScrollFrame = null;
+            const anchor = id && document.getElementById(id);
+            if (anchor?.getClientRects?.().length) {
+                if (anchor.tagName === "DETAILS") anchor.open = true;
+                const navHeight = document.querySelector(".v11-nav")?.offsetHeight || 0;
+                window.scrollTo({ top:window.scrollY + anchor.getBoundingClientRect().top - navHeight - 8, behavior:"instant" });
+                return;
+            }
+            const position = navigationPositions.get(page);
+            const scrollSavedPosition = () => {
+                const start = pageContentTop(page);
+                const top = start !== null && position?.offset != null ? start + position.offset : position?.top || 0;
+                window.scrollTo({ top, behavior:"instant" });
+                return window.scrollY >= top - 1;
+            };
+            if (scrollSavedPosition() || typeof ResizeObserver !== "function") return;
+            // Activities and restore points can arrive after the first render and extend the page.
+            const observer = new ResizeObserver(() => { if (scrollSavedPosition()) stopWaitingForScrollRoom?.(); });
+            const timer = setTimeout(() => stopWaitingForScrollRoom?.(), 2000);
+            stopWaitingForScrollRoom = () => {
+                observer.disconnect();
+                clearTimeout(timer);
+                stopWaitingForScrollRoom = null;
+            };
+            observer.observe(document.querySelector(".container"));
+        });
+    }
+
+    function displayNavigationPage(page, fragment) {
+        navigationPageObserver?.disconnect();
+        const apply = () => {
+            rememberPagePosition();
+            showPage(page);
+            state.navigationFragment = fragment || null;
+            saveNavigation({ lastPage:page });
+            restorePagePosition(page, fragment);
+        };
+        if (page !== "manga" || document.querySelector('[data-v11-page-group="manga"]')) return apply();
+        const container = document.querySelector(".container");
+        // The Manga shell is inserted after animeUiReady, including on a cold launch.
+        navigationPageObserver = new MutationObserver(() => {
+            if (!container.querySelector('[data-v11-page-group="manga"]')) return;
+            navigationPageObserver.disconnect();
+            apply();
+        });
+        navigationPageObserver.observe(container, { childList:true });
+    }
+
+    function navigatePage(page, fragment = null) {
+        if (!navigationPages.has(page) || (state.currentPage === page && !fragment)) return;
+        const nextHash = fragment || (navigationFragment() ? "" : undefined);
+        if (fragment && state.currentPage === page && navigationFragment()?.id === fragment) {
+            restorePagePosition(page, fragment);
+            return;
+        }
+        writeNavigationHistory("pushState", page, null, nextHash);
+        displayNavigationPage(page, fragment);
+    }
+
+    function restoreNavigationFromHistory() {
+        const fragment = navigationFragment();
+        const entry = history.state?.[NAVIGATION_HISTORY_KEY];
+        const page = fragment?.page || (navigationPages.has(entry?.page) ? entry.page : launchPage());
+        const changed = state.currentPage !== page || state.navigationFragment !== (fragment?.id || null);
+        const detail = entry?.page === page && entry.detail;
+        if (!changed && detail && !document.getElementById("v11-detail-modal").hidden
+            && document.getElementById("v11-detail-form")?.dataset.id === detail.id) return;
+        closeV11Modals({ fromHistory:true });
+        if (changed) displayNavigationPage(page, fragment?.id);
+        if (detail?.kind === "work") window.CrossMediaTracker?.openWorkDetail?.(detail.workId,detail.mediaId,true);
+        else if (detail) openAnimeDetail(detail.id, detail.expandThemes, true);
+    }
+
+    function initPageNavigation() {
+        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+        const control = document.getElementById("v11-start-page");
+        control.value = startPage;
+        control.disabled = Boolean(window.__ANIME_STARTUP_STORAGE__?.recoveryPending);
+        control.addEventListener("change", () => {
+            const page = control.value;
+            if ((page === "last" || navigationPages.has(page)) && saveNavigation({ startPage:page })) startPage = page;
+            else control.value = startPage;
+        });
+        window.addEventListener("popstate", restoreNavigationFromHistory);
+        window.addEventListener("hashchange", restoreNavigationFromHistory);
+        for (const type of ["pointerdown", "wheel", "keydown"]) {
+            window.addEventListener(type, () => stopWaitingForScrollRoom?.(), { passive:true });
+        }
+        window.addEventListener("scroll", () => {
+            clearTimeout(navigationScrollTimer);
+            navigationScrollTimer = setTimeout(rememberPagePosition, 160);
+        }, { passive:true });
+        window.addEventListener("pagehide", rememberPagePosition);
+        document.addEventListener("visibilitychange", () => { if (document.hidden) rememberPagePosition(); });
+        const fragment = navigationFragment();
+        const returningPage = performance.getEntriesByType("navigation")[0]?.type === "back_forward"
+            ? history.state?.[NAVIGATION_HISTORY_KEY]?.page : null;
+        const page = fragment?.page || (navigationPages.has(returningPage) ? returningPage : launchPage());
+        writeNavigationHistory("replaceState", page);
+        if (page === "manga") {
+            showPage("anime");
+            state.currentPage = null; // This temporary view must not overwrite the saved Anime position.
+        }
+        displayNavigationPage(page, fragment?.id);
     }
 
     function insertAnimeTools() {
@@ -549,15 +799,22 @@ window.animeUiReady = (async function () {
     }
 
     function delegatedClick(event) {
+        const destination = event.target.closest("[data-v11-go-to]");
+        if (destination) return navigatePage(destination.dataset.v11GoTo);
+        if (event.target.closest("[data-anime-first-import]")) return document.getElementById("v11-import-file").click();
+        if (event.target.closest("[data-clear-collection-view]")) {
+            document.getElementById("anime-list-search").value = "";
+            animeListQuery = "";
+            document.querySelector("[data-clear-filters]").click();
+            return;
+        }
         const seriesLink = event.target.closest("[data-v11-series-link]");
         if (seriesLink) {
             event.preventDefault();
             const page = seriesLink.dataset.v11SeriesLink;
-            if (page !== (state.currentPage || "anime")) showPage(page);
-            const target = document.getElementById(animeSeriesFragment(seriesLink.dataset.seriesKey, seriesLink.dataset.seriesCategory));
-            if (!target) return showToast("目前的搜尋或篩選沒有顯示這些作品。");
-            if (target.tagName === "DETAILS") target.open = true;
-            target.scrollIntoView({ behavior:"smooth", block:"start" });
+            const fragment = animeSeriesFragment(seriesLink.dataset.seriesKey, seriesLink.dataset.seriesCategory);
+            navigatePage(page, fragment);
+            if (!document.getElementById(fragment)) showToast("目前的搜尋或篩選沒有顯示這些作品。");
             return;
         }
         const recoverCovers = event.target.closest("[data-v11-recover-covers]");
@@ -1113,7 +1370,7 @@ window.animeUiReady = (async function () {
         if (session?.storedRecord && sameAnimeDetailData(previous, session.storedRecord)) session.storedRecord = JSON.stringify(item);
     }
 
-    function openAnimeDetail(id, expandThemes = false) {
+    function openAnimeDetail(id, expandThemes = false, fromHistory = false) {
         const matches = animeList.filter(x => String(x.id) === String(id) && !x.deletedAt && x.category !== "_deleted");
         if (matches.length !== 1) return;
         const item = matches[0];
@@ -1173,7 +1430,7 @@ window.animeUiReady = (async function () {
         showAnimeSeriesReview(form, item.id);
         showAnimeSeriesMembership(form, item.id, storedRecord);
         form.addEventListener("submit", saveDetail);
-        showDetailModal();
+        showDetailModal({ id:String(item.id), expandThemes }, fromHistory);
         themeSongsApi()?.renderForAnime(item, document.getElementById("v11-theme-section"));
         if (expandThemes) themeSongsApi()?.expand(document.getElementById("v11-theme-section"));
         const mediaContent = form.querySelector("[data-v11-detail-media-content]");
@@ -1250,9 +1507,17 @@ window.animeUiReady = (async function () {
         return true;
     }
 
-    function showDetailModal() {
+    function showDetailModal(detail = null, fromHistory = false) {
         const modal = document.getElementById("v11-detail-modal");
-        if (modal.hidden) detailOpener = document.activeElement;
+        if (modal.hidden) {
+            detailOpener = document.activeElement;
+            rememberPagePosition();
+        }
+        if (detail && !fromHistory && state.currentPage) {
+            const previous = history.state?.[NAVIGATION_HISTORY_KEY];
+            const method = previous?.detail ? "replaceState" : "pushState";
+            writeNavigationHistory(method, state.currentPage, detail);
+        }
         modal.hidden = false;
         if (!modal.contains(document.activeElement)) modal.querySelector("[data-close-modal]").focus({ preventScroll:true });
     }
@@ -1271,7 +1536,9 @@ window.animeUiReady = (async function () {
         }
     }
 
-    function closeV11Modals() {
+    function closeV11Modals({ fromHistory = false } = {}) {
+        const closeDetailHistory = !fromHistory && history.state?.[NAVIGATION_HISTORY_KEY]?.detail
+            && !document.getElementById("v11-detail-modal")?.hidden;
         themeSongsApi()?.close();
         document.querySelectorAll(".v11-modal").forEach(modal => modal.hidden = true);
         if (detailOpener?.isConnected) {
@@ -1284,6 +1551,7 @@ window.animeUiReady = (async function () {
             (replacement || document.querySelector('.v11-nav button[aria-current="page"]'))?.focus({ preventScroll:true });
         }
         detailOpener = null;
+        if (closeDetailHistory) history.back();
     }
     const ANIME_POSTER_PLACEHOLDER = "data:image/svg+xml," + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="100%" height="100%" fill="#0f172a"/><text x="50%" y="50%" fill="#94a3b8" text-anchor="middle">Anime</text></svg>'
@@ -1330,14 +1598,20 @@ window.animeUiReady = (async function () {
         const list = animeList.filter(item => !item.deletedAt && item.reminderEnabled && item.nextEpisodeAt)
             .sort((a,b) => Date.parse(a.nextEpisodeAt)-Date.parse(b.nextEpisodeAt));
         const box = document.getElementById("v11-reminders");
-        box.innerHTML = list.map(item => {
+        const animeCards = list.map(item => {
             const date = new Date(item.nextEpisodeAt), diff = date-now, due = diff<=0;
             const days = Math.floor(Math.abs(diff)/86400000), hours = Math.floor(Math.abs(diff)%86400000/3600000);
             const label = due ? "已播出・待看" : diff<86400000 ? "今天更新" : diff<172800000 ? "明天更新" : date<=week ? "本週更新" : "稍後";
-            return `<div class="v11-card"><span class="v11-badge ${due?"danger":"good"}">${label}</span><strong>${escapeHtml(item.title)}</strong><div>下一集：${escapeHtml(date.toLocaleString("zh-TW"))}</div><div>${due?"已過":"剩餘"}：${days} 天 ${hours} 小時</div></div>`;
+            return `<div class="v11-card"><strong>${escapeHtml(item.title)}</strong>
+                <div class="reminder-date">下一集：<time datetime="${escapeHtml(item.nextEpisodeAt)}">${escapeHtml(date.toLocaleString("zh-TW"))}</time></div>
+                <span class="v11-badge ${due?"danger":"good"}">${label}</span><span class="tiny-note">${due?"已過":"剩餘"} ${days} 天 ${hours} 小時</span>
+            </div>`;
         }).join("");
-        const mangaCount = window.CrossMediaTracker?.appendMangaReminders?.(box);
-        if (!list.length && !mangaCount) box.innerHTML = '<div class="empty">目前沒有啟用提醒的作品。</div>';
+        box.innerHTML = `${animeCards ? `<section class="reminder-group"><h3>動畫下一集</h3>${animeCards}</section>` : ""}
+            <section class="reminder-group"><h3>漫畫下一話</h3><div data-manga-reminder-list></div></section>`;
+        const manga = box.querySelector("[data-manga-reminder-list]");
+        if (!window.CrossMediaTracker?.appendMangaReminders?.(manga)) manga.parentElement.remove();
+        if (!box.childElementCount) box.innerHTML = '<div class="empty">目前沒有啟用提醒的作品。</div>';
     }
 
     function plannerItems(manga = window.CrossMediaTracker?.mangaCalendarItems?.() || []) {
@@ -1493,6 +1767,10 @@ window.animeUiReady = (async function () {
             link.download = `anime_tracker_v11_${new Date().toISOString().slice(0, 10)}.json`;
             link.click();
             URL.revokeObjectURL(link.href);
+            if (!window.__ANIME_STARTUP_STORAGE__?.recoveryPending) {
+                try { localStorage.setItem(LAST_BACKUP_EXPORT_KEY, backup.exportedAt); } catch { /* The download was already requested. */ }
+                renderDataStatus();
+            }
         } catch (error) {
             console.warn("無法匯出原始備份", error);
             showToast("原始資料暫時無法安全讀取，備份尚未匯出。原有資料仍保留。", 7000);
@@ -1645,7 +1923,9 @@ window.animeUiReady = (async function () {
         const list = [...points.values()].sort((a,b) => Date.parse(b.createdAt)-Date.parse(a.createdAt));
         const exportAll = list.length > 1 ? "<button type=\"button\" data-export-restore-archive>匯出全部還原點 JSON</button>" : "";
         box.innerHTML = "<h3>本機還原點</h3>" + exportAll + (list.map(x =>
-            `<div class="v11-card">${escapeHtml(new Date(x.createdAt).toLocaleString("zh-TW"))}｜${escapeHtml(x.animeCount)} 部｜${escapeHtml(x.reason)} <button data-restore-id="${escapeHtml(x.id)}">還原</button> <button data-restore-archive-id="${escapeHtml(x.id)}">匯出還原點 JSON</button></div>`
+            `<div class="v11-card"><p class="restore-point-label">${escapeHtml(new Date(x.createdAt).toLocaleString("zh-TW"))}｜${escapeHtml(x.animeCount)} 部｜${escapeHtml(x.reason)}</p>
+                <div class="data-backup-actions"><button type="button" data-restore-id="${escapeHtml(x.id)}">還原</button>
+                <button type="button" data-restore-archive-id="${escapeHtml(x.id)}">匯出還原點 JSON</button></div></div>`
         ).join("") || "<p>尚無還原點</p>") + archives.map((key,index) =>
             `<button data-archive-download="${escapeHtml(key)}">下載封存的舊備份 ${index + 1}</button>`).join("");
     }
@@ -1749,7 +2029,15 @@ window.animeUiReady = (async function () {
     function onlineState(){const offline=!navigator.onLine;document.getElementById("v11-offline")?.classList.toggle("show",offline);document.getElementById("work-event-btn")?.toggleAttribute("disabled",offline);if(!offline&&typeof loadEvents==="function")loadEvents();}
 
     function syncConfigured(){return Boolean(window.ANIME_SYNC_CONFIG?.supabaseUrl&&window.ANIME_SYNC_CONFIG?.anonKey&&window.supabase?.createClient)}
-    function renderSyncStatus(message){const box=document.getElementById("v11-sync-status");if(!box)return;box.textContent=message||(syncConfigured()?`同步已設定｜最後同步：${localStorage.getItem("anime_tracker_last_sync_v11")||"尚未同步"}`:"尚未設定雲端同步");}
+    function renderSyncStatus(message) {
+        const box = document.getElementById("v11-sync-status");
+        if (!box) return;
+        const configured = syncConfigured();
+        document.getElementById("v11-sync-controls").hidden = !configured;
+        box.textContent = message || (configured
+            ? `同步已設定｜最後同步：${localStorage.getItem("anime_tracker_last_sync_v11") || "尚未同步"}`
+            : "尚未設定雲端同步。資料仍儲存在這個瀏覽器。");
+    }
     async function handleSync(action, { persistedOnly = false } = {}) {
         const recoveryBlocked = () => {
             if (!window.__ANIME_STARTUP_STORAGE__?.recoveryPending) return false;
