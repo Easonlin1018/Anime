@@ -4,7 +4,7 @@
 
 候選產品 638b09ef4b9f258f6e24108199faa595fff6ec94。以正式 v34 為基準，目前為草稿。 [PR #40](https://github.com/Easonlin1018/Anime/pull/40)
 
-已用隔離 PostgreSQL 驗證權限、版本寫入和重試，兩個瀏覽器環境確認離線資料、下修進度和刪除標記可保留。測試專案需有獨立登入帳號，兩裝置共用一個測試帳號驗證同步，另一個帳號驗證資料隔離。正式站仍未設定同步。 維護者確認目前沒有 Supabase 測試專案。Sentinel 已複核同一候選的本機帳號隔離、資料列權限和無設定時的資料管理。 [Supabase 本機與線上環境](https://supabase.com/docs/guides/local-development/local-and-hosted-projects)
+已在獨立 Supabase 測試專案套用資料表、版本函式和權限，並核對匿名帳號無法讀取或呼叫同步。使用兩個測試帳號和同一台電腦上的獨立 Chromium 環境，確認同帳號可上傳與下載，兩個帳號的收藏互相隔離。進階驗收在另一個環境離線時，仍在線的環境無法完成進度同步，待修正。全新瀏覽器下載時雲端版本號曾增加，測試核對的作品、進度和筆記一致，仍需查明版本變動。仍需驗收 Email 登入連結，並將同步功能整合至以正式 v37 為基準的新候選。 [正式站部署](https://github.com/Easonlin1018/Anime/actions/runs/49104160196)
 
 Node 715／715，跨瀏覽器定向 28／28。 [Web 驗收](https://github.com/Easonlin1018/Anime/actions/runs/49096479767) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49096479749) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49096479760)
 

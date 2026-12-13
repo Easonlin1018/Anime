@@ -1,11 +1,16 @@
 # Supabase 同步設定
 
-1. 在 Supabase 建立新專案。
-2. 開啟 SQL Editor，執行 `supabase-schema.sql`。
-3. 從 Project Settings → API 取得 Project URL 與 `anon` key。不要使用 `service_role`。
-4. 複製 `sync-config.example.js` 的內容到 `sync-config.js`，填入 URL 與 anon key。
-5. 在 Authentication → URL Configuration，將 GitHub Pages 網址加入 Site URL 與 Redirect URLs，例如 `https://帳號.github.io/Anime/`。
-6. 在 Authentication → Providers 啟用 Email；依需求選擇 Magic Link 或 Email OTP。
-7. 部署後用兩個瀏覽器測試：登入、手動上傳、另一裝置下載、修改同一作品後再次合併。
+## 建立隔離測試專案
 
-同步採 local-first。未設定或服務離線時，本機動漫、活動修正、設定與觀看歷史仍正常運作。資料表啟用 RLS，使用者只能讀寫自己的 `user_id`。
+1. 在 Supabase 建立獨立測試專案。先確認資料庫可以使用 Data API，且沒有同名同步資料表或函式。
+2. 在測試專案的 **SQL Editor** 依序執行 `supabase-schema.sql`、`supabase-sync-revisions.sql`。第一份只在新專案執行一次。第二份提供版本比對和衝突保護，須成功執行後才啟用同步。
+3. 在專案的 **Connect** 取得 **Project URL** 和 **Publishable key**。將它們填入隔離測試站的同步設定。設定欄位仍沿用 `supabaseUrl` 和 `anonKey`，後者可填 publishable key。資料庫密碼、secret key 與 `service_role` 由管理者保管。 [Supabase API 金鑰](https://supabase.com/docs/guides/getting-started/api-keys)
+4. 在 **Authentication → Sign In / Providers** 確認 Email 登入已開啟。使用預設 Magic Link 範本，再到 **Authentication → URL Configuration** 加入隔離站的完整回呼網址，包含 `/Anime/`。Supabase 內建寄信只支援專案團隊成員。 [回呼設定](https://supabase.com/docs/guides/auth/redirect-urls) · [寄信設定](https://supabase.com/docs/guides/auth/auth-smtp)
+
+## 驗收同步
+
+- 從隔離站的「設定／同步」寄送 Magic Link，開信後應回到同一測試站。確認顯示正確的登入及同步狀態。
+- 同一帳號在兩個獨立瀏覽器或裝置驗證首次綁定和收藏下載。離線分別修改不同資料，再恢復網路，確認兩邊變更、下修進度、歷史及刪除標記都保留。
+- 修改同一資料並核對取消及選擇版本的結果。增加獨立帳號查驗資料隔離，登出後原裝置仍可讀取與匯出收藏。
+
+收藏先保存在使用者瀏覽器。同步未設定或無網路時，既有本機資料仍可查看。雲端資料表啟用資料列存取權限，登入帳號只能讀取自己的收藏，寫入時會檢查帳號和雲端版本。

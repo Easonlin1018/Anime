@@ -630,7 +630,7 @@
     "sha": "638b09ef4b9f258f6e24108199faa595fff6ec94",
     "baseSha": "83cf4588f8cf7fad623226ea98ca1c820af9cd39",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/40",
-    "status": "deployment-verification-blocked",
+    "status": "hosted-acceptance-in-progress",
     "verification": {
       "node": {
         "status": "passed",
@@ -685,12 +685,52 @@
         "passed": 268,
         "total": 268,
         "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479767/artifacts/16669401634"
+      },
+      "hostedSupabase": {
+        "status": "partially-passed",
+        "productSha": "638b09ef4b9f258f6e24108199faa595fff6ec94",
+        "checkoutSha": "1e9ff8ec6280c0bcfea506661da87453c462e683",
+        "database": {
+          "appliedInOneTransaction": true,
+          "rls": true,
+          "rowOwnerPolicies": 4,
+          "revisionColumns": 2,
+          "authenticatedOwnReadsOnly": true,
+          "authenticatedDirectWrites": false,
+          "anonymousRead": false,
+          "anonymousRpc": false,
+          "loginOnlyRevisionRpc": true
+        },
+        "auth": {
+          "testPasswordLogin": "passed",
+          "emailMagicLink": "pending",
+          "physicalDevices": "pending"
+        },
+        "sync": {
+          "twoBrowserContexts": "passed",
+          "crossAccountIsolation": "passed",
+          "offlineDisjointMerge": "pending",
+          "sameFieldChoice": "pending",
+          "deleteTombstone": "pending",
+          "initialOwnerRevision": 1,
+          "independentOwnerRevision": 1,
+          "cleanContextPull": {
+            "fixtureRowsUnchanged": true,
+            "revisionBefore": 5,
+            "revisionAfter": 7,
+            "revisionAdvancedDuringPull": true
+          },
+          "latestStage": "offline-online-device-upload",
+          "latestCode": "sync-state-not-reached",
+          "latestSyncState": "conflict-or-retry"
+        }
       }
     },
     "pendingAcceptance": [
-      "No hosted Supabase test project exists. Authorized test project and accounts needed.",
-      "Hosted schema, RLS, sign-in, two-device and two-account acceptance.",
-      "Exact iPhone platform checks before any production release."
+      "Finish real Hosted offline and collision verification.",
+      "Complete the email Magic Link round trip.",
+      "Investigate why existing synced collections increment the cloud revision during a read from a fresh context. Recorded collection projections remained equal.",
+      "Integrate sync into a new candidate based on production v37 and independently validate that candidate, including its iPhone Safari and Home Screen gates."
     ],
     "implementationSessionId": "01a24ad2-3b7a-7a82-95b3-1f9693e404c8"
   },
@@ -1088,79 +1128,93 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-34",
-    "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
-    "mergeSha": "0ac936914974a3e225079a76c7de93e1e05c89f0",
+    "release": "series-storage-integration-37",
+    "productSha": "a6a57117c24cd1205e3aa0980c069d47148d1757",
+    "mergeSha": "afbaca07d8c0ab620e676be7fad9b05862287e5a",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49089371523",
-    "publishedAt": "2026-12-13T08:52:11Z",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49104160196",
+    "publishedAt": "2026-12-13T11:31:31Z",
     "publicActivityFlow": {
       "status": "passed",
-      "verifiedAt": "2026-12-13T08:52:21.497Z",
-      "verifiedResourceCount": 15,
-      "rootSha256": "14912410007d314b2f4e71ec9dde1126ae3e9edcaf6c818f578c8bf4eca0fdca",
-      "event": {
-        "id": "ext-acfb6df637f6493b",
-        "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
-        "url": "https://www.moelong.com/moelongnews/archives/70870",
-        "start": "2026-12-03",
-        "end": "2026-12-17",
-        "address": "台北市大安區忠孝東路四段181巷33號1樓",
-        "publisher": "萌朧動漫情報網",
-        "publisherRole": "media"
+      "verifiedAt": "2026-12-13T11:31:32.840Z",
+      "verifiedResourceCount": 16,
+      "rootSha256": "9202a758a1da989e8bae4866393bf8376b3daba8ba1141e62d246b3a1b3ee615",
+      "eventsSha256": "4d7339777f5654b003c9c9837b58f65d03ffb7aade3d5d9fb372f467647ec377",
+      "active": 43,
+      "archived": 23,
+      "popup": "ext-acfb6df637f6493b",
+      "songshanReports": 3,
+      "huashanReports": 5
+    },
+    "publicScheduleFlow": {
+      "status": "passed",
+      "verifiedAt": "2026-12-13T11:31:32.840Z",
+      "catalogSha256": "a550895e41539764703e077630f004ad3364d33b96f323816cfcc59946ad487c",
+      "record": {
+        "manga": {
+          "provider": "anilist",
+          "id": "103255"
+        },
+        "nextChapterDate": "2026-12-22",
+        "source": {
+          "publisher": "k-manga",
+          "language": "en",
+          "market": "platform",
+          "kind": "next-chapter",
+          "url": "https://kmanga.kodansha.com/title/10027/episode/369932",
+          "checkedOn": "2026-12-13",
+          "expiresOn": "2026-12-22"
+        }
       },
-      "scoutSessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
-      "liveSearch": {
-        "first-open": {
-          "at": "2026-12-13T08:52:14.833Z",
-          "phase": "first-open",
-          "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
-          "browser": "159.0.4402.55",
-          "initialHttp": 200,
-          "firstOpen": {
-            "release": "series-storage-integration-34",
-            "url": "https://easonlin1018.github.io/Anime/",
-            "online": true,
-            "scope": "https://easonlin1018.github.io/Anime/",
-            "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-34",
-            "shellCache": "anime-tracker-v11-series-storage-integration-34-shell-1797151934212-485764689-940831408",
-            "width": 390,
-            "scrollWidth": 390
-          },
-          "navigations": [
+      "mobileFirstOpen": {
+        "status": "passed",
+        "release": "series-storage-integration-37",
+        "scoutSessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+        "firstOpen": {
+          "verifiedAt": "2026-12-13T11:31:36.660Z",
+          "profile": "empty",
+          "engine": "mobile WebKit",
+          "viewport": "390x844",
+          "firstManualNavigations": 1,
+          "noManualReload": true,
+          "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-37"
+        },
+        "activities": {
+          "verifiedAt": "2026-12-13T11:31:37.665Z",
+          "feedSha256": "4d7339777f5654b003c9c9837b58f65d03ffb7aade3d5d9fb372f467647ec377",
+          "found": [
             {
-              "target": "https://easonlin1018.github.io/Anime/",
-              "at": "2026-12-13T08:52:13.672Z"
+              "query": "偶像盛典感謝祭",
+              "id": "ext-4bdc12db351c0ed8",
+              "visibleCards": 1,
+              "sourceCount": 3
             },
             {
-              "target": "https://easonlin1018.github.io/Anime/",
-              "at": "2026-12-13T08:52:14.370Z"
+              "query": "動漫主場",
+              "id": "ext-587b194a543db278",
+              "visibleCards": 1,
+              "sourceCount": 5
+            },
+            {
+              "query": "我們不可能成為戀人",
+              "id": "ext-acfb6df637f6493b",
+              "visibleCards": 1,
+              "sourceCount": 1
             }
-          ],
-          "manualRefreshes": 0,
-          "profileWasEmpty": true,
-          "workerSha256": "bea19b909aeb5cf4063c1915133e4a34cb4f9e81189f306c73ea190610f69282"
+          ]
         },
-        "popup-card": {
-          "at": "2026-12-13T08:52:15.055Z",
-          "phase": "popup-card",
-          "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
-          "query": "我們不可能成為戀人",
-          "cardCount": 1,
-          "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
-          "dates": "活動期間：2026/12/03 ～ 2026/12/17",
-          "address": "📍 地址：台北市大安區忠孝東路四段181巷33號1樓",
-          "sourceStatus": "🟢 進行中 媒體報導 地點已確認",
-          "originalArticle": "https://www.moelong.com/moelongnews/archives/70870",
-          "uiRelease": "series-storage-integration-34"
-        },
-        "opened-original-article": {
-          "at": "2026-12-13T08:52:15.842Z",
-          "phase": "opened-original-article",
-          "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
-          "url": "https://www.moelong.com/moelongnews/archives/70870",
-          "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
-          "noAccountUsed": true
+        "manga": {
+          "verifiedAt": "2026-12-13T11:31:38.981Z",
+          "catalogueSha256": "a550895e41539764703e077630f004ad3364d33b96f323816cfcc59946ad487c",
+          "label": "下一話：2026年12月22日 時間待定 · K MANGA 英文版 設定",
+          "source": {
+            "url": "https://kmanga.kodansha.com/title/10027/episode/369932",
+            "title": "Fairy Tail: 100 Years Quest | CHAPTER 226 PATERNAL FEELINGS / K MANGA - You can read the latest chapter on the Kodansha official comic site!",
+            "updateNotice": "Next update available 12/22"
+          },
+          "manualDateStillBlank": true,
+          "readingUnchanged": true,
+          "offlinePreview": true
         }
       }
     }
@@ -3144,15 +3198,15 @@
       "id": "T05",
       "priority": "P1",
       "title": "安全跨裝置同步",
-      "status": "deployment-verification-blocked",
-      "blocker": "On 2026-12-13 the maintainer confirmed there is no Supabase test project. A hosted project and test accounts are required for Auth, deployed RLS and two-device acceptance. Formal sync config remains null.",
-      "evidence": "Exact v36 Node 715/715 and browser 28/28. Isolated PostgreSQL tested schema, RLS, cross-account protection, compare-and-save and idempotent replay; two independent browser contexts converged against an isolated transport. Hosted Auth, the deployed RLS and two-device acceptance require an authorized project and test accounts.",
+      "status": "hosted-acceptance-in-progress",
+      "blocker": "Real Hosted offline and collision acceptance is in progress. Email Magic Link and release-stack validation are pending.",
+      "evidence": "Exact v36: Node 715/715 and browser 28/28. The independent hosted test project runs the authorized schema. Verified real password sessions, revision writes, immutable shell resources, two independent Chromium contexts on one workstation, and bidirectional isolation between two real test accounts.",
       "candidateSha": "638b09ef4b9f258f6e24108199faa595fff6ec94",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "ref": "https://github.com/Easonlin1018/Anime/tree/feat/cloud-sync-safety",
       "previousReviewedCandidate": "57bcdb7930d0d615ba95f7c1560e45828cb14a09",
       "pullRequest": "https://github.com/Easonlin1018/Anime/pull/40",
-      "pending": "Authorized hosted test project and test accounts. Hosted schema, RLS, sign-in, two-device and two-account acceptance. Exact Sentinel, Scout and iPhone platform checks before any production release.",
+      "pending": "Finish real Hosted offline and collision verification. Complete the email Magic Link round trip. Investigate why existing synced collections increment the cloud revision during a read from a fresh context. Recorded collection projections remained equal. Integrate sync into a new candidate based on production v37 and independently validate that candidate, including its iPhone Safari and Home Screen gates.",
       "reviewedSha": "638b09ef4b9f258f6e24108199faa595fff6ec94"
     },
     {
@@ -3958,5 +4012,103 @@
     ],
     "candidateSha": "1d93f50fe88e45f8c1a7bc9b80fad758a416d35c",
     "scope": "Mobile WebKit exact candidate; Edge and WebKit prior matching cases with unchanged real feed. Verified adjacent installment labels, completed priority and search."
+  },
+  "previousV34ProductionRelease": {
+    "release": "series-storage-integration-34",
+    "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
+    "mergeSha": "0ac936914974a3e225079a76c7de93e1e05c89f0",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49089371523",
+    "publishedAt": "2026-12-13T08:52:11Z",
+    "publicActivityFlow": {
+      "status": "passed",
+      "verifiedAt": "2026-12-13T08:52:21.497Z",
+      "verifiedResourceCount": 15,
+      "rootSha256": "14912410007d314b2f4e71ec9dde1126ae3e9edcaf6c818f578c8bf4eca0fdca",
+      "event": {
+        "id": "ext-acfb6df637f6493b",
+        "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
+        "url": "https://www.moelong.com/moelongnews/archives/70870",
+        "start": "2026-12-03",
+        "end": "2026-12-17",
+        "address": "台北市大安區忠孝東路四段181巷33號1樓",
+        "publisher": "萌朧動漫情報網",
+        "publisherRole": "media"
+      },
+      "scoutSessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+      "liveSearch": {
+        "first-open": {
+          "at": "2026-12-13T08:52:14.833Z",
+          "phase": "first-open",
+          "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
+          "browser": "159.0.4402.55",
+          "initialHttp": 200,
+          "firstOpen": {
+            "release": "series-storage-integration-34",
+            "url": "https://easonlin1018.github.io/Anime/",
+            "online": true,
+            "scope": "https://easonlin1018.github.io/Anime/",
+            "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-34",
+            "shellCache": "anime-tracker-v11-series-storage-integration-34-shell-1797151934212-485764689-940831408",
+            "width": 390,
+            "scrollWidth": 390
+          },
+          "navigations": [
+            {
+              "target": "https://easonlin1018.github.io/Anime/",
+              "at": "2026-12-13T08:52:13.672Z"
+            },
+            {
+              "target": "https://easonlin1018.github.io/Anime/",
+              "at": "2026-12-13T08:52:14.370Z"
+            }
+          ],
+          "manualRefreshes": 0,
+          "profileWasEmpty": true,
+          "workerSha256": "bea19b909aeb5cf4063c1915133e4a34cb4f9e81189f306c73ea190610f69282"
+        },
+        "popup-card": {
+          "at": "2026-12-13T08:52:15.055Z",
+          "phase": "popup-card",
+          "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
+          "query": "我們不可能成為戀人",
+          "cardCount": 1,
+          "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
+          "dates": "活動期間：2026/12/03 ～ 2026/12/17",
+          "address": "📍 地址：台北市大安區忠孝東路四段181巷33號1樓",
+          "sourceStatus": "🟢 進行中 媒體報導 地點已確認",
+          "originalArticle": "https://www.moelong.com/moelongnews/archives/70870",
+          "uiRelease": "series-storage-integration-34"
+        },
+        "opened-original-article": {
+          "at": "2026-12-13T08:52:15.842Z",
+          "phase": "opened-original-article",
+          "productSha": "709565b6e1c8c33a19e691f7545d98f7e46e4245",
+          "url": "https://www.moelong.com/moelongnews/archives/70870",
+          "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
+          "noAccountUsed": true
+        }
+      }
+    }
+  },
+  "previousV35ProductionRelease": {
+    "release": "series-storage-integration-35",
+    "productSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
+    "mergeSha": "daeadf64b9da8b81ce6edd8484908929823713e2",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49103283873",
+    "publishedAt": "2026-12-13T11:22:03Z",
+    "publicActivityFlow": {
+      "status": "passed",
+      "verifiedAt": "2026-12-13T11:22:07.598Z",
+      "verifiedResourceCount": 15,
+      "rootSha256": "cd1319239ab6997a73e87db9a06fcec3ff9a72bb0687c3af3068d055a9ba784c",
+      "eventsSha256": "4d7339777f5654b003c9c9837b58f65d03ffb7aade3d5d9fb372f467647ec377",
+      "active": 43,
+      "archived": 23,
+      "popup": "ext-acfb6df637f6493b",
+      "songshanReports": 3,
+      "huashanReports": 5
+    }
   }
 }
