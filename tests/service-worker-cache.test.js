@@ -9,8 +9,8 @@ const { webcrypto } = require("node:crypto");
 
 const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-const RELEASE = "series-storage-integration-29";
-const VERSION = "anime-tracker-v11-series-storage-integration-29";
+const RELEASE = "series-storage-integration-30";
+const VERSION = "anime-tracker-v11-series-storage-integration-30";
 const LEGACY = "anime-tracker-v11-currently-watching-1";
 const base = "https://isolated.example/Anime/";
 const release = "releases/" + RELEASE + "/";
@@ -18,6 +18,7 @@ const absolute = value => new URL(typeof value === "string" ? value : value.url,
 const releaseFile = url => new URL(url).pathname.slice(new URL(release, base).pathname.length);
 const mime = file => file.endsWith(".html") ? "text/html" : file.endsWith(".css") ? "text/css" : "text/javascript";
 const shellText = file => fs.readFileSync(path.join(root, release, file), "utf8").replace(/^\uFEFF/u, "").replace(/\r\n/g,"\n");
+const eventFeed = id => JSON.stringify({events:[{id,title:id}]});
 
 function runtime(options = {}) {
     const listeners = new Map(), stores = new Map();
@@ -36,7 +37,7 @@ function runtime(options = {}) {
         if (options.badUrl?.(url)) return new Response("Synthetic failed response", { status:503 });
         const physicalRelease = url.startsWith(absolute(release));
         const file = physicalRelease ? releaseFile(url) : new URL(url).pathname;
-        const body = options.bodyOverride?.(url) ?? (physicalRelease ? shellText(file) : '{"events":["synthetic current"]}');
+        const body = options.bodyOverride?.(url) ?? (physicalRelease ? shellText(file) : eventFeed("synthetic current"));
         const type = options.mimeOverride?.(url) ?? (physicalRelease ? mime(file) : "application/json");
         return new Response(body, { status:200, headers:{ "Content-Type":type } });
     };
@@ -245,7 +246,7 @@ test("wrong-release and quota-failed repairs leave previous caches and events av
     await run.dispatch("install");
     const original = run.shells()[0];
     run.stores.get(original).delete(absolute(release + "v11-core.js"));
-    run.seed(LEGACY, "events.json", '{"events":["legacy cached"]}');
+    run.seed(LEGACY, "events.json", eventFeed("legacy cached"));
     run.seed("other-app", release + "v11-core.js", "FOREIGN CORE");
     const before = [...run.stores.get(original)];
     run.options.bodyOverride = url => url.endsWith("/v11-core.js") ? "OLD CORE" : undefined;
@@ -258,7 +259,7 @@ test("wrong-release and quota-failed repairs leave previous caches and events av
     assert.ok(run.stores.has("other-app"));
     assert.equal(run.trace.globalMatches, 0);
     run.options.offline = true;
-    assert.equal(await (await run.fetch("./events.json?t=3")).response.text(), '{"events":["legacy cached"]}');
+    assert.equal(await (await run.fetch("./events.json?t=3")).response.text(), eventFeed("legacy cached"));
     run.options.offline = false;
     run.options.quota = undefined;
     assert.equal(await (await run.fetch("./", "navigate")).response.text(), shellText("index.html"));
@@ -266,20 +267,20 @@ test("wrong-release and quota-failed repairs leave previous caches and events av
 
 test("legacy event snapshots survive update and are superseded only by valid online events", async () => {
     const run = runtime();
-    run.seed(LEGACY, "./events.json?kind=upcoming", '{"events":["legacy"]}');
-    run.seed("other-app", "./events.json?kind=archive", '{"events":["foreign"]}');
+    run.seed(LEGACY, "./events.json?kind=upcoming", eventFeed("legacy"));
+    run.seed("other-app", "./events.json?kind=archive", eventFeed("foreign"));
     await run.dispatch("install");
     await run.dispatch("activate");
     run.options.offline = true;
     const events = timestamp => run.fetch(`./events.json?t=${timestamp}&kind=upcoming`);
-    assert.equal(await (await events(1)).response.text(), '{"events":["legacy"]}');
+    assert.equal(await (await events(1)).response.text(), eventFeed("legacy"));
     await assert.rejects(run.fetch("./events.json?t=2&kind=archive"));
     run.options.offline = false;
     run.options.bodyOverride = url => url.includes("events.json") ? "<html>HTML is not an event feed</html>" : undefined;
-    assert.equal(await (await events(3)).response.text(), '{"events":["legacy"]}');
+    assert.equal(await (await events(3)).response.text(), eventFeed("legacy"));
     run.options.bodyOverride = undefined;
     const fresh = await (await events(4)).response.text();
-    assert.equal(fresh, '{"events":["synthetic current"]}');
+    assert.equal(fresh, eventFeed("synthetic current"));
     assert.deepEqual(run.trace.requests.at(-1), { url:absolute("./events.json?t=4&kind=upcoming"), cache:"no-store", redirect:undefined });
     run.options.offline = true;
     assert.equal(await (await events(5)).response.text(), fresh);
@@ -288,10 +289,33 @@ test("legacy event snapshots survive update and are superseded only by valid onl
 
 test("a full runtime cache does not suppress valid online events or remove previous offline events", async () => {
     const run = runtime({ quota:() => true });
-    run.seed(LEGACY, "./events.json", '{"events":["legacy"]}');
+    run.seed(LEGACY, "./events.json", eventFeed("legacy"));
     assert.equal((await run.fetch("./events.json?t=1")).response.status, 200);
     run.options.offline = true;
-    assert.equal(await (await run.fetch("./events.json?t=2")).response.text(), '{"events":["legacy"]}');
+    assert.equal(await (await run.fetch("./events.json?t=2")).response.text(), eventFeed("legacy"));
+});
+
+test("malformed event feeds do not overwrite cache or get served when already cached", async () => {
+    const run = runtime();
+    const runtimeCache = run.config.DATA_CACHE;
+    const key = "./events.json";
+    const broken = '{"events":{"error":"upstream failure"},"archive":[]}';
+    run.options.bodyOverride = () => broken;
+    assert.equal((await run.fetch(key)).response.status, 502);
+    run.seed(runtimeCache,key,eventFeed("current"));
+    const onlineFallback = (await run.fetch(key)).response;
+    assert.equal(onlineFallback.headers.get("X-Anime-Event-Fallback"),"invalid-feed");
+    assert.equal(await onlineFallback.text(),eventFeed("current"));
+    assert.equal(await (await (await run.open(runtimeCache)).match(key)).text(),eventFeed("current"));
+
+    run.seed(runtimeCache,key,broken);
+    run.seed(LEGACY,key,eventFeed("legacy"));
+    run.options.offline = true;
+    const offlineFallback = (await run.fetch(key)).response;
+    assert.equal(offlineFallback.headers.get("X-Anime-Event-Fallback"),"unavailable");
+    assert.equal(await offlineFallback.text(),eventFeed("legacy"));
+    assert.equal(await (await (await run.open(runtimeCache)).match(key)).text(),broken);
+    assert.deepEqual(run.trace.deleted,[]);
 });
 
 test("the worker fails closed for uncontrolled legacy app windows", async () => {

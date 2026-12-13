@@ -141,7 +141,8 @@ test("fresh isolated launch is responsive and controlled by the verified worker"
             await expect(page.locator("#v11-export")).toBeVisible();
             await anime.click();
         }
-        await expect(page.locator("#anime-list-search")).toBeVisible();
+        await expect(page.locator("#search-input")).toBeVisible();
+        await expect(page.getByRole("button",{name:"匯入 JSON 備份"})).toBeVisible();
         const state = await page.evaluate(async () => {
             const registration = await navigator.serviceWorker.getRegistration();
             return {
@@ -414,8 +415,9 @@ test("fresh ONA additions distinguish the automatic broadcast category from an e
         await openApp(page, release);
         const read = () => page.evaluate(key => JSON.parse(localStorage.getItem(key) || "[]"), rowsKey);
         expect(await read()).toEqual([]);
-        await page.locator("#add-section > summary").click();
-        await page.locator("#search-input").fill(medias[0].title.native);
+        const titleSearch = page.locator("#search-input");
+        if (!(await titleSearch.isVisible())) await page.locator("#add-section > summary").click();
+        await titleSearch.fill(medias[0].title.native);
         await page.locator("#search-btn").click();
         const add = page.locator(`[data-add-single-anime-search-result="${medias[0].id}"]`);
         await expect(add).toBeVisible();
