@@ -629,7 +629,7 @@
     "sha": "35d234258417cbe347b3216145ecf69d245bfb7e",
     "baseSha": "83cf4588f8cf7fad623226ea98ca1c820af9cd39",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/41",
-    "status": "candidate-platform-test",
+    "status": "awaiting-home-screen-environment",
     "verification": {
       "node": {
         "status": "passed",
@@ -676,7 +676,7 @@
         }
       },
       "iosHomeScreen": {
-        "status": "retrying",
+        "status": "home-screen-installation-unverified",
         "productSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
         "checkoutSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
         "previewRevision": "35d234258417cbe347b3216145ecf69d245bfb7e",
@@ -688,7 +688,14 @@
         "toolRetry": {
           "checkoutSha": "88428185335d83a2585f21211d8a9d727b32c0a9",
           "productSha": "35d234258417cbe347b3216145ecf69d245bfb7e",
-          "url": "https://github.com/Easonlin1018/Anime/actions/runs/49098035029"
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/49098035029",
+          "status": "failed-in-xctest",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49098035029/artifacts/16670216799",
+          "detail": "v35 verified in Safari; the native keyboard introduction was dismissed; XCTest timed out evaluating the Apple installation sheet before Home Screen launch."
+        },
+        "repeatedAttempt": {
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49096479383/artifacts/16669184045",
+          "result": "The second standard run timed out waiting for the initial Safari shell."
         }
       },
       "browser": {
@@ -700,7 +707,8 @@
       }
     },
     "pendingAcceptance": [
-      "Exact iPhone Simulator Home Screen retry and release approval."
+      "iPhone Simulator Home Screen install, standalone launch and offline reopen in a responsive Simulator.",
+      "Production release approval."
     ]
   },
   "openDefects": [],
