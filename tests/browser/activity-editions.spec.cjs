@@ -115,6 +115,45 @@ test("one activity keeps old favorites, hidden states, manual overrides and orig
         expect(live).toEqual({ added:2, corrections:0, rows:[
             [first.id,corrected.eventStartDate,["11:00"]],[other.id,other.eventStartDate,["18:00"]]
         ] });
+
+        const original = { ...report("revived-a","「潮汐製本展」原公告","原刊媒體甲"),eventStartDate:dayAfter(-12),eventEndDate:dayAfter(-6),eventStatus:"expired" };
+        const storedMirror = { ...report("revived-b","「潮汐製本展」媒體回顧","原刊媒體乙"),eventStartDate:dayAfter(-12),eventEndDate:dayAfter(-6),eventStatus:"expired" };
+        const returning = { ...storedMirror,eventStartDate:dayAfter(4),eventEndDate:dayAfter(8),lastSeenAt:new Date().toISOString() };
+        setCatalog([], [edition(original,storedMirror)]);
+        await page.evaluate(({prefsKey,overridesKey,id}) => {
+            const storedPrefs = JSON.parse(localStorage.getItem(prefsKey));
+            const storedOverrides = JSON.parse(localStorage.getItem(overridesKey));
+            localStorage.setItem(prefsKey,JSON.stringify({...storedPrefs,[id]:{state:"going"}}));
+            localStorage.setItem(overridesKey,JSON.stringify({...storedOverrides,[id]:{title:"舊典藏的人工活動名稱"}}));
+        },{prefsKey,overridesKey,id:original.id});
+        await page.reload();
+        await appReady(page,preview.release);
+        await page.locator('[data-v11-page="events"]').click();
+        await page.locator('#event-tabs [data-tab="archive"]').click();
+        await expect(cards).toHaveCount(1);
+        await expect(cards.first()).toContainText("舊典藏的人工活動名稱");
+
+        const conflict = await page.evaluate(({returning,id}) => {
+            const added = mergeLiveSearchEvents([{...returning,url:"https://unrelated.example/new-article"}]);
+            return { added, archive:eventArchive.some(row=>row.id===id), active:eventList.length };
+        },{returning,id:original.id});
+        expect(conflict).toEqual({ added:0, archive:true, active:0 });
+        const revived = await page.evaluate(({returning,id}) => {
+            const added = mergeLiveSearchEvents([returning]);
+            const repeated = mergeLiveSearchEvents([{...returning,eventStartDate:returning.eventEndDate}]);
+            const row = eventList.find(row => row.id===id);
+            setEventTab("all");
+            return { added,repeated,alias:row?.eventAliasIds,period:[row?.eventStartDate,row?.eventEndDate],
+                archives:eventArchive.map(row=>row.id),active:eventList.map(row=>row.id) };
+        },{returning,id:original.id});
+        expect(revived).toEqual({ added:0,repeated:0,alias:[original.id,storedMirror.id],period:[returning.eventEndDate,returning.eventEndDate],
+            archives:[],active:[original.id] });
+        await expect(cards).toHaveCount(1);
+        await expect(cards.first()).toHaveAttribute("data-event-id",original.id);
+        await expect(cards.first()).toContainText("舊典藏的人工活動名稱");
+        await expect(cards.first().getByRole("button",{name:"要去"})).toHaveClass(/selected/);
+        await expect(cards.first().getByRole("link",{name:"原刊媒體甲",exact:true})).toHaveAttribute("href",original.url);
+        await expect(cards.first().getByRole("link",{name:"原刊媒體乙",exact:true})).toHaveAttribute("href",storedMirror.url);
     } finally {
         await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
     }

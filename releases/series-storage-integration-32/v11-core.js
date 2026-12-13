@@ -5020,9 +5020,43 @@
         return [...links.values()];
     }
 
+    function activitySourceIdentityProof(stored, incoming) {
+        const members = event => Array.isArray(event?.eventSources) && event.eventSources.length ? event.eventSources.filter(isActivityRecord) : [event];
+        const urls = source => [source.url,source.discoveryUrl,...arrayOf(source.alternateSourceUrls)].map(canonicalEventUrl).filter(Boolean);
+        return members(stored).some(original => members(incoming).some(source => {
+            if (!original?.id || String(original.id) !== String(source?.id)) return false;
+            const oldUrl = canonicalEventUrl(original.url), newUrl = canonicalEventUrl(source.url);
+            if (oldUrl && oldUrl === newUrl) return true;
+            if (differentEventUrlsAtSameEndpoint(oldUrl,newUrl)) return false;
+            const recorded = urls(original);
+            return urls(source).some(url => recorded.includes(url));
+        }));
+    }
+
     function activitySourceScopeConflict(left, right) {
         const comparable = (a,b) => a.length > 0 && b.length > 0 && !a.some(value => b.includes(value));
         const normalize = value => normalizeText(value).replace(/臺/g,"台");
+        const leftName = typeof left.eventName === "string" ? normalize(left.eventName) : "";
+        const rightName = typeof right.eventName === "string" ? normalize(right.eventName) : "";
+        if (leftName && rightName && leftName !== rightName) return true;
+        const namedScopes = event => {
+            const heading = String(event.title || "").normalize("NFKC")
+                .split(/\b20\d{2}[./-]\d{1,2}[./-]\d{1,2}|\d{1,2}\s*(?:[./-]\s*\d{1,2}|月\s*\d{1,2})|即日起|限時開張|盛大登場|正式登場|即將登場|免費入場|限定特典|限定周邊|(?:在|於)(?:台北|臺北|新北|台中|臺中|台南|臺南|高雄)|[！!｜|，,。；;]/u)[0];
+            return [typeof event.eventName === "string" ? event.eventName : "", ...[...heading.matchAll(/[「『]([^」』]{4,80})[」』]/gu)].map(match=>match[1])]
+                .map(normalize).filter(name => name.length >= 4 && !/^(?:台灣|台北|新北|桃園|新竹|台中|台南|高雄)?(?:動漫|動畫|遊戲|漫畫)?(?:活動|主題|快閃|展覽|特展|嘉年華|快閃店|活動資訊|快閃活動|精彩回顧)$/u.test(name));
+        };
+        if (comparable(namedScopes(left),namedScopes(right))) return true;
+        const cityNames = ["台北","新北","基隆","桃園","新竹","苗栗","台中","彰化","南投","雲林","嘉義","台南","高雄","屏東","宜蘭","花蓮","台東","澎湖","金門","連江"];
+        const scopedCity = event => {
+            const cities = [...new Set(arrayOf(event.locations).map(value => normalize(value).replace(/[市縣]$/u,""))
+                .filter(value => cityNames.includes(value)))];
+            const address = normalize(event.address);
+            const addressCity = cityNames.find(city => address.startsWith(`${city}市`) || address.startsWith(`${city}縣`));
+            if (cities.length > 1 || (cities.length && addressCity && cities[0] !== addressCity)) return "";
+            return cities[0] || addressCity || "";
+        };
+        const leftCity = scopedCity(left), rightCity = scopedCity(right);
+        if (leftCity && rightCity && leftCity !== rightCity) return true;
         const sessions = event => {
             const printed = String(event.title || "").normalize("NFKC");
             const times = [...printed.matchAll(/\b(?:[01]?\d|2[0-3])[:：][0-5]\d\b/gu)].map(match=>match[0]);
@@ -5082,7 +5116,8 @@
                 + Number(Boolean(item.eventStartDate)) + Number(Boolean(item.eventEndDate));
             const evidenceDifference = evidenceQuality(row) - evidenceQuality(previous);
             const seenAt = item => Date.parse(item.lastSeenAt || item.publishedAt) || 0;
-            const sameSourceCorrection = row.id && row.id === previous.id && seenAt(row) >= seenAt(previous) && evidenceDifference >= 0;
+            const sameSourceCorrection = (row.id && row.id === previous.id || activitySourceIdentityProof(previous,row))
+                && seenAt(row) >= seenAt(previous) && evidenceDifference >= 0;
             const preferred = sameSourceCorrection || evidenceDifference > 0 ? row : evidenceDifference < 0 ? previous : canonical;
             const mergedSources = new Map([...sources(previous), ...sources(row)].filter(isActivityRecord)
                 .map(source => [`${source.id || ""}|${canonicalEventUrl(source.url)}`,source]));
@@ -5270,7 +5305,7 @@
         updateAnimeProgress, commitAnimeProgress, updateAnimeReviewProgress, commitAnimeReviewProgress,
         createBackup, normalizeImportedBackup, validateBackup, verifyAnimeBackup, importBackup, mergeById,
         searchFilterSort, matchesAnimeFilters, applyBatch, watchStats, resetWatchStatistics, restoreWatchStatistics, calendarItems,
-        canonicalEventUrl, areDuplicateEvents, mergeDuplicateEvents, activityRecordIds, activitySourceLinks, mergeActivityRows,
+        canonicalEventUrl, areDuplicateEvents, mergeDuplicateEvents, activityRecordIds, activitySourceLinks, activitySourceIdentityProof, mergeActivityRows,
         activityPreference, activityDisplayOverride, matchEventToAnime, filterEventsForAnime, mergeCloudPayload,
         pruneTombstones, purgeExpiredTombstones, shouldCacheRequest, normalizeText, toTraditionalChinese,
         hasManualAnimeTitle, hasAnimeParentRelation, isSafeAnimeSeriesRelation, buildVerifiedAnimeSeriesMetadata,

@@ -645,7 +645,7 @@
             <button type="button" class="event-reload" onclick="loadEvents(true)">重新載入</button>
         </div>
 
-        <div id="event-status" class="event-status">正在讀取活動資料……</div>
+        <div id="event-status" class="event-status" role="status">正在讀取活動資料……</div>
 
         <div class="event-tabs" id="event-tabs">
             <button data-tab="all" class="active" onclick="setEventTab('all')">全部</button>
@@ -681,6 +681,10 @@
                 <button type="button" onclick="exportEventData()">匯出活動資料</button>
                 <input type="file" id="event-import-file" accept=".json,application/json" hidden onchange="importEventData(event)">
                 <button type="button" onclick="document.getElementById('event-import-file').click()">匯入活動資料</button>
+            </div>
+            <div class="collection-tools-body">
+                <strong>更新診斷</strong>
+                <ul id="event-diagnostics" class="tiny-note" style="overflow-wrap:anywhere"></ul>
             </div>
         </details>
         <div id="event-count" class="anime-meta"></div>
@@ -771,7 +775,7 @@
 </div>
 
 <script src="releases/series-storage-integration-32/vendor/opencc-js-1.4.1-full.js" integrity="sha256-8E6PcA06NrAaMrsPBR5uWv9LKd0csZ8Hh7sMlZq+Nqg=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-32/v11-core.js" integrity="sha256-8vXRVWVFa2QCNndM0Cz0WAxYKBBu9X/dsaI6I/IAIe8=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-32/v11-core.js" integrity="sha256-tCv0HORuCWI+apF9tpzOb388k42sWJVuzA0VMsp2cT8=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script>
 const STORAGE_KEY = "anime_list_v8_8";
 const ANIME_SORT_KEY = "anime_list_sort_v10_6";
@@ -787,6 +791,7 @@ let animeListSort = localStorage.getItem(ANIME_SORT_KEY) || "watching-first";
 let eventList = [];
 let eventArchive = [];
 let eventMeta = {};
+let latestEventLoad = 0;
 let eventTab = "all";
 let activeWorkSearch = { query: "", terms: [], animeId: "", mediaContext: null };
 let animeSyncing = false;
@@ -4485,12 +4490,12 @@ function mergeLiveSearchEvents(events) {
     const positionsById = new Map();
     const refreshedIds = new Set();
     const locallyEditedIds = new Set([...Object.keys(eventPrefs), ...Object.keys(eventOverrides), ...Object.keys(eventAnimeOverrides)]);
-    const keyFor = event => window.AnimeTrackerV11?.canonicalEventUrl(event.url) || event.id || `${normalizeMatchText(event.title)}|${event.eventStartDate || ""}`;
+    const keyFor = event => AnimeTrackerV11.canonicalEventUrl(event.url);
     next.forEach((event, index) => {
         const key = keyFor(event);
         for (const id of AnimeTrackerV11.activityRecordIds(event)) if (!positionsById.has(id)) positionsById.set(id,index);
         const existing = positions.get(key);
-        if (existing === undefined || (!locallyEditedIds.has(String(next[existing].id)) && locallyEditedIds.has(String(event.id)))) positions.set(key, index);
+        if (key && (existing === undefined || (!locallyEditedIds.has(String(next[existing].id)) && locallyEditedIds.has(String(event.id))))) positions.set(key,index);
     });
     let added = 0;
 
@@ -4498,27 +4503,37 @@ function mergeLiveSearchEvents(events) {
         const key = keyFor(event);
         const eventIds = AnimeTrackerV11.activityRecordIds(event);
         const stableIndex = eventIds.map(id => positionsById.get(id)).find(index => index !== undefined);
-        if (stableIndex !== undefined && eventIds.length === 1 && keyFor(next[stableIndex]) !== key
-            && !window.AnimeTrackerV11?.areDuplicateEvents(next[stableIndex], event)) return;
-        const index = stableIndex ?? positions.get(key);
-        const previous = next[index];
+        if (stableIndex !== undefined && !AnimeTrackerV11.activitySourceIdentityProof(next[stableIndex],event)) return;
+        const archivedClaims = stableIndex === undefined ? eventArchive.filter(row =>
+            AnimeTrackerV11.activityRecordIds(row).some(id => eventIds.includes(id))) : [];
+        const confirmedArchive = archivedClaims.filter(row => AnimeTrackerV11.activitySourceIdentityProof(row,event));
+        const archived = confirmedArchive.length === 1 && ["upcoming","ongoing","ongoing-unconfirmed"].includes(event.eventStatus)
+            && (confirmedArchive[0].dateEvidence?.kind !== "verified" || event.dateEvidence?.kind === "verified") ? confirmedArchive[0] : null;
+        // An older ID claiming an unrelated article must not hide the original archive card.
+        if (archivedClaims.length && !archived) return;
+        const index = stableIndex ?? (archived ? next.length : positions.get(key));
+        const previous = archived || next[index];
         const mergedRows = previous ? AnimeTrackerV11.mergeActivityRows([previous,event]) : [];
         if (mergedRows.length === 1) {
             const [combined] = mergedRows;
             next[index] = {
-                ...combined,
+                ...(archived ? { ...combined,...event } : combined),
                 id:combined.id,
+                eventAliasIds:combined.eventAliasIds,
+                eventSources:combined.eventSources,
+                alternateSourceUrls:combined.alternateSourceUrls,
                 discoveredAt: previous.discoveredAt || event.discoveredAt,
                 workTitles: [...new Set([...(previous.workTitles || []), ...(event.workTitles || [])])],
                 matchedAliases: [...new Set([...(previous.matchedAliases || []), ...(event.matchedAliases || [])])]
             };
-            positions.set(key, index);
+            if (archived) delete next[index].archivedAt;
+            if (key) positions.set(key,index);
             for (const id of AnimeTrackerV11.activityRecordIds(next[index])) {
                 positionsById.set(id,index);
                 if (next[index].eventStatus !== "expired") refreshedIds.add(id);
             }
         } else {
-            positions.set(key, next.length);
+            if (key) positions.set(key,next.length);
             for (const id of AnimeTrackerV11.activityRecordIds(event)) positionsById.set(id,next.length);
             next.push(event);
             if (event.eventStatus !== "expired") for (const id of AnimeTrackerV11.activityRecordIds(event)) refreshedIds.add(id);
@@ -5874,21 +5889,45 @@ function fillEventFilters() {
     fillLocationChips();
 }
 
-function updateEventStatus() {
+function appendEventDiagnostic(message) {
+    const item = document.createElement("li");
+    item.textContent = message;
+    document.getElementById("event-diagnostics").append(item);
+}
+
+function updateEventStatus(loadError = "") {
     const status = document.getElementById("event-status");
-    const updateTime = eventMeta.updatedAt ? formatEventDate(eventMeta.updatedAt) : "尚未更新";
-    if (eventMeta.fetchStatus === "error") {
-        status.innerHTML = `❌ 本次自動更新失敗，但上一版有效資料仍保留。<br>${escapeHtml(eventMeta.lastError || "")}`;
-        return;
+    const state = eventMeta.fetchStatus;
+    const hasEvents = eventList.length > 0 || eventArchive.length > 0;
+    if (loadError || state === "error") {
+        status.textContent = hasEvents ? "更新暫時失敗，仍可查看先前的活動資料。" : "暫時無法取得活動資料，請稍後重新載入。";
+    } else if (state === "partial") {
+        status.textContent = hasEvents ? "部分來源尚未更新，仍可查看目前的活動資料。" : "部分來源尚未更新，目前沒有可顯示的活動。";
+    } else if (hasEvents) {
+        status.textContent = "目前的活動資料可查看。";
+    } else {
+        status.textContent = state === "success" ? "目前沒有活動資料。" : "活動資料尚未更新。";
     }
-    if (!eventMeta.updatedAt || eventMeta.fetchStatus === "not-run") {
-        status.innerHTML = "⚠️ 活動資料尚未執行更新。請到 GitHub Actions 執行『更新多來源動漫活動』。";
-        return;
+
+    const updatedAt = eventMeta.lastSuccessfulUpdateAt || (["success", "partial"].includes(state) ? eventMeta.updatedAt : "");
+    const date = typeof updatedAt === "string" && updatedAt ? new Date(updatedAt) : null;
+    if (date && Number.isFinite(date.getTime())) {
+        const time = document.createElement("time");
+        time.dateTime = date.toISOString();
+        time.textContent = new Intl.DateTimeFormat("zh-TW", { dateStyle:"short", timeStyle:"short", timeZone:"Asia/Taipei" }).format(date);
+        status.append(document.createElement("br"), "最近資料更新：", time);
     }
-    const statusText = eventMeta.fetchStatus === "partial"
-        ? "⚠️ 部分來源暫時限速；已保留舊資料並顯示成功取得的活動"
-        : "✅ 多來源活動更新正常";
-    status.innerHTML = `${statusText}<br>最後更新：${escapeHtml(updateTime)}｜目前：${eventList.length} 則｜歷史：${eventArchive.length} 則<br>新活動：${Number(eventMeta.newEventCount || 0)}｜快取沿用：${Number(eventMeta.cachedEventCount || 0)}｜429：${Number(eventMeta.rateLimitedCount || 0)}`;
+
+    document.getElementById("event-diagnostics").replaceChildren();
+    if (loadError) appendEventDiagnostic(loadError);
+    if (state) appendEventDiagnostic(`來源更新狀態：${state}`);
+    if (eventMeta.lastError) appendEventDiagnostic(`來源更新錯誤：${eventMeta.lastError}`);
+    if (eventMeta.lastAttemptAt) appendEventDiagnostic(`最近嘗試：${eventMeta.lastAttemptAt}`);
+    appendEventDiagnostic(`目前：${eventList.length} 則｜歷史：${eventArchive.length} 則`);
+    appendEventDiagnostic(`新活動：${Number(eventMeta.newEventCount || 0)}｜快取沿用：${Number(eventMeta.cachedEventCount || 0)}｜429：${Number(eventMeta.rateLimitedCount || 0)}`);
+    for (const entry of Array.isArray(eventMeta.sourceErrors) ? eventMeta.sourceErrors : []) {
+        if (entry?.error) appendEventDiagnostic(`${entry.source || "活動來源"}：${entry.error}`);
+    }
 }
 
 function editEvent(id) {
@@ -6071,17 +6110,51 @@ function renderEvents() {
 }
 
 async function loadEvents(showMessage = false) {
-    const status=document.getElementById("event-status"); status.textContent="正在讀取活動資料……";
+    const request = ++latestEventLoad;
+    document.getElementById("event-status").textContent = "正在讀取活動資料……";
+    let stage = "讀取";
+    let previous;
     try {
-        const response=await fetch(`events.json?t=${Date.now()}`,{cache:"no-store"}); if(!response.ok) throw new Error(`events.json HTTP ${response.status}`);
+        const response = await fetch(`events.json?t=${Date.now()}`,{cache:"no-store"});
+        if (!response.ok) throw new Error(`events.json HTTP ${response.status}`);
         const data = await response.json();
+        if (request !== latestEventLoad) return;
+        stage = "處理";
         const rows = value => (Array.isArray(value) ? value : []).map(normalizeEventRecord).filter(Boolean);
+        const counter = document.getElementById("event-count");
+        const filters = ["event-location", "event-type", "event-admission"].map(id => document.getElementById(id));
+        previous = { meta:eventMeta, list:eventList, archive:eventArchive, count:counter.textContent,
+            filters:filters.map(select => ({ select, options:select.innerHTML, value:select.value })) };
         eventMeta = data?.meta || {};
         eventList = rows(data?.events);
         eventArchive = rows(data?.archive);
-        fillEventFilters(); updateEventStatus(); renderEvents(); notifyNewEvents(eventList);
-        if(showMessage) showToast(`🇹🇼 已重新載入 ${eventList.length} 則活動！`);
-    } catch(error) { status.innerHTML=`❌ 無法讀取 events.json：${escapeHtml(error.message)}`; document.getElementById("event-list").innerHTML='<div class="empty">活動資料暫時無法顯示。</div>'; }
+        stage = "顯示";
+        fillEventFilters();
+        renderEvents();
+    } catch (error) {
+        if (request !== latestEventLoad) return;
+        if (previous) {
+            ({ meta:eventMeta, list:eventList, archive:eventArchive } = previous);
+            document.getElementById("event-count").textContent = previous.count;
+            for (const { select, options, value } of previous.filters) {
+                select.innerHTML = options;
+                select.value = value;
+            }
+            fillLocationChips();
+        }
+        updateEventStatus(`${stage}失敗：${error?.message || error}`);
+        if (eventList.length === 0 && eventArchive.length === 0) {
+            document.getElementById("event-list").innerHTML = '<div class="empty">活動資料暫時無法顯示。</div>';
+        }
+        return;
+    }
+    updateEventStatus();
+    try {
+        notifyNewEvents(eventList);
+    } catch (error) {
+        appendEventDiagnostic(`通知失敗：${error?.message || error}`);
+    }
+    if (showMessage && eventMeta.fetchStatus === "success") showToast("活動資料已重新載入。");
 }
 
 document.getElementById("search-input").addEventListener("input", closeToast);
