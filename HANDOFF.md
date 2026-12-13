@@ -1,5 +1,13 @@
 # Anime Tracker 開發交接
 
+## v36 安全跨裝置同步
+
+候選產品 638b09ef4b9f258f6e24108199faa595fff6ec94。以正式 v34 為基準，目前為草稿。 [PR #40](https://github.com/Easonlin1018/Anime/pull/40)
+
+已用隔離 PostgreSQL 驗證權限、版本寫入和重試，兩個瀏覽器環境確認離線資料、下修進度和刪除標記可保留。測試專案需有獨立登入帳號，兩裝置共用一個測試帳號驗證同步，另一個帳號驗證資料隔離。正式站仍未設定同步。 維護者確認目前沒有 Supabase 測試專案。Sentinel 已複核同一候選的本機帳號隔離、資料列權限和無設定時的資料管理。 [Supabase 本機與線上環境](https://supabase.com/docs/guides/local-development/local-and-hosted-projects)
+
+Node 715／715，跨瀏覽器定向 28／28。 [Web 驗收](https://github.com/Easonlin1018/Anime/actions/runs/49096479767) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49096479749) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49096479760)
+
 ## v34 活動排序與來源
 
 v34 已於台北時間 2026-12-13 16:52 發布，產品提交為 709565b6e1c8c33a19e691f7545d98f7e46e4245，合併提交為 0ac936914974a3e225079a76c7de93e1e05c89f0。正式站從全新手機尺寸瀏覽器開啟新版，在「活動」搜尋「我們不可能成為戀人」找到一張台北快閃店卡片，展期 2026/12/03–12/17，地址台北市大安區忠孝東路四段181巷33號1樓，來源可開啟文章。正式站 15 項公開資源與已驗證候選一致。 [正式站](https://easonlin1018.github.io/Anime/) · [部署紀錄](https://github.com/Easonlin1018/Anime/actions/runs/49089371523) · [快閃店原文](https://www.moelong.com/moelongnews/archives/70870)
