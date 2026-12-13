@@ -23,6 +23,12 @@ const RECENT_UNDATED_DAYS =
 
 const ARTICLE_DELAY_MS = Number(process.env.ARTICLE_DELAY_MS || 1400);
 const ARCHIVE_DAYS = Number(process.env.ARCHIVE_DAYS || 365);
+const PUBLISHER_ACTIVITY_INDEX = {
+    name:"萌朧動漫情報網－快閃店",
+    url:`https://www.moelong.com/moelongnews/archives/tag/${encodeURIComponent("快閃店")}`,
+    articlePath:/^\/moelongnews\/archives\/\d+\/?$/u
+};
+const MAX_PUBLISHER_ARTICLES = 12;
 const EXTERNAL_FEEDS = [
     { name: "Google News－台灣動漫活動", url: "https://news.google.com/rss/search?q=" + encodeURIComponent("台灣 動漫 活動 OR 快閃店 OR 動畫展") + "&hl=zh-TW&gl=TW&ceid=TW:zh-Hant", fetchArticle: false },
     { name: "Google News－官方主辦單位", url: "https://news.google.com/rss/search?q=" + encodeURIComponent("木棉花 OR 曼迪 OR 三創 OR 華山 OR 松菸 動漫") + "&hl=zh-TW&gl=TW&ceid=TW:zh-Hant", fetchArticle: false },
@@ -408,6 +414,17 @@ export function eventLocationEvidence(primary, body = "") {
     return { locations, foreignOnly, hasTaiwan:!foreignOnly && (locations.length > 0 || includesAny(corpus, taiwanWords)) };
 }
 
+export function verifiedEventStreetAddress(body) {
+    const addresses = new Set();
+    const label = /(?:^|[\n。；;])\s*(?:活動地點|活動地址|會場地址|地址|地點|會場)\s*[:：|｜]\s*([^\n。；;]+)/gu;
+    const street = /^(?:\d{3,5}\s*)?[\p{Script=Han}]{2,4}[縣市][\p{Script=Han}]{1,4}[區鄉鎮市][\p{Script=Han}\d\s]{1,26}(?:大道|路|街)[\p{Script=Han}\d\s]{0,20}?\d+(?:\s*之\s*\d+|-\d+)?\s*號(?:\s*\d+\s*(?:樓|F))?/u;
+    for (const match of (body || "").normalize("NFKC").matchAll(label)) {
+        const address = match[1].trim().match(street)?.[0];
+        if (address) addresses.add(address.replace(/\s+/gu,""));
+    }
+    return addresses.size === 1 ? [...addresses][0] : undefined;
+}
+
 const venueNames = [
     "華山 1914 文化創意產業園區", "華山1914文化創意產業園區", "華山 1914", "華山1914",
     "松山文創園區", "松菸", "三創生活園區", "台北世貿一館", "臺北世貿一館",
@@ -643,7 +660,8 @@ export function extractEventArticle(html, fallback, finalUrl = fallback.url) {
     const publisher = organizer?.publisher || (isGnn ? "巴哈姆特 GNN" : stripHtml(publishedName || feedName));
     const organizerDates = organizer && extractActivityDates({ body:articleBody, publishedAt:publishedDate });
     const official = organizerDates?.dateConfidence === "high" && organizerDates.role === "event";
-    const verified = canonicalArticle && originalTitle && articleBody && publisher && (!organizer || official)
+    const sameListedArticle = !fallback.publisherIndexArticle || (direct && articleKey(direct) === articleKey(fallback.url));
+    const verified = canonicalArticle && sameListedArticle && originalTitle && articleBody && publisher && (!organizer || official)
         ? { method:official ? "organizer-page" : "publisher-page", role:official ? "organizer" : "media", publisher, url:direct } : null;
 
     return {
@@ -748,6 +766,7 @@ export function evaluateArticle(item, today, counters = {}) {
     }
 
     const source = eventSourceFields(item);
+    if (item.publisherIndexArticle && !source.publisherVerification) return null;
     const dateInfo = extractActivityDates({ title, summary:source.publisherVerification ? item.articleSummary : summary,
         body:source.publisherVerification ? body : "", publishedAt:item.publishedAt });
 
@@ -757,6 +776,7 @@ export function evaluateArticle(item, today, counters = {}) {
         today
     );
     const venue = extractVenue(`${title} ${summary} ${body.slice(0, 2600)}`);
+    const address = source.publisherVerification ? verifiedEventStreetAddress(body) : undefined;
     const admission = extractAdmission(`${title} ${summary} ${body.slice(0, 2600)}`);
     const workTitles = extractWorkTitles(`${title} ${summary} ${body}`);
     const savedSummary = truncate(summary, 320);
@@ -788,6 +808,7 @@ export function evaluateArticle(item, today, counters = {}) {
         eventStatus: dateInfo.retrospective ? "expired" : status.status,
         retrospective: dateInfo.retrospective || undefined,
         venue,
+        ...(address ? { address } : {}),
         admissionType: admission.admissionType,
         feeText: admission.feeText,
         workTitles,
@@ -888,6 +909,37 @@ export function parseGenericRss(xml, sourceName, fetchArticle = false) {
             externalArticle: fetchArticle
         };
     }).filter(item => item.url && item.title);
+}
+
+export function parsePublisherActivityIndex(html) {
+    const { name,url:indexUrl,articlePath } = PUBLISHER_ACTIVITY_INDEX;
+    const origin = new URL(indexUrl).origin;
+    const attribute = (tag,key) => new RegExp(`(?:^|\\s)${key}\\s*=\\s*(["'])(.*?)\\1`,"i").exec(tag)?.[2];
+    const hrefs = new Map();
+    for (const [,tag,content] of String(html).matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/giu)) {
+        if (!attribute(tag,"rel")?.toLowerCase().split(/\s+/).includes("bookmark")) continue;
+        const href = attribute(tag,"href");
+        if (!href) continue;
+        let article;
+        try { article = new URL(decodeEntities(href),indexUrl); } catch { continue; }
+        if (article.origin !== origin || article.username || article.password || !articlePath.test(article.pathname)) continue;
+        const url = origin + article.pathname.replace(/\/$/u,"");
+        const title = stripHtml(content);
+        if (title && !hrefs.has(url)) hrefs.set(url,{
+            id:makeExternalId(url,""), title, url, discoveryUrl:url, discoverySource:name,
+            sourceTag:"外部來源", publisherIndexArticle:true
+        });
+        if (hrefs.size >= MAX_PUBLISHER_ARTICLES) break;
+    }
+    return [...hrefs.values()];
+}
+
+export async function fetchPublisherActivityIndex() {
+    const {text,finalUrl} = await fetchTextWithRetries(PUBLISHER_ACTIVITY_INDEX.url,2,12000,true);
+    if (articleKey(finalUrl) !== articleKey(PUBLISHER_ACTIVITY_INDEX.url)) throw new Error("活動索引導向非預期頁面");
+    const articles = parsePublisherActivityIndex(text);
+    if (!articles.length) throw new Error("活動索引無可解析的原文連結");
+    return articles;
 }
 
 function parseRss(xml) {
@@ -1033,25 +1085,29 @@ async function collectSources(sourceErrors, counters) {
         try { externalItems.push(...parseGenericRss(await fetchTextWithRetries(feed.url,3), feed.name, Boolean(feed.fetchArticle))); }
         catch (error) { sourceErrors.push({source:feed.name,error:String(error.message||error)}); }
     }
+    try { externalItems.push(...await fetchPublisherActivityIndex()); }
+    catch (error) { sourceErrors.push({source:PUBLISHER_ACTIVITY_INDEX.name,error:String(error.message||error)}); }
     return { rssItems, tagItems, externalItems };
 }
 
 function selectArticleCandidates(rawItems, existingEvents = []) {
-    const rss = rawItems
+    const publisherItems = rawItems.filter(item => item.publisherIndexArticle);
+    const normalItems = rawItems.filter(item => !item.publisherIndexArticle);
+    const rss = normalItems
         .filter(item => item.isRss)
         .sort((a, b) => articleNumber(b) - articleNumber(a));
 
     const rssIds = new Set(rss.map(item => item.id));
 
-    const tagOnly = rawItems
+    const tagOnly = normalItems
         .filter(item => !rssIds.has(item.id))
         .sort((a, b) => articleNumber(b) - articleNumber(a));
 
     const existingIds = new Set(existingEvents.map(event => event.id));
-    const external = rawItems.filter(item => item.skipFetch);
+    const external = normalItems.filter(item => item.skipFetch);
     const newItems = [...rss, ...tagOnly].filter(item => !existingIds.has(item.id));
     const refreshItems = [...rss, ...tagOnly].filter(item => existingIds.has(item.id)).slice(0, 8);
-    return [...external, ...newItems.slice(0, MAX_ARTICLE_FETCHES), ...refreshItems];
+    return [...publisherItems, ...external, ...newItems.slice(0, MAX_ARTICLE_FETCHES), ...refreshItems];
 }
 
 async function enrichArticles(items, sourceErrors, counters) {
@@ -1062,7 +1118,9 @@ async function enrichArticles(items, sourceErrors, counters) {
             const { text, finalUrl } = await fetchTextWithRetries(item.url, 3, 22000, true);
             counters.articleFetchSuccess++;
             const original = extractEventArticle(text,item,finalUrl);
-            results.push(original.publisherVerification ? original : item);
+            if (original.publisherVerification) results.push(original);
+            else if (item.publisherIndexArticle) sourceErrors.push({source:`文章 ${item.id}`,error:"無法核對活動索引所列原文"});
+            else results.push(item);
         } catch (error) {
             counters.articleFetchFailure++;
             if (error.rateLimited) counters.rateLimited++;
@@ -1239,7 +1297,7 @@ async function main() {
     const output = {
         meta: {
             schemaVersion: SCHEMA_VERSION,
-            sourceName: "巴哈姆特 GNN＋Google News 多來源",
+            sourceName: "巴哈姆特 GNN＋Google News＋媒體活動索引",
             sourceUrl: RSS_URL,
             updatedAt: now.toISOString(),
             lastSuccessfulUpdateAt: now.toISOString(),

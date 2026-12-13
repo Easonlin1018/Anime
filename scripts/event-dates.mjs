@@ -36,7 +36,11 @@ const rangeSeparator = /^(?:\s*[（(](?:[一二三四五六日天月火水木金
 const compactRange = /^\s*(至|到|迄|~|-|、)\s*(\d{1,2})\s*[日號](?!\d)/;
 const consecutiveSeparator = /^\s*[、,，]\s*$/;
 const endOnlyLabel = /(?:展覽|活動|展期|展出|開放|持續|延長|營業|舉辦|舉行|展)[^，,。；;！？!?\n]{0,18}(?:至|到|迄)\s*$/;
-const explicitEventLabel = /(?:展覽日期|展覽期間|活動日期|活動時間|活動期間|演出日期|演出時間|展出日期|展出期間|展期|開催期間|Event Dates?|(?:^|[。；;\n])\s*日期\s*[:：\n])\s*\/?\s*[:：|｜]?\s*$/i;
+const explicitEventLabel = /(?:展覽日期|展覽期間|活動日期|活動時間|活動期間|演出日期|演出時間|展出日期|展出期間|展期|開催期間|Event Dates?|(?:^|[。；;\n])\s*日期\s*[:：\n])\s*(?:為|是)?\s*\/?\s*[:：|｜]?\s*$/i;
+const fullPeriodUnannounced = /(?:總|整體|完整|確切)\s*(?:活動(?:日期|期間)|展覽(?:日期|期間)|展期)\s*(?:(?:目前|仍|尚|會|將)\s*)*(?:未(?:定|公布|公告)|待(?:定|公布|公告)|另行(?:公布|公告))/u;
+const fullPeriodLabel = /(?:總(?:體)?|整體|完整|確切|全部)\s*$/u;
+const displayPhaseLabel = /(?:分(?:階段|檔|批)|輪(?:流|替)|(?:第[一二兩三四五六七八九十\d]+|前半|後半)(?:期|階段|檔|批)|(?:立牌|角色造型|服裝|特典|贈品|限定周邊)[\p{Script=Han}\s]{0,10}(?:展示|展出|輪替|更換|供應|發放|發售))(?:的)?\s*$/u;
+const fullPeriodScore = 100;
 const clauseBoundary = /[，,。；;！？!?\n|｜]/;
 const ticketWord = /預購|預售|早鳥|售票|開賣|啟售|報名|登記|抽選|抽籤|發售|截止|新聞發布|特賣|優惠|折扣|線上販售|取貨|領取/g;
 const announcementWord = /公布|公佈|公開|發表|發布|發佈|宣布|宣佈|揭曉|釋出|披露|刊登/g;
@@ -109,7 +113,15 @@ function scoreCandidate(text, candidate, previous, next, strict) {
     const lead = left.split(clauseBoundary).at(-1).slice(-34);
     const tail = right.split(clauseBoundary)[0].slice(0, 36);
     const closing = tail.match(retiredActivity);
-    if (explicitEventLabel.test(left)) return candidate.endDate ? 48 : 32;
+    const periodLabel = explicitEventLabel.exec(left);
+    if (periodLabel) {
+        const scope = left.slice(0,periodLabel.index).split(clauseBoundary).at(-1);
+        if (nearbyMarkers(scope,"",ticketWord).before < 5) return -1;
+        if (displayPhaseLabel.test(scope.replace(fullPeriodLabel,""))) return -2;
+        // A labeled event period outranks a display or program phase described nearby.
+        if (candidate.endDate && fullPeriodLabel.test(scope)) return fullPeriodScore;
+        return candidate.endDate ? 80 : 32;
+    }
     if (announcement.after <= event.after && announcement.after < 14) return -2;
     if (candidate.closing && !candidate.startDate) {
         if (ticket.before < 26 || ticket.after < 12) return -1;
@@ -207,7 +219,9 @@ export function extractEventDates(text, publishedAt, { includeTicketDates = fals
     const ambiguous = strict && best?.score >= 48 && candidates.some(candidate => candidate.score === best.score && (
         dateKey(candidate.startDate) !== dateKey(best.startDate) || dateKey(candidate.endDate) !== dateKey(best.endDate)
     ));
-    if (!best || ambiguous) return { startDate:null, endDate:null, dateConfidence:"unknown", dateSource:"", ...assessment };
+    if (!best || ambiguous || (strict && best.score < fullPeriodScore && fullPeriodUnannounced.test(source))) {
+        return { startDate:null, endDate:null, dateConfidence:"unknown", dateSource:"", ...assessment };
+    }
     const duration = best.endDate ? 0 : nearbyDuration(source, best);
     const end = best.endDate || (duration ? addDays(best.startDate, duration - 1) : null);
     const dates = {
