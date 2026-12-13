@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "records": [
+    {
+      "manga": { "provider": "anilist", "id": "103255" },
+      "nextChapterDate": "2026-12-22",
+      "source": {
+        "publisher": "k-manga",
+        "language": "en",
+        "market": "platform",
+        "kind": "next-chapter",
+        "url": "https://kmanga.kodansha.com/title/10027/episode/369932",
+        "checkedOn": "2026-12-13",
+        "expiresOn": "2026-12-22"
+      }
+    }
+  ]
+}

@@ -41,7 +41,7 @@ test("one activity keeps old favorites, hidden states, manual overrides and orig
         if (url.pathname === "/Anime/events.json") url.search = "";
         const { status,headers,body } = respond(preview,request.method,url);
         if (url.pathname === `/Anime/releases/${preview.release}/index.html`) {
-            headers["Content-Security-Policy"] = headers["Content-Security-Policy"].replace("connect-src 'none'","connect-src 'self'");
+            headers["Content-Security-Policy"] = headers["Content-Security-Policy"].replace(/connect-src[^;]*/u,"connect-src 'self'");
         }
         response.writeHead(status,headers).end(body);
     });

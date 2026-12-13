@@ -213,7 +213,7 @@ test("real worker rejects malformed activity feeds and keeps the last valid snap
         get(path,upstream => {
             const headers = {...upstream.headers};
             if (headers["content-type"]?.startsWith("text/html")) {
-                headers["content-security-policy"] = headers["content-security-policy"]?.replace("connect-src 'none'","connect-src 'self'");
+                headers["content-security-policy"] = headers["content-security-policy"]?.replace(/connect-src[^;]*/u,"connect-src 'self'");
             }
             response.writeHead(upstream.statusCode,headers);
             upstream.pipe(response);

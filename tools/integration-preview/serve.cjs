@@ -9,9 +9,9 @@ const { buildAuditFrame } = require("./category-audit-renderer.cjs");
 const { readCategoryAuditDom } = require("./category-audit-dom.cjs");
 
 const repo = path.resolve(__dirname, "../..");
-const currentRelease = "series-storage-integration-35";
+const currentRelease = "series-storage-integration-37";
 const workAuditBaseline = "series-storage-integration-5";
-const previousReleases = ["series-storage-integration-30","series-storage-integration-23","series-storage-integration-22","series-storage-integration-21","series-storage-integration-20","series-storage-integration-19","series-storage-integration-18","series-storage-integration-17","series-storage-integration-16","series-storage-integration-15","series-storage-integration-14","series-storage-integration-13","series-storage-integration-12","series-storage-integration-11","series-storage-integration-10","series-storage-integration-9","series-storage-integration-8","series-storage-integration-7","series-storage-integration-6",workAuditBaseline,"series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
+const previousReleases = ["series-storage-integration-35","series-storage-integration-34","series-storage-integration-30","series-storage-integration-23","series-storage-integration-22","series-storage-integration-21","series-storage-integration-20","series-storage-integration-19","series-storage-integration-18","series-storage-integration-17","series-storage-integration-16","series-storage-integration-15","series-storage-integration-14","series-storage-integration-13","series-storage-integration-12","series-storage-integration-11","series-storage-integration-10","series-storage-integration-9","series-storage-integration-8","series-storage-integration-7","series-storage-integration-6",workAuditBaseline,"series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
 const base = "/Anime/";
 const mime = {
     ".css":"text/css; charset=utf-8",
@@ -61,6 +61,7 @@ function buildPreview() {
         + readPreview("sync-config.js"));
     add(base + "spotify-config.js","/* Integration preview: media account configuration is absent. */\n");
     add(base + "events.json",JSON.stringify({events:[],archive:[]}));
+    add(base + "manga-next-chapter-schedules.json",read("manga-next-chapter-schedules.json"));
     add(base + "manifest.webmanifest",JSON.stringify({
         name:"Anime Tracker 整合驗收",short_name:"追番整合驗收",id:"/anime-series-storage-qa",
         scope:base,start_url:base,display:"standalone",theme_color:"#111827",background_color:"#111827",
@@ -100,6 +101,8 @@ function respond(preview, method, url) {
         + "img-src data: blob:; connect-src 'none'; worker-src 'self'; manifest-src 'self'; "
         + "font-src 'self' data:; frame-src 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'; base-uri 'none'";
     const initializerPolicy = browserPolicy.replace("connect-src 'none'","connect-src 'self'");
+    const schedulePath = "/Anime/manga-next-chapter-schedules.json";
+    const appPolicy = browserPolicy.replace("connect-src 'none'",`connect-src ${url.origin}${schedulePath}`);
     const workerPolicy = "default-src 'none'; connect-src 'self'; script-src 'self'";
     const headers = {
         "Cache-Control":"no-store, no-transform", "Referrer-Policy":"no-referrer",
@@ -130,8 +133,9 @@ function respond(preview, method, url) {
             .replace("script-src 'self' 'unsafe-inline'", "script-src 'self' 'nonce-anime-category-audit-v1'")
             .replace("worker-src 'self'", "worker-src 'none'") + "; sandbox allow-scripts"
         : null;
+    const currentShellHtml = url.pathname === `/Anime/releases/${preview.release}/index.html`;
     headers["Content-Security-Policy"] = auditPolicy || (workerRequest ? workerPolicy
-        : url.pathname === "/" ? initializerPolicy : browserPolicy);
+        : url.pathname === "/" ? initializerPolicy : currentShellHtml || entryPaths.includes(url.pathname) ? appPolicy : browserPolicy);
     if (asset.type.startsWith("text/html")) headers["Content-Disposition"] = "inline";
     if (/\/fixture(?:-six|-relations)?\.json$/u.test(url.pathname)) {
         headers["Content-Disposition"] = 'attachment; filename="anime-integration-synthetic.json"';
@@ -144,7 +148,7 @@ if (require.main === module) {
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("Expected a valid loopback port.");
     const preview = buildPreview();
     createServer((request,response) => {
-        const result = respond(preview,request.method,new URL(request.url,"http://127.0.0.1"));
+        const result = respond(preview,request.method,new URL(request.url,"http://127.0.0.1:" + port));
         response.writeHead(result.status,result.headers);
         response.end(result.body ?? undefined);
     }).listen(port,"127.0.0.1",() => console.log(`Integration preview ${preview.revision} on http://127.0.0.1:${port}/`));

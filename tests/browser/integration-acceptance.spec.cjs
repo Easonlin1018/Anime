@@ -253,7 +253,7 @@ test("event cards and search keep separate source articles and retain edited eve
             if (url.pathname === "/Anime/events.json") url.search = "";
             const {status,headers,body} = respond(preview,request.method,url);
             if (url.pathname === `/Anime/releases/${preview.release}/index.html`) {
-                headers["Content-Security-Policy"] = headers["Content-Security-Policy"].replace("connect-src 'none'","connect-src 'self'");
+                headers["Content-Security-Policy"] = headers["Content-Security-Policy"].replace(/connect-src[^;]*/u,"connect-src 'self'");
             }
             response.writeHead(status,headers).end(body);
         });
