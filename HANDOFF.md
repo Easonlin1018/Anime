@@ -8,7 +8,7 @@ v36 已重現純下載多寫以及舊筆記別名造成的誤判衝突。v38 分
 
 真實 Supabase 測試專案以兩個獨立 Chromium 環境重測同一帳號，四次讀取均保留雲端版本 7，寫入次數為零。離線編輯同步後能保留不同裝置的修改與下修進度，同欄位真正衝突可取消或選擇，刪除標記同步成功。另一測試帳號保持在原版本，資料相互隔離。
 
-Node 742／742。四種瀏覽器的同步定向驗收 52／52。Sentinel 01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923 核對同一產品的 Work ID、異常身分、分組證據、分離紀錄、刪除標記及手機 WebKit。真實 Email 已確認 v36 寄出，當時依實際 Auth 紀錄仍未登入。v38 的正常登入與過期回呼已用本機 Auth 驗證，真實信件回呼、Scout 及 iPhone 模擬器驗收待完成。
+Node 742／742。四種瀏覽器的同步定向驗收 52／52。Sentinel 01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923 核對同一產品的 Work ID、異常身分、分組證據、分離紀錄、刪除標記及手機 WebKit。真實 Email 已確認 v36 寄出，當時依實際 Auth 紀錄仍未登入。v38 的正常登入與過期回呼已用本機 Auth 驗證，完整 Web 332／332。Scout 01a25af0-d43a-74a3-8d40-c074640489ff 核對同一候選的首次備份、活動入口及登入與同步狀態，真實信件回呼與 iPhone 模擬器驗收待完成。 [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49122211189) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49122211182)
 
 ## v37 漫畫下一話公告
 

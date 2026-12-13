@@ -69,7 +69,7 @@
       "Exact v38 independently verified: unchanged downloads, stable local legacy Work IDs, and rejection of seven malformed identity structures."
     ],
     "pendingIssues": [
-      "Hosted email link round trip, Scout and iPhone simulator acceptance are separate from the independent code review."
+      "Hosted email link round trip and iPhone simulator acceptance remain separate from review."
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -742,21 +742,37 @@
         }
       },
       "browser": {
-        "status": "running"
+        "status": "passed",
+        "checkoutSha": "a5cc09672317da708438c6300bb478efe2c184d0",
+        "passed": 332,
+        "total": 332,
+        "environment": "Windows Chromium desktop/touch, Firefox and mobile WebKit"
       },
       "upgrade": {
-        "status": "running"
+        "status": "running",
+        "checkoutSha": "a5cc09672317da708438c6300bb478efe2c184d0",
+        "independentWebKitHistoricalRun": "Some historical WebKit upgrades timed out waiting for worker activation after the old tab closed."
       },
       "iosSafari": {
-        "status": "pending"
+        "status": "running",
+        "productSha": "a5cc09672317da708438c6300bb478efe2c184d0",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49122211189"
       },
       "iosHomeScreen": {
-        "status": "pending"
+        "status": "running",
+        "productSha": "a5cc09672317da708438c6300bb478efe2c184d0",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49122211182"
+      },
+      "webCloud": {
+        "status": "running",
+        "sha": "a5cc09672317da708438c6300bb478efe2c184d0",
+        "checkoutSha": "acece54822c5755c34c2a6e229ba8a9c81ff7dc3",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49122211241"
       }
     },
     "pendingAcceptance": [
       "Hosted Email Magic Link round trip on v38.",
-      "Scout and exact iPhone Simulator Safari and Home Screen acceptance.",
+      "Exact iPhone Simulator Safari and Home Screen acceptance.",
       "Explicit production release authorization and production Supabase setup."
     ]
   },
@@ -872,8 +888,8 @@
     "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/49098070070",
     "latestVerifiedWebSha": "a6a57117c24cd1205e3aa0980c069d47148d1757",
     "latestVerifiedWebResult": "727 Node and 280 browser checks passed.",
-    "currentSimulatorSafariRun": null,
-    "currentSimulatorHomeScreenRun": null,
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49122211189",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49122211182",
     "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49103075254/artifacts/16672320773",
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49100563697/artifacts/16670749191",
     "physicalIPhoneSafari": "not-tested-for-v34",
@@ -1626,18 +1642,22 @@
     "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
     "agentPath": "/root/usability",
     "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
-    "status": "pending",
-    "checkedSha": null,
+    "status": "passed",
+    "checkedSha": "a5cc09672317da708438c6300bb478efe2c184d0",
     "timing": "pre-merge",
-    "environment": "WebKit and Edge 320 and 390 CSS px, exact candidate release plus scoped equivalent product workflows.",
-    "result": "pending",
+    "environment": "Clean 320/390px mobile WebKit with local Auth replacement.",
+    "result": "passed",
     "blockingFindings": [],
-    "evidence": [],
+    "evidence": [
+      "HANDOFF.md#v38-安全跨裝置同步",
+      "tests/browser/cloud-sync-safety.spec.cjs",
+      "https://github.com/Easonlin1018/Anime/pull/40"
+    ],
     "candidateSha": "a5cc09672317da708438c6300bb478efe2c184d0",
     "scope": [
       "First-run backup and local-only state, login feedback, manual synchronization and v37 activity/manga preservation."
     ],
-    "summary": "Exact mobile WebKit at 320/390, real K MANGA notice, manual override and expiry, two-tab withdrawal and offline continuity without modifying the collection."
+    "summary": "First-viewport backup, imported progress/notes/history, honest local-only status, retained popup, email callback UI, no pre-consent cloud writes and manual sync worked. OTP button and prior status are still visible while the mail request is pending."
   },
   "previousV17VerifiedCandidate": {
     "release": "series-storage-integration-17",
