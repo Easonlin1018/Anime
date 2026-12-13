@@ -17,8 +17,8 @@
     "newEventCount": 4,
     "cachedEventCount": 50,
     "rateLimitedCount": 0,
-    "archiveCount": 8,
-    "storedEventCount": 63,
+    "archiveCount": 23,
+    "storedEventCount": 44,
     "expiredRemovedCount": 17,
     "recapRemovedCount": 0,
     "undatedOldRemovedCount": 49,
@@ -55,7 +55,8 @@
       "admissionType": "待確認",
       "feeText": "",
       "workTitles": [
-        "2026偶像盛典感謝祭"
+        "2026偶像盛典感謝祭",
+        "2026 偶像盛典感謝祭"
       ],
       "searchCorpus": "台灣角川「2026偶像盛典感謝祭」松菸快閃店12/11~12/14盛大登場！ Paradaily",
       "dateConfidence": "high",
@@ -69,7 +70,66 @@
         "kind": "discovery",
         "text": "台灣角川「2026偶像盛典感謝祭」松菸快閃店 12/11~12/14盛大登場",
         "role": "event"
-      }
+      },
+      "eventAliasIds": [
+        "ext-0225c62dd7a9e058",
+        "ext-31ca80626e240920"
+      ],
+      "eventSources": [
+        {
+          "id": "ext-31ca80626e240920",
+          "title": "台灣角川「2026偶像盛典感謝祭」松菸快閃店12/11~12/14盛大登場！",
+          "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1yRG4tbE4wZG5DSGJtdG1nbmUwOVlRVXNlam9EVlR6a0FWenRMUUswLUtYUjhsR1puT1FWWGllOG4tMDJlUDdodFRaU1RnUTI4Ri1pOURDUWdRLUltUE9GdnVpZjNkZnJDZlpzS0NrNXZVTTZjY0lGUHp0TQ?oc=5",
+          "source": "",
+          "discoverySource": "Google News－台灣動漫活動",
+          "articleProvider": null,
+          "publisherVerification": null,
+          "dateEvidence": {
+            "kind": "discovery",
+            "text": "台灣角川「2026偶像盛典感謝祭」松菸快閃店 12/11~12/14盛大登場",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-11",
+          "eventEndDate": "2026-12-14",
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "松菸",
+          "workTitles": [
+            "2026偶像盛典感謝祭"
+          ],
+          "publishedAt": "2026-11-27T08:00:00.000Z"
+        },
+        {
+          "id": "ext-0225c62dd7a9e058",
+          "title": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店即日起開幕",
+          "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5uOENYRjVNQWFLM3pOVnFUTVhDSXZHV0hwcmFDOVZCeDhvVmhzMVZqNWRhUjJhcTlUNTVORm0wdncwb1Q0SVBlSnJCbHhQQ1E2YWlaeXU5Q3A?oc=5",
+          "source": "",
+          "discoverySource": "Google News－台灣動漫活動、Google News－官方主辦單位",
+          "articleProvider": null,
+          "publisherVerification": null,
+          "dateEvidence": {
+            "kind": "discovery",
+            "text": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店 即日起開幕",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-11",
+          "eventEndDate": null,
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "松菸",
+          "workTitles": [
+            "2026 偶像盛典感謝祭"
+          ],
+          "publishedAt": "2026-12-11T09:03:39.000Z"
+        }
+      ],
+      "alternateSourceUrls": [
+        "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5uOENYRjVNQWFLM3pOVnFUTVhDSXZHV0hwcmFDOVZCeDhvVmhzMVZqNWRhUjJhcTlUNTVORm0wdncwb1Q0SVBlSnJCbHhQQ1E2YWlaeXU5Q3A?oc=5"
+      ]
     },
     {
       "id": "gnn-313424",
@@ -458,39 +518,37 @@
       }
     },
     {
-      "id": "ext-0225c62dd7a9e058",
-      "title": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店即日起開幕",
-      "summary": "GNN 新聞網",
-      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5uOENYRjVNQWFLM3pOVnFUTVhDSXZHV0hwcmFDOVZCeDhvVmhzMVZqNWRhUjJhcTlUNTVORm0wdncwb1Q0SVBlSnJCbHhQQ1E2YWlaeXU5Q3A?oc=5",
+      "id": "ext-daefded44d48c51f",
+      "title": "高雄夢時代動漫快閃店12/10登場！芙莉蓮、獵人、進擊的巨人免費拍，限定禮包666元起",
+      "summary": "udn 女子漾",
+      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBvRkNneGV2WHpBdnhrZ1hpUklfWk5ReWpLMnI5ajlvWTZtNUM1U2hWVEpaTGxqalAzNEhZdDVqQjAxQ2hXUTFHU2hZMXBfZHBUMVVqemJOU0Vua2d2bXVWOHpB0gFiQVVfeXFMUG9GQ2d4ZXZYekF2eGtnWGlSSV9aTlF5aksycjlqOW9ZNm01QzVTaFZUSlpMbGpqUDM0SFl0NWpCMDFDaFdRMUdTaFkxcF9kcFQxVWp6Yk5TRW5rZ3ZtdVY4ekE?oc=5",
       "source": "",
-      "discoverySource": "Google News－台灣動漫活動、Google News－官方主辦單位",
+      "discoverySource": "Google News－官方主辦單位",
       "sourceTag": "外部來源",
       "type": "快閃店",
       "locations": [
-        "台北"
+        "高雄"
       ],
       "confidence": "high",
-      "publishedAt": "2026-12-11T09:03:39.000Z",
-      "eventStartDate": "2026-12-11",
+      "publishedAt": "2026-12-04T09:10:10.000Z",
+      "eventStartDate": "2026-12-10",
       "eventEndDate": null,
       "eventStatus": "ongoing-unconfirmed",
-      "venue": "松菸",
+      "venue": "高雄夢時代",
       "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "2026 偶像盛典感謝祭"
-      ],
-      "searchCorpus": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店即日起開幕 GNN 新聞網",
+      "feeText": "666元起",
+      "workTitles": [],
+      "searchCorpus": "高雄夢時代動漫快閃店12/10登場！芙莉蓮、獵人、進擊的巨人免費拍，限定禮包666元起 udn 女子漾",
       "dateConfidence": "medium",
-      "dateSource": "即日起",
+      "dateSource": "12/10",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-11T15:01:20.358Z",
-      "lastSeenAt": "2026-12-12T14:47:20.459Z",
+      "discoveredAt": "2026-12-06T07:28:15.579Z",
+      "lastSeenAt": "2026-12-06T07:28:15.579Z",
       "articleProvider": null,
       "publisherVerification": null,
       "dateEvidence": {
         "kind": "discovery",
-        "text": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店 即日起開幕",
+        "text": "高雄夢時代動漫快閃店 12/10登場",
         "role": "event"
       }
     },
@@ -521,41 +579,6 @@
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-12-07T08:03:39.960Z",
       "lastSeenAt": "2026-12-07T08:03:39.960Z",
-      "articleProvider": null,
-      "publisherVerification": null,
-      "dateEvidence": {
-        "kind": "discovery",
-        "text": "高雄夢時代動漫快閃店 12/10登場",
-        "role": "event"
-      }
-    },
-    {
-      "id": "ext-daefded44d48c51f",
-      "title": "高雄夢時代動漫快閃店12/10登場！芙莉蓮、獵人、進擊的巨人免費拍，限定禮包666元起",
-      "summary": "udn 女子漾",
-      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBvRkNneGV2WHpBdnhrZ1hpUklfWk5ReWpLMnI5ajlvWTZtNUM1U2hWVEpaTGxqalAzNEhZdDVqQjAxQ2hXUTFHU2hZMXBfZHBUMVVqemJOU0Vua2d2bXVWOHpB0gFiQVVfeXFMUG9GQ2d4ZXZYekF2eGtnWGlSSV9aTlF5aksycjlqOW9ZNm01QzVTaFZUSlpMbGpqUDM0SFl0NWpCMDFDaFdRMUdTaFkxcF9kcFQxVWp6Yk5TRW5rZ3ZtdVY4ekE?oc=5",
-      "source": "",
-      "discoverySource": "Google News－官方主辦單位",
-      "sourceTag": "外部來源",
-      "type": "快閃店",
-      "locations": [
-        "高雄"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-12-04T09:10:10.000Z",
-      "eventStartDate": "2026-12-10",
-      "eventEndDate": null,
-      "eventStatus": "ongoing-unconfirmed",
-      "venue": "高雄夢時代",
-      "admissionType": "待確認",
-      "feeText": "666元起",
-      "workTitles": [],
-      "searchCorpus": "高雄夢時代動漫快閃店12/10登場！芙莉蓮、獵人、進擊的巨人免費拍，限定禮包666元起 udn 女子漾",
-      "dateConfidence": "medium",
-      "dateSource": "12/10",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-06T07:28:15.579Z",
-      "lastSeenAt": "2026-12-06T07:28:15.579Z",
       "articleProvider": null,
       "publisherVerification": null,
       "dateEvidence": {
@@ -764,6 +787,61 @@
       }
     },
     {
+      "id": "gnn-310633",
+      "title": "「皮克斯世界巡迴展」台灣站 9 月展開早鳥套票販售「Pixar Ball 快閃活動」全台依序登場",
+      "summary": "「Mundo Pixar Experience 皮克斯世界巡迴展」繼日前宣布將於 12 月在高雄開展的消息後，今日宣布早鳥套票將於 9 月 4 日開售的消息。同時，配合本次展覽的舉行，「Pixar Ball 快閃活動」也將於全台多地依序登場。 「Mundo Pixar Experience 皮克斯世界巡迴展」台灣站落腳於「高雄輕軌－高雄展覽館站（C8）」海邊路及成功二路交匯處，打造沉浸式體",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=310633",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "標籤：展覽",
+      "sourceTag": "展覽",
+      "type": "展覽",
+      "locations": [
+        "高雄",
+        "全台"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-08-28T07:40:43.000Z",
+      "eventStartDate": "2026-12-18",
+      "eventEndDate": "2027-04-18",
+      "eventStatus": "upcoming",
+      "venue": "松山文創園區",
+      "admissionType": "購票入場",
+      "feeText": "",
+      "workTitles": [
+        "皮克斯世界巡迴展",
+        "Pixar Ball 快閃活動",
+        "Mundo Pixar Experience 皮克斯世界巡迴展",
+        "高雄輕軌－高雄展覽館站（C8）",
+        "玩具總動員",
+        "怪獸電力公司",
+        "腦筋急轉彎",
+        "海底總動員",
+        "Pixar Ball 全台快閃活動"
+      ],
+      "searchCorpus": "「皮克斯世界巡迴展」台灣站 9 月展開早鳥套票販售「Pixar Ball 快閃活動」全台依序登場 「Mundo Pixar Experience 皮克斯世界巡迴展」繼日前宣布將於 12 月在高雄開展的消息後，今日宣布早鳥套票將於 9 月 4 日開售的消息。同時，配合本次展覽的舉行，「Pixar Ball 快閃活動」也將於全台多地依序登場。 「Mundo Pixar Experience 皮克斯世界巡迴展」台灣站落腳於「高雄輕軌－高雄展覽館站（C8）」海邊路及成功二路交匯處，打造沉浸式體",
+      "dateConfidence": "high",
+      "dateSource": "2026/12/18 至 2027/4/18",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-10-13T06:46:02.845Z",
+      "lastSeenAt": "2026-10-13T06:46:02.845Z",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=310633"
+      },
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=310633",
+        "text": "展期: 2026/12/18 至 2027/4/18",
+        "role": "event"
+      }
+    },
+    {
       "id": "gnn-315489",
       "title": "「MUNDO PIXAR 皮克斯世界巡迴展」即將登場 台灣站將推限定小彩蛋商品",
       "summary": "備受粉絲期待的「MUNDO PIXAR 皮克斯世界巡迴展」台灣站即將登場，由 30 人組成的國際原廠團隊於 11 月 16 日正式進駐台灣展區，展開大型場景搭建、展件組裝與現場細節工程。屆時，皮克斯粉絲們除了欣賞展覽，還能化身為電影故事中的一員，走進最喜愛的經典場景，親身感受皮克斯動畫 40 年來帶給觀眾的驚喜與感動。 為迎接「MUNDO PIXAR",
@@ -817,81 +895,7 @@
       }
     },
     {
-      "id": "ext-f1568bdc766534ad",
-      "title": "《宅一番》動漫主場快閃店12/18進駐華山！集結8大人氣IP打卡點 600款周邊商品開賣",
-      "summary": "玩咖Playing",
-      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFB3TGdaY194U1JXX2FkQ0U1NXo1WFhFUXFDLVU5V2JVb29fWldEc0RLM2pvLUlBdTh2bkluRF9CeXRTb1hpcjJ5S0tjZ2FqMHFrLWc?oc=5",
-      "source": "",
-      "discoverySource": "Google News－官方主辦單位",
-      "sourceTag": "外部來源",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-12-10T08:35:00.000Z",
-      "eventStartDate": "2026-12-18",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "華山！集結8大人氣IP打卡點 600款周",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "宅一番"
-      ],
-      "searchCorpus": "《宅一番》動漫主場快閃店12/18進駐華山！集結8大人氣IP打卡點 600款周邊商品開賣 玩咖Playing",
-      "dateConfidence": "medium",
-      "dateSource": "12/18",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-10T14:26:30.073Z",
-      "lastSeenAt": "2026-12-12T14:47:20.459Z",
-      "articleProvider": null,
-      "publisherVerification": null,
-      "dateEvidence": {
-        "kind": "discovery",
-        "text": "《宅一番》動漫主場快閃店 12/18進駐華山",
-        "role": "event"
-      }
-    },
-    {
       "id": "ext-587b194a543db278",
-      "title": "宅一番「動漫主場」快閃店 12 月 18 日進駐華山！八大人氣 IP、600 款周邊一次逛",
-      "summary": "SouNova 少女星",
-      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE9IZEFqdUNQRmo4NnF1QjhmTWo5RTFyMGZFZG1XU0RaY3BNTGx3V1IyREZnN0JRVXlDQ0JnN2lMc3hqZmlmU2tXSzNCczltTEZONTdMQV9KOWpIck5UVzlfMFhZOTZ0dm9lUWtCcVdzSkxkQW51c1Nfa0pubW4?oc=5",
-      "source": "",
-      "discoverySource": "Google News－官方主辦單位",
-      "sourceTag": "外部來源",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-12-10T07:39:28.000Z",
-      "eventStartDate": "2026-12-18",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "華山！八大人氣 IP、600 款周邊一次",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "動漫主場"
-      ],
-      "searchCorpus": "宅一番「動漫主場」快閃店 12 月 18 日進駐華山！八大人氣 IP、600 款周邊一次逛 SouNova 少女星",
-      "dateConfidence": "medium",
-      "dateSource": "12 月 18 日",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-10T14:26:30.073Z",
-      "lastSeenAt": "2026-12-10T14:26:30.073Z",
-      "articleProvider": null,
-      "publisherVerification": null,
-      "dateEvidence": {
-        "kind": "discovery",
-        "text": "宅一番「動漫主場」快閃店 12 月 18 日進駐華山",
-        "role": "event"
-      }
-    },
-    {
-      "id": "ext-950780e923c51e7e",
       "title": "動漫迷的天堂 《宅一番》《動漫主場》快閃店12/18-4/6熱血進駐華山1914文創園區",
       "summary": "迷的天堂 《宅一番》《動漫主場》快閃店12/18-4/6熱血進駐華山1914文創園區 蕃新聞",
       "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE9JaUhXeXBYRVpUWUF0cFFJLV9PY01DUzVIRWlpT2tKSEhlX0lDc3BEazBTNzVPOGVNMDJhQ1o0ajIyS2xrZUMwbTdIRFYtWl92WHc?oc=5",
@@ -911,22 +915,136 @@
       "admissionType": "待確認",
       "feeText": "",
       "workTitles": [
-        "宅一番",
-        "動漫主場"
+        "動漫主場",
+        "宅一番"
       ],
       "searchCorpus": "動漫迷的天堂 《宅一番》《動漫主場》快閃店12/18-4/6熱血進駐華山1914文創園區 迷的天堂 《宅一番》《動漫主場》快閃店12/18-4/6熱血進駐華山1914文創園區 蕃新聞",
       "dateConfidence": "high",
       "dateSource": "12/18-4/6",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-12-11T15:01:20.358Z",
-      "lastSeenAt": "2026-12-11T15:01:20.358Z",
+      "discoveredAt": "2026-12-10T14:26:30.073Z",
+      "lastSeenAt": "2026-12-12T14:47:20.459Z",
       "articleProvider": null,
       "publisherVerification": null,
       "dateEvidence": {
         "kind": "discovery",
         "text": "動漫迷的天堂 《宅一番》《動漫主場》快閃店 12/18-4/6熱血進駐華山1914文創園區",
         "role": "event"
-      }
+      },
+      "eventAliasIds": [
+        "ext-4ea72f88b5652d3b",
+        "ext-587b194a543db278",
+        "ext-950780e923c51e7e",
+        "ext-f1568bdc766534ad"
+      ],
+      "eventSources": [
+        {
+          "id": "ext-587b194a543db278",
+          "title": "宅一番「動漫主場」快閃店 12 月 18 日進駐華山！八大人氣 IP、600 款周邊一次逛",
+          "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE9IZEFqdUNQRmo4NnF1QjhmTWo5RTFyMGZFZG1XU0RaY3BNTGx3V1IyREZnN0JRVXlDQ0JnN2lMc3hqZmlmU2tXSzNCczltTEZONTdMQV9KOWpIck5UVzlfMFhZOTZ0dm9lUWtCcVdzSkxkQW51c1Nfa0pubW4?oc=5",
+          "source": "",
+          "discoverySource": "Google News－官方主辦單位",
+          "articleProvider": null,
+          "publisherVerification": null,
+          "dateEvidence": {
+            "kind": "discovery",
+            "text": "宅一番「動漫主場」快閃店 12 月 18 日進駐華山",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-18",
+          "eventEndDate": null,
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "華山！八大人氣 IP、600 款周邊一次",
+          "workTitles": [
+            "動漫主場"
+          ],
+          "publishedAt": "2026-12-10T07:39:28.000Z"
+        },
+        {
+          "id": "ext-f1568bdc766534ad",
+          "title": "《宅一番》動漫主場快閃店12/18進駐華山！集結8大人氣IP打卡點 600款周邊商品開賣",
+          "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFB3TGdaY194U1JXX2FkQ0U1NXo1WFhFUXFDLVU5V2JVb29fWldEc0RLM2pvLUlBdTh2bkluRF9CeXRTb1hpcjJ5S0tjZ2FqMHFrLWc?oc=5",
+          "source": "",
+          "discoverySource": "Google News－官方主辦單位",
+          "articleProvider": null,
+          "publisherVerification": null,
+          "dateEvidence": {
+            "kind": "discovery",
+            "text": "《宅一番》動漫主場快閃店 12/18進駐華山",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-18",
+          "eventEndDate": null,
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "華山！集結8大人氣IP打卡點 600款周",
+          "workTitles": [
+            "宅一番"
+          ],
+          "publishedAt": "2026-12-10T08:35:00.000Z"
+        },
+        {
+          "id": "ext-950780e923c51e7e",
+          "title": "動漫迷的天堂 《宅一番》《動漫主場》快閃店12/18-4/6熱血進駐華山1914文創園區",
+          "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE9JaUhXeXBYRVpUWUF0cFFJLV9PY01DUzVIRWlpT2tKSEhlX0lDc3BEazBTNzVPOGVNMDJhQ1o0ajIyS2xrZUMwbTdIRFYtWl92WHc?oc=5",
+          "source": "",
+          "discoverySource": "Google News－官方主辦單位",
+          "articleProvider": null,
+          "publisherVerification": null,
+          "dateEvidence": {
+            "kind": "discovery",
+            "text": "動漫迷的天堂 《宅一番》《動漫主場》快閃店 12/18-4/6熱血進駐華山1914文創園區",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-18",
+          "eventEndDate": "2027-04-06",
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "華山1914",
+          "workTitles": [
+            "宅一番",
+            "動漫主場"
+          ],
+          "publishedAt": "2026-12-11T13:01:34.000Z"
+        },
+        {
+          "id": "ext-4ea72f88b5652d3b",
+          "title": "宅一番「動漫主場」快閃店 12/18 起至明年 4 月進駐華山 1914 文創園區",
+          "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE50VlVvYmNRWXYzZjlGcG5KSFc1VnB5R09pSXcwaDZzMGk1QUZvN0ZRNUNIcEtoUVJKcW9qQVpoX1NPR2FHWXhfTThwczZZdVQ5TGhyWS1BQnQ?oc=5",
+          "source": "",
+          "discoverySource": "Google News－官方主辦單位",
+          "articleProvider": null,
+          "publisherVerification": null,
+          "dateEvidence": {
+            "kind": "discovery",
+            "text": "宅一番「動漫主場」快閃店 12/18 起至明年 4 月進駐華山 1914 文",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-18",
+          "eventEndDate": null,
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "華山 1914",
+          "workTitles": [
+            "動漫主場"
+          ],
+          "publishedAt": "2026-12-10T04:09:07.000Z"
+        }
+      ],
+      "alternateSourceUrls": [
+        "https://news.google.com/rss/articles/CBMifEFVX3lxTE9IZEFqdUNQRmo4NnF1QjhmTWo5RTFyMGZFZG1XU0RaY3BNTGx3V1IyREZnN0JRVXlDQ0JnN2lMc3hqZmlmU2tXSzNCczltTEZONTdMQV9KOWpIck5UVzlfMFhZOTZ0dm9lUWtCcVdzSkxkQW51c1Nfa0pubW4?oc=5",
+        "https://news.google.com/rss/articles/CBMiUkFVX3lxTFB3TGdaY194U1JXX2FkQ0U1NXo1WFhFUXFDLVU5V2JVb29fWldEc0RLM2pvLUlBdTh2bkluRF9CeXRTb1hpcjJ5S0tjZ2FqMHFrLWc?oc=5",
+        "https://news.google.com/rss/articles/CBMiWEFVX3lxTE50VlVvYmNRWXYzZjlGcG5KSFc1VnB5R09pSXcwaDZzMGk1QUZvN0ZRNUNIcEtoUVJKcW9qQVpoX1NPR2FHWXhfTThwczZZdVQ5TGhyWS1BQnQ?oc=5"
+      ]
     },
     {
       "id": "ext-ff348e12a990a3ea",
@@ -962,98 +1080,6 @@
       "dateEvidence": {
         "kind": "discovery",
         "text": "《真珠美人魚》快閃店 12/18華山登場",
-        "role": "event"
-      }
-    },
-    {
-      "id": "ext-4ea72f88b5652d3b",
-      "title": "宅一番「動漫主場」快閃店 12/18 起至明年 4 月進駐華山 1914 文創園區",
-      "summary": "GNN 新聞網",
-      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE50VlVvYmNRWXYzZjlGcG5KSFc1VnB5R09pSXcwaDZzMGk1QUZvN0ZRNUNIcEtoUVJKcW9qQVpoX1NPR2FHWXhfTThwczZZdVQ5TGhyWS1BQnQ?oc=5",
-      "source": "",
-      "discoverySource": "Google News－官方主辦單位",
-      "sourceTag": "外部來源",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-12-10T04:09:07.000Z",
-      "eventStartDate": "2026-12-18",
-      "eventEndDate": null,
-      "eventStatus": "upcoming",
-      "venue": "華山 1914",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "動漫主場"
-      ],
-      "searchCorpus": "宅一番「動漫主場」快閃店 12/18 起至明年 4 月進駐華山 1914 文創園區 GNN 新聞網",
-      "dateConfidence": "medium",
-      "dateSource": "12/18",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-12T14:47:20.459Z",
-      "lastSeenAt": "2026-12-12T14:47:20.459Z",
-      "articleProvider": null,
-      "publisherVerification": null,
-      "dateEvidence": {
-        "kind": "discovery",
-        "text": "宅一番「動漫主場」快閃店 12/18 起至明年 4 月進駐華山 1914 文",
-        "role": "event"
-      }
-    },
-    {
-      "id": "gnn-310633",
-      "title": "「皮克斯世界巡迴展」台灣站 9 月展開早鳥套票販售「Pixar Ball 快閃活動」全台依序登場",
-      "summary": "「Mundo Pixar Experience 皮克斯世界巡迴展」繼日前宣布將於 12 月在高雄開展的消息後，今日宣布早鳥套票將於 9 月 4 日開售的消息。同時，配合本次展覽的舉行，「Pixar Ball 快閃活動」也將於全台多地依序登場。 「Mundo Pixar Experience 皮克斯世界巡迴展」台灣站落腳於「高雄輕軌－高雄展覽館站（C8）」海邊路及成功二路交匯處，打造沉浸式體",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=310633",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：展覽",
-      "sourceTag": "展覽",
-      "type": "展覽",
-      "locations": [
-        "高雄",
-        "全台"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-08-28T07:40:43.000Z",
-      "eventStartDate": "2026-12-18",
-      "eventEndDate": "2027-04-18",
-      "eventStatus": "upcoming",
-      "venue": "松山文創園區",
-      "admissionType": "購票入場",
-      "feeText": "",
-      "workTitles": [
-        "皮克斯世界巡迴展",
-        "Pixar Ball 快閃活動",
-        "Mundo Pixar Experience 皮克斯世界巡迴展",
-        "高雄輕軌－高雄展覽館站（C8）",
-        "玩具總動員",
-        "怪獸電力公司",
-        "腦筋急轉彎",
-        "海底總動員",
-        "Pixar Ball 全台快閃活動"
-      ],
-      "searchCorpus": "「皮克斯世界巡迴展」台灣站 9 月展開早鳥套票販售「Pixar Ball 快閃活動」全台依序登場 「Mundo Pixar Experience 皮克斯世界巡迴展」繼日前宣布將於 12 月在高雄開展的消息後，今日宣布早鳥套票將於 9 月 4 日開售的消息。同時，配合本次展覽的舉行，「Pixar Ball 快閃活動」也將於全台多地依序登場。 「Mundo Pixar Experience 皮克斯世界巡迴展」台灣站落腳於「高雄輕軌－高雄展覽館站（C8）」海邊路及成功二路交匯處，打造沉浸式體",
-      "dateConfidence": "high",
-      "dateSource": "2026/12/18 至 2027/4/18",
-      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-10-13T06:46:02.845Z",
-      "lastSeenAt": "2026-10-13T06:46:02.845Z",
-      "articleProvider": {
-        "name": "巴哈姆特 GNN",
-        "url": "https://gnn.gamer.com.tw/"
-      },
-      "publisherVerification": {
-        "method": "publisher-page",
-        "role": "media",
-        "publisher": "巴哈姆特 GNN",
-        "url": "https://gnn.gamer.com.tw/detail.php?sn=310633"
-      },
-      "dateEvidence": {
-        "kind": "verified",
-        "url": "https://gnn.gamer.com.tw/detail.php?sn=310633",
-        "text": "展期: 2026/12/18 至 2027/4/18",
         "role": "event"
       }
     },

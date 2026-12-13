@@ -3,7 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { extractActivityDates } from "./event-dates.mjs";
-import { eventDateFields, eventSourceFields, mergeEventRecords, publicEventUrl } from "./event-records.mjs";
+import { collapseEventEditions, eventDateFields, eventRecordIds, eventSessionEvidence, eventSourceFields, mergeEventRecords, publicEventUrl } from "./event-records.mjs";
 import { eventLocationEvidence, extractEventArticle, reparseStoredEvent, rssArticleProvider } from "./update-events.mjs";
 
 const ROOT = process.cwd();
@@ -464,6 +464,7 @@ export function evaluateSearchCandidate(item, aliases) {
     if (!recency.keep) return null;
     const venue = extractVenue(corpus);
     const fullArticle = Boolean(source.publisherVerification && body);
+    const sessionTimes = eventSessionEvidence(item.title,summary,body);
     let score = 45;
     score += Math.min(matches.length * 6, 24);
     if (fullArticle) score += 10;
@@ -490,6 +491,7 @@ export function evaluateSearchCandidate(item, aliases) {
         confidenceScore: score,
         matchedAliases: [...new Set(matches)].slice(0, 20),
         workTitles: [...new Set(matches)].slice(0, 20),
+        ...(sessionTimes.length ? { sessionTimes } : {}),
         publishedAt: item.publishedAt,
         ...eventDateFields(dates, source),
         eventStatus: eventStatus(dates.start, dates.end, item.publishedAt, corpus),
@@ -579,12 +581,12 @@ async function main() {
     const merged = mergeEventRecords(activeExistingEvents, uniqueFound, [...existing.archive, ...staleLiveEvents]);
     const mergedById = new Map(merged.events.map(event => [event.id, event]));
     const confirmedResults = [...new Set(merged.resolvedIds)].map(id => mergedById.get(id));
-    const activeIds = new Set(merged.events.map(event => event.id));
-    const archiveMap = new Map(existing.archive.filter(event => !activeIds.has(event.id)).map(event => [event.id || event.url, event]));
+    const activeIds = new Set(merged.events.flatMap(eventRecordIds));
+    const archive = existing.archive.filter(event => !eventRecordIds(event).some(id => activeIds.has(id)));
     for (const event of staleLiveEvents) {
-        if (activeIds.has(event.id)) continue;
+        if (eventRecordIds(event).some(id => activeIds.has(id))) continue;
         const elapsed = event.retrospective || (event.eventEndDate && event.eventEndDate < taiwanToday());
-        archiveMap.set(event.id || event.url, { ...event, eventStatus:elapsed ? "expired" : "date-unknown", archivedAt:new Date().toISOString() });
+        archive.push({ ...event, eventStatus:elapsed ? "expired" : "date-unknown", archivedAt:new Date().toISOString() });
     }
     const completedAt = new Date().toISOString();
 
@@ -598,7 +600,7 @@ async function main() {
             liveSearchStaleRemovedCount: staleLiveEvents.length
         },
         events: merged.events,
-        archive: [...archiveMap.values()]
+        archive: collapseEventEditions(archive)
     });
 
     await writeJson(path.join(RESULTS_DIR, `${REQUEST_ID}.json`), {
