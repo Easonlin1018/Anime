@@ -6,6 +6,7 @@ const { test } = require("node:test");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const eventSettingsSource = require("./event-settings-source.cjs");
 const V = require(appSourcePath("v11-core.js"));
 
 const html = fs.readFileSync(appSourcePath("index.html"), "utf8");
@@ -33,6 +34,7 @@ function productionFunction(name) {
 // renderer. Browser confirmation/storage/render callbacks are observable I/O.
 // The raw legacy fixtures deliberately bypass migrations in the action harness.
 const production = [
+    eventSettingsSource(html),
     between("function stripDisplayYear", "async function searchWikipedia"),
     between("function normalizeAnimeAliasList", "function deriveAliasVariants"),
     between("function getAniListMediaId", "function getMediaIdentityTitles"),

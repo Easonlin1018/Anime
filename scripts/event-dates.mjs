@@ -39,6 +39,7 @@ const endOnlyLabel = /(?:展覽|活動|展期|展出|開放|持續|延長|營業
 const explicitEventLabel = /(?:展覽日期|展覽期間|活動日期|活動時間|活動期間|演出日期|演出時間|展出日期|展出期間|展期|開催期間|Event Dates?|(?:^|[。；;\n])\s*日期\s*[:：\n])\s*\/?\s*[:：|｜]?\s*$/i;
 const clauseBoundary = /[，,。；;！？!?\n|｜]/;
 const ticketWord = /預購|預售|早鳥|售票|開賣|啟售|報名|登記|抽選|抽籤|發售|截止|新聞發布|特賣|優惠|折扣|線上販售|取貨|領取/g;
+const announcementWord = /公布|公佈|公開|發表|發布|發佈|宣布|宣佈|揭曉|釋出|披露|刊登/g;
 const eventWord = /展覽日期|展覽期間|活動日期|活動時間|活動期間|演出日期|展出日期|展出期間|展期|開展|開幕|登場|展出|正式展開|正式營運|開張|進駐|舉辦|舉行|開演|演出|開唱/g;
 const relativeStart = /(?:自)?(?:即日|今日|今天|明日|明天)(?:起|於)|(?:自)?[今明]起|[今明][（(]\d{1,2}[）)]日/g;
 const retiredActivity = /(?:圓滿|完美|順利|正式|已經?|現已|宣告)?(?:落幕|閉幕)|(?:展期|展覽|活動)(?:已經?)?結束/;
@@ -46,16 +47,31 @@ const recapLabel = /活動回顧|會後報導|活動紀實|精彩回顧|入場(?
 const futureMarker = /即將|將(?:會|於|在)?|預計|預定|預告|預定於|即將於/;
 const earlierOccurrence = /去年|前年|上屆|上一屆|上次|前一屆|前一站|先前|曾於/;
 
-export function isRetrospectiveActivity(title, lead = "") {
-    const headline = String(title || "").normalize("NFKC");
-    const leadClause = String(lead || "").normalize("NFKC").split(clauseBoundary)[0].slice(0, 145);
-    for (const section of [headline, leadClause]) {
-        const closing = section.match(retiredActivity);
-        if (!closing) continue;
-        const before = section.slice(0, closing.index);
-        if (!earlierOccurrence.test(before) && !futureMarker.test(before.slice(-34))) return true;
+function retrospectiveClosing(text) {
+    let previous = "";
+    for (const clause of String(text || "").normalize("NFKC").slice(0, 145).split(clauseBoundary)) {
+        const closing = clause.match(retiredActivity);
+        if (closing) {
+            const before = clause.slice(0, closing.index);
+            const shiftedToCurrent = /本屆|本次|此次|這次|這一屆|今年/.test(before);
+            const historicalComparison = earlierOccurrence.test(before) || (!shiftedToCurrent && earlierOccurrence.test(previous));
+            if (!historicalComparison && !futureMarker.test(before.slice(-34))) return { clause, closing };
+        }
+        previous = clause;
     }
-    return recapLabel.test(headline) && !/(?:將|預告|預計|預定|即將).{0,14}(?:活動|展出|登場|舉行)/.test(headline);
+    return null;
+}
+
+function retrospectiveEvidence(title, summary, body = "") {
+    const headline = String(title || "").normalize("NFKC");
+    const ending = retrospectiveClosing(summary) || retrospectiveClosing(body) || retrospectiveClosing(headline);
+    if (ending) return ending;
+    return recapLabel.test(headline) && !/(?:將|預告|預計|預定|即將).{0,14}(?:活動|展出|登場|舉行)/.test(headline)
+        ? { clause:"", closing:null } : null;
+}
+
+export function isRetrospectiveActivity(title, lead = "") {
+    return Boolean(retrospectiveEvidence(title, lead));
 }
 
 function yearOf(month, base) {
@@ -88,11 +104,13 @@ function scoreCandidate(text, candidate, previous, next, strict) {
     const left = text.slice(previous?.to ?? 0, candidate.from);
     const right = text.slice(candidate.to, next?.from ?? text.length);
     const ticket = nearbyMarkers(left, right, ticketWord);
+    const announcement = nearbyMarkers(left, right, announcementWord);
     const event = nearbyMarkers(left, right, eventWord);
     const lead = left.split(clauseBoundary).at(-1).slice(-34);
     const tail = right.split(clauseBoundary)[0].slice(0, 36);
     const closing = tail.match(retiredActivity);
     if (explicitEventLabel.test(left)) return candidate.endDate ? 48 : 32;
+    if (announcement.after <= event.after && announcement.after < 14) return -2;
     if (candidate.closing && !candidate.startDate) {
         if (ticket.before < 26 || ticket.after < 12) return -1;
         return 34;
@@ -104,6 +122,7 @@ function scoreCandidate(text, candidate, previous, next, strict) {
     const eventWindow = candidate.endDate && ticket.before >= 12 ? 25 : 16;
     if (event.after < eventWindow && event.after < ticket.after) return (candidate.endDate ? 30 : 14) + (eventWindow - event.after);
     if (ticket.before <= event.before && ticket.before < 12) return -1;
+    if (announcement.before <= event.before && announcement.before < 14) return -2;
     if (strict && !candidate.endDate && event.before >= 16) return -2;
     if (strict && event.before >= 16 && event.after >= 16) return -2;
     return (candidate.endDate ? 24 : 8) + (event.before < 16 ? 16 - event.before : 0);
@@ -205,13 +224,14 @@ export function extractEventDates(text, publishedAt, { includeTicketDates = fals
 }
 
 export function extractActivityDates({ title = "", summary = "", body = "", publishedAt }) {
-    if (isRetrospectiveActivity(title, summary || body)) {
-        const lead = String(summary || body).normalize("NFKC").split(clauseBoundary)[0];
-        const closed = lead.match(retiredActivity);
-        const parsed = closed ? extractEventDates(lead.slice(Math.max(0, closed.index - 44), closed.index), publishedAt) : null;
+    const retrospective = retrospectiveEvidence(title, summary, body);
+    if (retrospective) {
+        const { clause, closing } = retrospective;
+        const before = closing && clause.slice(Math.max(0, closing.index - 44), closing.index);
+        const parsed = before ? extractEventDates(before, publishedAt) : null;
         const endDate = parsed?.endDate || parsed?.startDate || null;
         return { startDate:null, endDate, dateConfidence:endDate ? "medium" : "unknown", dateSource:parsed?.dateSource || "",
-            evidenceText:closed ? lead.slice(Math.max(0, closed.index - 44), closed.index + closed[0].length).trim() : "",
+            evidenceText:closing ? `${before}${closing[0]}`.trim() : "",
             role:"closing", retrospective:true };
     }
     return extractEventDates([title, summary, body].filter(Boolean).join("\n"), publishedAt, { includeTicketDates:true, strict:true });

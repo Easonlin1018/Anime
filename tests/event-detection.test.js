@@ -67,6 +67,38 @@ test("activity end, ticket phases, retrospective reporting and publication are s
     }
 });
 
+test("a venue announcement is undated and a dated closure remains a retrospective after renaming", async () => {
+    const { extractActivityDates } = await dateModule;
+    const { reparseStoredEvent, reconcileEventCatalog } = await updaterModule;
+    const { taiwanToday } = await dateModule;
+    const now = new Date("2026-12-17T10:00:00Z");
+    for (const fixture of [
+        { id:"new-8110", title:"沙丘航海動畫展", announcement:"12/10", open:"12/29", closed:"12月4日", expectedEnd:"2026-12-04" },
+        { id:"new-9930", title:"彩雲鐵道動漫展", announcement:"12/12", open:"12/27", closed:"12月7日", expectedEnd:"2026-12-07" }
+    ]) {
+        const { id, title, announcement, open, closed, expectedEnd } = fixture;
+        const baseline = { id,title,type:"展覽",publishedAt:"2026-12-16T04:00:00Z",eventStartDate:"2026-12-10" };
+        const discovery = { ...baseline, summary:`將在台北花博舉辦，${announcement} 公開展出地點，確切活動日期另行公布。` };
+        assert.equal(extractActivityDates(discovery).startDate, null, id);
+        assert.equal(reparseStoredEvent(discovery).dateEvidence.kind, "unknown", id);
+        const explicit = { ...baseline, summary:`宣布 ${open} 於台北花博開展，${announcement} 公開展出地點。` };
+        assert.equal(extractActivityDates(explicit).startDate,`2026-${open.replace("/","-")}`,id);
+
+        const report = { ...baseline, summary:`展覽公布入場統計，已於${closed}在台北花博落幕，預計明年再開新活動。` };
+        const result = reconcileEventCatalog({ events:[report],archive:[] },[],taiwanToday(now),now);
+        assert.equal(result.events.length,0,id);
+        const [archived] = result.archive;
+        assert.deepEqual([archived.id,archived.type,archived.eventStatus,archived.eventStartDate,archived.eventEndDate],
+            [id,"活動回顧","expired",null,expectedEnd]);
+
+        const prior = extractActivityDates({ ...baseline, summary:`上屆展覽在台北花博，已於${closed}落幕。`, body:`活動日期：${open} 至 1/7` });
+        const future = extractActivityDates({ ...baseline, summary:`本屆展覽在台北花博，預計 ${open} 落幕。` });
+        assert.equal(prior.retrospective,undefined,id);
+        assert.equal(future.retrospective,undefined,id);
+        assert.equal(future.endDate,`2026-${open.replace("/","-")}`,id);
+    }
+});
+
 test("scheduled ingestion reads canonical article body and preserves the same ID when archiving a corrected occurrence", async () => {
     const { extractEventArticle, evaluateArticle, reconcileEventCatalog } = await updaterModule;
     const { taiwanToday } = await dateModule;

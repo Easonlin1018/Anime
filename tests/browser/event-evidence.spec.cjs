@@ -6,7 +6,7 @@ const {appReady} = require("./series-category-audit.cjs");
 test("malformed event settings preserve raw settings and allow collection and history export", async ({page}) => {
     const damaged = {
         anime_event_prefs_v10:"{bad",
-        anime_event_overrides_v10:"[]",
+        anime_event_overrides_v10:'{"active-event":{"locations":"台北"}}',
         anime_event_anime_overrides_v11:"null",
         anime_event_settings_v10:'{"broken":'
     };
@@ -22,6 +22,10 @@ test("malformed event settings preserve raw settings and allow collection and hi
             localStorage.setItem("anime_tracker_watch_history_v1",JSON.stringify([entry]));
             for (const [key,value] of Object.entries(damaged)) localStorage.setItem(key,value);
         }
+        const originalFetch = window.fetch.bind(window);
+        window.fetch = (input,options) => new URL(input instanceof Request ? input.url : String(input),location.href).pathname.endsWith("/events.json")
+            ? Promise.resolve(Response.json({events:[{id:"active-event",title:"當期測試展覽",type:"展覽",locations:["台北"]}],archive:[],meta:{fetchStatus:"success"}}))
+            : originalFetch(input,options);
         const createUrl = URL.createObjectURL.bind(URL);
         URL.createObjectURL = blob => {
             if (blob?.type === "application/json") window.testEventBackup = blob.text().then(JSON.parse);
@@ -35,6 +39,8 @@ test("malformed event settings preserve raw settings and allow collection and hi
     await expect(page.getByText(fixture.title,{exact:true}).and(page.locator(":visible"))).toBeVisible();
     await page.getByRole("button",{name:"活動",exact:true}).click();
     await expect(page.locator("#event-storage-warning")).toBeVisible();
+    await expect(page.locator(".event-card")).toContainText("當期測試展覽");
+    expect(await page.evaluate(() => window.__ANIME_STARTUP_STORAGE__.recoveryPending)).toBe(false);
     await page.getByRole("button",{name:"資料管理",exact:true}).click();
     await page.locator("#v11-export").click();
     const backup = await page.evaluate(() => window.testEventBackup);
@@ -125,4 +131,22 @@ test("the updated activity cache archives past reports under their original IDs"
         const expected = [row.eventStartDate,row.eventEndDate].filter(Boolean).map(date => date.replaceAll("-","/"));
         for (const day of expected) await expect(period).toContainText(day);
     }
+});
+
+test("invalid activity restore leaves valid stored preferences intact", async ({page}) => {
+    const original = {fixture:{state:"going",dismissed:false}};
+    await page.addInitScript(data => {
+        if (localStorage.getItem("anime_event_prefs_v10") === null) {
+            localStorage.setItem("anime_event_prefs_v10", JSON.stringify(data));
+        }
+    },original);
+    await page.goto("/Anime/",{waitUntil:"domcontentloaded"});
+    const release = await page.locator('meta[name="anime-shell-release"]').getAttribute("content");
+    await appReady(page,release);
+    await page.getByRole("button",{name:"活動",exact:true}).click();
+    await page.locator("#event-import-file").setInputFiles({name:"invalid.json",mimeType:"application/json",
+        buffer:Buffer.from(JSON.stringify({prefs:[]}))});
+    await expect(page.getByText(/活動資料格式錯誤/)).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("anime_event_prefs_v10")))).toEqual(original);
+    await expect(page.locator("#event-storage-warning")).toBeHidden();
 });

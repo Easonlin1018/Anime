@@ -63,7 +63,11 @@ window.animeUiReady = (async function () {
                 if (invalid) throw Error("本機資料無法安全讀取，未執行上傳。");
                 return value;
             };
-            const eventField = key => forExport ? readEventSetting(key,storedValue) : stored(key, {});
+            const eventField = key => {
+                const value = readEventSetting(key,storedValue);
+                if (!forExport && damagedEventSettings.has(key)) throw Error("本機活動設定無法安全讀取。");
+                return value;
+            };
             return {
                 animeList:stored(STORAGE_KEY, []), works:stored(V.WORKS_KEY, []),
                 mangaReadHistory:stored(V.MANGA_HISTORY_KEY, []),
@@ -1561,6 +1565,9 @@ window.animeUiReady = (async function () {
         const nextWorks = V.migrateWorks(nextList, result.works);
         const nextOverrides = result.eventOverrides || {};
         const nextAnimeOverrides = result.eventAnimeOverrides || {};
+        if (!validEventSetting(EVENT_OVERRIDES_KEY,nextOverrides) || !validEventSetting(EVENT_ANIME_OVERRIDES_KEY,nextAnimeOverrides)) {
+            throw Error("備份的活動修正格式錯誤。");
+        }
         const nextHistory = result.watchHistory || [];
         const nextMangaHistory = result.mangaReadHistory || [];
         const writes = [

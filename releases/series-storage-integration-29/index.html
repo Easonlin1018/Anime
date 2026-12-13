@@ -789,15 +789,33 @@ const eventStorageKeys = new Set([EVENT_PREFS_KEY, EVENT_OVERRIDES_KEY, EVENT_AN
 const damagedEventSettings = new Set();
 const isEventRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
 
+function validEventSetting(key, value) {
+    const optional = (record, field, test) => record[field] == null || test(record[field]);
+    const text = value => typeof value === "string";
+    const id = value => text(value) || (typeof value === "number" && Number.isFinite(value));
+    const items = (value, test) => Array.isArray(value) && value.every(test);
+    if (key === EVENT_SEEN_KEY) return items(value,id);
+    if (!isEventRecord(value)) return false;
+    if (key === EVENT_SETTINGS_KEY) return optional(value,"region",text);
+    return Object.values(value).every(row => {
+        if (!isEventRecord(row)) return false;
+        if (key === EVENT_PREFS_KEY) return optional(row,"state",text)
+            && optional(row,"dismissed",value => typeof value === "boolean");
+        const refs = ["includeAnimeIds","excludeAnimeIds","includeMediaIds","excludeMediaIds","includeWorkIds","excludeWorkIds"];
+        if (!refs.every(field => optional(row,field,value => items(value,id)))) return false;
+        if (key === EVENT_ANIME_OVERRIDES_KEY) return true;
+        const fields = ["title","eventStartDate","eventEndDate","eventStatus","venue","venueName","address","admissionType","summary","type","feeText"];
+        return fields.every(field => optional(row,field,text))
+            && optional(row,"locations",value => items(value,text));
+    });
+}
+
 function readEventSetting(key, read = name => localStorage.getItem(name)) {
     const fallback = key === EVENT_SEEN_KEY ? [] : {};
     try {
         const raw = read(key);
         const value = raw === null ? fallback : JSON.parse(raw);
-        const valid = key === EVENT_SEEN_KEY
-            ? Array.isArray(value) && value.every(id => typeof id === "string" || typeof id === "number")
-            : isEventRecord(value) && (key === EVENT_SETTINGS_KEY || Object.values(value).every(isEventRecord));
-        if (!valid) throw Error("Invalid event setting");
+        if (!validEventSetting(key,value)) throw Error("Invalid event setting");
         damagedEventSettings.delete(key);
         return value;
     } catch {
@@ -947,8 +965,7 @@ function loadStoredAnime({ readOnly = false, lockError = null, archiveStartupBac
             const value = JSON.parse(raw);
             const arrayKey = [STORAGE_KEY, ...OLD_KEYS, AnimeTrackerV11.HISTORY_KEY,
                 AnimeTrackerV11.WORKS_KEY, AnimeTrackerV11.MANGA_HISTORY_KEY].includes(key);
-            const objectKey = [EVENT_OVERRIDES_KEY, EVENT_ANIME_OVERRIDES_KEY,
-                "anime_theme_lookup_cache_v1", "anime_theme_last_undo_v1"].includes(key);
+            const objectKey = ["anime_theme_lookup_cache_v1", "anime_theme_last_undo_v1"].includes(key);
             if (value !== null && ((arrayKey && !Array.isArray(value))
                 || (objectKey && (typeof value !== "object" || Array.isArray(value))))) throw new Error("Invalid stored data shape");
             if ([STORAGE_KEY, ...OLD_KEYS].includes(key) && Array.isArray(value)
@@ -989,8 +1006,8 @@ function loadStoredAnime({ readOnly = false, lockError = null, archiveStartupBac
     }
     if (startup.recoverySnapshot) originalList = startup.recoverySnapshot.originalList;
     startup.originalList = JSON.parse(JSON.stringify(originalList));
-    const originalOverrides = readJson(EVENT_OVERRIDES_KEY, eventOverrides);
-    const originalAnimeOverrides = readJson(EVENT_ANIME_OVERRIDES_KEY, eventAnimeOverrides);
+    const originalOverrides = readEventSetting(EVENT_OVERRIDES_KEY,getAnimeStartupStoredItem);
+    const originalAnimeOverrides = readEventSetting(EVENT_ANIME_OVERRIDES_KEY,getAnimeStartupStoredItem);
     const originalState = {
         eventOverrides:originalOverrides, eventAnimeOverrides:originalAnimeOverrides,
         watchHistory:readJson(AnimeTrackerV11.HISTORY_KEY, []),
@@ -1034,8 +1051,9 @@ function loadStoredAnime({ readOnly = false, lockError = null, archiveStartupBac
         // Startup never deletes an existing undo key.
         if (plan.state.themeUndo != null) writes.push({ key:"anime_theme_last_undo_v1", value:JSON.stringify(plan.state.themeUndo) });
     }
-    writes.push({ key:EVENT_ANIME_OVERRIDES_KEY, value:JSON.stringify(plan.state.eventAnimeOverrides) },
-        { key:EVENT_OVERRIDES_KEY, value:JSON.stringify(plan.state.eventOverrides) });
+    for (const [key,value] of [[EVENT_ANIME_OVERRIDES_KEY,plan.state.eventAnimeOverrides],[EVENT_OVERRIDES_KEY,plan.state.eventOverrides]]) {
+        if (!damagedEventSettings.has(key)) writes.push({key,value:JSON.stringify(value)});
+    }
     const failed = error => {
         fallback();
         warnAnimeStartupStorage(startup.failedStage || "migration", error);
@@ -5243,10 +5261,9 @@ function safeEventCalendarDate(value) {
 function eventSourceInfo(event) {
     const evidence = event.publisherVerification;
     let url = "";
-    try { const link = new URL(evidence?.url); if (link.protocol === "https:") url = link.href; } catch {}
+    try { const link = new URL(evidence?.url); if (link.protocol === "https:" && !link.username && !link.password) url = link.href; } catch {}
     const publisher = typeof evidence?.publisher === "string" ? evidence.publisher.trim() : "";
-    const official = Boolean(url && publisher && (evidence.method === "organizer-page"
-        || (evidence.method === "publisher-page" && evidence.role === "organizer")));
+    const official = Boolean(url && publisher && evidence.method === "organizer-page" && evidence.role === "organizer");
     const media = Boolean(url && publisher && evidence.method === "publisher-page" && evidence.role === "media");
     const original = official || media ? publisher : event.articleProvider?.name;
     return { official, media, url:(official || media) ? url : "", publisher:String(original || "").trim() };
@@ -5274,8 +5291,10 @@ function applyEventOverride(event) {
     const override = eventOverrides[event.id] || {};
     const manualDate = ["eventStartDate","eventEndDate","eventStatus"].some(field => Object.hasOwn(override,field));
     const {publisherVerification,dateEvidence,articleProvider} = event;
-    const corrected = { ...event, ...override, publisherVerification,dateEvidence,articleProvider,
-        locations:override.locations || event.locations, _manualCorrection:Object.keys(override).length > 0 };
+    const fields = ["title","eventStartDate","eventEndDate","eventStatus","venue","venueName","address","admissionType","summary","type","feeText","locations"];
+    const displayOverride = Object.fromEntries(fields.filter(field => Object.hasOwn(override,field)).map(field => [field,override[field]]));
+    const corrected = { ...event, ...displayOverride, publisherVerification,dateEvidence,articleProvider,
+        locations:override.locations || event.locations, _manualCorrection:Object.keys(displayOverride).length > 0 };
     const {officialSource,publisherSource,isOfficial,sourceType,sourceKind,sourceTitleOfficial,...publicEvent} = corrected;
     return withEventTiming({ ...publicEvent, sourceTitleOfficial:eventSourceInfo(publicEvent).official },manualDate);
 }
@@ -5870,12 +5889,18 @@ function importEventData(inputEvent) {
     reader.onload = e => {
         try {
             const data = JSON.parse(e.target.result);
+            if (!isEventRecord(data)) throw Error("Invalid activity backup");
+            const fields = [[EVENT_PREFS_KEY,"prefs"],[EVENT_OVERRIDES_KEY,"overrides"],
+                [EVENT_ANIME_OVERRIDES_KEY,"animeOverrides"],[EVENT_SETTINGS_KEY,"settings"]];
+            if (!fields.some(([,field]) => Object.hasOwn(data,field))) throw Error("Missing activity backup fields");
+            const values = new Map(fields.map(([key,field]) => [key,Object.hasOwn(data,field) ? data[field] : {}]));
+            if ([...values].some(([key,value]) => !validEventSetting(key,value))) throw Error("Invalid activity backup fields");
             void runAnimeStorageWrite(() => {
-                ensureEventSettingsWritable(EVENT_PREFS_KEY,EVENT_OVERRIDES_KEY,EVENT_ANIME_OVERRIDES_KEY,EVENT_SETTINGS_KEY);
-                eventPrefs = data.prefs || {};
-                eventOverrides = data.overrides || {};
-                eventAnimeOverrides = data.animeOverrides || {};
-                eventSettings = data.settings || {};
+                ensureEventSettingsWritable(...values.keys());
+                eventPrefs = values.get(EVENT_PREFS_KEY);
+                eventOverrides = values.get(EVENT_OVERRIDES_KEY);
+                eventAnimeOverrides = values.get(EVENT_ANIME_OVERRIDES_KEY);
+                eventSettings = values.get(EVENT_SETTINGS_KEY);
                 eventAnimeOverrides = migrateEventAnimeOverrides();
                 saveEventLocalData();
                 fillEventFilters();
@@ -6088,7 +6113,7 @@ window.animeStorageReady = startAnimeStorage();
 </script>
 <script src="sync-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="releases/series-storage-integration-29/v11-ui.js" integrity="sha256-fXdX+BSi01Bp8CMWW6r3UALnCyt5HNmCPe70/p13Pno=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-29/v11-ui.js" integrity="sha256-aSyWAkknFLX8mpHJZMWlNwGQpTfZ23aW3UZDYk5H8+c=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="spotify-config.js"></script>
 <script src="releases/series-storage-integration-29/spotify-themes.js" integrity="sha256-AtqHHZRVIJ1zLmZxT5w1CbEuEOeTrhokOZPF31Hi6hA=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-29/cross-media.js" integrity="sha256-Yffr7jN4+VSEMIxt66v9G4xUYURbeX98GzgIOij0bg0=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
