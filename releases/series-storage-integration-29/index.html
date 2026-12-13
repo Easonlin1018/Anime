@@ -5892,17 +5892,19 @@ function importEventData(inputEvent) {
             if (!isEventRecord(data)) throw Error("Invalid activity backup");
             const fields = [[EVENT_PREFS_KEY,"prefs"],[EVENT_OVERRIDES_KEY,"overrides"],
                 [EVENT_ANIME_OVERRIDES_KEY,"animeOverrides"],[EVENT_SETTINGS_KEY,"settings"]];
-            if (!fields.some(([,field]) => Object.hasOwn(data,field))) throw Error("Missing activity backup fields");
-            const values = new Map(fields.map(([key,field]) => [key,Object.hasOwn(data,field) ? data[field] : {}]));
-            if ([...values].some(([key,value]) => !validEventSetting(key,value))) throw Error("Invalid activity backup fields");
+            const values = new Map(fields.filter(([,field]) => Object.hasOwn(data,field)).map(([key,field]) => [key,data[field]]));
+            if (!values.size || [...values].some(([key,value]) => !validEventSetting(key,value))) throw Error("Invalid activity backup fields");
             void runAnimeStorageWrite(() => {
                 ensureEventSettingsWritable(...values.keys());
-                eventPrefs = values.get(EVENT_PREFS_KEY);
-                eventOverrides = values.get(EVENT_OVERRIDES_KEY);
-                eventAnimeOverrides = values.get(EVENT_ANIME_OVERRIDES_KEY);
-                eventSettings = values.get(EVENT_SETTINGS_KEY);
-                eventAnimeOverrides = migrateEventAnimeOverrides();
-                saveEventLocalData();
+                if (values.has(EVENT_ANIME_OVERRIDES_KEY)) {
+                    values.set(EVENT_ANIME_OVERRIDES_KEY,migrateEventAnimeOverrides(values.get(EVENT_OVERRIDES_KEY) ?? eventOverrides,
+                        values.get(EVENT_ANIME_OVERRIDES_KEY)));
+                }
+                commitAnimeStartupChanges([...values].map(([key,value]) => ({key,value:JSON.stringify(value)})),animeList);
+                eventPrefs = readEventSetting(EVENT_PREFS_KEY);
+                eventOverrides = readEventSetting(EVENT_OVERRIDES_KEY);
+                eventAnimeOverrides = readEventSetting(EVENT_ANIME_OVERRIDES_KEY);
+                eventSettings = readEventSetting(EVENT_SETTINGS_KEY);
                 fillEventFilters();
                 renderEvents();
                 showToast("📥 活動收藏與修正資料已還原");

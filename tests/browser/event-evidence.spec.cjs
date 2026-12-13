@@ -149,4 +149,9 @@ test("invalid activity restore leaves valid stored preferences intact", async ({
     await expect(page.getByText(/活動資料格式錯誤/)).toBeVisible();
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("anime_event_prefs_v10")))).toEqual(original);
     await expect(page.locator("#event-storage-warning")).toBeHidden();
+    await page.locator("#event-import-file").setInputFiles({name:"settings-only.json",mimeType:"application/json",
+        buffer:Buffer.from(JSON.stringify({settings:{region:"高雄"}}))});
+    await expect(page.getByText(/活動收藏與修正資料已還原/)).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("anime_event_prefs_v10")))).toEqual(original);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("anime_event_settings_v10")))).toEqual({region:"高雄"});
 });
