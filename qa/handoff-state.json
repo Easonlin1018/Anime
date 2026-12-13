@@ -754,11 +754,23 @@
         "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49122211241/artifacts/16680540294"
       },
       "iosSafari": {
-        "status": "running",
+        "status": "passed",
         "productSha": "a5cc09672317da708438c6300bb478efe2c184d0",
-        "checkoutSha": "f94854d1b48bbf428dfa38977834f3a61fba0465",
+        "checkoutSha": "a99c9fd5f1c21bd0d2dd5d3b11d1254c62390884",
         "previewRevision": "a5cc09672317da708438c6300bb478efe2c184d0",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49124087041",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49125138361",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49125138361/artifacts/16680439606",
+        "productBytesEqual": true,
+        "passed": 9,
+        "total": 9,
+        "device": "iPhone 17",
+        "ios": "26.5",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "c546269947967911b0185ffc20a5bf13e6b08b0454f58b6da42689912a269768",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
         "earlierAttempts": [
           {
             "status": "failed",
@@ -772,15 +784,24 @@
             "url": "https://github.com/Easonlin1018/Anime/actions/runs/49123395057",
             "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49123395057/artifacts/16680685309",
             "reason": "Apple WebDriver could not start MobileSafari. No product interaction began."
+          },
+          {
+            "status": "failed",
+            "passed": 7,
+            "expectedTotal": 9,
+            "checkoutSha": "f94854d1b48bbf428dfa38977834f3a61fba0465",
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/49124087041",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49124087041/artifacts/16680288566",
+            "reason": "Cold launch and seven functional checks passed. The Apple WebDriver click transport timed out before the 400-record import and offline checks."
           }
         ]
       },
       "iosHomeScreen": {
         "status": "running",
         "productSha": "a5cc09672317da708438c6300bb478efe2c184d0",
-        "checkoutSha": "2788e2484365a1342962367fd7094e6ca98018ff",
+        "checkoutSha": "fadbcb118eed0b429f28377990b72c6a8e813775",
         "previewRevision": "a5cc09672317da708438c6300bb478efe2c184d0",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49124577149",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49126256012",
         "earlierAttempts": [
           {
             "status": "failed",
@@ -794,6 +815,14 @@
             "url": "https://github.com/Easonlin1018/Anime/actions/runs/49123394902",
             "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49123394902/artifacts/16679534661",
             "reason": "The verified v38 browser shell passed. The native Share Sheet twice showed an empty content view before Add to Home Screen."
+          },
+          {
+            "status": "failed",
+            "checkoutSha": "2788e2484365a1342962367fd7094e6ca98018ff",
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/49124577149",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49124577149/artifacts/16681232559",
+            "installed": true,
+            "reason": "Native installation succeeded and the installed icon started Web twice. Both standalone windows were visibly blank while the origin was online. Offline had not started."
           }
         ]
       },
@@ -833,7 +862,7 @@
       }
     },
     "pendingAcceptance": [
-      "Exact iPhone Simulator Safari and Home Screen acceptance.",
+      "Exact iPhone Simulator Home Screen standalone and offline acceptance.",
       "Production Supabase setup is a separate task."
     ],
     "releaseApproval": {
@@ -956,9 +985,9 @@
     "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/49122211241",
     "latestVerifiedWebSha": "a5cc09672317da708438c6300bb478efe2c184d0",
     "latestVerifiedWebResult": "742 Node regression and 332 browser checks passed. Full WebKit service worker upgrade 42/42.",
-    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49124087041",
-    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49124577149",
-    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49103075254/artifacts/16672320773",
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49125138361",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49126256012",
+    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49125138361/artifacts/16680439606",
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49100563697/artifacts/16670749191",
     "physicalIPhoneSafari": "not-tested-for-v34",
     "physicalIPhoneHomeScreen": "not-tested-for-v34",
