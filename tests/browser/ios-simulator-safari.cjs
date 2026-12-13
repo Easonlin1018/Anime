@@ -767,6 +767,64 @@ async function acceptMangaSchedule(safari) {
 
 
 
+async function acceptAppearance(safari) {
+    const url = await safari.js("return location.href;");
+    // The previous check deliberately seeds a legacy work with unnormalized aliases.
+    // Let startup migrate it before the appearance test takes its raw-data baseline.
+    await safari.navigate(url);
+    await waitFor("existing collection normalized before appearance changes",() => safari.js(`
+        const V = window.AnimeTrackerV11;
+        const media = window.CrossMediaTracker;
+        return !!(V && media && navigator.serviceWorker.controller &&
+            localStorage.getItem(V.WORKS_KEY) === JSON.stringify(media.snapshot().works));
+    `));
+    const baseline = await safari.js("return [localStorage.getItem('anime_tracker_works_v1'),localStorage.getItem('manga_read_history_v1')];");
+    await safari.domClick(".appearance-launch","open the appearance gallery",true);
+    assert.deepEqual(await safari.js(`
+        const dialog = document.getElementById("appearance-dialog");
+        const items = [...dialog.querySelectorAll("[data-preview-theme]")];
+        return [dialog.open, items.length, items.at(-1).dataset.previewTheme, document.documentElement.scrollWidth <= innerWidth + 1];
+    `),[true,13,"photo",true]);
+    await safari.domClick('[data-preview-theme="sakura"]',"choose a light preset",true);
+    await waitFor("selected Sakura theme",() => safari.js('return document.documentElement.dataset.animeTheme === "sakura";'));
+    await screenshot(safari,"10-appearance-gallery");
+    await safari.domClick('[data-preview-theme="photo"]',"show the local photo controls",true);
+    await safari.asyncJs(async () => {
+        const file = document.getElementById("appearance-file");
+        if (!file || file.disabled || !file.getClientRects().length) throw Error("Photo input is not visible");
+        const canvas = document.createElement("canvas");
+        canvas.width = 90;
+        canvas.height = 120;
+        const paint = canvas.getContext("2d");
+        paint.fillStyle = "#2b4566";
+        paint.fillRect(0,0,90,120);
+        paint.fillStyle = "#ed9585";
+        paint.fillRect(10,15,40,40);
+        const png = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([png],"local-picture.png",{type:"image/png"}));
+        file.files = transfer.files;
+        file.dispatchEvent(new Event("change",{bubbles:true}));
+    });
+    const ready = () => safari.js(`
+        const root = document.documentElement;
+        return root.dataset.animeTheme === "photo" && root.style.getPropertyValue("--appearance-photo").includes("blob:");
+    `);
+    await waitFor("local photo theme",ready);
+    await safari.domClick("[data-appearance-close]","close the appearance gallery to preview the wallpaper",true);
+    await screenshot(safari,"11-appearance-photo");
+    await safari.navigate(url);
+    await waitFor("saved photo after reload",ready);
+    await safari.domClick(".appearance-launch","open the saved photo controls",true);
+    await safari.domClick("[data-appearance-remove]","remove the stored photo",true);
+    await waitFor("prior preset after removing the photo",() => safari.js(`
+        const root = document.documentElement;
+        return root.dataset.animeTheme === "sakura" && !root.hasAttribute("data-has-appearance-photo");
+    `));
+    assert.deepEqual(await safari.js("return [localStorage.getItem('anime_tracker_works_v1'),localStorage.getItem('manga_read_history_v1')];"),baseline);
+    return {presets:12,lastOption:"photo",lightTheme:true,localPhoto:true,photoAfterReopen:true,removedPhoto:true,collectionUnchanged:true};
+}
+
 async function acceptMangaInCleanPreview(safari, preview) {
     const server = startServer(preview);
     const port = await server.listen();
@@ -776,6 +834,7 @@ async function acceptMangaInCleanPreview(safari, preview) {
         const storedTitles = Number(preview.release.split("-").at(-1)) >= 26 ? await acceptStoredMangaTitles(safari) : null;
         if (storedTitles) result.storedTitles = storedTitles;
         if (Number(preview.release.split("-").at(-1)) >= 27) result.mangaSchedule = await acceptMangaSchedule(safari);
+        if (Number(preview.release.split("-").at(-1)) >= 28) result.appearance = await acceptAppearance(safari);
         return server.productionEntry ? { ...result, productionEntry:server.productionEntry } : result;
     } finally {
         await server.stop();
