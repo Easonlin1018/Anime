@@ -120,7 +120,21 @@ test("photos survive offline use, are safely replaced and are removed in both op
     await slider.press("End");
     await expect.poll(async () => (await readAppearance(page)).dim).toBe(75);
     await expect.poll(async () => (await readAppearance(another)).dim).toBe(75);
-    await offline.dialog.getByRole("button",{name:"移除照片",exact:true}).click();
+    await page.evaluate(() => {
+        const decode = HTMLImageElement.prototype.decode;
+        HTMLImageElement.prototype.decode = function () {
+            if (!this.src.startsWith("blob:")) return decode.call(this);
+            HTMLImageElement.prototype.decode = decode;
+            return new Promise(resolve => { window.finishAppearanceDecode = resolve; }).then(() => decode.call(this));
+        };
+    });
+    await offline.dialog.locator('input[type="file"]').setInputFiles(await testPhoto(page,"late.png","#265342"));
+    await expect.poll(() => page.evaluate(() => typeof window.finishAppearanceDecode)).toBe("function");
+    const otherAppearance = await openAppearance(another);
+    await otherAppearance.dialog.getByRole("button",{name:"移除照片",exact:true}).click();
+    await expect(another.locator("html")).toHaveAttribute("data-anime-theme","midnight");
+    await page.evaluate(() => window.finishAppearanceDecode());
+    await expect(offline.dialog.locator(".appearance-status")).toContainText("外觀已在另一個分頁變更");
     await expect(root).toHaveAttribute("data-anime-theme","midnight");
     await expect(another.locator("html")).toHaveAttribute("data-anime-theme","midnight");
     expect((await readAppearance(page)).photo).toBeNull();

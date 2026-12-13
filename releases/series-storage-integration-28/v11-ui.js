@@ -1835,7 +1835,7 @@ window.animeUiReady = (async function () {
     const cacheKey = "anime_tracker_appearance_theme";
     const maxFile = 24 * 1024 * 1024;
     const maxImage = 2 * 1024 * 1024;
-    const defaults = {theme:"midnight",preset:"midnight",dim:55,photo:null};
+    const defaults = {theme:"midnight",preset:"midnight",dim:55,photo:null,revision:""};
 
     let current = defaults;
     let opening;
@@ -1855,7 +1855,8 @@ window.animeUiReady = (async function () {
         const photo = jpeg && /^[a-z0-9-]{1,64}$/u.test(record?.photo?.id || "") ? record.photo : null;
         const theme = record?.theme === "photo" && photo ? "photo" : preset;
         const dim = Number.isInteger(record?.dim) && record.dim >= 30 && record.dim <= 75 ? record.dim : defaults.dim;
-        return {theme,preset,dim,photo};
+        const revision = typeof record?.revision === "string" ? record.revision : defaults.revision;
+        return {theme,preset,dim,photo,revision};
     }
 
     function openDatabase() {
@@ -1880,14 +1881,17 @@ window.animeUiReady = (async function () {
             const tx = db.transaction("appearance",update ? "readwrite" : "readonly");
             const store = tx.objectStore("appearance");
             const request = store.get("current");
-            let result;
+            let result, failure;
             request.onsuccess = () => {
                 const stored = normalize(request.result);
-                result = update ? update(stored) : stored;
-                if (update) store.put(result,"current");
+                if (!update) { result = stored; return; }
+                try {
+                    result = {...update(stored),revision:crypto.randomUUID()};
+                    store.put(result,"current");
+                } catch (error) { failure = error; tx.abort(); }
             };
             tx.oncomplete = () => resolve(result);
-            tx.onabort = () => reject(tx.error || Error("Appearance storage was interrupted"));
+            tx.onabort = () => reject(failure || tx.error || Error("Appearance storage was interrupted"));
         });
     }
 
@@ -1951,8 +1955,14 @@ window.animeUiReady = (async function () {
         updateControlState();
         say(task ? "正在處理照片…" : "");
         try {
+            const before = task ? await readOrUpdate() : null;
             const newPhoto = task ? await task() : undefined;
-            const result = await readOrUpdate(stored => update(stored,newPhoto));
+            const result = await readOrUpdate(stored => {
+                if (before && before.revision !== stored.revision) {
+                    throw new PhotoError("外觀已在另一個分頁變更，請重新選擇照片。");
+                }
+                return update(stored,newPhoto);
+            });
             render(result);
             try { localStorage.setItem(cacheKey,result.preset); } catch { /* The database remains the source of truth. */ }
             channel?.postMessage("changed");

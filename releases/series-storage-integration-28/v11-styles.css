@@ -1336,7 +1336,16 @@ html[data-anime-theme="photo"][data-has-appearance-photo] :is(.section, .v11-nav
     background: var(--manga-text);
 }
 
+.appearance-choice[data-preview-theme="photo"] {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(96px, 29%) minmax(0, 1fr);
+    align-items: center;
+    min-height: 66px;
+    gap: 9px;
+}
+
 .appearance-choice[data-preview-theme="photo"] .appearance-swatch {
+    aspect-ratio: 2.8;
     background:
         radial-gradient(circle at 74% 26%, #f4c7bd 0 6%, transparent 6.8%),
         linear-gradient(140deg, transparent 44%, #475775 45% 64%, transparent 65%) 48% 94% / 69% 82% no-repeat,
