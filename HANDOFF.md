@@ -6,7 +6,7 @@
 
 Scout 在初版 1c556f7952bd01e3582bf6ae822965174ddee5fb 重現成功加入後的提示仍顯示。修正後 320／390px 手機 WebKit 都會收起已完成的提示，一次進度操作只新增一筆歷史。離線備份匯入及既有漫畫進度保持正常。Sentinel 完成資料完整性複驗，Palette 完成午夜紫與紙感主題驗收。三位都沿用既有工作階段。
 
-Web CI 通過 Node 742／742、完整瀏覽器 340／340、Edge 升級 44／44。本機 WebKit 升級 43／43，涵蓋正式 v38。Safari 第一輪自訂照片主題逾時，已在同一候選重測。主畫面第一輪未取得執行環境，已改用單候選工作重測。正式站目前為 v38。 [Draft PR #44](https://github.com/Easonlin1018/Anime/pull/44) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49268936764) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49268936892) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49271997998)
+Web CI 通過 Node 742／742、完整瀏覽器 340／340、Edge 升級 44／44。本機 WebKit 升級 43／43，涵蓋正式 v38。iPhone Safari 驗收遇到 自訂照片主題等待逾時，另有 Safari WebDriver 回應逾時。iPhone 主畫面驗收遇到 已確認 v39 在 Safari 開啟，加入主畫面時 XCTest 的介面查詢逾時。正式站目前為 v38。 [Draft PR #44](https://github.com/Easonlin1018/Anime/pull/44) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49268936764) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49273795331/artifacts/16742879159) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49271997998/artifacts/16746495222)
 
 ## v38 正式站登入設定
 
