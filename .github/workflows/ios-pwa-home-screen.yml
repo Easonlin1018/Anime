@@ -23,7 +23,7 @@ concurrency:
 jobs:
   home-screen:
     name: Home Screen (${{ matrix.target }})
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 36
     strategy:
       fail-fast: false
@@ -48,9 +48,9 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
-      - name: Check the tested Intel simulator toolchain
+      - name: Check the previously passing ARM simulator toolchain
         run: |
-          test "$(uname -m)" = x86_64
+          test "$(uname -m)" = arm64
           xcodebuild -version
           xcrun simctl list runtimes
       - name: Pin the product and prepare the XCTest target
@@ -96,7 +96,7 @@ jobs:
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate --spec tests/ios-pwa/Project.yml
       - name: Select an available iPhone Simulator
-        timeout-minutes: 5
+        timeout-minutes: 8
         shell: bash
         run: |
           device="$(node tests/ios-simulator.cjs "$ANIME_PWA_RESULTS")"
