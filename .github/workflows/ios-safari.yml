@@ -18,7 +18,7 @@ concurrency:
 jobs:
   safari:
     name: MobileSafari (${{ matrix.label }})
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 24
     strategy:
       fail-fast: false
@@ -26,9 +26,8 @@ jobs:
         include:
           - target: candidate
             label: candidate
-          - target: hosted-v7
-            label: hosted v7 reference
     env:
+      ANIME_SIMULATOR_IOS: '26.2'
       ANIME_SAFARI_TARGET: ${{ matrix.target }}
       ANIME_SAFARI_RESULTS: test-results/ios-safari-${{ matrix.target }}
       ANIME_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -41,6 +40,12 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
+      - name: Select the tested Intel Xcode
+        shell: bash
+        run: |
+          export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
+          printf 'DEVELOPER_DIR=%s\n' "$DEVELOPER_DIR" >> "$GITHUB_ENV"
       - name: Verify candidate shell hashes
         if: matrix.target == 'candidate'
         shell: bash
