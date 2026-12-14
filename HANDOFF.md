@@ -1,5 +1,13 @@
 # Anime Tracker 開發交接
 
+## v39 新手指導
+
+候選 700f967d6d5a5a768fc02beeda01c4993fb283ab。首次空收藏在既有搜尋區提示加入動畫與記錄集數，保留 JSON 選檔入口。任何時候可從「更多頁面 → 新手指導」查看新增動畫、漫畫、記錄集數／話數、備份與雲端登入。搜尋捷徑定位到原有表單。
+
+Scout 在初版 1c556f7952bd01e3582bf6ae822965174ddee5fb 重現成功加入後的提示仍顯示。修正後 320／390px 手機 WebKit 都會收起已完成的提示，一次進度操作只新增一筆歷史。離線備份匯入及既有漫畫進度保持正常。Sentinel 完成資料完整性複驗，Palette 完成午夜紫與紙感主題驗收。三位都沿用既有工作階段。
+
+Web CI 通過 Node 742／742、完整瀏覽器 340／340、Edge 升級 44／44。本機 WebKit 升級 43／43，涵蓋正式 v38。Safari 第一輪自訂照片主題逾時，已在同一候選重測。主畫面第一輪未取得執行環境，已改用單候選工作重測。正式站目前為 v38。 [Draft PR #44](https://github.com/Easonlin1018/Anime/pull/44) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49268936764) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49268936892) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49271997998)
+
 ## v38 正式站登入設定
 
 正式 Supabase 專案 anime-tracker-prod 已與測試專案分開。已用隔離頁驗證真實 Brevo 郵件到達收件匣，點擊後網頁顯示已登入。後端記錄一筆登入，雲端收藏仍是零筆。臨時本機回跳已移除。Brevo 的交易郵件會改寫點擊連結，這次回跳成功。帳號介面提供追蹤匿名化。
