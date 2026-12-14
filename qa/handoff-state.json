@@ -650,7 +650,8 @@
         "passed": 742,
         "total": 742,
         "checkoutSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-        "environment": "Local full Node regression"
+        "environment": "Local full Node regression",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49279929787/artifacts/16746193812"
       },
       "targetedBrowser": {
         "status": "passed",
@@ -660,34 +661,74 @@
         "environment": "Desktop and touch Chromium, Firefox, mobile WebKit"
       },
       "webCloud": {
-        "status": "running",
+        "status": "passed",
         "sha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
         "checkoutSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49279929787"
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49279929787",
+        "productBytesEqual": true,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49279929787/artifacts/16748926889"
       },
       "iosSafari": {
         "status": "running",
         "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-        "checkoutSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+        "checkoutSha": "e96497819f977a987371c2d11cae27e0135e58b5",
         "previewRevision": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49279929822"
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49286927356",
+        "earlierAttempts": [
+          {
+            "attempt": 1,
+            "status": "failed",
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/49279929822",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49279929822/artifacts/16749335766",
+            "reason": "Safari WebDriver request to open the candidate timed out before the preview observed its initial request."
+          }
+        ],
+        "productBytesEqual": true
       },
       "iosHomeScreen": {
         "status": "running",
         "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-        "checkoutSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+        "checkoutSha": "e96497819f977a987371c2d11cae27e0135e58b5",
         "previewRevision": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49279929753"
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49286927364",
+        "earlierAttempts": [
+          {
+            "attempt": 1,
+            "status": "failed",
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/49279929753",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49279929753/artifacts/16749051686",
+            "reason": "Candidate installed and was opened from SpringBoard, then XCTest timed out while querying the foreground web app. Historical v7 reference had the same timeout."
+          }
+        ],
+        "productBytesEqual": true
+      },
+      "browser": {
+        "status": "passed",
+        "passed": 352,
+        "total": 352,
+        "checkoutSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49279929787/artifacts/16748926889"
+      },
+      "serviceWorkerUpgrade": {
+        "status": "passed",
+        "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+        "checkoutSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+        "passed": 44,
+        "total": 44,
+        "environment": "Edge 159/Linux GitHub Actions",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49279929787/artifacts/16748926889"
       }
     },
     "pendingAcceptance": [
-      "Complete exact Web CI and iPhone Simulator Safari and Home Screen.",
-      "PR #44 is Draft. Production publication is pending approval."
+      "Complete exact-product Safari and Home Screen native iPhone Simulator acceptance.",
+      "Merge, deploy GitHub Pages, and exercise the live dynamic guide."
     ],
     "releaseApproval": {
-      "status": "pending",
+      "status": "approved-conditional",
+      "date": "2026-12-14",
       "pullRequest": 44,
-      "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3"
+      "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+      "scope": "User authorized merging PR 44 and updating production once this candidate passes both iPhone Simulator Safari and Home Screen. Verify the dynamic guide after deployment."
     },
     "resolvedGuideFindings": [
       {
@@ -821,11 +862,11 @@
   ],
   "gates": {
     "workflowResults": "https://github.com/Easonlin1018/Anime/pull/43/checks",
-    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/49268936764",
-    "latestVerifiedWebSha": "700f967d6d5a5a768fc02beeda01c4993fb283ab",
-    "latestVerifiedWebResult": "742 Node and 340 browser checks, with 44 Edge offline upgrades and storage regression suites.",
-    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49279929822",
-    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49279929753",
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/49279929787",
+    "latestVerifiedWebSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+    "latestVerifiedWebResult": "742 Node, 352 browser, 44 Edge upgrade regression checks passed.",
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49286927356",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49286927364",
     "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49254724296/artifacts/16735859040",
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49258169790/artifacts/16738745328",
     "physicalIPhoneSafari": "not-tested-for-v38",
