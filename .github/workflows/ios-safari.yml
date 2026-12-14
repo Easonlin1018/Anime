@@ -26,8 +26,6 @@ jobs:
         include:
           - target: candidate
             label: candidate
-          - target: hosted-v7
-            label: hosted v7 reference
     env:
       ANIME_SAFARI_TARGET: ${{ matrix.target }}
       ANIME_SAFARI_RESULTS: test-results/ios-safari-${{ matrix.target }}
