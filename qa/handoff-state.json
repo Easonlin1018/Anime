@@ -732,7 +732,16 @@
             "reason": "XCTest timed out while loading Accessibility before any test case or candidate navigation."
           }
         ],
-        "productBytesEqual": true
+        "productBytesEqual": true,
+        "alternateAttempt": {
+          "attempt": 6,
+          "status": "running",
+          "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+          "checkoutSha": "247157fc84b8b2f5744ea4165ef85fff6b6bf5af",
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/49300884557",
+          "environment": "macOS 26 Intel, Xcode 26.6, iPhone 17 iOS 26.5",
+          "reason": "Independent native runtime to resolve repeated hosted XCTest Accessibility initialization and queries."
+        }
       },
       "browser": {
         "status": "passed",
