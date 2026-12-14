@@ -423,6 +423,8 @@ test("fresh ONA additions distinguish the automatic broadcast category from an e
         await expect(add).toBeVisible();
         await add.click();
         await expect.poll(read).toHaveLength(1);
+        await expect(titleSearch).toBeVisible();
+        await expect(page.locator("#anime-first-use")).toBeHidden();
         await page.locator("#batch-add-section > summary").click();
         await page.locator("#batch-input").fill(medias[1].title.native);
         await page.locator("#batch-category-target").selectOption("watching");

@@ -32,6 +32,8 @@ test("first use directly offers searchable anime and the protected JSON picker",
 test("a filtered collection can clear the filter without showing first-use guidance", async ({page}) => {
     await launch(page,JSON.stringify([{id:"library-entry",title:"既有動漫",category:"backlog",watched:0,totalEpisodes:12}]));
     await expect(page.getByText("既有動漫",{exact:true}).and(page.locator(":visible")).first()).toBeVisible();
+    await page.locator("#add-section > summary").click();
+    await expect(page.getByRole("textbox",{name:"搜尋要新增的動畫"})).toBeVisible();
     await expect(page.locator("#anime-first-use")).toBeHidden();
     await page.getByRole("searchbox",{name:"搜尋收藏"}).fill("無法命中");
     await expect(page.getByText("找不到符合條件的動漫。",{exact:true})).toBeVisible();
@@ -44,7 +46,171 @@ test("unreadable collection is distinct from first use and keeps the original by
     await expect(page.getByText("目前無法讀取收藏",{exact:true})).toBeVisible();
     await expect(page.locator("#anime-first-use")).toBeHidden();
     await expect(page.locator("#anime-list-no-results")).toBeHidden();
+    await page.locator(".app-nav-secondary summary").click();
+    await page.locator(".app-nav-secondary").getByRole("button",{name:"新手指導"}).click();
+    await expect(page.getByRole("dialog",{name:"新手指導"})).toBeHidden();
+    await expect(page.getByText(/目前無法開始指導/)).toBeVisible();
+    await page.locator(".app-nav-secondary summary").click();
     await page.getByRole("button",{name:"前往資料管理"}).click();
     await expect(page.locator("#v11-export")).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("anime_list_v8_8"))).toBe('{"malformed":');
+});
+
+test("the starter guide opens on request, returns focus and takes readers to the real searches", async ({page}) => {
+    await launch(page);
+    const start = page.locator("#anime-first-use").getByRole("button", {name:"新手指導"});
+    const guide = page.getByRole("dialog", {name:"新手指導"});
+    await expect(guide).toBeHidden();
+    await expect(start).toBeVisible();
+    const visibleWidth = await page.evaluate(() => document.documentElement.clientWidth);
+    const keys = ["anime_list_v8_8", "anime_tracker_works_v1", "anime_tracker_watch_history_v1", "manga_read_history_v1"];
+    const storage = () => page.evaluate(names => names.map(name => localStorage.getItem(name)), keys);
+    const before = await storage();
+    await start.click();
+    await expect(guide).toBeVisible();
+    await expect(guide.getByText(/完成搜尋、收藏和第一次進度紀錄/)).toBeVisible();
+    expect((await guide.boundingBox()).width).toBeLessThan(visibleWidth);
+    await guide.getByRole("button", {name:"關閉"}).click();
+    await expect(guide).toBeHidden();
+    await expect(start).toBeFocused();
+
+    await start.click();
+    await guide.getByRole("button", {name:"搜尋動畫"}).click();
+    await expect(page.getByRole("textbox", {name:"搜尋要新增的動畫"})).toBeFocused();
+    await expect(page.locator("#anime-add-search-status")).toBeHidden();
+    const panel = page.getByRole("region",{ name:"操作指引" });
+    await expect(panel).toHaveAttribute("data-guide-step","search");
+    await panel.getByRole("button",{name:"跳過指導"}).click();
+    await expect(panel).toBeHidden();
+    await expect(start).toBeFocused();
+
+    await start.click();
+    await guide.getByRole("button", {name:"搜尋漫畫"}).click();
+    await expect(page.getByRole("searchbox", {name:"漫畫名稱"})).toBeFocused();
+    await expect(page.locator("#manga-catalog-status")).toBeHidden();
+    await expect(page.locator('[data-v11-page="manga"]')).toHaveAttribute("aria-current", "page");
+    expect(await storage()).toEqual(before);
+    await page.goBack();
+    await expect(start).toBeVisible();
+});
+
+test("a reader with saved manga only can reopen the guide offline without a first-use prompt", async ({page}) => {
+    await page.addInitScript(() => {
+        if (localStorage.getItem("anime_tracker_works_v1") === null) {
+            localStorage.setItem("anime_tracker_works_v1", JSON.stringify([{
+                workId:"saved-work", canonicalTitle:"已收藏漫畫", mediaEntries:[{
+                    id:"saved-manga", mediaType:"manga", title:"已收藏漫畫", currentChapter:4
+                }]
+            }]));
+        }
+    });
+    await launch(page);
+    await expect(page.locator("#anime-first-use")).toBeVisible();
+    await expect(page.locator("#anime-first-use [data-open-starter-guide]")).toBeHidden();
+    await page.context().setOffline(true);
+    await page.locator(".app-nav-secondary summary").click();
+    await page.locator(".app-nav-secondary").getByRole("button", {name:"新手指導"}).click();
+    const guide = page.getByRole("dialog", {name:"新手指導"});
+    await expect(guide.getByText(/完成搜尋、收藏和第一次進度紀錄/)).toBeVisible();
+    await guide.getByRole("button",{name:"搜尋漫畫"}).click();
+    const input = page.getByRole("searchbox",{name:"漫畫名稱"});
+    await expect(input).toBeFocused();
+    await input.fill("目前離線作品");
+    await page.locator("#manga-catalog-form").getByRole("button",{name:"搜尋漫畫"}).click();
+    await expect(page.locator("#manga-catalog-status")).toHaveText(/目前離線/);
+    const panel = page.getByRole("region",{ name:"操作指引" });
+    await expect(panel).toHaveAttribute("data-guide-step","search");
+    await panel.getByRole("button",{name:"跳過指導"}).click();
+    await expect(panel).toBeHidden();
+    await expect(page.getByRole("button",{name:"改用手動新增"})).toBeVisible();
+});
+
+test("the dynamic anime guide follows a real anime addition and only that title’s stored progress", async ({page}) => {
+    const title = "導覽動畫案例";
+    const media = { id:84031, type:"ANIME", format:"TV", status:"FINISHED", episodes:12,
+        title:{ native:title }, startDate:{ year:2024 }, endDate:{ year:2024 }, relations:{ edges:[] } };
+    await page.addInitScript(row => {
+        const original = window.fetch.bind(window);
+        window.fetch = async (input,options) => {
+            const { hostname } = new URL(input?.url || input,location.href);
+            if (hostname.endsWith(".wikipedia.org") || hostname === "translate.googleapis.com") return Response.json([]);
+            if (hostname !== "graphql.anilist.co") return original(input,options);
+            const { query,variables } = JSON.parse(options.body);
+            if (variables?.search === "晚回來的搜尋") {
+                await new Promise(resolve => { window.releaseGuideResult = resolve; });
+            }
+            const late = variables?.search === "晚回來的搜尋" || Number(variables?.id) === 84032;
+            const matching = late ? { ...row,id:84032,title:{native:"較早的結果"} }
+                : variables?.search === row.title.native || Number(variables?.id) === row.id ? row : null;
+            const data = /\bPage\s*\(/u.test(query)
+                ? { Page:{ pageInfo:{ hasNextPage:false },media:matching ? [matching] : [] } }
+                : { Media:matching };
+            return Response.json({ data });
+        };
+    },media);
+    await launch(page,JSON.stringify([{ id:"before-guide",title:"另一部動畫", category:"backlog", watched:0,totalEpisodes:12 }]));
+    async function start() {
+        await page.locator(".app-nav-secondary summary").click();
+        await page.locator(".app-nav-secondary").getByRole("button",{name:"新手指導"}).click();
+        await page.getByRole("dialog",{name:"新手指導"}).getByRole("button",{name:"搜尋動畫"}).click();
+    }
+    const panel = page.getByRole("region",{name:"操作指引"});
+    const input = page.getByRole("textbox",{name:"搜尋要新增的動畫"});
+    const search = async text => {
+        await input.fill(text);
+        await page.locator("#search-btn").click();
+    };
+    await start();
+    await search("找不到的動畫");
+    await expect(page.locator("#anime-add-search-status")).toContainText("找不到相符");
+    await expect(panel).toHaveAttribute("data-guide-step","search");
+    await search("晚回來的搜尋");
+    await page.waitForFunction(() => typeof window.releaseGuideResult === "function");
+    await panel.getByRole("button",{name:"跳過指導"}).click();
+    await page.evaluate(() => window.releaseGuideResult());
+    const lateCard = page.locator("[data-add-single-anime-search-result=\"84032\"]");
+    await expect(lateCard).toBeVisible();
+    await expect(panel).toBeHidden();
+
+    await start();
+    await search(title);
+    await expect(panel).toHaveAttribute("data-guide-step","results");
+    await page.locator("[data-add-single-anime-search-result=\"84031\"]").click();
+    await expect(panel).toHaveAttribute("data-guide-step","progress");
+    await expect(page.locator("#toast-box")).toBeHidden();
+    await page.locator(".anime-item").filter({hasText:"另一部動畫"}).getByRole("button",{name:/看了 1 集/}).click();
+    await expect(panel).toHaveAttribute("data-guide-step","progress");
+    const toast = page.locator("#toast-box");
+    if (await toast.isVisible()) await toast.getByRole("button",{name:"關閉"}).click();
+    const filter = page.getByRole("searchbox",{name:"搜尋收藏"});
+    await filter.fill("另一部動畫");
+    const newCard = page.locator(".anime-item").filter({hasText:title}).and(page.locator(":visible"));
+    await expect(newCard).toHaveCount(0);
+    await panel.getByRole("button",{name:"前往剛加入的作品"}).click();
+    const detail = page.locator("#v11-detail-modal");
+    await expect(detail.getByRole("region",{name:"操作指引"})).toHaveAttribute("data-guide-step","progress");
+    await detail.getByRole("button",{name:"增加 1 集"}).click();
+    await expect(detail.getByRole("region",{name:"操作指引"})).toHaveAttribute("data-guide-step","done");
+    await expect(filter).toHaveValue("另一部動畫");
+    const saved = await page.evaluate(() => ({
+        anime:JSON.parse(localStorage.getItem("anime_list_v8_8")),
+        history:JSON.parse(localStorage.getItem("anime_tracker_watch_history_v1")),
+    }));
+    const added = saved.anime.find(item=>item.anilistId === 84031);
+    expect(added.watched).toBe(1);
+    expect(saved.history.filter(item=>String(item.animeId)===String(added.id))).toHaveLength(1);
+    await panel.getByRole("button",{name:"結束指導"}).click();
+    await expect(panel).toBeHidden();
+    await detail.getByRole("button",{name:"關閉詳細資料"}).click();
+
+    await start();
+    await page.evaluate(() => { window.releaseGuideResult = null; });
+    await search("晚回來的搜尋");
+    await page.waitForFunction(() => typeof window.releaseGuideResult === "function");
+    await input.fill("已換新查詢");
+    await page.evaluate(() => window.releaseGuideResult());
+    await expect(lateCard).toBeEnabled();
+    await lateCard.click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("anime_list_v8_8")).some(row => row.anilistId === 84032))).toBe(true);
+    await expect(panel).toHaveAttribute("data-guide-step","search");
 });

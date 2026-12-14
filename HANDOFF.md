@@ -1,5 +1,23 @@
 # Anime Tracker 開發交接
 
+## v39 動態新手指導
+
+候選 df1f2968a4501fc000582d16a1d580197ae2c3f3。從首頁或「更多頁面」選動畫或漫畫後，導覽在真正的搜尋、收藏與進度操作旁移動。只有目前的可加入結果、成功收藏與指定作品成功寫入的 +1 會推進。可跳過，搜尋失敗或過期回應不會更動導覽步驟。
+
+Scout 與 Sentinel 複驗 320／390px 觸控 WebKit。篩選遮住剛收藏的作品時，可以直接開啟正確詳情，記一筆進度後就在詳情內完成，離開焦點回到詳情的關閉按鈕。已修正成功通知遮擋，以及單話標記讀完和過期搜尋結果誤觸發的問題。
+
+Web CI 通過 Node 742／742、完整瀏覽器 352／352、Edge 升級 44／44。Sentinel、Scout 和 Palette 已複驗同一候選。iPhone 17／iOS 26.2 的 Safari 已通過 9／9。iPhone 17／iOS 26.5 的主畫面也通過安裝、獨立開啟、停止來源後離線重開及備份入口。兩項均為同一產品，已取得合併與部署授權。 [Draft PR #44](https://github.com/Easonlin1018/Anime/pull/44) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49279929787) · [Safari 9／9 工件](https://github.com/Easonlin1018/Anime/actions/runs/49286927356/artifacts/16752640204) · [iPhone 主畫面通過工件](https://github.com/Easonlin1018/Anime/actions/runs/49302548694/artifacts/16760856935)
+
+Sentinel 在 v38 和 v39 複現既有的啟動問題。已啟動的 Service Worker 若超過 2 秒才回覆快取驗證，入口在同一次開啟不會再查，可能等到 15 秒後要求重試。iOS 26.2 這輪同樣顯示下載逾時，工件無法判定是否為此原因。 [iOS 26.2 主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/49295243827/artifacts/16759292202)
+
+## v39 早期靜態新手指導
+
+候選 700f967d6d5a5a768fc02beeda01c4993fb283ab。首次空收藏在既有搜尋區提示加入動畫與記錄集數，保留 JSON 選檔入口。任何時候可從「更多頁面 → 新手指導」查看新增動畫、漫畫、記錄集數／話數、備份與雲端登入。搜尋捷徑定位到原有表單。
+
+Scout 在初版 1c556f7952bd01e3582bf6ae822965174ddee5fb 重現成功加入後的提示仍顯示。修正後 320／390px 手機 WebKit 都會收起已完成的提示，一次進度操作只新增一筆歷史。離線備份匯入及既有漫畫進度保持正常。Sentinel 完成資料完整性複驗，Palette 完成午夜紫與紙感主題驗收。三位都沿用既有工作階段。
+
+Web CI 通過 Node 742／742、完整瀏覽器 340／340、Edge 升級 44／44。本機 WebKit 升級 43／43，涵蓋正式 v38。iPhone Safari 驗收遇到 自訂照片主題等待逾時，另有 Safari WebDriver 回應逾時。iPhone 主畫面驗收遇到 已確認 v39 在 Safari 開啟，加入主畫面時 XCTest 的介面查詢逾時。正式站目前為 v38。 [Draft PR #44](https://github.com/Easonlin1018/Anime/pull/44) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49268936764) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49273795331/artifacts/16742879159) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49271997998/artifacts/16746495222)
+
 ## v38 正式站登入設定
 
 正式 Supabase 專案 anime-tracker-prod 已與測試專案分開。已用隔離頁驗證真實 Brevo 郵件到達收件匣，點擊後網頁顯示已登入。後端記錄一筆登入，雲端收藏仍是零筆。臨時本機回跳已移除。Brevo 的交易郵件會改寫點擊連結，這次回跳成功。帳號介面提供追蹤匿名化。
