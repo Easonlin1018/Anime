@@ -643,7 +643,7 @@
     "sha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
     "baseSha": "85d744dc7a3ba9b8ed4a0095469a49a53e831a36",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/44",
-    "status": "reviewed-awaiting-platform-acceptance",
+    "status": "verified-awaiting-release",
     "verification": {
       "node": {
         "status": "passed",
@@ -697,7 +697,7 @@
         }
       },
       "iosHomeScreen": {
-        "status": "running",
+        "status": "passed",
         "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
         "checkoutSha": "83c985c0f4d785a654cdae6cc0286f20f9545574",
         "previewRevision": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
@@ -749,11 +749,26 @@
             "url": "https://github.com/Easonlin1018/Anime/actions/runs/49300884557",
             "checkoutSha": "247157fc84b8b2f5744ea4165ef85fff6b6bf5af",
             "job": "https://github.com/Easonlin1018/Anime/actions/runs/49300884557/job/151692574111",
-            "reason": "Intel iOS 26.5 simulator selection or boot step failed before native XCTest and candidate navigation."
+            "reason": "The required Intel iPhone 17 iOS 26.5 was found. CoreSimulator spent over five minutes waiting on the system app during boot and the job failed its simulator setup step before app navigation or XCTest.",
+            "conclusion": "failure",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49300884557/artifacts/16758903978",
+            "previewObserved": false
           }
         ],
         "productBytesEqual": true,
-        "environment": "macOS 26 Apple Silicon, Xcode 26.6, iPhone 17 iOS 26.5"
+        "environment": "macOS 26 Apple Silicon, Xcode 26.6, iPhone 17 iOS 26.5",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49302548694/artifacts/16760856935",
+        "installed": true,
+        "standalone": true,
+        "offlineReopen": true,
+        "device": "iPhone 17",
+        "ios": "26.5",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "c775878c507c8d9e5d291f1d98587200fbae8632321a0e29acf91bfa35303668",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        }
       },
       "browser": {
         "status": "passed",
@@ -773,11 +788,10 @@
       }
     },
     "pendingAcceptance": [
-      "Complete exact-product iPhone Simulator Home Screen install, standalone launch, and offline reopen.",
-      "Merge, deploy GitHub Pages, and exercise the live dynamic guide."
+      "Merge, deploy GitHub Pages, and exercise the public dynamic guide."
     ],
     "releaseApproval": {
-      "status": "approved-conditional",
+      "status": "approved",
       "date": "2026-12-14",
       "pullRequest": 44,
       "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
@@ -935,10 +949,10 @@
     "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49286927356",
     "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49302548694",
     "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49286927356/artifacts/16752640204",
-    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49258169790/artifacts/16738745328",
+    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49302548694/artifacts/16760856935",
     "physicalIPhoneSafari": "not-tested-for-v38",
     "physicalIPhoneHomeScreen": "not-tested-for-v38",
-    "productionReleaseApproved": false,
+    "productionReleaseApproved": true,
     "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
     "latestVerifiedIsolatedRelease": "series-storage-integration-12"
   },
