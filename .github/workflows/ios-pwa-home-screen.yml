@@ -23,7 +23,7 @@ concurrency:
 jobs:
   home-screen:
     name: Home Screen (${{ matrix.target }})
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 36
     strategy:
       fail-fast: false
@@ -36,8 +36,9 @@ jobs:
       ANIME_PWA_PREVIEW_RELEASE: ${{ matrix.historical_release }}
       ANIME_PWA_TARGET: ${{ matrix.target }}
       ANIME_PWA_RESULTS: test-results/ios-pwa/${{ matrix.target }}
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      ANIME_SIMULATOR_IOS: '26.2'
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      ANIME_SIMULATOR_IOS: '26.5'
+      ANIME_SIMULATOR_NAME: 'iPhone 17'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -53,6 +54,7 @@ jobs:
           xcodebuild -version
           xcrun simctl list runtimes
       - name: Pin the product and prepare the XCTest target
+        timeout-minutes: 5
         shell: bash
         run: |
           mkdir -p "$ANIME_PWA_RESULTS"
@@ -85,13 +87,20 @@ jobs:
           printf 'ANIME_PWA_PREVIEW_RELEASE=%s\n' "$preview_release" >> "$GITHUB_ENV"
           mkdir -p tests/ios-pwa/Generated
           node tests/ios-pwa/production-entry.cjs "$preview_worktree" "$preview_release" > tests/ios-pwa/Generated/ExpectedProduct.swift
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
-          xcodegen generate --spec tests/ios-pwa/Project.yml
+          # Use the same XcodeGen version verified by the earlier Intel run.
+          xcodegen_zip="$RUNNER_TEMP/anime-xcodegen-2.49.0.zip"
+          curl -fsSL --retry 2 --max-time 45 -o "$xcodegen_zip" \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.0/xcodegen.zip
+          printf "%s  %s\n" ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53 "$xcodegen_zip" | shasum -a 256 -c -
+          unzip -q "$xcodegen_zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate --spec tests/ios-pwa/Project.yml
       - name: Select an available iPhone Simulator
         timeout-minutes: 5
         shell: bash
         run: |
           device="$(node tests/ios-simulator.cjs "$ANIME_PWA_RESULTS")"
+          node -e 'const a = require("node:assert/strict"); const sim = require(process.argv[1]); a.deepEqual([sim.ios, sim.runtime, sim.deviceTypeIdentifier],["26.5","com.apple.CoreSimulator.SimRuntime.iOS-26-5","com.apple.CoreSimulator.SimDeviceType.iPhone-17"]);' "./$ANIME_PWA_RESULTS/simulator.json"
           printf 'ANIME_PWA_DEVICE=%s\n' "$device" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$device" -b 2>&1 | tee "$ANIME_PWA_RESULTS/boot.log"
       - name: Install and open the web app from iOS SpringBoard
