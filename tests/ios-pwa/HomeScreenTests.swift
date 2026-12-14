@@ -70,18 +70,10 @@ final class HomeScreenTests: XCTestCase {
         try dismissQuickPathOnboarding(in: safari)
         attach("02-install-as-web-app")
         readyAddButton.tap()
-        if !openAsWebApp.waitForNonExistence(timeout: 10), openAsWebApp.exists {
-            attach("02-install-sheet-remains-after-add")
-            try dismissQuickPathOnboarding(in: safari)
-            if safari.state == .runningForeground, openAsWebApp.exists,
-                openAsWebApp.value as? String == "1", addButton.exists, addButton.isEnabled, addButton.isHittable {
-                addButton.tap()
-            }
-        }
-        let sheetClosed = openAsWebApp.waitForNonExistence(timeout: 12)
-        if !sheetClosed { attach("02-install-sheet-did-not-close") }
-        _ = try XCTUnwrap(sheetClosed ? true : nil, safari.debugDescription)
-        attach("02-install-sheet-closed")
+        // Add hands off to SpringBoard. Avoid asking the previous Safari window for an AX snapshot
+        // while that system transition is in progress. The next helper must find and open the real icon.
+        try await Task.sleep(nanoseconds: 4_000_000_000)
+        attach("02-post-install-transition")
         try await launchFromHome(in: springboard, candidates: candidates,
             iconScreenshot: "03-installed-home-screen-icon", windowScreenshot: "04-first-web-app-window")
 
@@ -155,6 +147,9 @@ final class HomeScreenTests: XCTestCase {
             repeat {
                 if candidates.contains(where: { $0.state == .runningForeground }) {
                     attach(windowScreenshot)
+                    // A foreground web app can still be loading its AX tree. Let WebKit attach the
+                    // first document before querying its display mode and verified offline shell.
+                    try await Task.sleep(nanoseconds: 12_000_000_000)
                     return
                 }
                 try await Task.sleep(nanoseconds: 300_000_000)
