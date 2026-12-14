@@ -699,9 +699,9 @@
       "iosHomeScreen": {
         "status": "running",
         "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-        "checkoutSha": "94390d7a8a82ccbc6693553334ac942e2cc23229",
+        "checkoutSha": "83c985c0f4d785a654cdae6cc0286f20f9545574",
         "previewRevision": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49295243827",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49302548694",
         "earlierAttempts": [
           {
             "attempt": 1,
@@ -730,18 +730,30 @@
             "url": "https://github.com/Easonlin1018/Anime/actions/runs/49291462573",
             "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49291462573/artifacts/16754641821",
             "reason": "XCTest timed out while loading Accessibility before any test case or candidate navigation."
+          },
+          {
+            "attempt": 5,
+            "status": "failed",
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/49295243827",
+            "checkoutSha": "94390d7a8a82ccbc6693553334ac942e2cc23229",
+            "conclusion": "cancelled",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49295243827/artifacts/16759292202",
+            "reason": "Native XCTest started and Safari requested the exact v39 /Anime/ and all seven shell assets with HTTP 200. The entry displayed its 15-second website download timeout before install. The preview remained online and no standalone or offline assertion ran.",
+            "previewObserved": true,
+            "rebootObserved": false,
+            "summary": "The native test had already failed by the time its hosted job was cancelled after evidence upload."
+          },
+          {
+            "attempt": 6,
+            "status": "failed",
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/49300884557",
+            "checkoutSha": "247157fc84b8b2f5744ea4165ef85fff6b6bf5af",
+            "job": "https://github.com/Easonlin1018/Anime/actions/runs/49300884557/job/151692574111",
+            "reason": "Intel iOS 26.5 simulator selection or boot step failed before native XCTest and candidate navigation."
           }
         ],
         "productBytesEqual": true,
-        "alternateAttempt": {
-          "attempt": 6,
-          "status": "running",
-          "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-          "checkoutSha": "247157fc84b8b2f5744ea4165ef85fff6b6bf5af",
-          "url": "https://github.com/Easonlin1018/Anime/actions/runs/49300884557",
-          "environment": "macOS 26 Intel, Xcode 26.6, iPhone 17 iOS 26.5",
-          "reason": "Independent native runtime to resolve repeated hosted XCTest Accessibility initialization and queries."
-        }
+        "environment": "macOS 26 Apple Silicon, Xcode 26.6, iPhone 17 iOS 26.5"
       },
       "browser": {
         "status": "passed",
@@ -794,7 +806,21 @@
       }
     ]
   },
-  "openDefects": [],
+  "openDefects": [
+    {
+      "id": "startup-worker-audit-latency",
+      "status": "open",
+      "scope": "Shared website entry in v38 and v39",
+      "affected": "Cold start when an active Service Worker needs more than two seconds to report verified cache state.",
+      "code": "index.html prepareRelease() and auditWorker()",
+      "reproduction": "Execute the exact inline startup code with an activated worker and a healthy audit response delayed 2500 ms. The page sends only one audit, does not reload and shows the 15-second timeout. The user retry sends a second audit and reloads. A 100 ms response reloads on the first audit in both versions.",
+      "nativeResult": "The fifth Home Screen attempt showed the existing 15-second timeout after all required assets returned 200. No worker or cache timings were captured to identify the cause of that native attempt.",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "productionBaselineSha": "85d744dc7a3ba9b8ed4a0095469a49a53e831a36",
+      "candidateSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+      "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/49295243827/artifacts/16759292202"
+    }
+  ],
   "hostedBaseline": {
     "url": "https://anime-series-storage-qa.belovedquail1.chatgpt.site/",
     "release": "series-storage-integration-7",
@@ -907,7 +933,7 @@
     "latestVerifiedWebSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
     "latestVerifiedWebResult": "742 Node, 352 browser, 44 Edge upgrade regression checks passed.",
     "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49286927356",
-    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49295243827",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49302548694",
     "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49286927356/artifacts/16752640204",
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49258169790/artifacts/16738745328",
     "physicalIPhoneSafari": "not-tested-for-v38",

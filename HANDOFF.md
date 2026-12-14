@@ -6,7 +6,9 @@
 
 Scout 與 Sentinel 複驗 320／390px 觸控 WebKit。篩選遮住剛收藏的作品時，可以直接開啟正確詳情，記一筆進度後就在詳情內完成，離開焦點回到詳情的關閉按鈕。已修正成功通知遮擋，以及單話標記讀完和過期搜尋結果誤觸發的問題。
 
-Web CI 通過 Node 742／742、完整瀏覽器 352／352、Edge 升級 44／44。Sentinel、Scout 和 Palette 已複驗同一候選。iPhone 17／iOS 26.2 的 Safari 已通過 9／9。主畫面第四輪在測試開始前遇到 XCTest 無障礙初始化逾時。目前正以同一 Intel 環境重測，若再次遇到已確認的初始化逾時，會重啟模擬器後再試一次。主畫面通過後依使用者授權合併，再驗收正式站。 [Draft PR #44](https://github.com/Easonlin1018/Anime/pull/44) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49279929787) · [Safari 9／9 工件](https://github.com/Easonlin1018/Anime/actions/runs/49286927356/artifacts/16752640204) · [iPhone 主畫面重測](https://github.com/Easonlin1018/Anime/actions/runs/49295243827) · [iOS 26.5 主畫面重測](https://github.com/Easonlin1018/Anime/actions/runs/49300884557)
+Web CI 通過 Node 742／742、完整瀏覽器 352／352、Edge 升級 44／44。Sentinel、Scout 和 Palette 已複驗同一候選。iPhone 17／iOS 26.2 的 Safari 已通過 9／9。iOS 26.2 的主畫面路徑已連到 v39，但入口顯示下載逾時。iOS 26.5 Intel 在啟動模擬器階段中止。最後一次改用先前通過主畫面的 iOS 26.5 Apple Silicon 環境，以同一候選重測。主畫面通過後依使用者授權合併，再驗收正式站。 [Draft PR #44](https://github.com/Easonlin1018/Anime/pull/44) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49279929787) · [Safari 9／9 工件](https://github.com/Easonlin1018/Anime/actions/runs/49286927356/artifacts/16752640204) · [iPhone 主畫面重測](https://github.com/Easonlin1018/Anime/actions/runs/49302548694)
+
+Sentinel 在 v38 和 v39 複現既有的啟動問題。已啟動的 Service Worker 若超過 2 秒才回覆快取驗證，入口在同一次開啟不會再查，可能等到 15 秒後要求重試。iOS 26.2 這輪同樣顯示下載逾時，工件無法判定是否為此原因。 [iOS 26.2 主畫面工件](https://github.com/Easonlin1018/Anime/actions/runs/49295243827/artifacts/16759292202)
 
 ## v39 早期靜態新手指導
 
