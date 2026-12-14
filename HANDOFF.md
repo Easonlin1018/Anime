@@ -1,6 +1,14 @@
 # Anime Tracker 開發交接
 
-## v39 新手指導
+## v39 動態新手指導
+
+候選 df1f2968a4501fc000582d16a1d580197ae2c3f3。從首頁或「更多頁面」選動畫或漫畫後，導覽在真正的搜尋、收藏與進度操作旁移動。只有目前的可加入結果、成功收藏與指定作品成功寫入的 +1 會推進。可跳過，搜尋失敗或過期回應不會更動導覽步驟。
+
+Scout 與 Sentinel 複驗 320／390px 觸控 WebKit。篩選遮住剛收藏的作品時，可以直接開啟正確詳情，記一筆進度後就在詳情內完成，離開焦點回到詳情的關閉按鈕。已修正成功通知遮擋，以及單話標記讀完和過期搜尋結果誤觸發的問題。
+
+本機 Node 742／742、四種瀏覽器定向 36／36。Palette 已通過兩種手機寬度與深淺主題的第三步和完成畫面驗收。最新版 Web CI、iPhone 模擬器驗收進行中。正式站仍為 v38。 [Draft PR #44](https://github.com/Easonlin1018/Anime/pull/44) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49279929787) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49279929822) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49279929753)
+
+## v39 早期靜態新手指導
 
 候選 700f967d6d5a5a768fc02beeda01c4993fb283ab。首次空收藏在既有搜尋區提示加入動畫與記錄集數，保留 JSON 選檔入口。任何時候可從「更多頁面 → 新手指導」查看新增動畫、漫畫、記錄集數／話數、備份與雲端登入。搜尋捷徑定位到原有表單。
 
