@@ -6,7 +6,7 @@
 
 網站候選 cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22 沿用 v38 的程式和離線資源。公開設定只包含正式專案網址及 Publishable key。Sentinel 與 Scout 已核對此候選，隔離預覽產物保留原本無正式設定的預設行為。Node 742／742。待核對 Web CI 與 iPhone 模擬器報告。
 
-候選通過本機回歸與獨立審查。 [Draft PR #43](https://github.com/Easonlin1018/Anime/pull/43) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49254724342) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49254724296) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49254725000)
+候選通過本機回歸與獨立審查。Web CI 通過 Node 742／742、瀏覽器 332／332。iPhone 模擬器 Safari 通過 9／9。主畫面第一輪未分配到 macOS 執行環境，第二輪排程中。 [Draft PR #43](https://github.com/Easonlin1018/Anime/pull/43) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49254724342) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49254724296/artifacts/16735859040) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49254725000)
 
 ## v38 安全跨裝置同步
 

@@ -640,14 +640,16 @@
     "release": "series-storage-integration-38",
     "sha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
     "baseSha": "6b427c878c235a05684a8ae706015f09a9c77bf2",
-    "status": "candidate-platform-test",
+    "status": "candidate-home-screen-retest",
     "verification": {
       "node": {
         "status": "passed",
         "passed": 742,
         "total": 742,
         "environment": "Windows Node, full regression including production config isolation",
-        "runtimeSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22"
+        "runtimeSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
+        "checkoutSha": "c5582a219f51f8dc95d782111f50f205318ad0a7",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49254724342/artifacts/16735930059"
       },
       "hostedSupabase": {
         "status": "passed",
@@ -668,29 +670,59 @@
         "tracking": "The received email used Brevo link tracking and the tested redirect completed successfully. The Brevo plan UI offers anonymization, not a disable-link-rewriting toggle."
       },
       "webCloud": {
-        "status": "running",
+        "status": "passed",
         "sha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
         "checkoutSha": "c5582a219f51f8dc95d782111f50f205318ad0a7",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49254724342"
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49254724342",
+        "productBytesEqual": true,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49254724342/artifacts/16736776139"
       },
       "iosSafari": {
-        "status": "running",
+        "status": "passed",
         "productSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
         "checkoutSha": "537394392c9b1d248c68d914361df38dc16c29ac",
         "previewRevision": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49254724296"
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49254724296",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49254724296/artifacts/16735859040",
+        "passed": 9,
+        "total": 9,
+        "device": "iPhone 17",
+        "ios": "26.5",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "c546269947967911b0185ffc20a5bf13e6b08b0454f58b6da42689912a269768",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "productBytesEqual": true
       },
       "iosHomeScreen": {
         "status": "running",
         "productSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
         "checkoutSha": "537394392c9b1d248c68d914361df38dc16c29ac",
         "previewRevision": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49254725000"
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49254725000",
+        "earlierAttempts": [
+          {
+            "attempt": 1,
+            "status": "runner-unavailable",
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/49254725000/attempts/1",
+            "reason": "The hosted Apple Silicon runner did not acquire the job. XCTest had not started."
+          }
+        ],
+        "attempt": 2
+      },
+      "browser": {
+        "status": "passed",
+        "passed": 332,
+        "total": 332,
+        "checkoutSha": "c5582a219f51f8dc95d782111f50f205318ad0a7",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49254724342/artifacts/16736776139"
       }
     },
     "pendingAcceptance": [
-      "Web CI and exact iPhone Simulator Safari and Home Screen runs.",
-      "Release authorization and public deployment verification."
+      "Exact iPhone Simulator Home Screen installation, standalone mode and offline reopen.",
+      "Public deployment verification."
     ],
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/43"
   },
@@ -803,12 +835,12 @@
   ],
   "gates": {
     "workflowResults": "https://github.com/Easonlin1018/Anime/pull/43/checks",
-    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/49122211241",
-    "latestVerifiedWebSha": "a5cc09672317da708438c6300bb478efe2c184d0",
-    "latestVerifiedWebResult": "742 Node regression and 332 browser checks passed. Full WebKit service worker upgrade 42/42.",
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/49254724342",
+    "latestVerifiedWebSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
+    "latestVerifiedWebResult": "742 Node checks and 332 browser checks passed.",
     "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49254724296",
     "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49254725000",
-    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49125138361/artifacts/16680439606",
+    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49254724296/artifacts/16735859040",
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49126484078/artifacts/16681437597",
     "physicalIPhoneSafari": "not-tested-for-v38",
     "physicalIPhoneHomeScreen": "not-tested-for-v38",
