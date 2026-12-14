@@ -3,32 +3,86 @@
     "schemaVersion": 7,
     "sourceName": "巴哈姆特 GNN＋Google News＋媒體活動索引",
     "sourceUrl": "https://gnn.gamer.com.tw/rss.xml",
-    "updatedAt": "2026-12-13T13:25:28.210Z",
-    "lastSuccessfulUpdateAt": "2026-12-13T13:25:28.210Z",
+    "updatedAt": "2026-12-14T13:59:39.571Z",
+    "lastSuccessfulUpdateAt": "2026-12-14T13:59:39.571Z",
     "fetchStatus": "success",
     "fetchedRssCount": 30,
     "fetchedTagItemCount": 210,
     "fetchedExternalItemCount": 431,
-    "uniqueNewsCount": 637,
-    "articleCandidateCount": 236,
+    "uniqueNewsCount": 638,
+    "articleCandidateCount": 238,
     "articleFetchSuccessCount": 44,
     "articleFetchFailureCount": 0,
-    "matchedEventCount": 38,
-    "newEventCount": 11,
+    "matchedEventCount": 40,
+    "newEventCount": 3,
     "cachedEventCount": 31,
     "rateLimitedCount": 0,
-    "archiveCount": 24,
-    "storedEventCount": 54,
-    "expiredRemovedCount": 3,
+    "archiveCount": 26,
+    "storedEventCount": 55,
+    "expiredRemovedCount": 2,
     "recapRemovedCount": 0,
     "undatedOldRemovedCount": 58,
     "missingDateRemovedCount": 0,
     "foreignRemovedCount": 2,
-    "nonActivityRemovedCount": 130,
+    "nonActivityRemovedCount": 128,
     "sourceErrors": [],
     "note": "只保留正在進行、即將開始，或近期發布但日期待確認的台灣實體動漫活動。舊活動、已落幕文章與被相鄰文章污染的摘要會被排除。"
   },
   "events": [
+    {
+      "id": "gnn-315809",
+      "title": "「SEGA STORE」首度快閃登台 12/14～1/4 新光三越台北信義新天地限時開張",
+      "summary": "SEGA 世雅宣布，將於 2026 年 12 月 14 日（一）至 2027 年 1 月 4 日（一）在台北信義新天地 A11 1F期間限定開設「SEGA POP-UP SHOP at 台灣新光三越」。 「SEGA STORE」於去年 7 月在澀谷 PARCO 開設日本首間店舖，今年 10 月 2 日（五）更於心齋橋 PARCO 開設 2 號店。如今，販售眾多 SEGA STORE 限定商品的「SEGA POP-UP SHOP」首度登陸台灣，即將於新光三越盛大",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315809",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-30T08:08:22.000Z",
+      "eventStartDate": "2026-12-14",
+      "eventEndDate": "2027-01-04",
+      "eventStatus": "ongoing",
+      "venue": "」首度快閃登台 12/14～1/4 新光三越台北信義新天地限時開張 SE",
+      "admissionType": "消費入場",
+      "feeText": "新台幣 1000 元以上",
+      "workTitles": [
+        "SEGA STORE",
+        "SEGA POP-UP SHOP at 台灣新光三越",
+        "SEGA POP-UP SHOP",
+        "異於天堂",
+        "女神異聞錄 4 Revival",
+        "索尼克",
+        "SEGA Cooro",
+        "BE@RBRICK P30th KOROMARU & MORGANA & KUMA 100％ 3PC Set",
+        "P30th 主角 &times; bkub 玩偶吊飾（P3／P4／P5）"
+      ],
+      "searchCorpus": "「SEGA STORE」首度快閃登台 12/14～1/4 新光三越台北信義新天地限時開張\nSEGA 世雅宣布，將於 2026 年 12 月 14 日（一）至 2027 年 1 月 4 日（一）在台北信義新天地 A11 1F期間限定開設「SEGA POP-UP SHOP at 台灣新光三越」。 「SEGA STORE」於去年 7 月在澀谷 PARCO 開設日本首間店舖，今年 10 月 2 日（五）更於心齋橋 PARCO 開設 2 號店。如今，販售眾多 SEGA STORE 限定商品的「SEGA POP-UP SHOP」首度登陸台灣，即將於新光三越盛大\n異於天堂\n女神異聞錄 4 Revival\n索尼克\nSEGA STORE\nSEGA POP-UP SHOP at 台灣新光三越\nSEGA POP-UP SHOP\nSEGA Cooro\nBE@RBRICK P30th KOROMARU & MORGANA & KUMA 100％ 3PC Set\nP30th 主角 &times; bkub 玩偶吊飾（P3／P4／P5）\n「SEGA STORE」首度快閃登台 12/14~1/4 新光三越台北信義新天地限時開張",
+      "dateConfidence": "high",
+      "dateSource": "12/14~1/4",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-12-08T10:54:47.018Z",
+      "lastSeenAt": "2026-12-13T13:25:28.210Z",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315809"
+      },
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315809",
+        "text": "「SEGA STORE」首度快閃登台 12/14~1/4 新光三越台北信義新天地限時開張",
+        "role": "event"
+      }
+    },
     {
       "id": "ext-5b45f8ce15fb2d46",
       "title": "「吉伊卡哇 POP UP SHOP」台中快閃店 將2026年12月12日至2027年2月14日 在臺中驛鐵道文化園區開設 - 萌朧動漫情報網",
@@ -81,7 +135,7 @@
       "searchCorpus": "「吉伊卡哇 POP UP SHOP」台中快閃店 將2026年12月12日至2027年2月14日 在臺中驛鐵道文化園區開設 - 萌朧動漫情報網\n0% Taipei宣布，新一檔「吉伊卡哇 POP UP SHOP」台中快閃店，將自2026年12月12日至2027年2月14日，在臺中驛鐵道文化園區A2登場，現場將販售多款吉伊卡哇、小八貓、兔兔等角色商品，並帶來日本人氣新品、限定購物特典及期間限定新品專區。\n吉伊卡哇 POP UP SHOP\n晃晃漂浮裝飾球\nKiramekko Teddy Bear Christmas\n特典貼紙\n星空購物袋\n新品專區\n@0percent.taipei\n我的整理券\n活動期間: 2026年12月12日(六)~2027年2月14日(日)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z"
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
     },
     {
       "id": "ext-4bdc12db351c0ed8",
@@ -128,7 +182,7 @@
       "searchCorpus": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店 12/11 起限時四日開啟應援 GNN 新聞網",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-07T08:03:39.960Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z",
+      "lastSeenAt": "2026-12-14T13:59:39.571Z",
       "eventAliasIds": [
         "ext-0225c62dd7a9e058",
         "ext-31ca80626e240920",
@@ -173,9 +227,13 @@
           "id": "ext-31ca80626e240920",
           "title": "台灣角川「2026偶像盛典感謝祭」松菸快閃店12/11~12/14盛大登場！",
           "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1yRG4tbE4wZG5DSGJtdG1nbmUwOVlRVXNlam9EVlR6a0FWenRMUUswLUtYUjhsR1puT1FWWGllOG4tMDJlUDdodFRaU1RnUTI4Ri1pOURDUWdRLUltUE9GdnVpZjNkZnJDZlpzS0NrNXZVTTZjY0lGUHp0TQ?oc=5",
-          "source": "",
+          "discoveryUrl": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1yRG4tbE4wZG5DSGJtdG1nbmUwOVlRVXNlam9EVlR6a0FWenRMUUswLUtYUjhsR1puT1FWWGllOG4tMDJlUDdodFRaU1RnUTI4Ri1pOURDUWdRLUltUE9GdnVpZjNkZnJDZlpzS0NrNXZVTTZjY0lGUHp0TQ?oc=5",
+          "source": "Paradaily",
           "discoverySource": "Google News－台灣動漫活動",
-          "articleProvider": null,
+          "articleProvider": {
+            "name": "Paradaily",
+            "url": "https://news.para-daily.com/"
+          },
           "publisherVerification": null,
           "dateEvidence": {
             "kind": "discovery",
@@ -229,7 +287,7 @@
           "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9qSlVPU3BqSXdxYkQxdDVUdFZyVzlIXzVtaVFucmVvV0c3ay1hc19kRHNkcGFWaUxCeVdvWUdPNEVTcF9EVU1zbzlrWWhra2NSaUh1NXBlS0M?oc=5",
           "discoveryUrl": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9qSlVPU3BqSXdxYkQxdDVUdFZyVzlIXzVtaVFucmVvV0c3ay1hc19kRHNkcGFWaUxCeVdvWUdPNEVTcF9EVU1zbzlrWWhra2NSaUh1NXBlS0M?oc=5",
           "source": "GNN 新聞網",
-          "discoverySource": "Google News－台灣動漫活動、Google News－官方主辦單位",
+          "discoverySource": "Google News－官方主辦單位",
           "articleProvider": {
             "name": "GNN 新聞網",
             "url": "https://gnn.gamer.com.tw/"
@@ -303,7 +361,7 @@
       "searchCorpus": "劇場版《鏈鋸人 蕾潔篇》期間限定快閃店 12 月 10 日至 12 月 27 日在誠品 R79 中山地下書街開設 - 萌朧動漫情報網\nICHIBAN JAPAN 宣布，劇場版《鏈鋸人 蕾潔篇》期間限定快閃店，將自 12 月 10 日至 12 月 27 日在誠品 R79 中山地下書街第三廣場開設。\n鏈鋸人 蕾潔篇\n劇場版 鏈鋸人 蕾潔篇\n活動日期: 12.10(四)~12.27(日)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z"
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
     },
     {
       "id": "gnn-313424",
@@ -405,64 +463,7 @@
       "searchCorpus": "《【我推的孩子】》台北期間限定快閃店於 PLATBUM 中山店登場 推出櫻花、聖誕及和風主題周邊 - 萌朧動漫情報網\n動畫《【我推的孩子】》期間限定快閃店「【我推的孩子】POP UP in TAIPEI」，自 2026 年 12 月 4 日起至 12 月 31 日於台北 PLATBUM 中山門市登場，除推出多款以不同主題服裝設計的角色周邊商品外，也規劃消費滿額贈活動。\n【我推的孩子】\n【我推的孩子】POP UP in TAIPEI\nSakura\nJapanese Style\nXmas\n47 都道府縣之子\n工作人員通行證風格貼紙 Sakura ver.\n我推的孩子\n活動期間: 2026 年 12 月 4 日(五)至 12 月 31 日(四)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z"
-    },
-    {
-      "id": "gnn-315418",
-      "title": "THE GUNDAM BASE TAIWAN 年末再度登陸高雄 12/3 起於夢時代開展",
-      "summary": "「THE GUNDAM BASE TAIWAN」宣布將於 12 月 3 日起進駐高雄夢時代購物中心 3F 蛋型空間，展開為期 11 天的期間限定快閃活動，集結超過 150 款旗艦店限定商品、巨型鋼彈頭打卡景點、全新桌遊《GUNDAM ASSEMBLE》體驗會等活動。 本次快閃店商品集結超過 150 款 THE GUNDAM BASE 限定商品，其中更有多達 70 款商品首度於高雄販售。除了 THE GUNDAM BASE 限定商品",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=315418",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS",
-      "sourceTag": "",
-      "type": "快閃店",
-      "locations": [
-        "高雄"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-11-23T06:48:43.000Z",
-      "eventStartDate": "2026-12-03",
-      "eventEndDate": "2026-12-13",
-      "eventStatus": "ongoing",
-      "venue": "夢時代購物中心",
-      "admissionType": "需預約",
-      "feeText": "500 元",
-      "workTitles": [
-        "GUNDAM ASSEMBLE",
-        "THE GUNDAM BASE TAIWAN",
-        "Apex Legends",
-        "1/1 鋼彈模型君 DX 套組（附框架 Ver.重現零件）［自由上色模型］",
-        "MGSD 飛翼鋼彈零式 EW［透明配色］",
-        "HAROPLA 哈囉［電鍍套組］金色&銀色",
-        "RG 1/144 沙薩比［機械核心鍍膜］",
-        "HG 1/144 完美型獨角獸鋼彈（破壞模式）",
-        "RG 1/144 RX-93ff &nu;鋼彈",
-        "鋼彈圖樣夾子",
-        "&nu; 鋼彈圖樣環保袋",
-        "微縮模型［YELLOW KIT］"
-      ],
-      "searchCorpus": "THE GUNDAM BASE TAIWAN 年末再度登陸高雄 12/3 起於夢時代開展 「THE GUNDAM BASE TAIWAN」宣布將於 12 月 3 日起進駐高雄夢時代購物中心 3F 蛋型空間，展開為期 11 天的期間限定快閃活動，集結超過 150 款旗艦店限定商品、巨型鋼彈頭打卡景點、全新桌遊《GUNDAM ASSEMBLE》體驗會等活動。 本次快閃店商品集結超過 150 款 THE GUNDAM BASE 限定商品，其中更有多達 70 款商品首度於高雄販售。除了 THE GUNDAM BASE 限定商品",
-      "dateConfidence": "high",
-      "dateSource": "2026 年 12 月 3 日(四)-2026 年 12 月 13 日",
-      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-11-23T07:34:03.977Z",
-      "lastSeenAt": "2026-11-23T07:34:03.977Z",
-      "articleProvider": {
-        "name": "巴哈姆特 GNN",
-        "url": "https://gnn.gamer.com.tw/"
-      },
-      "publisherVerification": {
-        "method": "publisher-page",
-        "role": "media",
-        "publisher": "巴哈姆特 GNN",
-        "url": "https://gnn.gamer.com.tw/detail.php?sn=315418"
-      },
-      "dateEvidence": {
-        "kind": "verified",
-        "url": "https://gnn.gamer.com.tw/detail.php?sn=315418",
-        "text": "活動日期: 2026 年 12 月 3 日(四)-2026 年 12 月 13 日(日)",
-        "role": "event"
-      }
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
     },
     {
       "id": "ext-acfb6df637f6493b",
@@ -513,7 +514,7 @@
       "searchCorpus": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網\n由經營動漫周邊商品平台「colleize」的日本株式會社 Smarprise 所營運的快閃店品牌「Global pop up」宣布，將於 2026 年 12 月 3 日至 12 月 17 日，在台北市大安區舉辦動畫《我們不可能成為戀人！絕對不行。（※似乎可行？）》（簡稱《わたなれ》）台灣首次主題快閃店。\n我們不可能成為戀人！絕對不行。（※似乎可行？）\nわたなれ\ncolleize\nGlobal pop up\n活動日期: 2026 年 12 月 3 日(四)至 12 月 17 日(四)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-13T07:44:51.794Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z"
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
     },
     {
       "id": "gnn-315156",
@@ -682,59 +683,6 @@
         "kind": "verified",
         "url": "https://gnn.gamer.com.tw/detail.php?sn=315007",
         "text": "日期: 2026/11/13-12/27",
-        "role": "event"
-      }
-    },
-    {
-      "id": "gnn-313025",
-      "title": "《咒術迴戰》快閃店 10 月 28 日起於松山文創園區「藝巷空間」登場",
-      "summary": "動畫《咒術迴戰》快閃店即將於 2026 年 10 月 28 日（三）起，在台北松山文創園區「藝巷空間」登場。本次快閃店特別以動畫三大篇「懷玉&middot;玉折」、「劇場版 0」以及「澀谷事變」為主題，打造造景展區，本次快 閃店採免費入場，首日（10/28）將於下午 13:00 起正式開放民眾進場。 除了展區佈景，本次快閃店更重磅推出多款全台首發限",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=313025",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：快閃店",
-      "sourceTag": "快閃店",
-      "type": "快閃店",
-      "locations": [
-        "台北",
-        "全台"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-10-07T08:14:57.000Z",
-      "eventStartDate": "2026-10-28",
-      "eventEndDate": "2026-12-13",
-      "eventStatus": "ongoing",
-      "venue": "松山文創園區",
-      "admissionType": "免費入場",
-      "feeText": "",
-      "workTitles": [
-        "咒術迴戰",
-        "藝巷空間",
-        "懷玉&middot;玉折",
-        "劇場版 0",
-        "澀谷事變",
-        "東京都立咒術高等專門學校",
-        "藝巷空間（W111）"
-      ],
-      "searchCorpus": "《咒術迴戰》快閃店 10 月 28 日起於松山文創園區「藝巷空間」登場 動畫《咒術迴戰》快閃店即將於 2026 年 10 月 28 日（三）起，在台北松山文創園區「藝巷空間」登場。本次快閃店特別以動畫三大篇「懷玉&middot;玉折」、「劇場版 0」以及「澀谷事變」為主題，打造造景展區，本次快 閃店採免費入場，首日（10/28）將於下午 13:00 起正式開放民眾進場。 除了展區佈景，本次快閃店更重磅推出多款全台首發限",
-      "dateConfidence": "high",
-      "dateSource": "2026/10/28(三)至2026/12/13",
-      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-10-13T06:46:02.845Z",
-      "lastSeenAt": "2026-10-13T06:46:02.845Z",
-      "articleProvider": {
-        "name": "巴哈姆特 GNN",
-        "url": "https://gnn.gamer.com.tw/"
-      },
-      "publisherVerification": {
-        "method": "publisher-page",
-        "role": "media",
-        "publisher": "巴哈姆特 GNN",
-        "url": "https://gnn.gamer.com.tw/detail.php?sn=313025"
-      },
-      "dateEvidence": {
-        "kind": "verified",
-        "url": "https://gnn.gamer.com.tw/detail.php?sn=313025",
-        "text": "活動期間: 2026/10/28(三)至2026/12/13(日)",
         "role": "event"
       }
     },
@@ -1013,60 +961,6 @@
       }
     },
     {
-      "id": "gnn-315809",
-      "title": "「SEGA STORE」首度快閃登台 12/14～1/4 新光三越台北信義新天地限時開張",
-      "summary": "SEGA 世雅宣布，將於 2026 年 12 月 14 日（一）至 2027 年 1 月 4 日（一）在台北信義新天地 A11 1F期間限定開設「SEGA POP-UP SHOP at 台灣新光三越」。 「SEGA STORE」於去年 7 月在澀谷 PARCO 開設日本首間店舖，今年 10 月 2 日（五）更於心齋橋 PARCO 開設 2 號店。如今，販售眾多 SEGA STORE 限定商品的「SEGA POP-UP SHOP」首度登陸台灣，即將於新光三越盛大",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=315809",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "標籤：快閃店",
-      "sourceTag": "快閃店",
-      "type": "快閃店",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-11-30T08:08:22.000Z",
-      "eventStartDate": "2026-12-14",
-      "eventEndDate": "2027-01-04",
-      "eventStatus": "upcoming",
-      "venue": "」首度快閃登台 12/14～1/4 新光三越台北信義新天地限時開張 SE",
-      "admissionType": "消費入場",
-      "feeText": "新台幣 1000 元以上",
-      "workTitles": [
-        "SEGA STORE",
-        "SEGA POP-UP SHOP at 台灣新光三越",
-        "SEGA POP-UP SHOP",
-        "異於天堂",
-        "女神異聞錄 4 Revival",
-        "索尼克",
-        "SEGA Cooro",
-        "BE@RBRICK P30th KOROMARU & MORGANA & KUMA 100％ 3PC Set",
-        "P30th 主角 &times; bkub 玩偶吊飾（P3／P4／P5）"
-      ],
-      "searchCorpus": "「SEGA STORE」首度快閃登台 12/14～1/4 新光三越台北信義新天地限時開張\nSEGA 世雅宣布，將於 2026 年 12 月 14 日（一）至 2027 年 1 月 4 日（一）在台北信義新天地 A11 1F期間限定開設「SEGA POP-UP SHOP at 台灣新光三越」。 「SEGA STORE」於去年 7 月在澀谷 PARCO 開設日本首間店舖，今年 10 月 2 日（五）更於心齋橋 PARCO 開設 2 號店。如今，販售眾多 SEGA STORE 限定商品的「SEGA POP-UP SHOP」首度登陸台灣，即將於新光三越盛大\n異於天堂\n女神異聞錄 4 Revival\n索尼克\nSEGA STORE\nSEGA POP-UP SHOP at 台灣新光三越\nSEGA POP-UP SHOP\nSEGA Cooro\nBE@RBRICK P30th KOROMARU & MORGANA & KUMA 100％ 3PC Set\nP30th 主角 &times; bkub 玩偶吊飾（P3／P4／P5）\n「SEGA STORE」首度快閃登台 12/14~1/4 新光三越台北信義新天地限時開張",
-      "dateConfidence": "high",
-      "dateSource": "12/14~1/4",
-      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z",
-      "articleProvider": {
-        "name": "巴哈姆特 GNN",
-        "url": "https://gnn.gamer.com.tw/"
-      },
-      "publisherVerification": {
-        "method": "publisher-page",
-        "role": "media",
-        "publisher": "巴哈姆特 GNN",
-        "url": "https://gnn.gamer.com.tw/detail.php?sn=315809"
-      },
-      "dateEvidence": {
-        "kind": "verified",
-        "url": "https://gnn.gamer.com.tw/detail.php?sn=315809",
-        "text": "「SEGA STORE」首度快閃登台 12/14~1/4 新光三越台北信義新天地限時開張",
-        "role": "event"
-      }
-    },
-    {
       "id": "ext-fe3ee37b93f25450",
       "title": "「拉拉熊與泡泡貓快閃店」12月15日-12月30日在京站時尚廣場1F開設 - 萌朧動漫情報網",
       "summary": "勝明文具宣布新一檔主題快閃店：「拉拉熊與泡泡貓快閃店」，將從12月15日-12月30日在京站時尚廣場1F開設。",
@@ -1111,7 +1005,7 @@
       "searchCorpus": "「拉拉熊與泡泡貓快閃店」12月15日-12月30日在京站時尚廣場1F開設 - 萌朧動漫情報網\n勝明文具宣布新一檔主題快閃店：「拉拉熊與泡泡貓快閃店」，將從12月15日-12月30日在京站時尚廣場1F開設。\n拉拉熊與泡泡貓\n2026/12/15(二)-2026/12/30(三)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z"
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
     },
     {
       "id": "ext-587b194a543db278",
@@ -1158,7 +1052,7 @@
       "searchCorpus": "動漫迷必逛！《宅一番》《動漫主場》華山快閃店登場，8大IP、600款周邊新品一次收藏 迷必逛！《宅一番》《動漫主場》華山快閃店登場，8大IP、600款周邊新品一次收藏 女人我最大",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-10T14:26:30.073Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z",
+      "lastSeenAt": "2026-12-14T13:59:39.571Z",
       "eventAliasIds": [
         "ext-4c9919fcc39e785e",
         "ext-4ea72f88b5652d3b",
@@ -1172,9 +1066,13 @@
           "id": "ext-587b194a543db278",
           "title": "宅一番「動漫主場」快閃店 12 月 18 日進駐華山！八大人氣 IP、600 款周邊一次逛",
           "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE9IZEFqdUNQRmo4NnF1QjhmTWo5RTFyMGZFZG1XU0RaY3BNTGx3V1IyREZnN0JRVXlDQ0JnN2lMc3hqZmlmU2tXSzNCczltTEZONTdMQV9KOWpIck5UVzlfMFhZOTZ0dm9lUWtCcVdzSkxkQW51c1Nfa0pubW4?oc=5",
-          "source": "",
+          "discoveryUrl": "https://news.google.com/rss/articles/CBMifEFVX3lxTE9IZEFqdUNQRmo4NnF1QjhmTWo5RTFyMGZFZG1XU0RaY3BNTGx3V1IyREZnN0JRVXlDQ0JnN2lMc3hqZmlmU2tXSzNCczltTEZONTdMQV9KOWpIck5UVzlfMFhZOTZ0dm9lUWtCcVdzSkxkQW51c1Nfa0pubW4?oc=5",
+          "source": "SouNova 少女星",
           "discoverySource": "Google News－官方主辦單位",
-          "articleProvider": null,
+          "articleProvider": {
+            "name": "SouNova 少女星",
+            "url": "https://sounova.com/"
+          },
           "publisherVerification": null,
           "dateEvidence": {
             "kind": "discovery",
@@ -1341,6 +1239,34 @@
             "宅一番"
           ],
           "publishedAt": "2026-12-13T12:45:48.000Z"
+        },
+        {
+          "id": "ext-4c9919fcc39e785e",
+          "title": "動漫迷必逛！《宅一番》《動漫主場》華山快閃店登場，8大IP、600款周邊新品一次收藏",
+          "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE9COGdxZnRneFY3cGhMRGttTjg4TFM2LUZFekM2RDRWelRoM2ZWakp1MnNUSzVOaE02Q1FmWlJQalZXV1YyY3JXQzRZUm8wRGtESU9Z?oc=5",
+          "discoveryUrl": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE9COGdxZnRneFY3cGhMRGttTjg4TFM2LUZFekM2RDRWelRoM2ZWakp1MnNUSzVOaE02Q1FmWlJQalZXV1YyY3JXQzRZUm8wRGtESU9Z?oc=5",
+          "source": "女人我最大",
+          "discoverySource": "Google News－官方主辦單位",
+          "articleProvider": {
+            "name": "女人我最大",
+            "url": "https://woman.tvbs.com.tw/"
+          },
+          "publisherVerification": null,
+          "dateEvidence": {
+            "kind": "unknown"
+          },
+          "eventStartDate": null,
+          "eventEndDate": null,
+          "type": "快閃店",
+          "locations": [
+            "台北"
+          ],
+          "venue": "華山快閃店登場",
+          "workTitles": [
+            "宅一番",
+            "動漫主場"
+          ],
+          "publishedAt": "2026-12-11T09:16:00.000Z"
         }
       ],
       "alternateSourceUrls": [
@@ -1348,7 +1274,8 @@
         "https://news.google.com/rss/articles/CBMiUkFVX3lxTFB3TGdaY194U1JXX2FkQ0U1NXo1WFhFUXFDLVU5V2JVb29fWldEc0RLM2pvLUlBdTh2bkluRF9CeXRTb1hpcjJ5S0tjZ2FqMHFrLWc?oc=5",
         "https://news.google.com/rss/articles/CBMiUkFVX3lxTE9JaUhXeXBYRVpUWUF0cFFJLV9PY01DUzVIRWlpT2tKSEhlX0lDc3BEazBTNzVPOGVNMDJhQ1o0ajIyS2xrZUMwbTdIRFYtWl92WHc?oc=5",
         "https://news.google.com/rss/articles/CBMiWEFVX3lxTE50VlVvYmNRWXYzZjlGcG5KSFc1VnB5R09pSXcwaDZzMGk1QUZvN0ZRNUNIcEtoUVJKcW9qQVpoX1NPR2FHWXhfTThwczZZdVQ5TGhyWS1BQnQ?oc=5",
-        "https://news.google.com/rss/articles/CBMiU0FVX3lxTE5FS2lTX0hZLVNFV1l6eUJReXhCRjh6TmxYb3BtYVIyMTNqNUFpcmNGSDNEWTFFUWJWRDgxZzNjNDEzRWZWbl9QWEZwcHNobThBNzJV?oc=5"
+        "https://news.google.com/rss/articles/CBMiU0FVX3lxTE5FS2lTX0hZLVNFV1l6eUJReXhCRjh6TmxYb3BtYVIyMTNqNUFpcmNGSDNEWTFFUWJWRDgxZzNjNDEzRWZWbl9QWEZwcHNobThBNzJV?oc=5",
+        "https://news.google.com/rss/articles/CBMiU0FVX3lxTE9COGdxZnRneFY3cGhMRGttTjg4TFM2LUZFekM2RDRWelRoM2ZWakp1MnNUSzVOaE02Q1FmWlJQalZXV1YyY3JXQzRZUm8wRGtESU9Z?oc=5"
       ],
       "address": "臺北市中正區八德路一段1號"
     },
@@ -1543,7 +1470,46 @@
       "searchCorpus": "「Chiikawa Clinic 吉伊卡哇診所」華山快閃店 12月18日起於華山文創開設 - 萌朧動漫情報網\n以醫療院所為主題打造的「Chiikawa Clinic（ちいかわクリニック）吉伊卡哇診所 POP UP STORE」，確定將於2026年12月18日至2027年1月10日，在台北華山1914文化創意產業園區中2館期間限定登場。\nChiikawa Clinic 吉伊卡哇診所\nChiikawa Clinic（ちいかわクリニック）吉伊卡哇診所 POP UP STORE\n2026/12/18(五) - 2027/1/10(日)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z"
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
+    },
+    {
+      "id": "ext-15effd9cd0a7c39e",
+      "title": "華山動漫主場快閃店12/18登場！八大IP打卡、JOJO與小圓等600款周邊",
+      "summary": "",
+      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE0tck83cTdkMzVuUDZkM1hEejZSNy1aUFRBRUtEbnE3NkdTaTdRMV9oQ0NFUG9Ib2FVYlg2dHdyNG5kMUFZVFdxbENYSDlYQQ?oc=5",
+      "source": "輕旅行",
+      "articleProvider": {
+        "name": "輕旅行",
+        "url": "https://travel.yam.com/"
+      },
+      "publisherVerification": null,
+      "discoveryUrl": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE0tck83cTdkMzVuUDZkM1hEejZSNy1aUFRBRUtEbnE3NkdTaTdRMV9oQ0NFUG9Ib2FVYlg2dHdyNG5kMUFZVFdxbENYSDlYQQ?oc=5",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-13T14:41:41.000Z",
+      "eventStartDate": "2026-12-18",
+      "eventEndDate": null,
+      "dateConfidence": "medium",
+      "dateSource": "12/18",
+      "dateEvidence": {
+        "kind": "discovery",
+        "text": "華山動漫主場快閃店 12/18登場",
+        "role": "event"
+      },
+      "eventStatus": "upcoming",
+      "venue": "華山動漫主場快閃店12/18登場！八大I",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [],
+      "searchCorpus": "華山動漫主場快閃店12/18登場！八大IP打卡、JOJO與小圓等600款周邊\n華山動漫主場快閃店 12/18登場",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-14T13:59:39.571Z",
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
     },
     {
       "id": "ext-357be6ef64d9ab44",
@@ -1571,7 +1537,7 @@
       "dateSource": "12/25",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-11-04T06:17:08.332Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z",
+      "lastSeenAt": "2026-12-14T13:59:39.571Z",
       "alternateSourceUrls": [
         "https://news.google.com/rss/articles/CBMiSEFVX3lxTE91dWRuaHVqTFc1RGdIVWtUVnE3T3NCZEUwa2NYU3lYQ3pxaG9zbTltMnNZd25Dd3ltRnBFY0FOUzlVQzBiQlFqcA?oc=5"
       ],
@@ -2339,7 +2305,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-11-11T06:14:04.782Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z",
+      "lastSeenAt": "2026-12-14T13:59:39.571Z",
       "alternateSourceUrls": [
         "https://news.google.com/rss/articles/CBMiSEFVX3lxTE1FVGVzOENJeFRvZlgzNXVsYnNLellEcHNjOUhHVGdqWVM5N0pGdnQzTUVNOEJoZXU4cnFCSGszR3VBUmJxRVIwNg?oc=5"
       ],
@@ -2438,7 +2404,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z",
+      "lastSeenAt": "2026-12-14T13:59:39.571Z",
       "articleProvider": {
         "name": "moonvoke.com",
         "url": "https://moonvoke.com/"
@@ -2512,7 +2478,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z",
+      "lastSeenAt": "2026-12-14T13:59:39.571Z",
       "articleProvider": {
         "name": "SouNova 少女星",
         "url": "https://sounova.com/"
@@ -2551,7 +2517,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z",
+      "lastSeenAt": "2026-12-14T13:59:39.571Z",
       "articleProvider": {
         "name": "遊戲基地Gamebase",
         "url": "https://news.gamebase.com.tw/"
@@ -2611,7 +2577,7 @@
       "searchCorpus": "「知翎／平心 冬日藏書祭」與《我培育的 S 級們》快閃店12月11日－14日在松山文創開設 - 萌朧動漫情報網\n松山文創12月活動新訊公開，「知翎／平心 冬日藏書祭」及《我培育的 S 級們》快閃店，將於12月11日至12月14日，於松山文創園區製菸工廠南向一樓「南向製菸工廠 A7-S104」開設。\n我培育的 S 級們\n我培育的S級們\n知翎／平心 冬日藏書祭\n南向製菸工廠 A7-S104\n2026 知翎／平心 冬日藏書祭\n坐姿玩偶吊飾\n2027年台北國際動漫節\n抽卡機",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z"
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
     },
     {
       "id": "ext-5a67451f3a75d039",
@@ -2753,7 +2719,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-12T14:47:20.459Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z",
+      "lastSeenAt": "2026-12-14T13:59:39.571Z",
       "articleProvider": {
         "name": "NOWnews今日新聞",
         "url": "https://www.nownews.com/"
@@ -2776,7 +2742,7 @@
       },
       "publisherVerification": null,
       "discoveryUrl": "https://news.google.com/rss/articles/CBMi0wJBVV95cUxNMzl5ZHVJRmRrWHlYNkl0QnVUWE1NSWc1bkVHU3JOZks3RUR0Y3ZmcWFHQlhMV1lCLXhwTTd2Z0IyRm40b3NWdVQ4VTlyOENqQlJxRlFoUFFaSjdEeTY0dks4aXZZbS0wbnVHZW9UTDYxNjNqUVR2bmtSdk45R3NBUjVrSUR1V0xCTFJfUXdjcnlYOTFZajRSZnRiN2U2SDdKNkpMTTZ4S3lvYlBqdUpKNXVsUXYydmpkV2dpeFdzWjdRaDZnV3g5SHVHWkQwQ2RpbHAwVjlCc3phc3loU2xIQ1JrX05zMXV5ZV9mMVhHSzh0ZTZoQVR6bFQzNEdHNE9Hd3NjWWNxaXhsaEJXSkJBR3F4MERZRXhsaW1CM3FVbjRrWUgwLXZaUEtTcXpKUmswREZZa3FLMlpHbXYzbFI3SC12cG9kWDRRbDA0V19WVk5sNUU?oc=5",
-      "discoverySource": "Google News－台灣動漫活動、Google News－展會作品名單",
+      "discoverySource": "Google News－台灣動漫活動",
       "sourceTag": "外部來源",
       "type": "簽名會",
       "locations": [
@@ -2802,7 +2768,7 @@
       "searchCorpus": "2027台北國際動漫節台灣東販確定舉辦《BFF－友誼長存－》小花小都、《BAD GIRL不良少女》肉丸簽名會活動！\nBFF－友誼長存－\nBAD GIRL不良少女",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z"
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
     },
     {
       "id": "ext-c86de1863bfee9f8",
@@ -2839,7 +2805,7 @@
       "searchCorpus": "VSPO!與HIMEHINA等Brave group旗下8組VTuber企劃首度進軍2027台北動漫節",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z"
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
     },
     {
       "id": "ext-0c67eca3b9663bff",
@@ -2878,7 +2844,7 @@
       "searchCorpus": "台灣角川「2026偶像盛典感謝祭」松菸快閃店今日盛大開幕！集結〈艾莉同學〉、〈我在意的對象並不是男人〉、〈全知讀者視角〉超人氣IP四重滿額禮×首發抽卡機×年度最殺優惠 12/11~14限時四日應援！\n2026偶像盛典感謝祭",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z"
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
     },
     {
       "id": "ext-2e2fa6e3b6bc3a73",
@@ -2906,7 +2872,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-12T14:47:20.459Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z",
+      "lastSeenAt": "2026-12-14T13:59:39.571Z",
       "articleProvider": {
         "name": "NOWnews今日新聞",
         "url": "https://www.nownews.com/"
@@ -2961,7 +2927,7 @@
       "searchCorpus": "「碧藍航線 POP UP in A-BASE 2026」2026年12月24日－2027年1月11日開設 規劃聯名餐點與主題周邊 - 萌朧動漫情報網\nA-BASE公開「碧藍航線 POP UP in A-BASE 2026」，將於2026年12月24日－2027年1月11日開設，除了主題周邊外，也將於3F「22咖哩」推出以《碧藍航線》為主題的聯名餐點。\n碧藍航線\n碧藍航線 POP UP in A-BASE 2026\n22咖哩",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z"
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
     },
     {
       "id": "ext-5c71ef1be25f893e",
@@ -2998,10 +2964,202 @@
       "searchCorpus": "2026 台灣角川松菸快閃店登場！全知讀者視角抽卡、動漫周邊 5 折、滿額贈攻略",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z"
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
+    },
+    {
+      "id": "ext-6e741f79c141fc34",
+      "title": "Brave group首次參展台灣「2027 台北國際動漫節」！販售「VSPO!」等8個企劃的200種以上周邊商品",
+      "summary": "",
+      "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE1LV3NJZFRHdHJSTlVjclRQOXA1VVpfZms3VkVfdzJlTUJraGtnclZxM0plUGNuUkxocVBsRWFjeGU1TFB1eTBGM0hiUkM4T3huV2VFREdZTEFqTktEN2ZITXBwYjRVRkNsNVllaUI2TVp5eWY3WDBwWdIBfkFVX3lxTE1lZFJwN1F3aWdLaVdoX0FzdG5TY2ZzZk8zdk9OcXZURm5yMm4yZEtwOW5LZ25ueEpvS0h1T0oxS0lCOWhWX0VnNGVvMllQYUY3NXRPS2lOeFU5eHN0bnFQXy14OXZiWmJrckVSUEl3akI2NHF3Ny1GWGVJUGpQdw?oc=5",
+      "source": "Saiga NAK",
+      "articleProvider": {
+        "name": "Saiga NAK",
+        "url": "https://saiganak.com/"
+      },
+      "publisherVerification": null,
+      "discoveryUrl": "https://news.google.com/rss/articles/CBMieEFVX3lxTE1LV3NJZFRHdHJSTlVjclRQOXA1VVpfZms3VkVfdzJlTUJraGtnclZxM0plUGNuUkxocVBsRWFjeGU1TFB1eTBGM0hiUkM4T3huV2VFREdZTEFqTktEN2ZITXBwYjRVRkNsNVllaUI2TVp5eWY3WDBwWdIBfkFVX3lxTE1lZFJwN1F3aWdLaVdoX0FzdG5TY2ZzZk8zdk9OcXZURm5yMm4yZEtwOW5LZ25ueEpvS0h1T0oxS0lCOWhWX0VnNGVvMllQYUY3NXRPS2lOeFU5eHN0bnFQXy14OXZiWmJrckVSUEl3akI2NHF3Ny1GWGVJUGpQdw?oc=5",
+      "discoverySource": "Google News－台灣動漫活動、Google News－展會作品名單",
+      "sourceTag": "外部來源",
+      "type": "大型展會",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-14T01:57:02.000Z",
+      "eventStartDate": null,
+      "eventEndDate": null,
+      "dateConfidence": "unknown",
+      "dateSource": "",
+      "dateEvidence": {
+        "kind": "unknown"
+      },
+      "eventStatus": "date-unknown",
+      "venue": "",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "2027 台北國際動漫節",
+        "VSPO!"
+      ],
+      "searchCorpus": "Brave group首次參展台灣「2027 台北國際動漫節」！販售「VSPO!」等8個企劃的200種以上周邊商品\n2027 台北國際動漫節\nVSPO!",
+      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
+      "discoveredAt": "2026-12-14T13:59:39.571Z",
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
+    },
+    {
+      "id": "ext-71b9f5566236a933",
+      "title": "Brave group首次參展台灣「2027 台北國際動漫節」！販售「VSPO!」等8個企劃的200種以上周邊商品",
+      "summary": "",
+      "url": "https://news.google.com/rss/articles/CBMinwJBVV95cUxQNi11MElpUlFKMERFZzA4N1JmVVRVLVUwNERfMVAtRUEzaEFDaG9pNC0zMUdxMVNPUWJPVGxTVlR4bGhJUnFFOTdYanktZ2FkQ2NfRU1rNmdONzlWWlBjWE9YdnRwdWo2UHVqcFU0OVJPSWJEektSeENTQ0xENnB0ekFhajJhWjg4enh1RDVvR0hOLTFhU2l1V0IzMUZQTjRiQi1iNHp1c24ta3pnQkxDeDhnWTk4VktHWFZyLXZOVnBGaGRTSmdjQ1dFaDEybWFGc1pxYkxvTG9heldpODZYRGY4aG9MdzFlZ2RlRmhpdVdVelIwM05NZzBnYVlyWVJkTFRqVjRTaEJNOUZZVmRsTTgxc3c0SnFBM0wtVEd3UQ?oc=5",
+      "source": "Yahoo",
+      "articleProvider": {
+        "name": "Yahoo",
+        "url": "https://hk.news.yahoo.com/"
+      },
+      "publisherVerification": null,
+      "discoveryUrl": "https://news.google.com/rss/articles/CBMinwJBVV95cUxQNi11MElpUlFKMERFZzA4N1JmVVRVLVUwNERfMVAtRUEzaEFDaG9pNC0zMUdxMVNPUWJPVGxTVlR4bGhJUnFFOTdYanktZ2FkQ2NfRU1rNmdONzlWWlBjWE9YdnRwdWo2UHVqcFU0OVJPSWJEektSeENTQ0xENnB0ekFhajJhWjg4enh1RDVvR0hOLTFhU2l1V0IzMUZQTjRiQi1iNHp1c24ta3pnQkxDeDhnWTk4VktHWFZyLXZOVnBGaGRTSmdjQ1dFaDEybWFGc1pxYkxvTG9heldpODZYRGY4aG9MdzFlZ2RlRmhpdVdVelIwM05NZzBnYVlyWVJkTFRqVjRTaEJNOUZZVmRsTTgxc3c0SnFBM0wtVEd3UQ?oc=5",
+      "discoverySource": "Google News－台灣動漫活動、Google News－展會作品名單",
+      "sourceTag": "外部來源",
+      "type": "大型展會",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-14T05:55:45.000Z",
+      "eventStartDate": null,
+      "eventEndDate": null,
+      "dateConfidence": "unknown",
+      "dateSource": "",
+      "dateEvidence": {
+        "kind": "unknown"
+      },
+      "eventStatus": "date-unknown",
+      "venue": "",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "2027 台北國際動漫節",
+        "VSPO!"
+      ],
+      "searchCorpus": "Brave group首次參展台灣「2027 台北國際動漫節」！販售「VSPO!」等8個企劃的200種以上周邊商品\n2027 台北國際動漫節\nVSPO!",
+      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
+      "discoveredAt": "2026-12-14T13:59:39.571Z",
+      "lastSeenAt": "2026-12-14T13:59:39.571Z"
     }
   ],
   "archive": [
+    {
+      "id": "gnn-313025",
+      "title": "《咒術迴戰》快閃店 10 月 28 日起於松山文創園區「藝巷空間」登場",
+      "summary": "動畫《咒術迴戰》快閃店即將於 2026 年 10 月 28 日（三）起，在台北松山文創園區「藝巷空間」登場。本次快閃店特別以動畫三大篇「懷玉&middot;玉折」、「劇場版 0」以及「澀谷事變」為主題，打造造景展區，本次快 閃店採免費入場，首日（10/28）將於下午 13:00 起正式開放民眾進場。 除了展區佈景，本次快閃店更重磅推出多款全台首發限",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=313025",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "台北",
+        "全台"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-10-07T08:14:57.000Z",
+      "eventStartDate": "2026-10-28",
+      "eventEndDate": "2026-12-13",
+      "eventStatus": "expired",
+      "venue": "松山文創園區",
+      "admissionType": "免費入場",
+      "feeText": "",
+      "workTitles": [
+        "咒術迴戰",
+        "藝巷空間",
+        "懷玉&middot;玉折",
+        "劇場版 0",
+        "澀谷事變",
+        "東京都立咒術高等專門學校",
+        "藝巷空間（W111）"
+      ],
+      "searchCorpus": "《咒術迴戰》快閃店 10 月 28 日起於松山文創園區「藝巷空間」登場 動畫《咒術迴戰》快閃店即將於 2026 年 10 月 28 日（三）起，在台北松山文創園區「藝巷空間」登場。本次快閃店特別以動畫三大篇「懷玉&middot;玉折」、「劇場版 0」以及「澀谷事變」為主題，打造造景展區，本次快 閃店採免費入場，首日（10/28）將於下午 13:00 起正式開放民眾進場。 除了展區佈景，本次快閃店更重磅推出多款全台首發限",
+      "dateConfidence": "high",
+      "dateSource": "2026/10/28(三)至2026/12/13",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-10-13T06:46:02.845Z",
+      "lastSeenAt": "2026-10-13T06:46:02.845Z",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=313025"
+      },
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=313025",
+        "text": "活動期間: 2026/10/28(三)至2026/12/13(日)",
+        "role": "event"
+      },
+      "archivedAt": "2026-12-14T13:59:39.571Z"
+    },
+    {
+      "id": "gnn-315418",
+      "title": "THE GUNDAM BASE TAIWAN 年末再度登陸高雄 12/3 起於夢時代開展",
+      "summary": "「THE GUNDAM BASE TAIWAN」宣布將於 12 月 3 日起進駐高雄夢時代購物中心 3F 蛋型空間，展開為期 11 天的期間限定快閃活動，集結超過 150 款旗艦店限定商品、巨型鋼彈頭打卡景點、全新桌遊《GUNDAM ASSEMBLE》體驗會等活動。 本次快閃店商品集結超過 150 款 THE GUNDAM BASE 限定商品，其中更有多達 70 款商品首度於高雄販售。除了 THE GUNDAM BASE 限定商品",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315418",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "快閃店",
+      "locations": [
+        "高雄"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-23T06:48:43.000Z",
+      "eventStartDate": "2026-12-03",
+      "eventEndDate": "2026-12-13",
+      "eventStatus": "expired",
+      "venue": "夢時代購物中心",
+      "admissionType": "需預約",
+      "feeText": "500 元",
+      "workTitles": [
+        "GUNDAM ASSEMBLE",
+        "THE GUNDAM BASE TAIWAN",
+        "Apex Legends",
+        "1/1 鋼彈模型君 DX 套組（附框架 Ver.重現零件）［自由上色模型］",
+        "MGSD 飛翼鋼彈零式 EW［透明配色］",
+        "HAROPLA 哈囉［電鍍套組］金色&銀色",
+        "RG 1/144 沙薩比［機械核心鍍膜］",
+        "HG 1/144 完美型獨角獸鋼彈（破壞模式）",
+        "RG 1/144 RX-93ff &nu;鋼彈",
+        "鋼彈圖樣夾子",
+        "&nu; 鋼彈圖樣環保袋",
+        "微縮模型［YELLOW KIT］"
+      ],
+      "searchCorpus": "THE GUNDAM BASE TAIWAN 年末再度登陸高雄 12/3 起於夢時代開展 「THE GUNDAM BASE TAIWAN」宣布將於 12 月 3 日起進駐高雄夢時代購物中心 3F 蛋型空間，展開為期 11 天的期間限定快閃活動，集結超過 150 款旗艦店限定商品、巨型鋼彈頭打卡景點、全新桌遊《GUNDAM ASSEMBLE》體驗會等活動。 本次快閃店商品集結超過 150 款 THE GUNDAM BASE 限定商品，其中更有多達 70 款商品首度於高雄販售。除了 THE GUNDAM BASE 限定商品",
+      "dateConfidence": "high",
+      "dateSource": "2026 年 12 月 3 日(四)-2026 年 12 月 13 日",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-11-23T07:34:03.977Z",
+      "lastSeenAt": "2026-11-23T07:34:03.977Z",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315418"
+      },
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315418",
+        "text": "活動日期: 2026 年 12 月 3 日(四)-2026 年 12 月 13 日(日)",
+        "role": "event"
+      },
+      "archivedAt": "2026-12-14T13:59:39.571Z"
+    },
     {
       "id": "ext-c2628335d3b2a2dc",
       "title": "台灣首次 「Bushiroad Weiß Schwarz 卡牌快閃店」11月26日－12月9日在三創開設 - 萌朧動漫情報網",
@@ -3056,8 +3214,8 @@
       "searchCorpus": "台灣首次 「Bushiroad Weiß Schwarz 卡牌快閃店」11月26日－12月9日在三創開設 - 萌朧動漫情報網\n雲湧遊戲 Saka Saka台灣宣布，台灣首次 Weiß Schwarz 卡牌快閃店：「Bushiroad Weiß Schwarz 卡牌快閃店」，將於11月26日－12月9日在三創生活園區一樓開設，除以《BanG Dream! 夢限大 MewType》為主題，打造巨型卡牌入口，也規劃了體驗活動與購物限定禮。\nBanG Dream! 夢限大 MewType\nBanG Dream!\n勝利女神：妮姬\n東方Project\nBushiroad Weiß Schwarz 卡牌\n購物限定禮\n免費開卡體驗\n新手教學送牌組\n集章扭蛋挑戰\n東方粉絲限定\n活動日期: 11/26(四)-12/9(三)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-13T13:25:28.210Z",
-      "archivedAt": "2026-12-13T13:25:28.210Z"
+      "lastSeenAt": "2026-12-14T13:59:39.571Z",
+      "archivedAt": "2026-12-14T13:59:39.571Z"
     },
     {
       "id": "gnn-315692",
