@@ -3,6 +3,7 @@ const appSourcePath = require("./release-path.cjs");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {runInNewContext} = require("node:vm");
 const V = require(appSourcePath("v11-core.js"));
 const root = path.resolve(__dirname, "..");
 let passed = 0;
@@ -27,7 +28,26 @@ const mapApi=Function(`${mapCode}; return {getEventMapDestination,eventMapUrl,ev
 test("11. 活動地圖 7 個案例", () => { const cases=[[{title:"展",venue:"台北世貿一館",address:"台北市信義區信義路五段5號",locations:["台北"]},"台北市信義區信義路五段5號"],[{venue:"中友百貨"},"中友百貨"],[{address:"台中市北區三民路三段161號"},"台中市北區三民路三段161號"],[{locations:["台北"]},""],[{},""],[{address:"台北市中正區八德路一段1號"},"台北市中正區八德路一段1號"],[{title:"台北世貿一館 漫畫博覽會",locations:["台北"]},""]]; cases.forEach(([event,expected])=>{assert.equal(mapApi.getEventMapDestination(event),expected); if(expected)assert.ok(mapApi.eventMapUrl(event).includes(encodeURIComponent(expected)));else assert.equal(mapApi.eventDirectionsUrl(event),"");}); });
 test("12. 本機／雲端資料依 updatedAt 合併", () => { const result=V.mergeCloudPayload({animeList:[{id:"a",title:"本機",updatedAt:"2026-01-01"}]},{animeList:[{id:"a",title:"雲端",updatedAt:"2026-02-01"}]}); assert.equal(result.animeList[0].title,"雲端"); });
 test("13. tombstone 保留 30 天並可清理", () => { const recent=new Date(Date.now()-10*86400000).toISOString(),old=new Date(Date.now()-40*86400000).toISOString(); assert.equal(V.pruneTombstones([{id:"a",title:"A",deletedAt:recent},{id:"b",title:"B",deletedAt:old}]).length,1); });
-test("14. 缺少 Supabase 設定時安全降級", () => { assert.match(fs.readFileSync(path.join(root,"sync-config.js"),"utf8"),/\|\| null/); assert.ok(V.mergeCloudPayload({animeList:[]},{animeList:[]}).animeList); });
+test("14. 正式站使用公開同步設定，隔離驗收不連線至正式專案", () => {
+    const sourcedConfig = fs.readFileSync(path.join(root,"sync-config.js"),"utf8");
+    const window = {};
+    runInNewContext(sourcedConfig,{window});
+    const production = window.ANIME_SYNC_CONFIG;
+    assert.deepEqual(Object.keys(production).sort(),["anonKey","supabaseUrl"]);
+    assert.match(production.supabaseUrl,/^https:\/\/[a-z0-9]+\.supabase\.co$/u);
+    assert.match(production.anonKey,/^sb_publishable_[A-Za-z0-9_-]+$/u);
+
+    const injected = Object.freeze({supabaseUrl:"https://test.invalid",anonKey:"test-only"});
+    window.ANIME_SYNC_CONFIG = injected;
+    runInNewContext(sourcedConfig,{window});
+    assert.equal(window.ANIME_SYNC_CONFIG,injected);
+
+    const {buildPreview} = require("../tools/integration-preview/serve.cjs");
+    const preview = buildPreview().files["/Anime/sync-config.js"].body;
+    assert.equal(preview.includes(production.supabaseUrl),false);
+    assert.equal(preview.includes(production.anonKey),false);
+    assert.ok(V.mergeCloudPayload({animeList:[]},{animeList:[]}).animeList);
+});
 test("15. Service Worker 不快取登入與同步 API", () => { const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8"); assert.equal(V.shouldCacheRequest("https://x.supabase.co/auth/v1/token"),false); assert.equal(V.shouldCacheRequest("https://site.example/index.html"),true); assert.match(sw,/url\.origin !== APP_SCOPE\.origin/); assert.match(sw,/events\.json/); });
 
 console.log("\nLegacy backup import compatibility:");
