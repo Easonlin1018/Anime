@@ -3455,6 +3455,7 @@ function findPendingSingleAnimeSearchEntry(mediaId, entries = pendingSingleAnime
 function addPendingAnimeSearchResult(mediaId) {
     const pending = findPendingSingleAnimeSearchEntry(mediaId);
     if (!pending?.media) return false;
+    const guideSaved = window.animeStarterGuide?.action("anime","save");
     return runAnimeStorageWrite(() => {
         const result = addOrRestoreSingleMedia(pending.media, animeList, {
             createAnime:media => buildAnimeRecordFromMedia(media, pending.context),
@@ -3469,6 +3470,7 @@ function addPendingAnimeSearchResult(mediaId) {
         saveAndRender();
         window.CrossMediaTracker?.syncAnimeReferences?.();
         renderSingleAnimeSearchCandidate(pendingSingleAnimeSearch);
+        if (result.action !== "reconciled") guideSaved?.(result.anime.id);
         showToast(result.action === "reconciled"
             ? `✅ 已補齊：<b style="color:#60a5fa">《${escapeHtml(result.anime.title)}》</b> 的 AniList 資料`
             : `🛰️ 成功加入：<b style="color:#60a5fa">《${escapeHtml(result.anime.title)}》</b>`);
@@ -3493,6 +3495,7 @@ async function searchAnime(
         return false;
     }
 
+    const guideResults = isManual ? window.animeStarterGuide?.action("anime","search") : null;
     const status = isManual ? document.getElementById("anime-add-search-status") : null;
     function showSearchStatus(message) {
         if (!status) return;
@@ -3545,6 +3548,7 @@ async function searchAnime(
             });
             closeToast();
             renderSingleAnimeSearchCandidate(pendingSingleAnimeSearch);
+            guideResults?.();
             return true;
         }
 
@@ -5260,6 +5264,7 @@ function renderList(seriesView = AnimeTrackerV11.projectAnimeSeries(animeList),
     const dataList = document.getElementById("anime-title-options");
     if (dataList) dataList.innerHTML = activeAnime.map(anime => `<option value="${escapeHtml(anime.title)}"></option>`).join("");
     renderAiringCalendar();
+    globalThis.animeStarterGuide?.refresh();
 }
 
 function hasNoStarterGuideHistory() {
@@ -6503,9 +6508,9 @@ window.animeStorageReady = startAnimeStorage();
 </script>
 <script src="sync-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="releases/series-storage-integration-39/v11-ui.js" integrity="sha256-NdQKYJQsZGt9rMXncbCMUnyExi/XjKH4RIpxBz6/xH0=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-39/v11-ui.js" integrity="sha256-twmbieG31AM7EnMIho9e+btuNwagbpf9/59snX9CjL4=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="spotify-config.js"></script>
 <script src="releases/series-storage-integration-39/spotify-themes.js" integrity="sha256-AtqHHZRVIJ1zLmZxT5w1CbEuEOeTrhokOZPF31Hi6hA=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-39/cross-media.js" integrity="sha256-vMtk7OCfz7hHieGAcRR9YmZ0iDK3Hk9a98e8LANrDZI=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-39/cross-media.js" integrity="sha256-AKhKBdjnuuWakCsPWCczfKOZOVW5wHR17fGzEBxa6/c=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 </body>
 </html>

@@ -63,7 +63,7 @@ test("the starter guide opens on request, returns focus and takes readers to the
     const before = await storage();
     await start.click();
     await expect(guide).toBeVisible();
-    await expect(guide.getByText(/看了 1 集/)).toBeVisible();
+    await expect(guide.getByText(/完成搜尋、收藏和第一次進度紀錄/)).toBeVisible();
     expect((await guide.boundingBox()).width).toBeLessThan(visibleWidth);
     await guide.getByRole("button", {name:"關閉"}).click();
     await expect(guide).toBeHidden();
@@ -73,6 +73,11 @@ test("the starter guide opens on request, returns focus and takes readers to the
     await guide.getByRole("button", {name:"搜尋動畫"}).click();
     await expect(page.getByRole("textbox", {name:"搜尋要新增的動畫"})).toBeFocused();
     await expect(page.locator("#anime-add-search-status")).toBeHidden();
+    const panel = page.getByRole("region",{ name:"操作指引" });
+    await expect(panel).toHaveAttribute("data-guide-step","search");
+    await panel.getByRole("button",{name:"跳過指導"}).click();
+    await expect(panel).toBeHidden();
+    await expect(start).toBeFocused();
 
     await start.click();
     await guide.getByRole("button", {name:"搜尋漫畫"}).click();
@@ -101,7 +106,82 @@ test("a reader with saved manga only can reopen the guide offline without a firs
     await page.locator(".app-nav-secondary summary").click();
     await page.locator(".app-nav-secondary").getByRole("button", {name:"新手指導"}).click();
     const guide = page.getByRole("dialog", {name:"新手指導"});
-    await expect(guide.getByText(/匯入或匯出 JSON 備份/)).toBeVisible();
-    await guide.getByRole("button", {name:"關閉"}).click();
-    await expect(page.getByRole("textbox", {name:"搜尋要新增的動畫"})).toBeVisible();
+    await expect(guide.getByText(/完成搜尋、收藏和第一次進度紀錄/)).toBeVisible();
+    await guide.getByRole("button",{name:"搜尋漫畫"}).click();
+    const input = page.getByRole("searchbox",{name:"漫畫名稱"});
+    await expect(input).toBeFocused();
+    await input.fill("目前離線作品");
+    await page.locator("#manga-catalog-form").getByRole("button",{name:"搜尋漫畫"}).click();
+    await expect(page.locator("#manga-catalog-status")).toHaveText(/目前離線/);
+    const panel = page.getByRole("region",{ name:"操作指引" });
+    await expect(panel).toHaveAttribute("data-guide-step","search");
+    await panel.getByRole("button",{name:"跳過指導"}).click();
+    await expect(panel).toBeHidden();
+    await expect(page.getByRole("button",{name:"改用手動新增"})).toBeVisible();
+});
+
+test("the dynamic anime guide follows a real anime addition and only that title’s stored progress", async ({page}) => {
+    const title = "導覽動畫案例";
+    const media = { id:84031, type:"ANIME", format:"TV", status:"FINISHED", episodes:12,
+        title:{ native:title }, startDate:{ year:2024 }, endDate:{ year:2024 }, relations:{ edges:[] } };
+    await page.addInitScript(row => {
+        const original = window.fetch.bind(window);
+        window.fetch = async (input,options) => {
+            const { hostname } = new URL(input?.url || input,location.href);
+            if (hostname.endsWith(".wikipedia.org") || hostname === "translate.googleapis.com") return Response.json([]);
+            if (hostname !== "graphql.anilist.co") return original(input,options);
+            const { query,variables } = JSON.parse(options.body);
+            if (variables?.search === "晚回來的搜尋") {
+                await new Promise(resolve => { window.releaseGuideResult = resolve; });
+            }
+            const matching = [row.title.native,"晚回來的搜尋"].includes(variables?.search) || Number(variables?.id) === row.id;
+            const data = /\bPage\s*\(/u.test(query)
+                ? { Page:{ pageInfo:{ hasNextPage:false },media:matching ? [row] : [] } }
+                : { Media:matching ? row : null };
+            return Response.json({ data });
+        };
+    },media);
+    await launch(page,JSON.stringify([{ id:"before-guide",title:"另一部動畫", category:"backlog", watched:0,totalEpisodes:12 }]));
+    async function start() {
+        await page.locator(".app-nav-secondary summary").click();
+        await page.locator(".app-nav-secondary").getByRole("button",{name:"新手指導"}).click();
+        await page.getByRole("dialog",{name:"新手指導"}).getByRole("button",{name:"搜尋動畫"}).click();
+    }
+    const panel = page.getByRole("region",{name:"操作指引"});
+    const input = page.getByRole("textbox",{name:"搜尋要新增的動畫"});
+    const search = async text => {
+        await input.fill(text);
+        await page.locator("#search-btn").click();
+    };
+    await start();
+    await search("找不到的動畫");
+    await expect(page.locator("#anime-add-search-status")).toContainText("找不到相符");
+    await expect(panel).toHaveAttribute("data-guide-step","search");
+    await search("晚回來的搜尋");
+    await page.waitForFunction(() => typeof window.releaseGuideResult === "function");
+    await panel.getByRole("button",{name:"跳過指導"}).click();
+    await page.evaluate(() => window.releaseGuideResult());
+    const add = page.locator("[data-add-single-anime-search-result=\"84031\"]");
+    await expect(add).toBeVisible();
+    await expect(panel).toBeHidden();
+
+    await start();
+    await search(title);
+    await expect(panel).toHaveAttribute("data-guide-step","results");
+    await add.click();
+    await expect(panel).toHaveAttribute("data-guide-step","progress");
+    await page.locator(".anime-item").filter({hasText:"另一部動畫"}).getByRole("button",{name:/看了 1 集/}).click();
+    await expect(panel).toHaveAttribute("data-guide-step","progress");
+    const newCard = page.locator(".anime-item").filter({hasText:title}).and(page.locator(":visible"));
+    await newCard.getByRole("button",{name:/看了 1 集/}).click();
+    await expect(panel).toHaveAttribute("data-guide-step","done");
+    const saved = await page.evaluate(() => ({
+        anime:JSON.parse(localStorage.getItem("anime_list_v8_8")),
+        history:JSON.parse(localStorage.getItem("anime_tracker_watch_history_v1")),
+    }));
+    const added = saved.anime.find(item=>item.anilistId === 84031);
+    expect(added.watched).toBe(1);
+    expect(saved.history.filter(item=>String(item.animeId)===String(added.id))).toHaveLength(1);
+    await panel.getByRole("button",{name:"結束指導"}).click();
+    await expect(panel).toBeHidden();
 });

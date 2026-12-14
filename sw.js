@@ -12,12 +12,12 @@ const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
-    "index.html": "c0cf1796aaa350ea3cb1577e18321dc6a7c26ebebcecc8112583bab2254d40be",
+    "index.html": "1df46a86f0b9925d4d73e50acf6c6291d8313132d91fc4511ad524727e701b86",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "04b70adefefac17df4e0aad3ba52eeea0b4bfb06a319afda7836f4ecbfd080c1",
-    "v11-ui.js": "35d40a60942c646b7dacc5e771b08c527c84c62fd78ca1f8448a71073ebfc47d",
-    "v11-styles.css": "1c79ca37794dd4804e52cc9565c6e8d02ebecdb27166d4c5a62c132908f3544e",
-    "cross-media.js": "bccb64ece09fcfb84789e18071147d6266748832b71e4f5af7c7bc2c036b0d92",
+    "v11-ui.js": "b7099b89e1b7d4033b127308868f5ef9bb6e3706a06e97fdff9f6c9d7f428cbe",
+    "v11-styles.css": "a045c6b49f2604f4f823150951bcb1794cb09319271cc496fb8598c8120ae02b",
+    "cross-media.js": "00a84a05d8e7bae59a902b0f5827337ca3993955b9c07475edf1b3101c5aebf7",
     "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10"
 };
 

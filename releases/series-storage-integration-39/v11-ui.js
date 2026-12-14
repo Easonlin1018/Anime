@@ -254,6 +254,7 @@ window.animeUiReady = (async function () {
         return window.runAnimeStorageWrite(() => updateProgressLocked(id, delta), { hydrate:false });
     };
     function updateProgressLocked(id, delta, durableCommit = null) {
+        const guideProgress = delta === 1 && window.animeStarterGuide?.action("anime","progress",id);
         let result, storedList, previous, isReview, wasCompleted;
         let pending;
         const startup = window.__ANIME_STARTUP_STORAGE__;
@@ -316,6 +317,7 @@ window.animeUiReady = (async function () {
             }
             renderList();
             refreshV11();
+            if (guideProgress) guideProgress();
             requestAnimeAutoSync({ persistedOnly:true });
             if (state.currentPage === "anime" && !V.isAnimeCurrentlyWatching(previous) && V.isAnimeCurrentlyWatching(result.anime)) {
                 showToast("已記錄進度，作品已移到「正在看」。");
@@ -520,6 +522,8 @@ window.animeUiReady = (async function () {
         const pages = document.createElement("div");
         pages.innerHTML = currentlyWatchingPage() + reminderPage() + calendarPage() + statsPage() + dataPage() + syncPage();
         container.append(...pages.children);
+        nav.insertAdjacentHTML("afterend", starterGuidePanel());
+        starterGuideElement = document.getElementById("starter-guide-panel");
         document.body.insertAdjacentHTML("beforeend", detailModal() + importModal() + starterGuide() + '<div id="v11-offline" class="v11-offline" role="status">目前離線</div>');
         nav.addEventListener("click", event => {
             const button = event.target.closest("[data-v11-page]");
@@ -530,6 +534,15 @@ window.animeUiReady = (async function () {
         });
         document.addEventListener("click", delegatedClick);
         document.addEventListener("change", delegatedChange);
+        document.addEventListener("input", event => {
+            const guide = starterSession;
+            if (!guide || !["search","results"].includes(guide.step) || !event.target.matches(starterTargets[guide.kind].input)) return;
+            guide.request = null;
+            setGuideStep(guide,"search");
+        });
+        document.addEventListener("toggle", event => {
+            if (starterSession && event.target.matches(starterTargets[starterSession.kind].section + ", .series-group")) queueStarterGuide();
+        },true);
         document.addEventListener("error", handleAnimePosterError, true);
         document.addEventListener("keydown", event => {
             if (event.key === "Escape") closeV11Modals();
@@ -621,16 +634,176 @@ window.animeUiReady = (async function () {
                 <h2 id="starter-guide-title">新手指導</h2>
                 <form method="dialog"><button type="submit" autofocus>關閉</button></form>
             </header>
-            <ol>
-                <li><strong>收藏作品</strong><p>輸入動畫或漫畫名稱，在搜尋結果選一部加入收藏。</p></li>
-                <li><strong>記錄進度</strong><p>看完一集按「看了 1 集」，讀完一話按「+1 話」。最近看過的作品可在「正在看」接著記。</p></li>
-                <li><strong>保存收藏</strong><p>到「資料管理」匯入或匯出 JSON 備份。想跨裝置使用，可到「設定／同步」用電子郵件登入。</p></li>
-            </ol>
+            <p>選一種作品，跟著畫面完成搜尋、收藏和第一次進度紀錄。</p>
             <div class="starter-guide-actions">
                 <button type="button" data-guide-search="anime">搜尋動畫</button>
                 <button type="button" data-guide-search="manga">搜尋漫畫</button>
             </div>
         </dialog>`;
+    }
+    function starterGuidePanel() {
+        return `<section id="starter-guide-panel" class="starter-guide-panel" aria-label="操作指引" hidden>
+            <div data-guide-status role="status" aria-atomic="true"></div>
+            <div class="starter-guide-actions">
+                <button type="button" data-guide-view hidden>前往剛加入的作品</button>
+                <button type="button" data-guide-end>跳過指導</button>
+            </div>
+        </section>`;
+    }
+
+    const starterTargets = {
+        anime:{ section:"#add-section", form:".app-search-row", input:"#search-input", results:"#single-anime-search-result",
+            choices:"[data-add-single-anime-search-result]:not(:disabled)", progress:"[data-progress-action=increment][data-anime-id]", id:"animeId", unit:"集" },
+        manga:{ section:"#manga-catalog", form:"#manga-catalog-form", input:"#manga-catalog-form input", results:"#manga-catalog-results",
+            choices:"[data-catalog-manga][data-guide-addable], [data-restore-catalog-manga]", progress:"[data-manga-progress=\"1\"][data-media-id]", id:"mediaId", unit:"話" }
+    };
+    let starterSession = null;
+    let starterGuideElement = null;
+    let starterDialogOpener = null;
+    let starterFrame = null;
+    let starterHighlight = null;
+
+    function setGuideStep(guide, step) {
+        guide.step = step;
+        queueStarterGuide();
+    }
+
+    function guideAction(kind, step, id) {
+        const guide = starterSession;
+        if (!guide || guide.kind !== kind || state.currentPage !== kind) return;
+        const current = () => starterSession === guide;
+        if (step === "search" && ["search","results"].includes(guide.step)) {
+            const request = {};
+            guide.request = request;
+            setGuideStep(guide,"search");
+            return () => {
+                if (current() && guide.request === request && guide.step === "search"
+                    && document.querySelector(starterTargets[kind].results)?.querySelector(starterTargets[kind].choices)) {
+                    setGuideStep(guide,"results");
+                }
+            };
+        }
+        if (step === "save" && ["search","results"].includes(guide.step)) {
+            return (savedId, workId) => {
+                if (!current() || !["search","results"].includes(guide.step) || savedId == null) return;
+                guide.mediaId = String(savedId);
+                guide.workId = workId;
+                setGuideStep(guide,"progress");
+            };
+        }
+        if (step === "progress" && guide.step === "progress" && String(id) === guide.mediaId) {
+            return () => { if (current() && guide.step === "progress") setGuideStep(guide,"done"); };
+        }
+    }
+
+    function queueStarterGuide() {
+        if (!starterSession || starterFrame !== null) return;
+        starterFrame = requestAnimationFrame(() => {
+            starterFrame = null;
+            renderStarterGuide();
+        });
+    }
+    window.animeStarterGuide = {
+        action:guideAction,
+        refresh:queueStarterGuide,
+        pageChanged(page) { if (starterSession && starterSession.kind !== page) endStarterGuide(); },
+    };
+
+    function showStarterGuideHighlight(target) {
+        if (starterHighlight === target) return;
+        starterHighlight?.removeAttribute("data-starter-highlight");
+        starterHighlight = target;
+        target?.setAttribute("data-starter-highlight","");
+    }
+
+    function guideProgressButton(guide, scope = document) {
+        const { progress,id } = starterTargets[guide.kind];
+        return [...scope.querySelectorAll(progress)].find(button => button.dataset[id] === guide.mediaId
+            && !button.disabled && !button.closest("[hidden]"));
+    }
+
+    function renderStarterGuide() {
+        const guide = starterSession;
+        if (!guide || state.currentPage !== guide.kind) return;
+        const selectors = starterTargets[guide.kind];
+        const section = document.querySelector(selectors.section);
+        const panel = starterGuideElement;
+        if (!section || !panel) return;
+        const progress = guide.step === "progress" && guideProgressButton(guide);
+        const rect = progress?.getBoundingClientRect?.();
+        if (guide.step === "progress" && guide.revealed === undefined) {
+            guide.revealed = Boolean(rect?.height && rect.bottom >= 0 && rect.top <= window.innerHeight);
+        }
+        let anchor = section;
+        let highlight = null;
+        let before = false;
+        if (guide.step === "search" && section.open) {
+            anchor = document.querySelector(selectors.form);
+            highlight = anchor;
+        } else if (guide.step === "results" && section.open) {
+            anchor = document.querySelector(selectors.results);
+            highlight = anchor;
+            before = true;
+        } else if (guide.revealed && rect?.height > 0) {
+            anchor = progress;
+            highlight = progress;
+            before = true;
+        }
+        if (before ? panel.nextElementSibling !== anchor : panel.previousElementSibling !== anchor) {
+            if (before) anchor.before(panel);
+            else anchor.after(panel);
+        }
+        showStarterGuideHighlight(highlight);
+        const prompt = {
+            search:["第 1 步 · 搜尋作品", "在搜尋欄輸入作品名稱，再按下搜尋。"],
+            results:["第 2 步 · 加入收藏", "在搜尋結果挑一部作品，按下加入收藏。"],
+            progress:["第 3 步 · 記錄進度", guide.kind === "anime"
+                ? "看完一集後，按作品的「看了 1 集」或「增加 1 集」。" : "讀完一話後，按這部作品的「+1 話」。"],
+            done:["完成指導", "進度已記錄。下次可以繼續在作品卡片更新。"],
+        }[guide.step];
+        const status = panel.querySelector("[data-guide-status]");
+        if (panel.dataset.guideStep !== guide.step) {
+            const title = document.createElement("strong");
+            title.textContent = prompt[0];
+            const copy = document.createElement("p");
+            copy.textContent = prompt[1];
+            status.replaceChildren(title,copy);
+        }
+        panel.dataset.guideStep = guide.step;
+        panel.querySelector("[data-guide-view]").hidden = guide.step !== "progress" || Boolean(highlight);
+        panel.querySelector("[data-guide-end]").textContent = guide.step === "done" ? "結束指導" : "跳過指導";
+        panel.hidden = false;
+    }
+
+    function endStarterGuide(returnFocus = false) {
+        if (!starterSession) return;
+        const { opener } = starterSession;
+        starterSession = null;
+        showStarterGuideHighlight(null);
+        const panel = starterGuideElement;
+        panel.hidden = true;
+        if (returnFocus) {
+            const focus = opener?.getClientRects().length && !opener.closest("[hidden]") ? opener
+                : document.querySelector(".app-nav-secondary summary");
+            focus?.focus({ preventScroll:true });
+        }
+    }
+
+    function revealGuideProgress() {
+        const guide = starterSession;
+        if (guide?.step !== "progress") return;
+        let button = guideProgressButton(guide);
+        for (let group = button?.closest("details:not([open])"); group; group = group.parentElement?.closest("details:not([open])")) group.open = true;
+        if (!button?.getClientRects().length) {
+            if (guide.kind === "anime") openAnimeDetail(guide.mediaId);
+            else window.CrossMediaTracker?.openWorkDetail(guide.workId,guide.mediaId);
+            button = guideProgressButton(guide,document.getElementById("v11-detail-modal"));
+        }
+        if (!button?.getClientRects().length) return;
+        guide.revealed = true;
+        renderStarterGuide();
+        button.focus({ preventScroll:true });
+        button.scrollIntoView({ block:"center" });
     }
     function detailModal() { return '<div id="v11-detail-modal" class="v11-modal" hidden><div class="v11-modal-panel" role="dialog" aria-modal="true" aria-labelledby="v11-detail-title"><div class="v11-modal-head"><h2 id="v11-detail-title">動漫詳細資料</h2><button data-close-modal aria-label="關閉詳細資料">關閉</button></div><div id="v11-detail-body"></div></div></div>'; }
     function importModal() { return '<div id="v11-import-modal" class="v11-modal" hidden><div class="v11-modal-panel" role="dialog" aria-modal="true"><div class="v11-modal-head"><h2>匯入預覽</h2><button data-close-modal>關閉</button></div><div id="v11-import-preview"></div><div class="v11-toolbar"><button data-import-mode="merge">合併</button><button data-import-mode="replace" class="btn-del">完全覆蓋</button></div></div></div>'; }
@@ -638,6 +811,7 @@ window.animeUiReady = (async function () {
     function showPage(page) {
         if (page !== (state.currentPage || "anime")) state.selected.clear();
         state.currentPage = page;
+        globalThis.animeStarterGuide?.pageChanged(page);
         document.querySelectorAll("[data-v11-page-group]").forEach(element => element.hidden = element.dataset.v11PageGroup !== page);
         document.querySelectorAll("[data-v11-page]").forEach(button => {
             const active = button.dataset.v11Page === page;
@@ -842,7 +1016,8 @@ window.animeUiReady = (async function () {
         const guideOpener = event.target.closest("[data-open-starter-guide]");
         if (guideOpener) {
             const guide = document.getElementById("starter-guide");
-            // Safari does not focus a tapped button before opening a dialog.
+            // Tap does not give buttons focus on Safari. Restore the actual opener on close.
+            starterDialogOpener = guideOpener;
             guideOpener.focus({ preventScroll:true });
             guide.showModal();
             return;
@@ -850,16 +1025,23 @@ window.animeUiReady = (async function () {
         const guideSearch = event.target.closest("[data-guide-search]");
         if (guideSearch) {
             const page = guideSearch.dataset.guideSearch;
-            const section = document.getElementById(page === "manga" ? "manga-catalog" : "add-section");
-            guideSearch.closest("dialog").close();
+            const selectors = starterTargets[page];
+            const section = document.querySelector(selectors.section);
+            const dialog = guideSearch.closest("dialog");
+            const opener = starterDialogOpener;
+            dialog.close();
             document.querySelector(".app-nav-secondary").open = false;
             if (!section) return navigatePage(page);
-            navigatePage(page, section.id);
+            starterSession = { kind:page, step:"search", opener };
+            starterDialogOpener = null;
+            navigatePage(page,section.id);
             section.open = true;
-            const search = page === "manga" ? "#manga-catalog-form input" : "#search-input";
-            section.querySelector(search)?.focus({ preventScroll:true });
+            renderStarterGuide();
+            document.querySelector(selectors.input)?.focus({ preventScroll:true });
             return;
         }
+        if (event.target.closest("[data-guide-view]")) return revealGuideProgress();
+        if (event.target.closest("[data-guide-end]")) return endStarterGuide(true);
         const destination = event.target.closest("[data-v11-go-to]");
         if (destination) return navigatePage(destination.dataset.v11GoTo);
         if (event.target.closest("[data-anime-first-import]")) return document.getElementById("v11-import-file").click();
@@ -1616,6 +1798,7 @@ window.animeUiReady = (async function () {
             (replacement || document.querySelector('.v11-nav button[aria-current="page"]'))?.focus({ preventScroll:true });
         }
         detailOpener = null;
+        globalThis.animeStarterGuide?.refresh();
         if (closeDetailHistory) history.back();
     }
     const ANIME_POSTER_PLACEHOLDER = "data:image/svg+xml," + encodeURIComponent(

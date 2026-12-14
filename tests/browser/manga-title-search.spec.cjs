@@ -756,3 +756,25 @@ test("an older machine display can receive a confirmed catalog name in place", a
     expect(after).toEqual(before);
     expect(await page.evaluate(() => window.mangaCatalogFixture.calls.some(call => call.action === "translate"))).toBe(false);
 });
+
+test("the dynamic manga guide follows the saved card after catalog collapse",async ({page,context}) => {
+    await startCatalog(page,context,{ aniMode:"live-fixture" });
+    await page.locator("#anime-first-use").getByRole("button",{name:"新手指導"}).click();
+    await page.getByRole("dialog",{name:"新手指導"}).getByRole("button",{name:"搜尋漫畫"}).click();
+    const panel = page.getByRole("region",{name:"操作指引"});
+    const form = page.locator("#manga-catalog-form");
+    await expect(panel).toHaveAttribute("data-guide-step","search");
+    await search(form,kaiju.title);
+    await expect(panel).toHaveAttribute("data-guide-step","results");
+    expect((await snapshot(page)).works).toEqual([]);
+    await page.locator("#manga-catalog-results [data-catalog-manga]").click();
+    await expect(form).toBeHidden();
+    await expect(panel).toHaveAttribute("data-guide-step","progress");
+    const card = collectionCard(page,kaiju.title);
+    await card.getByRole("button",{name:"+1 話",exact:true}).click();
+    await expect(panel).toHaveAttribute("data-guide-step","done");
+    await expect(card.locator(".manga-card-progress")).toContainText("第 1／129 話");
+    const saved = await snapshot(page);
+    expect(saved.works[0].mediaEntries[0].currentChapter).toBe(1);
+    expect(saved.history).toHaveLength(1);
+});
