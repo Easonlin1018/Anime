@@ -6,7 +6,7 @@
 
 Scout 與 Sentinel 複驗 320／390px 觸控 WebKit。篩選遮住剛收藏的作品時，可以直接開啟正確詳情，記一筆進度後就在詳情內完成，離開焦點回到詳情的關閉按鈕。已修正成功通知遮擋，以及單話標記讀完和過期搜尋結果誤觸發的問題。
 
-Web CI 通過 Node 742／742、完整瀏覽器 352／352、Edge 升級 44／44。Sentinel、Scout 和 Palette 已複驗同一候選。Safari 初次開啟逾時，主畫面已裝好但前景查詢逾時，現以兩個替代環境重測。同版兩項通過後依使用者授權合併，再驗收正式站。 [Draft PR #44](https://github.com/Easonlin1018/Anime/pull/44) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49279929787) · [iPhone Safari 重測](https://github.com/Easonlin1018/Anime/actions/runs/49286927356) · [iPhone 主畫面重測](https://github.com/Easonlin1018/Anime/actions/runs/49286927364)
+Web CI 通過 Node 742／742、完整瀏覽器 352／352、Edge 升級 44／44。Sentinel、Scout 和 Palette 已複驗同一候選。iPhone 17／iOS 26.2 的 Safari 已通過 9／9。主畫面第三輪已載入同版，但 XCTest 未在巢狀 Safari WebView 找到頁面標籤。已切換到 Safari 通過的 Intel 環境並從完整文字樹尋找同一標籤，仍須通過原本所有條件。主畫面通過後依使用者授權合併，再驗收正式站。 [Draft PR #44](https://github.com/Easonlin1018/Anime/pull/44) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49279929787) · [Safari 9／9 工件](https://github.com/Easonlin1018/Anime/actions/runs/49286927356/artifacts/16752640204) · [iPhone 主畫面重測](https://github.com/Easonlin1018/Anime/actions/runs/49291462573)
 
 ## v39 早期靜態新手指導
 

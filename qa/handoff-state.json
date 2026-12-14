@@ -669,7 +669,7 @@
         "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49279929787/artifacts/16748926889"
       },
       "iosSafari": {
-        "status": "running",
+        "status": "passed",
         "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
         "checkoutSha": "e96497819f977a987371c2d11cae27e0135e58b5",
         "previewRevision": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
@@ -683,14 +683,25 @@
             "reason": "Safari WebDriver request to open the candidate timed out before the preview observed its initial request."
           }
         ],
-        "productBytesEqual": true
+        "productBytesEqual": true,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49286927356/artifacts/16752640204",
+        "passed": 9,
+        "total": 9,
+        "device": "iPhone 17",
+        "ios": "26.2",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "c775878c507c8d9e5d291f1d98587200fbae8632321a0e29acf91bfa35303668",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        }
       },
       "iosHomeScreen": {
         "status": "running",
         "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-        "checkoutSha": "e96497819f977a987371c2d11cae27e0135e58b5",
+        "checkoutSha": "ac5aa729597d3d4f79a7a10d6654f4d7cb15d999",
         "previewRevision": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49286927364",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49291462573",
         "earlierAttempts": [
           {
             "attempt": 1,
@@ -698,6 +709,20 @@
             "url": "https://github.com/Easonlin1018/Anime/actions/runs/49279929753",
             "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49279929753/artifacts/16749051686",
             "reason": "Candidate installed and was opened from SpringBoard, then XCTest timed out while querying the foreground web app. Historical v7 reference had the same timeout."
+          },
+          {
+            "attempt": 2,
+            "status": "failed",
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/49286927364",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49286927364/artifacts/16752665917",
+            "reason": "iOS 26.4.1 lost the Safari accessibility helper while XCTest queried the Add panel after the native Add tap. Standalone and offline assertions were not reached."
+          },
+          {
+            "attempt": 3,
+            "status": "failed",
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/49288977128",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49288977128/artifacts/16752882506",
+            "reason": "Safari reached the exact v39 root. Its hierarchy showed the title and a loaded tab, but XCTest did not resolve the nested first-web-view heading and did not reach installation."
           }
         ],
         "productBytesEqual": true
@@ -720,7 +745,7 @@
       }
     },
     "pendingAcceptance": [
-      "Complete exact-product Safari and Home Screen native iPhone Simulator acceptance.",
+      "Complete exact-product iPhone Simulator Home Screen install, standalone launch, and offline reopen.",
       "Merge, deploy GitHub Pages, and exercise the live dynamic guide."
     ],
     "releaseApproval": {
@@ -866,8 +891,8 @@
     "latestVerifiedWebSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
     "latestVerifiedWebResult": "742 Node, 352 browser, 44 Edge upgrade regression checks passed.",
     "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49286927356",
-    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49286927364",
-    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49254724296/artifacts/16735859040",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49291462573",
+    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49286927356/artifacts/16752640204",
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49258169790/artifacts/16738745328",
     "physicalIPhoneSafari": "not-tested-for-v38",
     "physicalIPhoneHomeScreen": "not-tested-for-v38",
