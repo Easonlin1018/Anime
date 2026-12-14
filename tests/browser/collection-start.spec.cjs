@@ -46,6 +46,11 @@ test("unreadable collection is distinct from first use and keeps the original by
     await expect(page.getByText("目前無法讀取收藏",{exact:true})).toBeVisible();
     await expect(page.locator("#anime-first-use")).toBeHidden();
     await expect(page.locator("#anime-list-no-results")).toBeHidden();
+    await page.locator(".app-nav-secondary summary").click();
+    await page.locator(".app-nav-secondary").getByRole("button",{name:"新手指導"}).click();
+    await expect(page.getByRole("dialog",{name:"新手指導"})).toBeHidden();
+    await expect(page.getByText(/目前無法開始指導/)).toBeVisible();
+    await page.locator(".app-nav-secondary summary").click();
     await page.getByRole("button",{name:"前往資料管理"}).click();
     await expect(page.locator("#v11-export")).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("anime_list_v8_8"))).toBe('{"malformed":');

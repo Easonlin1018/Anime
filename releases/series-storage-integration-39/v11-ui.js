@@ -1015,6 +1015,9 @@ window.animeUiReady = (async function () {
     function delegatedClick(event) {
         const guideOpener = event.target.closest("[data-open-starter-guide]");
         if (guideOpener) {
+            if (window.__ANIME_STARTUP_STORAGE__?.recoveryPending) {
+                return showToast("目前無法開始指導。請到「資料管理」檢查收藏與備份。");
+            }
             const guide = document.getElementById("starter-guide");
             // Tap does not give buttons focus on Safari. Restore the actual opener on close.
             starterDialogOpener = guideOpener;
