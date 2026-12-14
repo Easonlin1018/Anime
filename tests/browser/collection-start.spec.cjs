@@ -32,6 +32,8 @@ test("first use directly offers searchable anime and the protected JSON picker",
 test("a filtered collection can clear the filter without showing first-use guidance", async ({page}) => {
     await launch(page,JSON.stringify([{id:"library-entry",title:"既有動漫",category:"backlog",watched:0,totalEpisodes:12}]));
     await expect(page.getByText("既有動漫",{exact:true}).and(page.locator(":visible")).first()).toBeVisible();
+    await page.locator("#add-section > summary").click();
+    await expect(page.getByRole("textbox",{name:"搜尋要新增的動畫"})).toBeVisible();
     await expect(page.locator("#anime-first-use")).toBeHidden();
     await page.getByRole("searchbox",{name:"搜尋收藏"}).fill("無法命中");
     await expect(page.getByText("找不到符合條件的動漫。",{exact:true})).toBeVisible();
