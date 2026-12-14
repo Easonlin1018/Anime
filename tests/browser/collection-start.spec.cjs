@@ -139,10 +139,12 @@ test("the dynamic anime guide follows a real anime addition and only that title�
             if (variables?.search === "晚回來的搜尋") {
                 await new Promise(resolve => { window.releaseGuideResult = resolve; });
             }
-            const matching = [row.title.native,"晚回來的搜尋"].includes(variables?.search) || Number(variables?.id) === row.id;
+            const late = variables?.search === "晚回來的搜尋" || Number(variables?.id) === 84032;
+            const matching = late ? { ...row,id:84032,title:{native:"較早的結果"} }
+                : variables?.search === row.title.native || Number(variables?.id) === row.id ? row : null;
             const data = /\bPage\s*\(/u.test(query)
-                ? { Page:{ pageInfo:{ hasNextPage:false },media:matching ? [row] : [] } }
-                : { Media:matching ? row : null };
+                ? { Page:{ pageInfo:{ hasNextPage:false },media:matching ? [matching] : [] } }
+                : { Media:matching };
             return Response.json({ data });
         };
     },media);
@@ -166,20 +168,30 @@ test("the dynamic anime guide follows a real anime addition and only that title�
     await page.waitForFunction(() => typeof window.releaseGuideResult === "function");
     await panel.getByRole("button",{name:"跳過指導"}).click();
     await page.evaluate(() => window.releaseGuideResult());
-    const add = page.locator("[data-add-single-anime-search-result=\"84031\"]");
-    await expect(add).toBeVisible();
+    const lateCard = page.locator("[data-add-single-anime-search-result=\"84032\"]");
+    await expect(lateCard).toBeVisible();
     await expect(panel).toBeHidden();
 
     await start();
     await search(title);
     await expect(panel).toHaveAttribute("data-guide-step","results");
-    await add.click();
+    await page.locator("[data-add-single-anime-search-result=\"84031\"]").click();
     await expect(panel).toHaveAttribute("data-guide-step","progress");
+    await expect(page.locator("#toast-box")).toBeHidden();
     await page.locator(".anime-item").filter({hasText:"另一部動畫"}).getByRole("button",{name:/看了 1 集/}).click();
     await expect(panel).toHaveAttribute("data-guide-step","progress");
+    const toast = page.locator("#toast-box");
+    if (await toast.isVisible()) await toast.getByRole("button",{name:"關閉"}).click();
+    const filter = page.getByRole("searchbox",{name:"搜尋收藏"});
+    await filter.fill("另一部動畫");
     const newCard = page.locator(".anime-item").filter({hasText:title}).and(page.locator(":visible"));
-    await newCard.getByRole("button",{name:/看了 1 集/}).click();
-    await expect(panel).toHaveAttribute("data-guide-step","done");
+    await expect(newCard).toHaveCount(0);
+    await panel.getByRole("button",{name:"前往剛加入的作品"}).click();
+    const detail = page.locator("#v11-detail-modal");
+    await expect(detail.getByRole("region",{name:"操作指引"})).toHaveAttribute("data-guide-step","progress");
+    await detail.getByRole("button",{name:"增加 1 集"}).click();
+    await expect(detail.getByRole("region",{name:"操作指引"})).toHaveAttribute("data-guide-step","done");
+    await expect(filter).toHaveValue("另一部動畫");
     const saved = await page.evaluate(() => ({
         anime:JSON.parse(localStorage.getItem("anime_list_v8_8")),
         history:JSON.parse(localStorage.getItem("anime_tracker_watch_history_v1")),
@@ -189,4 +201,16 @@ test("the dynamic anime guide follows a real anime addition and only that title�
     expect(saved.history.filter(item=>String(item.animeId)===String(added.id))).toHaveLength(1);
     await panel.getByRole("button",{name:"結束指導"}).click();
     await expect(panel).toBeHidden();
+    await detail.getByRole("button",{name:"關閉詳細資料"}).click();
+
+    await start();
+    await page.evaluate(() => { window.releaseGuideResult = null; });
+    await search("晚回來的搜尋");
+    await page.waitForFunction(() => typeof window.releaseGuideResult === "function");
+    await input.fill("已換新查詢");
+    await page.evaluate(() => window.releaseGuideResult());
+    await expect(lateCard).toBeEnabled();
+    await lateCard.click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("anime_list_v8_8")).some(row => row.anilistId === 84032))).toBe(true);
+    await expect(panel).toHaveAttribute("data-guide-step","search");
 });

@@ -848,7 +848,7 @@
         const button = form.querySelector('button[type="submit"]');
         const request = catalogRequest;
         if (!title || button.disabled) return;
-        const guideSaved = window.animeStarterGuide?.action("manga","save");
+        const guideSaved = window.animeStarterGuide?.action("manga","manual-save");
         button.disabled = true;
         try {
             const saved = await window.runAnimeStorageWrite(() => {
@@ -1468,7 +1468,8 @@
     }
 
     function updateProgress(mediaId, chapters, volumes=0) {
-        return window.runAnimeStorageWrite(() => updateMangaProgressLocked(mediaId, chapters, volumes));
+        const guide = chapters === 1 && volumes === 0 ? window.animeStarterGuide?.action("manga","progress",mediaId) : null;
+        return window.runAnimeStorageWrite(() => updateMangaProgressLocked(mediaId, chapters, volumes, guide));
     }
     async function updateContinueReadingProgress(button) {
         const {continueReadingWork:workId,mediaId,continueReadingSnapshot:baseline} = button.dataset;
@@ -1510,8 +1511,7 @@
             return false;
         }
     }
-    function updateMangaProgressLocked(mediaId, chapters, volumes = 0) {
-        const guideProgress = chapters === 1 && volumes === 0 ? window.animeStarterGuide?.action("manga","progress",mediaId) : null;
+    function updateMangaProgressLocked(mediaId, chapters, volumes = 0, guideProgress = null) {
         const result = V.commitMangaProgress(localStorage,works,mangaHistory,mediaId,chapters,volumes);
         if (!result.found) return showToast("找不到漫畫資料");
         if (!result.changed) return showToast(result.reason === "at-total" ? "已達總話數" : "閱讀進度沒有變更");

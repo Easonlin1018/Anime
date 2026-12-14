@@ -95,7 +95,7 @@ const aniFixtures = { [frieren.title]:[frierenMedia], [kaiju.title]:kaijuSearch,
     "Night Light":[nightLight]
 };
 
-async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", wikiUnavailable = false, works = [], history = [], translationMode = "ok", heldStoredLookup = false } = {}) {
+async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", wikiUnavailable = false, works = [], history = [], translationMode = "ok", heldStoredLookup = false, extraAniList = {} } = {}) {
     page.setDefaultTimeout(15000);
     await context.addInitScript(({ entities, entriesByTitle, heldTitle, aniMode, wikiUnavailable, works, history, wikiByAniListId, aniFixtures, kaijuSpinoff, translationMode, heldStoredLookup, legacyTitleFixtures }) => {
         if (location.pathname !== "/Anime/") return;
@@ -173,7 +173,7 @@ async function startCatalog(page, context, { heldTitle = "", aniMode = "empty", 
             }
             throw Error("Unexpected Wikidata manga catalog request");
         };
-    },{ entities,entriesByTitle,heldTitle,aniMode,wikiUnavailable,works,history,wikiByAniListId,aniFixtures,kaijuSpinoff,translationMode,heldStoredLookup,legacyTitleFixtures:[frierenMedia,kaijuMedia,nightLight] });
+    },{ entities,entriesByTitle,heldTitle,aniMode,wikiUnavailable,works,history,wikiByAniListId,aniFixtures:{...aniFixtures,...extraAniList},kaijuSpinoff,translationMode,heldStoredLookup,legacyTitleFixtures:[frierenMedia,kaijuMedia,nightLight] });
 
     const preview = await page.goto("/",{waitUntil:"domcontentloaded"});
     expect(preview?.ok()).toBe(true);
@@ -767,14 +767,45 @@ test("the dynamic manga guide follows the saved card after catalog collapse",asy
     await search(form,kaiju.title);
     await expect(panel).toHaveAttribute("data-guide-step","results");
     expect((await snapshot(page)).works).toEqual([]);
+    const filter = page.getByRole("searchbox",{name:"搜尋漫畫收藏"});
+    await filter.fill("刻意隱藏剛加入的漫畫");
     await page.locator("#manga-catalog-results [data-catalog-manga]").click();
     await expect(form).toBeHidden();
     await expect(panel).toHaveAttribute("data-guide-step","progress");
-    const card = collectionCard(page,kaiju.title);
-    await card.getByRole("button",{name:"+1 話",exact:true}).click();
-    await expect(panel).toHaveAttribute("data-guide-step","done");
-    await expect(card.locator(".manga-card-progress")).toContainText("第 1／129 話");
+    await expect(collectionCard(page,kaiju.title)).toHaveCount(0);
+    await panel.getByRole("button",{name:"前往剛加入的作品"}).click();
+    const detail = page.getByRole("dialog",{name:kaiju.title});
+    await expect(detail.getByRole("region",{name:"操作指引"})).toHaveAttribute("data-guide-step","progress");
+    await detail.getByRole("button",{name:"+1 話",exact:true}).click();
+    const completed = detail.getByRole("region",{name:"操作指引"});
+    await expect(completed).toHaveAttribute("data-guide-step","done");
+    await completed.getByRole("button",{name:"結束指導"}).click();
+    await expect(panel).toBeHidden();
+    await expect(detail).toBeVisible();
+    await expect(detail.getByRole("button",{name:"關閉詳細資料"})).toBeFocused();
+    await expect(filter).toHaveValue("刻意隱藏剛加入的漫畫");
     const saved = await snapshot(page);
     expect(saved.works[0].mediaEntries[0].currentChapter).toBe(1);
     expect(saved.history).toHaveLength(1);
+});
+
+test("marking a one-shot as read does not complete the dynamic plus-one instruction",async ({page,context}) => {
+    const title = "光之小屋";
+    const fixture = { id:87221,type:"MANGA",format:"ONE_SHOT",status:"FINISHED",chapters:1,volumes:1,isAdult:false,
+        title:{native:title},synonyms:[],startDate:{year:2024,month:1,day:2},siteUrl:"https://anilist.co/manga/87221/" };
+    await startCatalog(page,context,{ aniMode:"live-fixture", extraAniList:{[title]:[fixture]} });
+    await page.locator("#anime-first-use").getByRole("button",{name:"新手指導"}).click();
+    await page.getByRole("dialog",{name:"新手指導"}).getByRole("button",{name:"搜尋漫畫"}).click();
+    const form = page.locator("#manga-catalog-form");
+    await search(form,title);
+    const panel = page.getByRole("region",{name:"操作指引"});
+    await expect(panel).toHaveAttribute("data-guide-step","results");
+    await page.locator("#manga-catalog-results [data-catalog-manga]").click();
+    const card = collectionCard(page,title);
+    await card.getByRole("button",{name:title,exact:true}).click();
+    const detail = page.getByRole("dialog",{name:title});
+    await detail.getByRole("button",{name:"標記讀完"}).click();
+    await expect(detail.locator(".manga-detail-progress")).toContainText("第 1 話");
+    await expect(panel).toHaveAttribute("data-guide-step","progress");
+    expect((await snapshot(page)).history).toHaveLength(1);
 });

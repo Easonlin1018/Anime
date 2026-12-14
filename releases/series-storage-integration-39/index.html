@@ -3470,8 +3470,8 @@ function addPendingAnimeSearchResult(mediaId) {
         saveAndRender();
         window.CrossMediaTracker?.syncAnimeReferences?.();
         renderSingleAnimeSearchCandidate(pendingSingleAnimeSearch);
-        if (result.action !== "reconciled") guideSaved?.(result.anime.id);
-        showToast(result.action === "reconciled"
+        const guideAdvanced = result.action !== "reconciled" && guideSaved?.(result.anime.id);
+        if (!guideAdvanced) showToast(result.action === "reconciled"
             ? `✅ 已補齊：<b style="color:#60a5fa">《${escapeHtml(result.anime.title)}》</b> 的 AniList 資料`
             : `🛰️ 成功加入：<b style="color:#60a5fa">《${escapeHtml(result.anime.title)}》</b>`);
         return true;
@@ -6508,9 +6508,9 @@ window.animeStorageReady = startAnimeStorage();
 </script>
 <script src="sync-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="releases/series-storage-integration-39/v11-ui.js" integrity="sha256-kbjDDIUrEJA40ylHt2uMfAVx0lO0U0I6CdpLvGjhBSs=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-39/v11-ui.js" integrity="sha256-6ojsZ2Q3siO/jc5w8m6hzBu3VCBSMHzpEn1Z+UjIusg=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="spotify-config.js"></script>
 <script src="releases/series-storage-integration-39/spotify-themes.js" integrity="sha256-AtqHHZRVIJ1zLmZxT5w1CbEuEOeTrhokOZPF31Hi6hA=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-39/cross-media.js" integrity="sha256-AKhKBdjnuuWakCsPWCczfKOZOVW5wHR17fGzEBxa6/c=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-39/cross-media.js" integrity="sha256-Sx2+fjQ/1+y5hmsGZ6z3x/6xp06k6/85gDeWFysdLXo=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 </body>
 </html>
