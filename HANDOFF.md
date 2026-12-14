@@ -6,6 +6,8 @@
 
 網站候選 cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22 沿用 v38 的程式和離線資源。公開設定只包含正式專案網址及 Publishable key。Sentinel 與 Scout 已核對此候選，隔離預覽產物保留原本無正式設定的預設行為。Node 742／742。待核對 Web CI 與 iPhone 模擬器報告。
 
+候選通過本機回歸與獨立審查。 [Draft PR #43](https://github.com/Easonlin1018/Anime/pull/43) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49254724342) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49254724296) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49254725000)
+
 ## v38 安全跨裝置同步
 
 v38 已於台北時間 2026-12-13 23:28 發布。產品提交為 a5cc09672317da708438c6300bb478efe2c184d0，合併提交為 8a7d327b19dad9156a8ec8688b409e896bb2160d。正式站 16 項資源已逐一核對，包含 v38 啟動頁與工作器、漫畫排程及主分支最新活動。v36 的早期驗收和 v37 發布紀錄留於交接索引。 [PR #40](https://github.com/Easonlin1018/Anime/pull/40) · [正式站](https://easonlin1018.github.io/Anime/) · [部署紀錄](https://github.com/Easonlin1018/Anime/actions/runs/49127849391)

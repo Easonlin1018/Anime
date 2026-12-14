@@ -666,12 +666,33 @@
         "sentAt": "2026-12-14T09:21:53Z",
         "signedInAt": "2026-12-14T09:23:33.097361Z",
         "tracking": "The received email used Brevo link tracking and the tested redirect completed successfully. The Brevo plan UI offers anonymization, not a disable-link-rewriting toggle."
+      },
+      "webCloud": {
+        "status": "running",
+        "sha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
+        "checkoutSha": "c5582a219f51f8dc95d782111f50f205318ad0a7",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49254724342"
+      },
+      "iosSafari": {
+        "status": "running",
+        "productSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
+        "checkoutSha": "537394392c9b1d248c68d914361df38dc16c29ac",
+        "previewRevision": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49254724296"
+      },
+      "iosHomeScreen": {
+        "status": "running",
+        "productSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
+        "checkoutSha": "537394392c9b1d248c68d914361df38dc16c29ac",
+        "previewRevision": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/49254725000"
       }
     },
     "pendingAcceptance": [
       "Web CI and exact iPhone Simulator Safari and Home Screen runs.",
       "Release authorization and public deployment verification."
-    ]
+    ],
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/43"
   },
   "openDefects": [],
   "hostedBaseline": {
@@ -781,12 +802,12 @@
     }
   ],
   "gates": {
-    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/40/checks",
+    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/43/checks",
     "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/49122211241",
     "latestVerifiedWebSha": "a5cc09672317da708438c6300bb478efe2c184d0",
     "latestVerifiedWebResult": "742 Node regression and 332 browser checks passed. Full WebKit service worker upgrade 42/42.",
-    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49125138361",
-    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49126484078",
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/49254724296",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/49254725000",
     "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49125138361/artifacts/16680439606",
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/49126484078/artifacts/16681437597",
     "physicalIPhoneSafari": "not-tested-for-v38",
@@ -3122,7 +3143,7 @@
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "ref": "https://github.com/Easonlin1018/Anime/tree/feat/cloud-sync-safety",
       "reviewedSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
-      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/40",
+      "pullRequest": "https://github.com/Easonlin1018/Anime/pull/43",
       "pending": "Complete same-candidate platform verification and authorize public deployment."
     },
     {
