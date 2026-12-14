@@ -643,7 +643,7 @@
     "sha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
     "baseSha": "85d744dc7a3ba9b8ed4a0095469a49a53e831a36",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/44",
-    "status": "verified-awaiting-release",
+    "status": "published",
     "verification": {
       "node": {
         "status": "passed",
@@ -787,15 +787,15 @@
         "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49279929787/artifacts/16748926889"
       }
     },
-    "pendingAcceptance": [
-      "Merge, deploy GitHub Pages, and exercise the public dynamic guide."
-    ],
+    "pendingAcceptance": [],
     "releaseApproval": {
-      "status": "approved",
+      "status": "released",
       "date": "2026-12-14",
       "pullRequest": 44,
       "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-      "scope": "User authorized merging PR 44 and updating production once this candidate passes both iPhone Simulator Safari and Home Screen. Verify the dynamic guide after deployment."
+      "scope": "User authorized merging PR 44 and updating production once this candidate passes both iPhone Simulator Safari and Home Screen. Verify the dynamic guide after deployment.",
+      "mergeSha": "45007c1ae35ad7d1144c82fe328f05f27f47cda4",
+      "publishedAt": "2026-12-14T14:15:15Z"
     },
     "resolvedGuideFindings": [
       {
@@ -1228,25 +1228,25 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-38",
-    "productSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
-    "mergeSha": "b945976f281e2bae081f7762cdb0a96affed6a48",
+    "release": "series-storage-integration-39",
+    "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+    "mergeSha": "45007c1ae35ad7d1144c82fe328f05f27f47cda4",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49260995758",
-    "publishedAt": "2026-12-14T10:05:09Z",
-    "pagesSha": "b945976f281e2bae081f7762cdb0a96affed6a48",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49306365532",
+    "publishedAt": "2026-12-14T14:15:15Z",
+    "pagesSha": "45007c1ae35ad7d1144c82fe328f05f27f47cda4",
     "runtimeProof": {
-      "verifiedAt": "2026-12-14T10:05:27.933Z",
+      "verifiedAt": "2026-12-14T14:15:39.069Z",
       "verifiedResourceCount": 16,
-      "rootSha256": "c546269947967911b0185ffc20a5bf13e6b08b0454f58b6da42689912a269768",
-      "workerSha256": "6f1d245e4d895e9965b4efc7a5abd2b4638514ef776923d19bbdf44fef0ee334",
+      "rootSha256": "c775878c507c8d9e5d291f1d98587200fbae8632321a0e29acf91bfa35303668",
+      "workerSha256": "1bf65bf08515d0bddd62ae9a4595a679124e3319e5dd8d611b5e61d10e2d55fd",
       "syncConfig": "configured",
       "syncConfigSha256": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a"
     },
     "publicActivityFlow": {
       "status": "passed",
       "verifiedAt": "2026-12-14T10:05:27.933Z",
-      "eventsSha256": "2e41843a331c601b239ce8b78faa052f347c3ef1bb0c070552116e005d4f5d92",
+      "eventsSha256": "b38c8a8eb14a7ba8c52fc7f3ffcc4727c385c9518d6a4b543117bf185e84f177",
       "active": 54,
       "archived": 24,
       "popup": "ext-acfb6df637f6493b",
@@ -1376,6 +1376,196 @@
           "signIns": 0
         }
       }
+    },
+    "publicStarterGuide": {
+      "status": "passed",
+      "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+      "scoutSessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+      "verifiedAt": "2026-12-14T14:15:39.069Z",
+      "providerFixtureReplay": true,
+      "authRequests": 0,
+      "syncOperations": 0,
+      "results": [
+        {
+          "sha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+          "release": "series-storage-integration-39",
+          "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+          "browser": "touch WebKit",
+          "observedAt": "2026-12-14T14:15:55.929Z",
+          "case": "public-first-open",
+          "url": "https://easonlin1018.github.io/Anime/",
+          "manualNavigations": 1,
+          "manualReloads": 0,
+          "readyMs": 907,
+          "version": "series-storage-integration-39",
+          "width": 390,
+          "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-39",
+          "active": "activated",
+          "hasDashboardSession": false
+        },
+        {
+          "sha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+          "release": "series-storage-integration-39",
+          "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+          "browser": "touch WebKit",
+          "observedAt": "2026-12-14T14:15:55.940Z",
+          "case": "public-first-open",
+          "url": "https://easonlin1018.github.io/Anime/",
+          "manualNavigations": 1,
+          "manualReloads": 0,
+          "readyMs": 922,
+          "version": "series-storage-integration-39",
+          "width": 320,
+          "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-39",
+          "active": "activated",
+          "hasDashboardSession": false
+        },
+        {
+          "sha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+          "release": "series-storage-integration-39",
+          "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+          "browser": "touch WebKit",
+          "observedAt": "2026-12-14T14:15:56.455Z",
+          "case": "manga-jump-hidden-filter",
+          "width": 390,
+          "firstGeometry": {
+            "inViewport": true,
+            "tappable": true,
+            "height": 44,
+            "y": 304
+          },
+          "progressLens": {
+            "step": "progress",
+            "guideHasLayout": true,
+            "detailOpen": true,
+            "guideInsideDetail": true,
+            "scrollerTop": 136,
+            "doneCopyBelowHeader": true,
+            "doneTitleHit": true,
+            "doneBodyHit": true,
+            "endHit": true,
+            "endViewport": true,
+            "guideStatus": "第 3 步 · 記錄進度\n\n讀完一話後，按這部作品的「+1 話」。"
+          },
+          "button": {
+            "inViewport": true,
+            "tappable": true,
+            "height": 45,
+            "y": 441
+          }
+        },
+        {
+          "sha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+          "release": "series-storage-integration-39",
+          "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+          "browser": "touch WebKit",
+          "observedAt": "2026-12-14T14:15:56.617Z",
+          "case": "manga-guided-filtered-progress",
+          "width": 390,
+          "filterPreserved": "故意隱藏所有漫畫",
+          "guidedProgress": 1,
+          "guidedHistoryEntries": 1,
+          "doneLens": {
+            "step": "done",
+            "guideHasLayout": true,
+            "detailOpen": true,
+            "guideInsideDetail": true,
+            "scrollerTop": 0,
+            "doneCopyBelowHeader": true,
+            "doneTitleHit": true,
+            "doneBodyHit": true,
+            "endHit": true,
+            "endViewport": true,
+            "guideStatus": "完成指導\n\n進度已記錄。下次可以繼續在作品卡片更新。"
+          }
+        },
+        {
+          "sha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+          "release": "series-storage-integration-39",
+          "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+          "browser": "touch WebKit",
+          "observedAt": "2026-12-14T14:15:56.651Z",
+          "case": "end-direct-from-detail",
+          "width": 390,
+          "closeButtonFocused": true,
+          "toastObscuredGuide": false,
+          "toastDuringFinish": null
+        },
+        {
+          "sha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+          "release": "series-storage-integration-39",
+          "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+          "browser": "touch WebKit",
+          "observedAt": "2026-12-14T14:15:57.222Z",
+          "case": "anime-jump-hidden-filter",
+          "button": {
+            "inViewport": true,
+            "tappable": true,
+            "height": 45,
+            "y": 384
+          },
+          "progressLens": {
+            "step": "progress",
+            "guideHasLayout": true,
+            "detailOpen": true,
+            "guideInsideDetail": true,
+            "scrollerTop": 49,
+            "doneCopyBelowHeader": true,
+            "doneTitleHit": true,
+            "doneBodyHit": true,
+            "endHit": true,
+            "endViewport": true,
+            "guideStatus": "第 3 步 · 記錄進度\n\n看完一集後，按作品的「看了 1 集」或「增加 1 集」。"
+          }
+        },
+        {
+          "sha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+          "release": "series-storage-integration-39",
+          "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+          "browser": "touch WebKit",
+          "observedAt": "2026-12-14T14:15:57.395Z",
+          "case": "anime-guided-filtered-progress",
+          "width": 320,
+          "firstGeometry": {
+            "inViewport": true,
+            "tappable": true,
+            "height": 44,
+            "y": 240
+          },
+          "emptyResultAndSkipSafe": true,
+          "lateResultDidNotReopen": true,
+          "returningGuideStartedFromMore": true,
+          "unrelatedProgressDidNotAdvance": true,
+          "filterRetained": "篩選後不顯示兩張動畫卡",
+          "guidedProgress": 1,
+          "guidedHistoryEntries": 1,
+          "doneLens": {
+            "step": "done",
+            "guideHasLayout": true,
+            "detailOpen": true,
+            "guideInsideDetail": true,
+            "scrollerTop": 0,
+            "doneCopyBelowHeader": true,
+            "doneTitleHit": true,
+            "doneBodyHit": true,
+            "endHit": true,
+            "endViewport": true,
+            "guideStatus": "完成指導\n\n進度已記錄。下次可以繼續在作品卡片更新。"
+          }
+        },
+        {
+          "sha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+          "release": "series-storage-integration-39",
+          "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+          "browser": "touch WebKit",
+          "observedAt": "2026-12-14T14:15:57.463Z",
+          "case": "end-direct-from-detail",
+          "width": 320,
+          "closeButtonFocused": true,
+          "toastObscuredGuide": false,
+          "toastDuringFinish": "已記錄進度，作品已移到「正在看」。"
+        }
+      ]
     }
   },
   "approval": {
@@ -3391,9 +3581,13 @@
       "homeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/49072888871/artifacts/16659308057",
       "productionRelease": "series-storage-integration-30",
       "guidedStart": {
-        "status": "reviewed-awaiting-platform-acceptance",
+        "status": "production-verified",
         "candidateSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-        "pullRequest": "https://github.com/Easonlin1018/Anime/pull/44"
+        "pullRequest": "https://github.com/Easonlin1018/Anime/pull/44",
+        "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49306365532",
+        "safari": "https://github.com/Easonlin1018/Anime/actions/runs/49286927356/artifacts/16752640204",
+        "home": "https://github.com/Easonlin1018/Anime/actions/runs/49302548694/artifacts/16760856935",
+        "publicStarterGuide": "Scout completed anime and manga on public mobile WebKit with a disposable profile."
       }
     },
     {
@@ -5461,5 +5655,156 @@
         "summary": "Mark-read, an outdated choice, other IDs, other deltas and failed writes do not finish or advance the tutorial."
       }
     ]
+  },
+  "previousV38SyncProductionRelease": {
+    "release": "series-storage-integration-38",
+    "productSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
+    "mergeSha": "b945976f281e2bae081f7762cdb0a96affed6a48",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49260995758",
+    "publishedAt": "2026-12-14T10:05:09Z",
+    "pagesSha": "b945976f281e2bae081f7762cdb0a96affed6a48",
+    "runtimeProof": {
+      "verifiedAt": "2026-12-14T10:05:27.933Z",
+      "verifiedResourceCount": 16,
+      "rootSha256": "c546269947967911b0185ffc20a5bf13e6b08b0454f58b6da42689912a269768",
+      "workerSha256": "6f1d245e4d895e9965b4efc7a5abd2b4638514ef776923d19bbdf44fef0ee334",
+      "syncConfig": "configured",
+      "syncConfigSha256": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a"
+    },
+    "publicActivityFlow": {
+      "status": "passed",
+      "verifiedAt": "2026-12-14T10:05:27.933Z",
+      "eventsSha256": "2e41843a331c601b239ce8b78faa052f347c3ef1bb0c070552116e005d4f5d92",
+      "active": 54,
+      "archived": 24,
+      "popup": "ext-acfb6df637f6493b",
+      "songshanReports": 3,
+      "huashanReports": 6
+    },
+    "publicScheduleFlow": {
+      "status": "passed",
+      "verifiedAt": "2026-12-14T10:05:27.933Z",
+      "catalogSha256": "a550895e41539764703e077630f004ad3364d33b96f323816cfcc59946ad487c",
+      "record": {
+        "manga": {
+          "provider": "anilist",
+          "id": "103255"
+        },
+        "nextChapterDate": "2026-12-22",
+        "source": {
+          "publisher": "k-manga",
+          "language": "en",
+          "market": "platform",
+          "kind": "next-chapter",
+          "url": "https://kmanga.kodansha.com/title/10027/episode/369932",
+          "checkedOn": "2026-12-13",
+          "expiresOn": "2026-12-22"
+        }
+      }
+    },
+    "publicCloudSync": {
+      "status": "configured",
+      "project": "anime-tracker-prod",
+      "provider": "Brevo",
+      "smokeProof": {
+        "receivedInInbox": true,
+        "applicationSignedIn": true,
+        "recentHostedSignIns": 1,
+        "cloudBackupsAfterLogin": 0,
+        "anonymousDataApiDenied": true,
+        "temporaryRedirectRemoved": true
+      },
+      "publishableKeyOnly": true,
+      "appStatus": "Public sign-in enabled",
+      "productionWebKit": {
+        "status": "passed",
+        "publicUrl": "https://easonlin1018.github.io/Anime/",
+        "productSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
+        "version": "series-storage-integration-38",
+        "configHash": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+        "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+        "firstOpen": {
+          "checkedAt": "2026-12-14T10:05:45.178Z",
+          "readyMs": 1115,
+          "manualNavigations": 1,
+          "manualReloads": 0,
+          "automaticReloads": 1,
+          "configHash": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+          "configStatus": 200,
+          "url": "https://easonlin1018.github.io/Anime/",
+          "domRelease": "series-storage-integration-38",
+          "viewport": 390,
+          "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-38",
+          "workerState": "activated",
+          "workerScope": "https://easonlin1018.github.io/Anime/",
+          "expectedProjectAndPublicKey": true,
+          "publicConfigAbsent": false,
+          "autoSyncEnabled": false,
+          "storedCollectionItems": 0
+        },
+        "guestUi": {
+          "backupImportAndExportVisible": true,
+          "loginOptionVisible": true,
+          "dataSyncStatus": "已設定，尚未核對雲端狀態",
+          "actualNotice": "同步已設定，按「立即同步」可核對狀態"
+        },
+        "authRequests": 0,
+        "emailsSent": 0,
+        "signIns": 0,
+        "returning": {
+          "status": "passed",
+          "before": {
+            "checkedAt": "2026-12-14T09:58:41.821Z",
+            "readyMs": 1035,
+            "manualNavigations": 1,
+            "manualReloads": 0,
+            "automaticReloads": 1,
+            "configHash": "4a322d7a435dd91696b62437eec8a86152b9b046bd80c8f50da4720601f56197",
+            "configStatus": 200,
+            "url": "https://easonlin1018.github.io/Anime/",
+            "domRelease": "series-storage-integration-38",
+            "viewport": 390,
+            "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-38",
+            "workerState": "activated",
+            "workerScope": "https://easonlin1018.github.io/Anime/",
+            "expectedProjectAndPublicKey": false,
+            "publicConfigAbsent": true,
+            "autoSyncEnabled": false,
+            "storedCollectionItems": 0
+          },
+          "after": {
+            "checkedAt": "2026-12-14T10:05:38.327Z",
+            "readyMs": 433,
+            "manualNavigations": 1,
+            "manualReloads": 0,
+            "automaticReloads": 0,
+            "configHash": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+            "configStatus": 200,
+            "url": "https://easonlin1018.github.io/Anime/",
+            "domRelease": "series-storage-integration-38",
+            "viewport": 390,
+            "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-38",
+            "workerState": "activated",
+            "workerScope": "https://easonlin1018.github.io/Anime/",
+            "expectedProjectAndPublicKey": true,
+            "publicConfigAbsent": false,
+            "autoSyncEnabled": false,
+            "storedCollectionItems": 0
+          },
+          "ui": {
+            "backupImportAndExportVisible": true,
+            "loginOptionVisible": true,
+            "dataSyncStatus": "已設定，尚未核對雲端狀態",
+            "actualNotice": "同步已設定，按「立即同步」可核對狀態"
+          },
+          "workerScriptUnchanged": true,
+          "authRequests": 0,
+          "blockedAuthRequests": 0,
+          "emailsSent": 0,
+          "signIns": 0
+        }
+      }
+    }
   }
 }
