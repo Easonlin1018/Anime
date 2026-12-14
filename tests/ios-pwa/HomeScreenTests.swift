@@ -364,12 +364,14 @@ final class HomeScreenTests: XCTestCase {
 
     @MainActor
     private func displayMode(_ mode: String, in app: XCUIApplication) -> XCUIElement {
-        app.webViews.firstMatch.staticTexts["QA display mode: \(mode)"].firstMatch
+        app.staticTexts["QA display mode: \(mode)"].firstMatch
     }
 
     @MainActor
     private func webLabel(containing text: String, in app: XCUIApplication) -> XCUIElement {
-        app.webViews.firstMatch.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        // MobileSafari can expose several nested or transient web views. The product-only label
+        // is a stronger locator than assuming the first web view owns the accessibility tree.
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
     @MainActor
