@@ -640,7 +640,7 @@
     "release": "series-storage-integration-38",
     "sha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
     "baseSha": "6b427c878c235a05684a8ae706015f09a9c77bf2",
-    "status": "verified-awaiting-release",
+    "status": "published",
     "verification": {
       "node": {
         "status": "passed",
@@ -736,18 +736,27 @@
         "total": 332,
         "checkoutSha": "c5582a219f51f8dc95d782111f50f205318ad0a7",
         "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49254724342/artifacts/16736776139"
+      },
+      "serviceWorkerUpgrade": {
+        "status": "passed",
+        "productSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
+        "checkoutSha": "c5582a219f51f8dc95d782111f50f205318ad0a7",
+        "environment": "Edge 159.0.4402.55",
+        "passed": 43,
+        "total": 43,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/49254724342/artifacts/16736776139"
       }
     },
-    "pendingAcceptance": [
-      "Merge and verify the public deployment and sign-in settings."
-    ],
+    "pendingAcceptance": [],
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/43",
     "releaseApproval": {
       "date": "2026-12-14",
       "pullRequest": 43,
-      "status": "approved",
+      "status": "released",
       "productSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
-      "scope": "User requested the release and selected creation of a separate production Supabase project. The approved configuration passed independent review, actual hosted email acceptance and exact-product Web and iPhone verification."
+      "scope": "User requested the release and selected creation of a separate production Supabase project. The approved configuration passed independent review, actual hosted email acceptance and exact-product Web and iPhone verification.",
+      "mergeSha": "b945976f281e2bae081f7762cdb0a96affed6a48",
+      "publishedAt": "2026-12-14T10:05:09Z"
     }
   },
   "openDefects": [],
@@ -1145,22 +1154,23 @@
   },
   "productionRelease": {
     "release": "series-storage-integration-38",
-    "productSha": "a5cc09672317da708438c6300bb478efe2c184d0",
-    "mergeSha": "8a7d327b19dad9156a8ec8688b409e896bb2160d",
+    "productSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
+    "mergeSha": "b945976f281e2bae081f7762cdb0a96affed6a48",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49127849391",
-    "publishedAt": "2026-12-13T15:28:44Z",
-    "pagesSha": "8a7d327b19dad9156a8ec8688b409e896bb2160d",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49260995758",
+    "publishedAt": "2026-12-14T10:05:09Z",
+    "pagesSha": "b945976f281e2bae081f7762cdb0a96affed6a48",
     "runtimeProof": {
-      "verifiedAt": "2026-12-13T15:29:23.687Z",
+      "verifiedAt": "2026-12-14T10:05:27.933Z",
       "verifiedResourceCount": 16,
       "rootSha256": "c546269947967911b0185ffc20a5bf13e6b08b0454f58b6da42689912a269768",
       "workerSha256": "6f1d245e4d895e9965b4efc7a5abd2b4638514ef776923d19bbdf44fef0ee334",
-      "syncConfig": "unconfigured"
+      "syncConfig": "configured",
+      "syncConfigSha256": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a"
     },
     "publicActivityFlow": {
       "status": "passed",
-      "verifiedAt": "2026-12-13T15:29:23.687Z",
+      "verifiedAt": "2026-12-14T10:05:27.933Z",
       "eventsSha256": "2e41843a331c601b239ce8b78faa052f347c3ef1bb0c070552116e005d4f5d92",
       "active": 54,
       "archived": 24,
@@ -1170,7 +1180,7 @@
     },
     "publicScheduleFlow": {
       "status": "passed",
-      "verifiedAt": "2026-12-13T15:29:23.687Z",
+      "verifiedAt": "2026-12-14T10:05:27.933Z",
       "catalogSha256": "a550895e41539764703e077630f004ad3364d33b96f323816cfcc59946ad487c",
       "record": {
         "manga": {
@@ -1189,34 +1199,107 @@
         }
       }
     },
-    "publicMobileFirstOpen": {
-      "status": "passed",
-      "reviewerSessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
-      "firstOpen": {
-        "release": "series-storage-integration-38",
-        "verifiedAt": "2026-12-13T15:29:12.647Z",
-        "browser": "mobile WebKit",
-        "viewport": "390x844",
-        "readyMs": 3499,
-        "oneManualNavigation": true,
-        "noManualReload": true,
-        "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-38",
-        "workerState": "activated",
-        "scope": "https://easonlin1018.github.io/Anime/"
+    "publicCloudSync": {
+      "status": "configured",
+      "project": "anime-tracker-prod",
+      "provider": "Brevo",
+      "smokeProof": {
+        "receivedInInbox": true,
+        "applicationSignedIn": true,
+        "recentHostedSignIns": 1,
+        "cloudBackupsAfterLogin": 0,
+        "anonymousDataApiDenied": true,
+        "temporaryRedirectRemoved": true
       },
-      "sync": {
-        "status": "unconfigured",
-        "verifiedAt": "2026-12-13T15:29:12.812Z",
-        "output": "尚未設定雲端同步。資料仍儲存在這個瀏覽器。",
-        "backupVisible": true,
-        "authRequests": 0
-      },
-      "activity": {
-        "verifiedAt": "2026-12-13T15:29:15.270Z",
-        "query": "我們不可能成為戀人",
-        "visibleCards": 1,
-        "dates": "活動期間：2026/12/03 ～ 2026/12/17",
-        "original": "https://www.moelong.com/moelongnews/archives/70870"
+      "publishableKeyOnly": true,
+      "appStatus": "Public sign-in enabled",
+      "productionWebKit": {
+        "status": "passed",
+        "publicUrl": "https://easonlin1018.github.io/Anime/",
+        "productSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
+        "version": "series-storage-integration-38",
+        "configHash": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+        "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+        "firstOpen": {
+          "checkedAt": "2026-12-14T10:05:45.178Z",
+          "readyMs": 1115,
+          "manualNavigations": 1,
+          "manualReloads": 0,
+          "automaticReloads": 1,
+          "configHash": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+          "configStatus": 200,
+          "url": "https://easonlin1018.github.io/Anime/",
+          "domRelease": "series-storage-integration-38",
+          "viewport": 390,
+          "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-38",
+          "workerState": "activated",
+          "workerScope": "https://easonlin1018.github.io/Anime/",
+          "expectedProjectAndPublicKey": true,
+          "publicConfigAbsent": false,
+          "autoSyncEnabled": false,
+          "storedCollectionItems": 0
+        },
+        "guestUi": {
+          "backupImportAndExportVisible": true,
+          "loginOptionVisible": true,
+          "dataSyncStatus": "已設定，尚未核對雲端狀態",
+          "actualNotice": "同步已設定，按「立即同步」可核對狀態"
+        },
+        "authRequests": 0,
+        "emailsSent": 0,
+        "signIns": 0,
+        "returning": {
+          "status": "passed",
+          "before": {
+            "checkedAt": "2026-12-14T09:58:41.821Z",
+            "readyMs": 1035,
+            "manualNavigations": 1,
+            "manualReloads": 0,
+            "automaticReloads": 1,
+            "configHash": "4a322d7a435dd91696b62437eec8a86152b9b046bd80c8f50da4720601f56197",
+            "configStatus": 200,
+            "url": "https://easonlin1018.github.io/Anime/",
+            "domRelease": "series-storage-integration-38",
+            "viewport": 390,
+            "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-38",
+            "workerState": "activated",
+            "workerScope": "https://easonlin1018.github.io/Anime/",
+            "expectedProjectAndPublicKey": false,
+            "publicConfigAbsent": true,
+            "autoSyncEnabled": false,
+            "storedCollectionItems": 0
+          },
+          "after": {
+            "checkedAt": "2026-12-14T10:05:38.327Z",
+            "readyMs": 433,
+            "manualNavigations": 1,
+            "manualReloads": 0,
+            "automaticReloads": 0,
+            "configHash": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+            "configStatus": 200,
+            "url": "https://easonlin1018.github.io/Anime/",
+            "domRelease": "series-storage-integration-38",
+            "viewport": 390,
+            "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-38",
+            "workerState": "activated",
+            "workerScope": "https://easonlin1018.github.io/Anime/",
+            "expectedProjectAndPublicKey": true,
+            "publicConfigAbsent": false,
+            "autoSyncEnabled": false,
+            "storedCollectionItems": 0
+          },
+          "ui": {
+            "backupImportAndExportVisible": true,
+            "loginOptionVisible": true,
+            "dataSyncStatus": "已設定，尚未核對雲端狀態",
+            "actualNotice": "同步已設定，按「立即同步」可核對狀態"
+          },
+          "workerScriptUnchanged": true,
+          "authRequests": 0,
+          "blockedAuthRequests": 0,
+          "emailsSent": 0,
+          "signIns": 0
+        }
       }
     }
   },
@@ -3192,15 +3275,15 @@
       "id": "T05",
       "priority": "P1",
       "title": "安全跨裝置同步",
-      "status": "production-backend-verified-release-candidate",
-      "blocker": "Production website configuration awaits platform acceptance and publication.",
-      "evidence": "Brevo delivered an actual production-project sign-in message to the test mailbox. v38 reported signed in, the Auth database confirmed one sign-in, and cloud backups remained zero. Temporary test redirect removed.",
+      "status": "v38-production-sync-enabled",
+      "blocker": null,
+      "evidence": "Production email sign-in, exact iPhone Safari and Home Screen acceptance, and clean/returning production WebKit configuration checks passed.",
       "candidateSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
-      "ref": "https://github.com/Easonlin1018/Anime/tree/feat/cloud-sync-safety",
+      "ref": "https://github.com/Easonlin1018/Anime/pull/43",
       "reviewedSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
       "pullRequest": "https://github.com/Easonlin1018/Anime/pull/43",
-      "pending": "Complete same-candidate platform verification and authorize public deployment."
+      "pending": null
     },
     {
       "id": "T06",
@@ -4915,5 +4998,82 @@
       "First-run backup and local-only state, login feedback, manual synchronization and v37 activity/manga preservation."
     ],
     "summary": "First-viewport backup, imported progress/notes/history, honest local-only status, retained popup, email callback UI, no pre-consent cloud writes and manual sync worked. OTP button and prior status are still visible while the mail request is pending."
+  },
+  "previousV38ProductionRelease": {
+    "release": "series-storage-integration-38",
+    "productSha": "a5cc09672317da708438c6300bb478efe2c184d0",
+    "mergeSha": "8a7d327b19dad9156a8ec8688b409e896bb2160d",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/49127849391",
+    "publishedAt": "2026-12-13T15:28:44Z",
+    "pagesSha": "8a7d327b19dad9156a8ec8688b409e896bb2160d",
+    "runtimeProof": {
+      "verifiedAt": "2026-12-13T15:29:23.687Z",
+      "verifiedResourceCount": 16,
+      "rootSha256": "c546269947967911b0185ffc20a5bf13e6b08b0454f58b6da42689912a269768",
+      "workerSha256": "6f1d245e4d895e9965b4efc7a5abd2b4638514ef776923d19bbdf44fef0ee334",
+      "syncConfig": "unconfigured"
+    },
+    "publicActivityFlow": {
+      "status": "passed",
+      "verifiedAt": "2026-12-13T15:29:23.687Z",
+      "eventsSha256": "2e41843a331c601b239ce8b78faa052f347c3ef1bb0c070552116e005d4f5d92",
+      "active": 54,
+      "archived": 24,
+      "popup": "ext-acfb6df637f6493b",
+      "songshanReports": 3,
+      "huashanReports": 6
+    },
+    "publicScheduleFlow": {
+      "status": "passed",
+      "verifiedAt": "2026-12-13T15:29:23.687Z",
+      "catalogSha256": "a550895e41539764703e077630f004ad3364d33b96f323816cfcc59946ad487c",
+      "record": {
+        "manga": {
+          "provider": "anilist",
+          "id": "103255"
+        },
+        "nextChapterDate": "2026-12-22",
+        "source": {
+          "publisher": "k-manga",
+          "language": "en",
+          "market": "platform",
+          "kind": "next-chapter",
+          "url": "https://kmanga.kodansha.com/title/10027/episode/369932",
+          "checkedOn": "2026-12-13",
+          "expiresOn": "2026-12-22"
+        }
+      }
+    },
+    "publicMobileFirstOpen": {
+      "status": "passed",
+      "reviewerSessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+      "firstOpen": {
+        "release": "series-storage-integration-38",
+        "verifiedAt": "2026-12-13T15:29:12.647Z",
+        "browser": "mobile WebKit",
+        "viewport": "390x844",
+        "readyMs": 3499,
+        "oneManualNavigation": true,
+        "noManualReload": true,
+        "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-38",
+        "workerState": "activated",
+        "scope": "https://easonlin1018.github.io/Anime/"
+      },
+      "sync": {
+        "status": "unconfigured",
+        "verifiedAt": "2026-12-13T15:29:12.812Z",
+        "output": "尚未設定雲端同步。資料仍儲存在這個瀏覽器。",
+        "backupVisible": true,
+        "authRequests": 0
+      },
+      "activity": {
+        "verifiedAt": "2026-12-13T15:29:15.270Z",
+        "query": "我們不可能成為戀人",
+        "visibleCards": 1,
+        "dates": "活動期間：2026/12/03 ～ 2026/12/17",
+        "original": "https://www.moelong.com/moelongnews/archives/70870"
+      }
+    }
   }
 }

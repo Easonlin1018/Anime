@@ -4,7 +4,9 @@
 
 正式 Supabase 專案 anime-tracker-prod 已與測試專案分開。已用隔離頁驗證真實 Brevo 郵件到達收件匣，點擊後網頁顯示已登入。後端記錄一筆登入，雲端收藏仍是零筆。臨時本機回跳已移除。Brevo 的交易郵件會改寫點擊連結，這次回跳成功。帳號介面提供追蹤匿名化。
 
-網站候選 cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22 沿用 v38 的程式和離線資源。公開設定只包含正式專案網址及 Publishable key。Sentinel 與 Scout 已核對此候選，隔離預覽產物保留原本無正式設定的預設行為。Node 742／742。待核對 Web CI 與 iPhone 模擬器報告。
+正式站的雲端登入已於台北時間 2026-12-14 18:05 啟用，產品 cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22，合併 b945976f281e2bae081f7762cdb0a96affed6a48。同版 v38 保留離線資源和資料模型。已核對正式站 16 項資源、設定與最新活動。 [正式站](https://easonlin1018.github.io/Anime/) · [部署紀錄](https://github.com/Easonlin1018/Anime/actions/runs/49260995758)
+
+Scout 用正式站的新 WebKit 工作階段及部署前就使用 v38 的工作階段重測。兩者都看得到登入及備份入口，舊工作階段連線重開一次就取得新設定。
 
 Web CI 通過，Node 742／742、瀏覽器 332／332。iPhone 模擬器 Safari 9／9，主畫面安裝、獨立開啟及斷線重開均通過同一候選。 [PR #43](https://github.com/Easonlin1018/Anime/pull/43) · [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49254724342) · [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49254724296/artifacts/16735859040) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49258169790/artifacts/16738745328)
 
@@ -18,7 +20,7 @@ v36 已重現純下載多寫以及舊筆記別名造成的誤判衝突。v38 分
 
 Node 742／742、完整 Web 332／332、同步定向 52／52、Edge 升級 43／43、WebKit 27.2 完整升級 42／42。WebKit 只調整測試等待，35 條歷史直升都驗證實際離線控制與原樣資料。Sentinel 01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923 和 Scout 01a25af0-d43a-74a3-8d40-c074640489ff 已核對同一產品。台北時間 2026-12-13 22:42，隔離 Supabase 的真實信件登入完成，使用者介面與後端登入時間均已核對。 [Web CI](https://github.com/Easonlin1018/Anime/actions/runs/49122211241) · [WebKit 升級報告](https://github.com/Easonlin1018/Anime/blob/96bcc275b4b36a62953a994b0eb40c7cd2cb07ff/qa/evidence/v38-webkit-upgrade.json)
 
-iPhone 17（iOS 26.5）Safari 通過 9／9。iOS 26.4.1 主畫面通過安裝、獨立開啟及切斷來源後重開。兩份報告都驗證同一產品 SHA、正式入口與 HTML 雜湊。 正式站的同步設定仍待配置。 [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49125138361/artifacts/16680439606) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49126484078/artifacts/16681437597)
+iPhone 17（iOS 26.5）Safari 通過 9／9。iOS 26.4.1 主畫面通過安裝、獨立開啟及切斷來源後重開。兩份報告都驗證同一產品 SHA、正式入口與 HTML 雜湊。 此段記載 v38 首次部署，正式登入已在後續啟用，見上節。 [iPhone Safari](https://github.com/Easonlin1018/Anime/actions/runs/49125138361/artifacts/16680439606) · [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/49126484078/artifacts/16681437597)
 
 ## v37 漫畫下一話公告
 
