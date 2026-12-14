@@ -787,8 +787,8 @@ window.animeUiReady = (async function () {
         exit.textContent = guide.step === "done" ? "結束指導" : "跳過指導";
         panel.hidden = false;
         if (doneInDetail && changedStep) {
+            detail.querySelector(".v11-modal-panel").scrollTop = 0;
             exit.focus({ preventScroll:true });
-            panel.scrollIntoView({ block:"nearest" });
         }
     }
 

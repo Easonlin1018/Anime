@@ -779,6 +779,11 @@ test("the dynamic manga guide follows the saved card after catalog collapse",asy
     await detail.getByRole("button",{name:"+1 話",exact:true}).click();
     const completed = detail.getByRole("region",{name:"操作指引"});
     await expect(completed).toHaveAttribute("data-guide-step","done");
+    const summary = completed.getByText("完成指導",{exact:true});
+    await expect.poll(() => summary.evaluate(element => {
+        const {x,y,width,height} = element.getBoundingClientRect();
+        return document.elementFromPoint(x+width/2,y+height/2) === element;
+    })).toBe(true);
     await completed.getByRole("button",{name:"結束指導"}).click();
     await expect(panel).toBeHidden();
     await expect(detail).toBeVisible();
