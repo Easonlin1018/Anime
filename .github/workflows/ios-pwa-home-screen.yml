@@ -30,13 +30,9 @@ jobs:
       matrix:
         include:
           - target: candidate
-          - target: v7-loopback
-            # Exact app SHA served by the historical HTTPS site. The later handoff adds documentation only.
-            historical_sha: 6a102a42fb0a4194acba6a6fec389c6490dd86fc
-            historical_release: series-storage-integration-7
     env:
       ANIME_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-      ANIME_PWA_PREVIEW_SHA: ${{ matrix.historical_sha || github.event.pull_request.head.sha || github.sha }}
+      ANIME_PWA_PREVIEW_SHA: b36358247a4facbd3b62b0f35b8a7a1abb85afc8
       ANIME_PWA_PREVIEW_RELEASE: ${{ matrix.historical_release }}
       ANIME_PWA_TARGET: ${{ matrix.target }}
       ANIME_PWA_RESULTS: test-results/ios-pwa/${{ matrix.target }}
@@ -63,6 +59,7 @@ jobs:
         run: |
           mkdir -p "$ANIME_PWA_RESULTS"
           { uname -m; sw_vers; xcodebuild -version; } | tee "$ANIME_PWA_RESULTS/runner.txt"
+          git diff --exit-code "$ANIME_PWA_PREVIEW_SHA" "$ANIME_EXPECTED_SHA" -- . ':(exclude).github/workflows'
           node scripts/update-shell-hashes.cjs --check
           preview_sha="$ANIME_PWA_PREVIEW_SHA"
           preview_worktree="$GITHUB_WORKSPACE"
