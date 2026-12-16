@@ -148,3 +148,30 @@ test("scoring and clearing use their own clock in both backup directions, includ
         assert.equal(Date.parse(item.scorecardUpdatedAt),at+10);
     }
 });
+
+test("a score from before a deletion or relink cannot cross into the restored or replaced record on cloud sync", () => {
+    const old = "2026-12-05T00:00:00.000Z", deletedAt = "2026-12-07T00:00:00.000Z", restoredAt = "2026-12-08T00:00:00.000Z";
+    const at = Date.parse(old);
+    const anime = V.withScorecard(V.migrateAnime({ id:"a",workId:"video",title:"影像",category:"watching" },old),sheet(8),at);
+    const work = V.createStandaloneWork("manga",V.withScorecard({ id:"m",workId:"book",title:"漫畫",currentChapter:3 },sheet(8),at),old);
+    const book = work.mediaEntries[0];
+    const snapshot = (a,m) => ({ animeList:[a],works:V.migrateWorks([a],[{ ...work,mediaEntries:[m] }],old) });
+    const base = snapshot(anime,book);
+    const stale = snapshot(V.withScorecard(anime,sheet(9),at+1),V.withScorecard(book,sheet(9),at+1));
+    const restored = snapshot(
+        { ...anime, animeRestoredFromDeletedAt:deletedAt, animeRestoredAt:restoredAt, updatedAt:restoredAt },
+        { ...book, mangaRestoredFromDeletedAt:deletedAt, mangaRestoredAt:restoredAt, updatedAt:restoredAt });
+    const relinked = snapshot(
+        { ...anime, source:"AniList",anilistId:98543,sourceId:"98543" },
+        { ...book, sourceProvider:"anilist",sourceId:"98544",anilistMangaId:98544 });
+    for (const current of [restored,relinked]) {
+        for (const [left,right] of [[current,stale],[stale,current]]) {
+            const { payload,conflicts } = V.mergeCloudPayloadThreeWay(base,left,right);
+            assert.deepEqual(conflicts,[]);
+            for (const entry of [...payload.animeList,...payload.works.flatMap(w => w.mediaEntries)]) {
+                assert.deepEqual(entry.scorecard,sheet(8));
+                assert.equal(entry.scorecardUpdatedAt,old);
+            }
+        }
+    }
+});

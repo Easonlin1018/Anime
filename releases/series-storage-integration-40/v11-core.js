@@ -5859,6 +5859,8 @@
             const grouped = new Set(Object.values(groups).flat());
             const entries = [];
             for (const [group, fields] of Object.entries(groups)) {
+                // A score belongs to the chosen provider identity and restoration, determined below.
+                if (group === "scorecard") continue;
                 const winner = forced && (group === "category" || group === "lifecycle")
                     ? syncPick(forced,fields)
                     : mergeValue(syncPick(before,fields),syncPick(left,fields),syncPick(right,fields),[...path,"@fields",group],
@@ -5894,7 +5896,24 @@
         }
         function mergeRecord(before, localBefore, left, right, path, fields, restoreType) {
             const forced = syncRecordLifecycle(before,localBefore,left,right,restoreType);
-            return mergeObject(before,left,right,path,{ groups:{ ...syncFields,...fields }, forced, localBefore });
+            const record = mergeObject(before,left,right,path,{ groups:{ ...syncFields,...fields }, forced, localBefore });
+            if (!fields.scorecard) return record;
+            const score = item => syncPick(item,fields.scorecard);
+            if (forced) return Object.assign(record,score(forced));
+
+            // Another device may still have the same local ID from before a delete/restore
+            // or relink. Never attach that device's stale draft to the new record.
+            const identity = restoreType === "anime" ? [...anilistIdentityFields,"trackingLifecycleResetAt"]
+                : [...mangaIdentityFields,"sourceFormat"];
+            const keys = [...identity,"deletedAt",restoreType + "RestoredFromDeletedAt",restoreType + "RestoredAt"];
+            const sameTarget = item => keys.every(key => syncEqual(item[key] ?? null,record[key] ?? null));
+            const a = sameTarget(left), b = sameTarget(right);
+            if (a !== b) return Object.assign(record,score(a ? left : right));
+            const scorePath = [...path,"@fields","scorecard"];
+            const selected = !a && !syncEqual(score(left),score(right))
+                ? conflict(score(before),score(left),score(right),scorePath,"field")
+                : mergeValue(score(before),score(left),score(right),scorePath,{ localBefore:score(localBefore) });
+            return Object.assign(record,selected);
         }
         const snapshots = [baseline,deviceBaseline,local,remote];
         const records = (key, identify) => snapshots.map(state => indexSyncRecords(Object.hasOwn(state,key) ? state[key] : [],identify,key));
