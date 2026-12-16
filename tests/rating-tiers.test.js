@@ -96,3 +96,55 @@ test("round trip through merge, replace, and cloud rebase keeps notes, scores an
     remote.animeList[0].scorecard = sheet(4);
     assert.equal(V.mergeCloudPayloadThreeWay(data,local,remote).conflicts.length,1);
 });
+
+test("scoring and clearing use their own clock in both backup directions, including stale, deleted and pre-v40 copies", () => {
+    const old = "2026-12-05T00:00:00.000Z", progressAt = "2026-12-06T00:00:00.000Z";
+    const at = Date.parse("2026-12-07T00:00:00.000Z");
+    const anime = V.migrateAnime({ id:"a",title:"影像",rating:5,notes:"原筆記",currentEpisode:4,category:"watching" },old);
+    const manga = V.createStandaloneWork("manga",{ id:"m",workId:"book",title:"書本",rating:7,notes:"原書摘",currentChapter:5 },old);
+    const base = { animeList:[anime],works:V.migrateWorks([anime],[manga],old), watchHistory:[],mangaReadHistory:[] };
+    const book = data => data.works.flatMap(w => w.mediaEntries).find(e => e.id === "m");
+    const pair = data => [data.animeList[0],book(data)];
+    const score = (source,card,time) => {
+        const data = structuredClone(source);
+        data.animeList[0] = V.withScorecard(data.animeList[0],card,time);
+        const b = book(data), updated = V.withScorecard(b,card,time);
+        delete b.scorecard;
+        Object.assign(b,updated);
+        return data;
+    };
+    const both = (a,b) => [[a,b],[b,a]].map(([local,other]) =>
+        V.importBackup(local,JSON.parse(JSON.stringify(V.createBackup(other))),"merge"));
+    const tracked = structuredClone(base);
+    Object.assign(tracked.animeList[0],{ watched:8,currentEpisode:8,notes:"新的筆記",updatedAt:progressAt });
+    Object.assign(book(tracked),{ currentChapter:9,notes:"新的書摘",updatedAt:progressAt });
+    const rated = score(base,sheet(9),at), clear = score(rated,null,at);
+    for (const item of pair(rated)) assert.equal(item.updatedAt,old);
+    for (const merged of both(rated,tracked)) {
+        assert.deepEqual(pair(merged).map(e => [e.notes,e.scorecard,e.rating]),[["新的筆記",sheet(9),5],["新的書摘",sheet(9),7]]);
+        assert.equal(merged.animeList[0].currentEpisode,8);
+        assert.equal(book(merged).currentChapter,9);
+    }
+    for (const merged of [...both(clear,rated),...both(base,clear)]) {
+        for (const item of pair(merged)) {
+            assert.equal(item.scorecard,undefined);
+            assert.equal(Date.parse(item.scorecardUpdatedAt),at + 1);
+        }
+    }
+    const deleted = structuredClone(tracked);
+    for (const item of pair(deleted)) Object.assign(item,{ deletedAt:progressAt,category:"_deleted" });
+    for (const merged of both(deleted,rated)) {
+        assert.equal(merged.animeList[0].deletedAt,progressAt);
+        assert.equal(book(merged).deletedAt,progressAt);
+    }
+    const remote = score(base,sheet(4),at+10);
+    const sync = V.mergeCloudPayloadThreeWay(base,rated,remote);
+    assert.equal(sync.conflicts.length,2);
+    const resolutions = Object.fromEntries(sync.conflicts.map(c => [c.id,"remote"]));
+    const resolved = V.mergeCloudPayloadThreeWay(base,rated,remote,{ resolutions });
+    assert.deepEqual(resolved.conflicts,[]);
+    for (const item of pair(resolved.payload)) {
+        assert.deepEqual(item.scorecard,sheet(4));
+        assert.equal(Date.parse(item.scorecardUpdatedAt),at+10);
+    }
+});

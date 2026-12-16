@@ -706,7 +706,7 @@
         return JSON.stringify([workId,work.createdAt,entry.createdAt,entry.addedAt,entry.title,
             entry.mangaRestoredFromDeletedAt,entry.mangaRestoredAt,entry.sourceProvider,entry.source,entry.sourceId,
             entry.sourceUrl,entry.sourceFormat,entry.anilistMangaId,entry.wikidataMangaId,
-            Object.hasOwn(entry,"scorecard"),entry.scorecard]);
+            Object.hasOwn(entry,"scorecard"),entry.scorecard,entry.scorecardUpdatedAt]);
     }
 
     const mangaScoreLabel = entry => window.scorecardLabel?.(entry,"manga") || "評分";
@@ -717,7 +717,7 @@
 
     function repaintMangaScoreButtons() {
         const entries = new Map(mangaScoreTargets().map(({ id,entry }) => [id,entry]));
-        for (const button of document.querySelectorAll("[data-score-manga]")) {
+        for (const button of document.querySelectorAll(".score-entry[data-score-manga]")) {
             const entry = entries.get(button.dataset.scoreManga);
             button.disabled = !entry;
             if (entry) button.textContent = mangaScoreLabel(entry);
@@ -747,9 +747,7 @@
                             return false;
                         }
                         const { work,entry } = current;
-                        const updated = { ...entry };
-                        if (scorecard === null) delete updated.scorecard;
-                        else updated.scorecard = scorecard;
+                        const updated = V.withScorecard(entry,scorecard);
                         const revised = { ...work,mediaEntries:work.mediaEntries.map(item => item === entry ? updated : item) };
                         const nextWorks = currentWorks.map(item => item === work ? revised : item);
                         const originalList = JSON.parse(localStorage.getItem(V.STORAGE_KEY) || "[]");

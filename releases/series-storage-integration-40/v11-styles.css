@@ -1846,7 +1846,7 @@ html[data-has-appearance-photo] .appearance-choice[data-preview-theme="photo"] .
 }
 
 .tier-unrated {
-    margin-block-start: 10px;
+    margin-block: 10px;
     border: 1px solid var(--surface-line);
     border-radius: 10px;
     background: var(--surface-inset);

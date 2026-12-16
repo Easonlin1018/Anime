@@ -1047,8 +1047,8 @@ window.animeUiReady = (async function () {
                     `<button type="button" data-tier-filter="${id}" aria-pressed="${tierFilter === id}">${label}</button>`).join("")}
             </div>
             <p class="score-help">點封面評分。尚未細評的作品會沿用原評分，換算為百分制。</p>
-            <div class="tier-board"></div>
             <details class="tier-unrated"><summary>待評分</summary><div class="tier-items"></div></details>
+            <div class="tier-board"></div>
         </section>`;
     }
 
@@ -1163,7 +1163,7 @@ window.animeUiReady = (async function () {
             const result = V.evaluateScorecard(card,medium);
             find("#score-grade").textContent = result.grade || "—";
             find("#score-total").textContent = result.total === null ? "尚未給分" : `${result.total}／100`;
-            stateLabel.textContent = `${result.total === null ? "" : result.tentative ? "暫評 · " : "總評 · "}已填 ${result.answered}／13 項`;
+            stateLabel.textContent = `${result.total === null ? "" : result.tentative ? "暫評 · " : "總評 · "}完成 ${result.answered}／13 項`;
             find('[type="submit"]').disabled = saving || result.total === null;
         }
         function setSplitLabel(group,row) {

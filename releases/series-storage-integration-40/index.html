@@ -780,7 +780,7 @@
 </div>
 
 <script src="releases/series-storage-integration-40/vendor/opencc-js-1.4.1-full.js" integrity="sha256-8E6PcA06NrAaMrsPBR5uWv9LKd0csZ8Hh7sMlZq+Nqg=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-40/v11-core.js" integrity="sha256-cFkJ/kCBqYelrUr3tLbnIdYjhYZem6PFd4vit8nl+Nw=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-40/v11-core.js" integrity="sha256-9dzdCI2FNH9BqDGJgiYxZXSguiGLSqGjGYswLbUcy+M=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script>
 const STORAGE_KEY = "anime_list_v8_8";
 const ANIME_SORT_KEY = "anime_list_sort_v10_6";
@@ -1137,7 +1137,7 @@ function prepareAnimeStartupMigration(list, state) {
     state = reconciliation.state;
     // The safe reconciliation retains input order and every record, including
     // local-key collisions. Keep original tracking values rather than display defaults.
-    const trackingFields = ["watched", "currentEpisode", "progress", "reviewWatched", "rating", "scorecard", "notes", "note", "memo",
+    const trackingFields = ["watched", "currentEpisode", "progress", "reviewWatched", "rating", "scorecard", "scorecardUpdatedAt", "notes", "note", "memo",
         "createdAt", "addedAt", "updatedAt", "lastWatchedAt", "lastMetadataSync", "reviewSessionActive",
         "reviewStartedAt", "reviewCompletedAt", "trackingLifecycleResetAt", "nextEpisodeAt", "nextSeasonDate",
         "poster", "coverImage", "anilistCover"];
@@ -4444,17 +4444,18 @@ function editAnimeReview(id, scoreTrigger = null) {
         return runAnimeStorageWrite(() => {
             const { list } = readMetadataSyncSnapshot();
             const current = pick(list);
-            const fields = ["createdAt", "addedAt", "trackingLifecycleResetAt",
-                ...(scoreTrigger ? ["scorecard"] : ["rating", "note", "notes"] )];
+            const fields = ["createdAt", "addedAt", "trackingLifecycleResetAt", "animeRestoredFromDeletedAt", "animeRestoredAt",
+                ...(scoreTrigger ? ["scorecard","scorecardUpdatedAt"] : ["rating", "note", "notes"])];
             if (!current || AnimeTrackerV11.animeAniListIdentitySnapshot(current) !== AnimeTrackerV11.animeAniListIdentitySnapshot(before)
                 || fields.some(key => JSON.stringify(current[key]) !== JSON.stringify(before[key]))) {
                 throw Error("這部作品的評分筆記已變更，請重新開啟作品後再試。");
             }
             const startup = window.__ANIME_STARTUP_STORAGE__;
             const startupDeferred = startup?.persisted === false;
-            const updatedAt = new Date(Math.max(Date.now(), (Date.parse(current.updatedAt) || 0) + 1)).toISOString();
-            const next = { ...current, ...changes, updatedAt };
-            if (next.scorecard === null) delete next.scorecard;
+            const next = scoreTrigger ? AnimeTrackerV11.withScorecard(current,changes.scorecard) : {
+                ...current, ...changes,
+                updatedAt:new Date(Math.max(Date.now(), (Date.parse(current.updatedAt) || 0) + 1)).toISOString()
+            };
             const nextList = list.map(row => row === current ? next : row);
             try { commitAnimeStartupChanges([{ key:STORAGE_KEY, value:JSON.stringify(nextList) }], list); }
             finally { if (startupDeferred) startup.persisted = false; }
@@ -6522,9 +6523,9 @@ window.animeStorageReady = startAnimeStorage();
 </script>
 <script src="sync-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="releases/series-storage-integration-40/v11-ui.js" integrity="sha256-K9R/X8y8ShNAwwrSz1FyhULE7c9p2pBLxUgJncwIBeI=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-40/v11-ui.js" integrity="sha256-KGttfWCaDFAz2cBle6Q3qPmVhsw6opHiuD01X6MQXSo=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="spotify-config.js"></script>
 <script src="releases/series-storage-integration-40/spotify-themes.js" integrity="sha256-AtqHHZRVIJ1zLmZxT5w1CbEuEOeTrhokOZPF31Hi6hA=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-40/cross-media.js" integrity="sha256-kM4PtnGULvqtZrZgLcfWhxtNn+D+eSep4gGJ85WBI28=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-40/cross-media.js" integrity="sha256-hn37KiVZkmYozBm4GQQQKY/eMxg/DisCxnYDIk0aTyY=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 </body>
 </html>

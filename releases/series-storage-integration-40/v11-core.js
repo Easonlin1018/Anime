@@ -2007,8 +2007,6 @@
         }
         const platforms = [...new Set(ordered.map(item => String(item.customPlatform || "").trim()).filter(Boolean))];
         if (platforms.length) merged.customPlatform = platforms.join("、");
-        const detailed = ordered.find(item => Object.hasOwn(item,"scorecard"));
-        if (detailed) merged.scorecard = detailed.scorecard;
         if (merged.rating == null) merged.rating = ordered.find(item => item.rating != null)?.rating ?? null;
 
         const active = ordered.filter(item => !item.deletedAt);
@@ -2043,7 +2041,7 @@
         if (addedTimes.length) merged.addedAt = new Date(Math.min(...addedTimes)).toISOString();
         if (updatedTimes.length) merged.updatedAt = new Date(Math.max(...updatedTimes)).toISOString();
         merged.id = canonical.id;
-        return migrateAnime(merged, merged.updatedAt);
+        return migrateAnime(mergeScorecard(merged,ordered), merged.updatedAt);
     }
 
     function remapReferenceArray(value, idMap) {
@@ -3097,7 +3095,9 @@
                     createdAt:found.entry.createdAt,
                     mediaType:"anime"
                 };
-                if (!Object.hasOwn(anime,"scorecard")) delete merged.scorecard;
+                for (const key of ["scorecard","scorecardUpdatedAt"]) {
+                    if (!Object.hasOwn(anime,key)) delete merged[key];
+                }
                 // Keep identity evidence together. Combining fields from different
                 // records could make an otherwise unverified ID appear confirmed.
                 const identity = externalId ? anime : found.entry;
@@ -4678,6 +4678,33 @@
         return [...existing, ...added];
     }
 
+    // A score edit cannot win a backup merge for progress, notes or the deletion lifecycle.
+    // A timestamp without a scorecard is an explicit clear, unlike a pre-v40 backup.
+    function withScorecard(record, card, now = Date.now()) {
+        const last = savedBackupTime(record.scorecardUpdatedAt);
+        const time = Number.isFinite(last) ? Math.max(now,last + 1) : now;
+        const result = { ...record, scorecardUpdatedAt:new Date(time).toISOString() };
+        if (card === null) delete result.scorecard;
+        else result.scorecard = card;
+        return result;
+    }
+
+    function mergeScorecard(metadata, records) {
+        const available = records.filter(item => item.scorecard != null || Number.isFinite(savedBackupTime(item.scorecardUpdatedAt)));
+        if (!available.length && !Object.hasOwn(metadata,"scorecard") && !Object.hasOwn(metadata,"scorecardUpdatedAt")) return metadata;
+        // On a clock tie prefer a clear, otherwise make the choice independent of import direction.
+        const time = item => savedBackupTime(item.scorecardUpdatedAt) || 0;
+        const [winner] = available.sort((a,b) => time(b) - time(a)
+            || Number(a.scorecard != null) - Number(b.scorecard != null)
+            || JSON.stringify(a.scorecard ?? null).localeCompare(JSON.stringify(b.scorecard ?? null),"en"));
+        const result = { ...metadata };
+        delete result.scorecard;
+        delete result.scorecardUpdatedAt;
+        if (winner?.scorecard != null) result.scorecard = winner.scorecard;
+        if (winner && Number.isFinite(savedBackupTime(winner.scorecardUpdatedAt))) result.scorecardUpdatedAt = winner.scorecardUpdatedAt;
+        return result;
+    }
+
     function mergeById(local, incoming) {
         const map = new Map(migrateList(local).map(item => [String(item.id), item]));
         migrateList(incoming).forEach(item => {
@@ -4686,14 +4713,21 @@
             const latestMembership = (Date.parse(item.seriesMembership?.updatedAt) || 0) >= (Date.parse(old.seriesMembership?.updatedAt) || 0)
                 ? item.seriesMembership ?? old.seriesMembership : old.seriesMembership;
             const membership = latestMembership ? { seriesMembership:latestMembership } : {};
-            if (Date.parse(item.updatedAt) >= Date.parse(old.updatedAt)) {
+            const incomingWins = Date.parse(item.updatedAt) >= Date.parse(old.updatedAt);
+            const sameTarget = animeAniListIdentitySnapshot(item) === animeAniListIdentitySnapshot(old)
+                && item.animeRestoredFromDeletedAt === old.animeRestoredFromDeletedAt && item.animeRestoredAt === old.animeRestoredAt
+                && !item.deletedAt && !old.deletedAt && item.category !== "_deleted" && old.category !== "_deleted";
+            const scores = sameTarget ? [old,item] : [incomingWins ? item : old];
+            if (incomingWins) {
                 const merged = { ...old, ...item, ...membership, themeSongs: mergeThemeSongs(old.themeSongs, item.themeSongs) };
                 for (const field of ["categorySource", "categoryManuallyEdited"]) {
                     if (!Object.prototype.hasOwnProperty.call(item, field)) delete merged[field];
                 }
-                map.set(String(item.id), merged);
+                map.set(String(item.id), mergeScorecard(merged,scores));
+            } else {
+                const merged = { ...old, ...membership, themeSongs: mergeThemeSongs(old.themeSongs, item.themeSongs) };
+                map.set(String(item.id), mergeScorecard(merged,scores));
             }
-            else map.set(String(item.id), { ...old, ...membership, themeSongs: mergeThemeSongs(old.themeSongs, item.themeSongs) });
         });
         return [...map.values()];
     }
@@ -4812,7 +4846,7 @@
                     const selected = { ...other, ...lifecycle, id:old.id, deletedAt:lifecycle.deletedAt ?? null };
                     const metadata = mergeActiveMangaRestoreEvidence(lifecycle,lifecycle,selected);
                     const display = mergeMangaDisplayTitle(current,remote,old,entry,lifecycle,metadata);
-                    media.set(String(old.id), mergeMangaSchedule(current,remote,old,entry,lifecycle,display));
+                    media.set(String(old.id), mergeScorecard(mergeMangaSchedule(current,remote,old,entry,lifecycle,display),[lifecycle]));
                     return;
                 }
                 const incomingMetadata = (!old.relationLocked || entry.relationLocked) && Date.parse(entry.updatedAt) >= Date.parse(old.updatedAt);
@@ -4820,7 +4854,10 @@
                 const selected = incomingMetadata ? { ...old, ...entry, id:old.id } : old;
                 const metadata = mergeActiveMangaRestoreEvidence(old,entry,selected);
                 const display = mergeMangaDisplayTitle(current,remote,old,entry,winner,metadata);
-                const merged = mergeMangaSchedule(current,remote,old,entry,winner,display);
+                const scheduled = mergeMangaSchedule(current,remote,old,entry,winner,display);
+                const sameTarget = old.mediaType === "manga" && entry.mediaType === "manga"
+                    && sameMangaScheduleTarget(current,remote,old,entry);
+                const merged = mergeScorecard(scheduled,sameTarget ? [old,entry] : [winner]);
                 if (merged !== old) media.set(String(old.id),merged);
             });
             const newer = Date.parse(remote.updatedAt) >= Date.parse(current.updatedAt) ? remote : current;
@@ -5644,7 +5681,8 @@
         title:["title","displayTitle","canonicalTitle","aliases","titleSource","titleManuallyEdited","manualTitle"],
         identity:[...anilistIdentityFields,"anilistTitles","identityConfirmedAt","identityRecoveredAt","previousUnconfirmedIdentity",
             "pendingAniListId","aniListCover"],
-        notes:["notes","note"]
+        notes:["notes","note"],
+        scorecard:["scorecard","scorecardUpdatedAt"]
     };
     const syncMangaFields = {
         chapters:["currentChapter","totalChapters","chapters"],
@@ -5653,11 +5691,12 @@
         identity:[...mangaIdentityFields,"sourceFormat","mangaTitleLocalization"],
         schedule:["nextChapterAt","nextChapterDate","reminderEnabled","mangaScheduleUpdatedAt"],
         relation:["relationType","relationLocked","manuallyLinked"],
-        notes:syncAnimeFields.notes
+        notes:syncAnimeFields.notes,
+        scorecard:syncAnimeFields.scorecard
     };
     const syncAnimeMirrorFields = new Set([
         ...syncFields.category, ...syncFields.lifecycle, ...syncAnimeFields.progress, ...syncAnimeFields.review,
-        ...syncAnimeFields.notes, "rating", "scorecard"
+        ...syncAnimeFields.notes, "rating", ...syncAnimeFields.scorecard
     ]);
     const readSyncField = (object, key) => Object.hasOwn(object, key) ? object[key] : syncMissing;
     const syncKeys = values => [...new Set(values.flatMap(Object.keys))];
@@ -6003,7 +6042,7 @@
         mangaScheduleSnapshot, updateMangaSchedule, localCalendarDate,
         updateMangaProgress, commitMangaProgress, mangaUpdateInfo, adaptationProgress,
         parseMangaPublisherSchedules, projectMangaPublisherSchedule,
-        scoreTiers, scoreStages, scoreGenres, scoreGroups, scoreRow, evaluateScoreRow, tierForScore, evaluateScorecard, workScore,
+        withScorecard, scoreTiers, scoreStages, scoreGenres, scoreGroups, scoreRow, evaluateScoreRow, tierForScore, evaluateScorecard, workScore,
         mangaStats, searchWorks, normalizeEbookLinks, validHttpUrl, resolvePosterUrl, resolvePosterUrls,
         getStoredAniListPosterUrls, getAnimePosterCandidates, getAnimeCoverRecoveryId, getAnimeCoverRecoveryTitle,
         mergeWorks, normalizeThemeSong, normalizeThemeSongs,

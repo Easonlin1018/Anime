@@ -93,6 +93,8 @@ function snapshot(page) {
 function expectLegacyPreserved(before, after) {
     expect(after.anime.find(row => row.id === animeId)).toMatchObject({rating:8.5,note:animeNotes,notes:animeNotes,currentEpisode:3});
     expect(after.manga).toMatchObject({id:mangaId,rating:7,notes:mangaNotes,currentChapter:5,currentVolume:1});
+    expect(after.anime.map(row => row.updatedAt)).toEqual(before.anime.map(row => row.updatedAt));
+    expect(after.manga.updatedAt).toBe(before.manga.updatedAt);
     expect(after.watched).toEqual(before.watched);
     expect(after.read).toEqual(before.read);
     expect(after.watched).toHaveLength(1);
@@ -152,6 +154,7 @@ test("tier chart distinguishes unrated and zero and preserves legacy anime and m
     await clear(page,editor);
     await expect(animeCard(tiers.locator(`[data-grade="${initialAnimeGrade}"]`))).toContainText("85");
     const final = await snapshot(page);
+    expect(final.anime.find(row => row.id === animeId).scorecardUpdatedAt).toBeTruthy();
     expect(final.anime.find(row => row.id === animeId)).not.toHaveProperty("scorecard");
     expectLegacyPreserved(before,final);
 });
@@ -198,6 +201,7 @@ test("manga scores saved from detail preserve the open notes draft and reading r
     await clear(page,editor);
     await expect(mangaCard(tiers)).toContainText("70");
     const final = await snapshot(page);
+    expect(final.manga.scorecardUpdatedAt).toBeTruthy();
     expect(final.manga).not.toHaveProperty("scorecard");
     expectLegacyPreserved(before,final);
 });
