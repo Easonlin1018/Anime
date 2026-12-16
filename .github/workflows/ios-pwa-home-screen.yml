@@ -23,7 +23,7 @@ concurrency:
 jobs:
   home-screen:
     name: Home Screen (${{ matrix.target }})
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 36
     strategy:
       fail-fast: false
@@ -48,9 +48,9 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
-      - name: Check the previously passing ARM simulator toolchain
+      - name: Check the Intel simulator toolchain
         run: |
-          test "$(uname -m)" = arm64
+          test "$(uname -m)" = x86_64
           xcodebuild -version
           xcrun simctl list runtimes
       - name: Pin the product and prepare the XCTest target
