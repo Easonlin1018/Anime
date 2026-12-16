@@ -112,7 +112,7 @@ function runtime(list = [anime()], options = {}) {
     vm.runInContext(["escapeHtml", "restoreAnimeStartupStorage", "commitAnimeStartupChanges"].map(name => productionFunction(html, name)).join("\n"), context);
     vm.runInContext(ui.slice(ui.indexOf("    const ANIME_POSTER_PLACEHOLDER"), ui.indexOf("    function renderReminders")), context);
     vm.runInContext(["requestAnimeAutoSync", "wireAnimeAniListIdentity", "sameAnimeDetailData", "showAnimeSeriesMembership", "showAnimeSeriesReview",
-        "animeDetailProgressText", "animeDetailHistory", "animeDetailActivities", "openAnimeDetail", "saveDetail", "saveDetailLocked"].map(name => productionFunction(ui, name, "    ")).join("\n"), context);
+        "animeDetailProgressText", "animeDetailHistory", "animeDetailActivities", "scorecardLabel", "openAnimeDetail", "saveDetail", "saveDetailLocked"].map(name => productionFunction(ui, name, "    ")).join("\n"), context);
     context.openAnimeDetail(form.dataset.id);
     if (options.writerError) context.commitAnimeStartupChanges = () => { throw Error("Synthetic safe writer/journal failure"); };
     if (options.missingWriter) context.commitAnimeStartupChanges = undefined;

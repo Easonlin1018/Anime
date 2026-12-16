@@ -34,7 +34,19 @@ final class HomeScreenTests: XCTestCase {
         print("ANIME_QA_BROWSER \(browserShell.label)")
         attach("01-Safari-isolated-preview")
 
-        let addToHome = try addToHomeScreenAction(in: safari)
+        let addToHome: XCUIElement
+        do {
+            addToHome = try addToHomeScreenAction(in: safari)
+        } catch ShareSheetError.actionsUnavailable {
+            attach("01-Safari-share-empty-before-browser-restart")
+            safari.terminate()
+            safari.launch()
+            safari.open(URL(string: homeScreenEntryPath, relativeTo: origin)!.absoluteURL)
+            if homeScreenEntryPath == "/" { try openPreparedPreview(in: safari) }
+            _ = try XCTUnwrap(browserHeading.waitForExistence(timeout: 40) ? browserHeading : nil, safari.debugDescription)
+            _ = try XCTUnwrap(browserShell.waitForExistence(timeout: 30) ? browserShell : nil, safari.debugDescription)
+            addToHome = try addToHomeScreenAction(in: safari, retryEmptySheet: false)
+        }
         addToHome.tap()
 
         let openAsWebApp = safari.switches["Open as Web App"].firstMatch
@@ -43,6 +55,7 @@ final class HomeScreenTests: XCTestCase {
             addToHome.tap()
         }
         _ = try XCTUnwrap(openAsWebApp.waitForExistence(timeout: 55) ? openAsWebApp : nil, safari.debugDescription)
+        try dismissQuickPathOnboarding(in: safari)
         if openAsWebApp.value as? String == "0" { openAsWebApp.tap() }
         XCTAssertEqual(openAsWebApp.value as? String, "1")
 
@@ -54,8 +67,13 @@ final class HomeScreenTests: XCTestCase {
         let readyAddButton = try XCTUnwrap(
             addButton.exists && addButton.isEnabled && addButton.isHittable ? addButton : nil, safari.debugDescription
         )
+        try dismissQuickPathOnboarding(in: safari)
         attach("02-install-as-web-app")
         readyAddButton.tap()
+        // Add hands off to SpringBoard. Avoid asking the previous Safari window for an AX snapshot
+        // while that system transition is in progress. The next helper must find and open the real icon.
+        try await Task.sleep(nanoseconds: 4_000_000_000)
+        attach("02-post-install-transition")
         try await launchFromHome(in: springboard, candidates: candidates,
             iconScreenshot: "03-installed-home-screen-icon", windowScreenshot: "04-first-web-app-window")
 
@@ -102,6 +120,25 @@ final class HomeScreenTests: XCTestCase {
     }
 
     @MainActor
+    private func dismissQuickPathOnboarding(in safari: XCUIApplication) throws {
+        let prompt = safari.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@",
+            "Speed up your typing by sliding your finger")).firstMatch
+        guard prompt.exists else { return }
+        let promptFrame = prompt.frame
+        guard !promptFrame.isEmpty, safari.frame.contains(promptFrame) else { return }
+
+        let continueButton = safari.buttons["Continue"].firstMatch
+        attach("02-Safari-QuickPath-onboarding")
+        let ready = continueButton.waitForExistence(timeout: 5) && continueButton.isEnabled
+            && continueButton.isHittable && continueButton.frame.midY > promptFrame.midY
+        _ = try XCTUnwrap(ready ? continueButton : nil, safari.debugDescription).tap()
+        let dismissed = prompt.waitForNonExistence(timeout: 8)
+        if !dismissed { attach("02-Safari-QuickPath-still-visible") }
+        _ = try XCTUnwrap(dismissed ? true : nil, safari.debugDescription)
+        attach("02-Safari-QuickPath-dismissed")
+    }
+
+    @MainActor
     private func launchFromHome(in springboard: XCUIApplication, candidates: [XCUIApplication],
                                 iconScreenshot: String? = nil, windowScreenshot: String) async throws {
         for attempt in 0..<2 {
@@ -110,6 +147,9 @@ final class HomeScreenTests: XCTestCase {
             repeat {
                 if candidates.contains(where: { $0.state == .runningForeground }) {
                     attach(windowScreenshot)
+                    // A foreground web app can still be loading its AX tree. Let WebKit attach the
+                    // first document before querying its display mode and verified offline shell.
+                    try await Task.sleep(nanoseconds: 12_000_000_000)
                     return
                 }
                 try await Task.sleep(nanoseconds: 300_000_000)
@@ -233,8 +273,10 @@ final class HomeScreenTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "MoreMenuButton", "More")).firstMatch
     }
 
+    private enum ShareSheetError: Error { case actionsUnavailable }
+
     @MainActor
-    private func addToHomeScreenAction(in safari: XCUIApplication) throws -> XCUIElement {
+    private func addToHomeScreenAction(in safari: XCUIApplication, retryEmptySheet: Bool = true) throws -> XCUIElement {
         let action = label(containing: "Add to Home Screen", in: safari)
         let remote = safari.otherElements["ShareSheet.RemoteContainerView"].firstMatch
         let popover = safari.popovers.firstMatch
@@ -267,7 +309,12 @@ final class HomeScreenTests: XCTestCase {
                 .withOffset(CGVector(dx: window.width / 2, dy: (panel.minY - window.minY) / 2)).tap()
             guard popover.waitForNonExistence(timeout: 5) else { break }
         }
-        return try XCTUnwrap(action.isHittable ? action : nil, safari.debugDescription)
+        if retryEmptySheet, !action.exists, remote.exists, popover.exists {
+            let hasActions = [XCUIElement.ElementType.button, .cell, .staticText]
+                .contains { remote.descendants(matching: $0).firstMatch.exists }
+            if !hasActions { throw ShareSheetError.actionsUnavailable }
+        }
+        return try XCTUnwrap(action.exists && action.isHittable ? action : nil, safari.debugDescription)
     }
 
     @MainActor
@@ -317,12 +364,14 @@ final class HomeScreenTests: XCTestCase {
 
     @MainActor
     private func displayMode(_ mode: String, in app: XCUIApplication) -> XCUIElement {
-        app.webViews.firstMatch.staticTexts["QA display mode: \(mode)"].firstMatch
+        app.staticTexts["QA display mode: \(mode)"].firstMatch
     }
 
     @MainActor
     private func webLabel(containing text: String, in app: XCUIApplication) -> XCUIElement {
-        app.webViews.firstMatch.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        // MobileSafari can expose several nested or transient web views. The product-only label
+        // is a stronger locator than assuming the first web view owns the accessibility tree.
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
     @MainActor

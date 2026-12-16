@@ -1,0 +1,98 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+const V = require(require("./release-path.cjs")("v11-core.js"));
+const row = direct => ({ direct:String(direct), parts:["","","","",""], useParts:false });
+const sheet = (value = 9) => ({
+    version:1, stage:"finished", genre:V.scoreGenres[0], ratings:{ plot:row(value) }
+});
+
+test("each medium has 65 criteria, distinct craft and mutually exclusive genre criteria", () => {
+    assert.equal(V.scoreGenres.length,15);
+    for (const medium of ["anime","manga"]) {
+        for (const genre of V.scoreGenres) {
+            const groups = V.scoreGroups(medium,genre);
+            assert.equal(groups.length,13);
+            assert.equal(new Set(groups.map(([key]) => key)).size,13);
+            assert.equal(groups.reduce((w,g) => w + g[2],0),100);
+            assert.ok(groups.every(g => g[3].length === 5 && g[3].every(([title,prompt]) => title && prompt)));
+            assert.deepEqual(groups.slice(7,9).map(g => g[0]),medium === "anime" ? ["motion","audio"] : ["panels","ink"]);
+            const card = { ...sheet(),genre,ratings:Object.fromEntries(groups.map(([key]) => [key,row(8.5)])) };
+            const result = V.evaluateScorecard(card,medium);
+            assert.deepEqual(result,{ total:85,grade:"S",scored:13,answered:13,weight:100,tentative:false });
+            for (const stage of ["partial","ongoing","dropped"]) {
+                assert.equal(V.evaluateScorecard({ ...card,stage },medium).tentative,true);
+            }
+            card.ratings.adapt = row("skip");
+            const skipped = V.evaluateScorecard(card,medium);
+            assert.equal(skipped.weight,97);
+            assert.equal(skipped.tentative,false);
+        }
+    }
+});
+
+test("direct and five-part inputs never double count; changed genres do not leak ratings", () => {
+    const card = sheet(10);
+    card.ratings.plot.parts = ["0","2","skip","", "10"];
+    card.ratings.cast = row(6);
+    card.ratings.genre0 = row(0);
+    card.ratings.genre1 = row(10);
+    const evaluate = () => V.evaluateScorecard(card,"manga");
+    assert.equal(evaluate().total,62.4); // (10*14 + 6*12 + 0*8) / 34
+    card.ratings.plot.useParts = true;
+    assert.deepEqual(evaluate(),{ total:37.6,grade:"F",scored:3,answered:2,weight:34,tentative:true });
+    card.genre = V.scoreGenres[1];
+    assert.equal(evaluate().total,61.2);
+    card.ratings.plot.parts[3] = "skip";
+    assert.equal(evaluate().answered,3);
+    assert.equal(evaluate().total,61.2);
+});
+
+test("ten tier boundaries, including zero, and no invented scores on bad or empty legacy data", () => {
+    for (const [i,[grade,min]] of V.scoreTiers.entries()) {
+        assert.equal(V.tierForScore(min),grade);
+        assert.equal(V.tierForScore(min - 0.1),V.scoreTiers[i+1]?.[0] ?? null);
+    }
+    for (const rating of ["", " ", -1, null, undefined, true, [], {}, "bad", Infinity, 10.1]) {
+        assert.equal(V.workScore({ rating },"anime").grade,null);
+    }
+    assert.equal(V.workScore({ rating:"0" },"manga").grade,"F-");
+    assert.equal(V.workScore({ rating:9.5,scorecard:sheet(0) },"anime").grade,"F-");
+    assert.equal(V.workScore({ rating:9.5,scorecard:sheet("skip") },"anime").grade,"SSS");
+    assert.equal(V.workScore({ scorecard:sheet(10.5) },"manga").grade,null);
+    assert.equal(V.workScore({ rating:7,scorecard:{ ...sheet(),version:2 } },"manga").total,70);
+});
+
+test("round trip through merge, replace, and cloud rebase keeps notes, scores and the correct anime mirror", () => {
+    const now = "2026-12-16T10:00:00.000Z";
+    const anime = V.migrateAnime({ id:"a",title:"影像",rating:5,notes:"原筆記",scorecard:sheet(9.5),currentEpisode:5 },now);
+    const manga = V.createStandaloneWork("manga",{ id:"m",workId:"book",title:"書本",rating:7,notes:"原書摘",
+        scorecard:sheet(0), currentChapter:18 },now);
+    const data = { animeList:[anime],works:V.migrateWorks([anime],[manga],now), watchHistory:[],mangaReadHistory:[] };
+    const backup = JSON.parse(JSON.stringify(V.createBackup(data)));
+    for (const mode of ["merge","replace"]) {
+        const result = V.importBackup({ animeList:[],works:[] },backup,mode);
+        const entries = result.works.flatMap(work => work.mediaEntries);
+        const book = entries.find(e => e.id === "m");
+        assert.deepEqual([book.rating,book.notes,book.currentChapter,book.scorecard],[7,"原書摘",18,sheet(0)]);
+        for (const entry of [result.animeList[0],entries.find(e => e.id === "a")]) {
+            assert.deepEqual([entry.rating,entry.notes,entry.currentEpisode,entry.scorecard],[5,"原筆記",5,sheet(9.5)]);
+        }
+    }
+    const local = structuredClone(data), remote = structuredClone(data);
+    delete local.animeList[0].scorecard;
+    remote.animeList[0].notes = remote.animeList[0].note = "另一台裝置的筆記";
+    const rebased = V.mergeCloudPayloadThreeWay(data,local,remote);
+    assert.deepEqual(rebased.conflicts,[]);
+    const result = rebased.payload;
+    for (const entry of [result.animeList[0],result.works.flatMap(w => w.mediaEntries).find(e => e.id === "a")]) {
+        assert.equal(entry.scorecard,undefined);
+        assert.equal(entry.rating,5);
+        assert.equal(entry.notes,"另一台裝置的筆記");
+    }
+    const current = V.migrateWorks(local.animeList,local.works,now);
+    assert.equal(current.flatMap(w => w.mediaEntries).find(e => e.id === "a").scorecard,undefined);
+    remote.animeList[0].scorecard = sheet(4);
+    assert.equal(V.mergeCloudPayloadThreeWay(data,local,remote).conflicts.length,1);
+});
