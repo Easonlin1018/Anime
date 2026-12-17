@@ -3,25 +3,25 @@
     "schemaVersion": 7,
     "sourceName": "巴哈姆特 GNN＋Google News＋媒體活動索引",
     "sourceUrl": "https://gnn.gamer.com.tw/rss.xml",
-    "updatedAt": "2026-12-16T11:43:30.272Z",
-    "lastSuccessfulUpdateAt": "2026-12-16T11:43:30.272Z",
+    "updatedAt": "2026-12-17T05:49:09.509Z",
+    "lastSuccessfulUpdateAt": "2026-12-17T05:49:09.509Z",
     "fetchStatus": "success",
     "fetchedRssCount": 30,
     "fetchedTagItemCount": 210,
-    "fetchedExternalItemCount": 432,
-    "uniqueNewsCount": 641,
+    "fetchedExternalItemCount": 433,
+    "uniqueNewsCount": 636,
     "articleCandidateCount": 236,
     "articleFetchSuccessCount": 44,
     "articleFetchFailureCount": 0,
-    "matchedEventCount": 39,
-    "newEventCount": 2,
-    "cachedEventCount": 34,
+    "matchedEventCount": 43,
+    "newEventCount": 5,
+    "cachedEventCount": 38,
     "rateLimitedCount": 0,
-    "archiveCount": 28,
-    "storedEventCount": 61,
-    "expiredRemovedCount": 1,
+    "archiveCount": 29,
+    "storedEventCount": 65,
+    "expiredRemovedCount": 4,
     "recapRemovedCount": 0,
-    "undatedOldRemovedCount": 62,
+    "undatedOldRemovedCount": 55,
     "missingDateRemovedCount": 0,
     "foreignRemovedCount": 3,
     "nonActivityRemovedCount": 121,
@@ -29,6 +29,108 @@
     "note": "只保留正在進行、即將開始，或近期發布但日期待確認的台灣實體動漫活動。舊活動、已落幕文章與被相鄰文章污染的摘要會被排除。"
   },
   "events": [
+    {
+      "id": "ext-c3192ebe80f0bb8c",
+      "title": "FanFans 粉粉《死亡筆記本》動畫20 週年快閃店 2026年12月17日– 2027年1月24日於西門地下街開設 - 萌朧動漫情報網",
+      "summary": "從2026年12月17日– 2027年1月24日，在西門地下街第三廣場將開設《死亡筆記本》動畫20 週年快閃店。除有主題布景打卡區，亦同步推出系列限定周邊。",
+      "url": "https://www.moelong.com/moelongnews/archives/72353",
+      "source": "萌朧動漫情報網",
+      "articleProvider": {
+        "name": "萌朧動漫情報網",
+        "url": "https://www.moelong.com/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "萌朧動漫情報網",
+        "url": "https://www.moelong.com/moelongnews/archives/72353"
+      },
+      "discoveryUrl": "https://www.moelong.com/moelongnews/archives/72353",
+      "discoverySource": "萌朧動漫情報網－快閃店",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-16T11:45:08.000Z",
+      "eventStartDate": "2026-12-17",
+      "eventEndDate": "2027-01-24",
+      "dateConfidence": "high",
+      "dateSource": "2026/12/17(四)- 2027/01/24",
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://www.moelong.com/moelongnews/archives/72353",
+        "text": "2026/12/17(四)- 2027/01/24(日)",
+        "role": "event"
+      },
+      "eventStatus": "ongoing",
+      "venue": "",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "死亡筆記本"
+      ],
+      "searchCorpus": "FanFans 粉粉《死亡筆記本》動畫20 週年快閃店 2026年12月17日– 2027年1月24日於西門地下街開設 - 萌朧動漫情報網\n從2026年12月17日– 2027年1月24日，在西門地下街第三廣場將開設《死亡筆記本》動畫20 週年快閃店。除有主題布景打卡區，亦同步推出系列限定周邊。\n死亡筆記本\n2026/12/17(四)- 2027/01/24(日)",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-12-17T05:49:09.509Z",
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
+    },
+    {
+      "id": "gnn-316979",
+      "title": "《死亡筆記本》快閃店即日起於西門地下市開幕 限定抽卡機、多重滿額好禮同步登場",
+      "summary": "經典懸疑動畫《DEATH NOTE 死亡筆記本》，將推出《死亡筆記本》期間限定快閃店。活動自即日（12/17）起至 2027 年 1 月 24 日（日），在台北「西門地下市第三廣場」（直通捷運西門站）登場。現場以作品經典元素打造主題拍照打卡區，並推出全新角色抽卡機、豐富限定周邊及多重消費滿額贈禮。 跟著龍娘一起來看看這次的快閃店吧！ 本次",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=316979",
+      "source": "巴哈姆特 GNN",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=316979"
+      },
+      "discoverySource": "RSS、標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-17T04:36:33.000Z",
+      "eventStartDate": "2026-12-17",
+      "eventEndDate": "2027-01-24",
+      "dateConfidence": "high",
+      "dateSource": "2026 年 12 月 17 日(四)~2027 年 1 月 24 日",
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=316979",
+        "text": "活動日期: 2026 年 12 月 17 日(四)~2027 年 1 月 24 日(日)",
+        "role": "event"
+      },
+      "eventStatus": "ongoing",
+      "venue": "",
+      "admissionType": "消費入場",
+      "feeText": "50 元",
+      "workTitles": [
+        "死亡筆記本",
+        "DEATH NOTE 死亡筆記本",
+        "西門地下市第三廣場",
+        "巨大死亡筆記本規則",
+        "機台隨機抽卡機",
+        "隨機角色收藏透卡",
+        "經典名言與名場面視覺牆",
+        "成為新世界的神",
+        "我就是 L",
+        "完全按照我的計畫"
+      ],
+      "searchCorpus": "《死亡筆記本》快閃店即日起於西門地下市開幕 限定抽卡機、多重滿額好禮同步登場\n經典懸疑動畫《DEATH NOTE 死亡筆記本》，將推出《死亡筆記本》期間限定快閃店。活動自即日（12/17）起至 2027 年 1 月 24 日（日），在台北「西門地下市第三廣場」（直通捷運西門站）登場。現場以作品經典元素打造主題拍照打卡區，並推出全新角色抽卡機、豐富限定周邊及多重消費滿額贈禮。 跟著龍娘一起來看看這次的快閃店吧！ 本次\n死亡筆記本\nDEATH NOTE 死亡筆記本\n西門地下市第三廣場\n巨大死亡筆記本規則\n機台隨機抽卡機\n隨機角色收藏透卡\n經典名言與名場面視覺牆\n成為新世界的神\n我就是 L\n完全按照我的計畫\n活動日期: 2026 年 12 月 17 日(四)~2027 年 1 月 24 日(日)",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-12-17T05:49:09.509Z",
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
+    },
     {
       "id": "ext-fe3ee37b93f25450",
       "title": "「拉拉熊與泡泡貓快閃店」12月15日-12月30日在京站時尚廣場1F開設 - 萌朧動漫情報網",
@@ -74,7 +176,7 @@
       "searchCorpus": "「拉拉熊與泡泡貓快閃店」12月15日-12月30日在京站時尚廣場1F開設 - 萌朧動漫情報網\n勝明文具宣布新一檔主題快閃店：「拉拉熊與泡泡貓快閃店」，將從12月15日-12月30日在京站時尚廣場1F開設。\n拉拉熊與泡泡貓\n2026/12/15(二)-2026/12/30(三)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "gnn-315809",
@@ -182,7 +284,7 @@
       "searchCorpus": "「吉伊卡哇 POP UP SHOP」台中快閃店 將2026年12月12日至2027年2月14日 在臺中驛鐵道文化園區開設 - 萌朧動漫情報網\n0% Taipei宣布，新一檔「吉伊卡哇 POP UP SHOP」台中快閃店，將自2026年12月12日至2027年2月14日，在臺中驛鐵道文化園區A2登場，現場將販售多款吉伊卡哇、小八貓、兔兔等角色商品，並帶來日本人氣新品、限定購物特典及期間限定新品專區。\n吉伊卡哇 POP UP SHOP\n晃晃漂浮裝飾球\nKiramekko Teddy Bear Christmas\n特典貼紙\n星空購物袋\n新品專區\n@0percent.taipei\n我的整理券\n活動期間: 2026年12月12日(六)~2027年2月14日(日)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "ext-0ff805fc2ffc4833",
@@ -230,7 +332,7 @@
       "searchCorpus": "劇場版《鏈鋸人 蕾潔篇》期間限定快閃店 12 月 10 日至 12 月 27 日在誠品 R79 中山地下書街開設 - 萌朧動漫情報網\nICHIBAN JAPAN 宣布，劇場版《鏈鋸人 蕾潔篇》期間限定快閃店，將自 12 月 10 日至 12 月 27 日在誠品 R79 中山地下書街第三廣場開設。\n鏈鋸人 蕾潔篇\n劇場版 鏈鋸人 蕾潔篇\n活動日期: 12.10(四)~12.27(日)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "gnn-313424",
@@ -441,57 +543,6 @@
         "kind": "verified",
         "url": "https://gnn.gamer.com.tw/detail.php?sn=315156",
         "text": "「橡子共和國板橋大遠百快閃店」將於 2026 年 12 月 1 日至 12 月 30 日限時登場",
-        "role": "event"
-      }
-    },
-    {
-      "id": "gnn-314972",
-      "title": "《超時空輝耀姬！》聯名咖啡廳下周起於台北展開「特殊浴衣」限定造型首度登場",
-      "summary": "《超時空輝耀姬！》攜手 OU-EN （日文：應援；讀音：歐 AN）推出聯名咖啡廳，將於 2026 年 11 月 16 日至 12 月 16 日在 OU-EN 信義松菸店期間限定登場。本次活動由 CAPSULE 旗下 IP 事業營運的 OU-EN 主辦，亮點為台灣首度亮相的「特殊浴衣」造型。酒寄彩葉、輝耀與月見八千代換上和風浴衣，邀請粉絲一同感受充滿作品魅力的節慶氛圍。 《超時空",
-      "url": "https://gnn.gamer.com.tw/detail.php?sn=314972",
-      "source": "巴哈姆特 GNN",
-      "discoverySource": "RSS",
-      "sourceTag": "",
-      "type": "主題餐廳／咖啡廳",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-11-13T06:32:54.000Z",
-      "eventStartDate": "2026-11-16",
-      "eventEndDate": "2026-12-16",
-      "eventStatus": "ongoing",
-      "venue": "松菸",
-      "admissionType": "需預約",
-      "feeText": "",
-      "workTitles": [
-        "超時空輝耀姬！",
-        "特殊浴衣",
-        "超時空 《 超時空輝耀姬！",
-        "月讀",
-        "名場面明信片",
-        "銀箔書籤"
-      ],
-      "searchCorpus": "《超時空輝耀姬！》聯名咖啡廳下周起於台北登場「特殊浴衣」限定造型首度登場 《超時空輝耀姬！》攜手 OU-EN （日文：應援；讀音：歐 AN）推出聯名咖啡廳，將於 2026 年 11 月 16 日至 12 月 16 日在 OU-EN 信義松菸店期間限定登場。本次活動由 CAPSULE 旗下 IP 事業營運的 OU-EN 主辦，亮點為台灣首度亮相的「特殊浴衣」造型。酒寄彩葉、輝耀與月見八千代換上和風浴衣，邀請粉絲一同感受充滿作品魅力的節慶氛圍。 《超時空",
-      "dateConfidence": "high",
-      "dateSource": "2026 年 11 月 16 日(一)至 12 月 16 日",
-      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
-      "discoveredAt": "2026-11-13T06:41:56.818Z",
-      "lastSeenAt": "2026-11-13T06:41:56.818Z",
-      "articleProvider": {
-        "name": "巴哈姆特 GNN",
-        "url": "https://gnn.gamer.com.tw/"
-      },
-      "publisherVerification": {
-        "method": "publisher-page",
-        "role": "media",
-        "publisher": "巴哈姆特 GNN",
-        "url": "https://gnn.gamer.com.tw/detail.php?sn=314972"
-      },
-      "dateEvidence": {
-        "kind": "verified",
-        "url": "https://gnn.gamer.com.tw/detail.php?sn=314972",
-        "text": "活動期間: 2026 年 11 月 16 日(一)至 12 月 16 日(三)",
         "role": "event"
       }
     },
@@ -831,7 +882,7 @@
       "searchCorpus": "台灣角川全書系活動「2026 秋日璀璨演唱會」11/18 登場\n2026 秋日璀璨演唱會\n台灣角川全書系活動「2026 秋日璀璨演唱會」 11/18 登場",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-12-15T19:30:17.892Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "ext-9005e0f7ffef89e9",
@@ -919,7 +970,7 @@
       "searchCorpus": "動漫迷必逛！《宅一番》《動漫主場》華山快閃店登場，8大IP、600款周邊新品一次收藏 迷必逛！《宅一番》《動漫主場》華山快閃店登場，8大IP、600款周邊新品一次收藏 女人我最大",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-10T14:26:30.073Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z",
+      "lastSeenAt": "2026-12-17T05:49:09.509Z",
       "eventAliasIds": [
         "ext-4c9919fcc39e785e",
         "ext-4ea72f88b5652d3b",
@@ -1105,7 +1156,7 @@
           "workTitles": [
             "宅一番"
           ],
-          "publishedAt": "2026-12-13T12:45:48.000Z"
+          "publishedAt": "2026-12-10T10:01:56.000Z"
         },
         {
           "id": "ext-4c9919fcc39e785e",
@@ -1337,7 +1388,7 @@
       "searchCorpus": "「Chiikawa Clinic 吉伊卡哇診所」華山快閃店 12月18日起於華山文創開設 - 萌朧動漫情報網\n以醫療院所為主題打造的「Chiikawa Clinic（ちいかわクリニック）吉伊卡哇診所 POP UP STORE」，確定將於2026年12月18日至2027年1月10日，在台北華山1914文化創意產業園區中2館期間限定登場。\nChiikawa Clinic 吉伊卡哇診所\nChiikawa Clinic（ちいかわクリニック）吉伊卡哇診所 POP UP STORE\n2026/12/18(五) - 2027/1/10(日)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "ext-15effd9cd0a7c39e",
@@ -1376,7 +1427,59 @@
       "searchCorpus": "華山動漫主場快閃店12/18登場！八大IP打卡、JOJO與小圓等600款周邊\n華山動漫主場快閃店 12/18登場",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-12-14T13:59:39.571Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
+    },
+    {
+      "id": "ext-7825cd6eea599921",
+      "title": "「真珠美人魚 POP-UP SHOP」 2026年12月18日至2027年4月6日 於華山文創開設 - 萌朧動漫情報網",
+      "summary": "「回歸線娛樂」與「優視傳播」宣布，將於2026年12月18日至2027年4月6日，在華山1914文化創意產業園區中5B鍋爐室，舉辦「真珠美人魚 POP-UP SHOP」，規劃七位人魚公主主牆、巨型粉紅貝殼、變身服裝展示、動畫名場面藝廊，並將販售多款熱門新品。",
+      "url": "https://www.moelong.com/moelongnews/archives/72305",
+      "source": "萌朧動漫情報網",
+      "articleProvider": {
+        "name": "萌朧動漫情報網",
+        "url": "https://www.moelong.com/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "萌朧動漫情報網",
+        "url": "https://www.moelong.com/moelongnews/archives/72305"
+      },
+      "discoveryUrl": "https://www.moelong.com/moelongnews/archives/72305",
+      "discoverySource": "萌朧動漫情報網－快閃店",
+      "sourceTag": "外部來源",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-16T16:00:00.000Z",
+      "eventStartDate": "2026-12-18",
+      "eventEndDate": "2027-04-06",
+      "dateConfidence": "high",
+      "dateSource": "2026.12.18(五)~2027.04.06",
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://www.moelong.com/moelongnews/archives/72305",
+        "text": "活動日期: 2026.12.18(五)~2027.04.06(二)※2/5(五)除夕休館",
+        "role": "event"
+      },
+      "eventStatus": "upcoming",
+      "venue": "華山1914文化創意產業園區",
+      "admissionType": "免費入場",
+      "feeText": "",
+      "workTitles": [
+        "真珠美人魚 POP-UP SHOP",
+        "回歸線娛樂",
+        "優視傳播",
+        "七位人魚公主主牆＋巨型粉紅貝殼",
+        "動畫經典截圖藝廊",
+        "七公主變身服裝"
+      ],
+      "searchCorpus": "「真珠美人魚 POP-UP SHOP」 2026年12月18日至2027年4月6日 於華山文創開設 - 萌朧動漫情報網\n「回歸線娛樂」與「優視傳播」宣布，將於2026年12月18日至2027年4月6日，在華山1914文化創意產業園區中5B鍋爐室，舉辦「真珠美人魚 POP-UP SHOP」，規劃七位人魚公主主牆、巨型粉紅貝殼、變身服裝展示、動畫名場面藝廊，並將販售多款熱門新品。\n真珠美人魚 POP-UP SHOP\n回歸線娛樂\n優視傳播\n七位人魚公主主牆＋巨型粉紅貝殼\n動畫經典截圖藝廊\n七公主變身服裝\n活動日期: 2026.12.18(五)~2027.04.06(二)※2/5(五)除夕休館",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-12-17T05:49:09.509Z",
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "ext-357be6ef64d9ab44",
@@ -1404,7 +1507,7 @@
       "dateSource": "12/25",
       "verification": "只擷取到開始日期，結束日期請查看原文確認。",
       "discoveredAt": "2026-11-04T06:17:08.332Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z",
+      "lastSeenAt": "2026-12-17T05:49:09.509Z",
       "alternateSourceUrls": [
         "https://news.google.com/rss/articles/CBMiSEFVX3lxTE91dWRuaHVqTFc1RGdIVWtUVnE3T3NCZEUwa2NYU3lYQ3pxaG9zbTltMnNZd25Dd3ltRnBFY0FOUzlVQzBiQlFqcA?oc=5"
       ],
@@ -1527,6 +1630,48 @@
         "text": "活動時間: 2026 年 12 月 25 日 ~ 2027 年 1 月 8 日",
         "role": "event"
       }
+    },
+    {
+      "id": "ext-7aea1ed6799d2216",
+      "title": "「飛べ！」 《排球少年!!》動畫 10 週年紀念展 12 月 25 日台北松菸登場，重現熱血青春",
+      "summary": "",
+      "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE44WUFqU2F3SkRHaTFKNVBhWml5YXJOT29iU3VGWGtvRWtDTXZkTnpLZXMxOFRuSWR3RE1kdVhDMjZBbnVMQjBBSmIwV09jdkxwZzFHVEc5X1BscUY1azFHRV9BbDZ4RWNhQmNOZWxRWmJIcnNTLXY4?oc=5",
+      "source": "SouNova 少女星",
+      "articleProvider": {
+        "name": "SouNova 少女星",
+        "url": "https://sounova.com/"
+      },
+      "publisherVerification": null,
+      "discoveryUrl": "https://news.google.com/rss/articles/CBMid0FVX3lxTE44WUFqU2F3SkRHaTFKNVBhWml5YXJOT29iU3VGWGtvRWtDTXZkTnpLZXMxOFRuSWR3RE1kdVhDMjZBbnVMQjBBSmIwV09jdkxwZzFHVEc5X1BscUY1azFHRV9BbDZ4RWNhQmNOZWxRWmJIcnNTLXY4?oc=5",
+      "discoverySource": "Google News－官方主辦單位",
+      "sourceTag": "外部來源",
+      "type": "展覽",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-10-19T07:00:00.000Z",
+      "eventStartDate": "2026-12-25",
+      "eventEndDate": null,
+      "dateConfidence": "medium",
+      "dateSource": "12 月 25 日",
+      "dateEvidence": {
+        "kind": "discovery",
+        "text": "》動畫 10 週年紀念展 12 月 25 日台北松菸登場",
+        "role": "event"
+      },
+      "eventStatus": "upcoming",
+      "venue": "松菸",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "排球少年!!",
+        "飛べ！"
+      ],
+      "searchCorpus": "「飛べ！」 《排球少年!!》動畫 10 週年紀念展 12 月 25 日台北松菸登場，重現熱血青春\n排球少年!!\n飛べ！\n》動畫 10 週年紀念展 12 月 25 日台北松菸登場",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-17T05:49:09.509Z",
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "gnn-313498",
@@ -2273,7 +2418,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-11-11T06:14:04.782Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z",
+      "lastSeenAt": "2026-12-17T05:49:09.509Z",
       "alternateSourceUrls": [
         "https://news.google.com/rss/articles/CBMiSEFVX3lxTE1FVGVzOENJeFRvZlgzNXVsYnNLellEcHNjOUhHVGdqWVM5N0pGdnQzTUVNOEJoZXU4cnFCSGszR3VBUmJxRVIwNg?oc=5"
       ],
@@ -2372,7 +2517,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z",
+      "lastSeenAt": "2026-12-17T05:49:09.509Z",
       "articleProvider": {
         "name": "moonvoke.com",
         "url": "https://moonvoke.com/"
@@ -2458,6 +2603,45 @@
       "discoveryUrl": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1ReS1rNlRWbXh3d2xjYVJIZjNnOV9DVUdfdDhMRXhkUnBGcTZ5Q3gtR3FRWjNxYUhMcWtXZ1VWUHhCbmtIZERfaDFlY1hXd3ZreXRHRXRtS2NCMWk1SlN0V2xKM19QVTZRUndFa3ktN2VrVXlQZDdhWUlR?oc=5"
     },
     {
+      "id": "ext-a257e215703f0691",
+      "title": "【TiCA27】聲優歌手佐佐木李子 明年 1 月登台北國際動漫節舉辦見面會 活動門票 11/21 啟售",
+      "summary": "",
+      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5ZbUdlYVpDa3F2SzN5Zmh4NHN2d09ic3V3WlVLVWZYQlp2RWphOVNfekpGMXBzanBwcC1oN0JqSHV5YXd1d3EyS2VfNU9oSnoza0MxY0YxUDQ?oc=5",
+      "source": "GNN 新聞網",
+      "articleProvider": {
+        "name": "GNN 新聞網",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": null,
+      "discoveryUrl": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5ZbUdlYVpDa3F2SzN5Zmh4NHN2d09ic3V3WlVLVWZYQlp2RWphOVNfekpGMXBzanBwcC1oN0JqSHV5YXd1d3EyS2VfNU9oSnoza0MxY0YxUDQ?oc=5",
+      "discoverySource": "Google News－台灣動漫活動",
+      "sourceTag": "外部來源",
+      "type": "見面會",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-18T08:00:00.000Z",
+      "eventStartDate": null,
+      "eventEndDate": null,
+      "dateConfidence": "unknown",
+      "dateSource": "",
+      "dateEvidence": {
+        "kind": "unknown"
+      },
+      "eventStatus": "date-unknown",
+      "venue": "",
+      "admissionType": "購票入場",
+      "feeText": "",
+      "workTitles": [
+        "TiCA27"
+      ],
+      "searchCorpus": "【TiCA27】聲優歌手佐佐木李子 明年 1 月登台北國際動漫節舉辦見面會 活動門票 11/21 啟售\nTiCA27",
+      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
+      "discoveredAt": "2026-12-17T05:49:09.509Z",
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
+    },
+    {
       "id": "ext-7aa3aecde0c80786",
       "title": "「MUNDO PIXAR 皮克斯世界巡迴展」即將登場 台灣站將推限定小彩蛋商品",
       "summary": "",
@@ -2494,7 +2678,7 @@
       "searchCorpus": "「MUNDO PIXAR 皮克斯世界巡迴展」即將登場 台灣站將推限定小彩蛋商品\nMUNDO PIXAR 皮克斯世界巡迴展",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-15T19:30:17.892Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "ext-0c786a3ffbd7f068",
@@ -2524,7 +2708,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z",
+      "lastSeenAt": "2026-12-17T05:49:09.509Z",
       "articleProvider": {
         "name": "遊戲基地Gamebase",
         "url": "https://news.gamebase.com.tw/"
@@ -2621,7 +2805,7 @@
       "searchCorpus": "日本人氣動畫角色來台灣！快閃店進軍台北",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-16T11:43:30.272Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "ext-5a67451f3a75d039",
@@ -2809,7 +2993,7 @@
       "searchCorpus": "CWT-74台灣同人誌販售會週六登場！台大3樓層逛到爽、門票200元起 | 動漫 | 電玩",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-16T11:43:30.272Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "ext-d0cc01eb2c2eaba5",
@@ -2849,7 +3033,7 @@
       "searchCorpus": "2027台北國際動漫節台灣東販確定舉辦《BFF－友誼長存－》小花小都、《BAD GIRL不良少女》肉丸簽名會活動！\nBFF－友誼長存－\nBAD GIRL不良少女",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "ext-c86de1863bfee9f8",
@@ -2925,7 +3109,7 @@
       "searchCorpus": "台灣角川「2026偶像盛典感謝祭」松菸快閃店今日盛大開幕！集結〈艾莉同學〉、〈我在意的對象並不是男人〉、〈全知讀者視角〉超人氣IP四重滿額禮×首發抽卡機×年度最殺優惠 12/11~14限時四日應援！\n2026偶像盛典感謝祭",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "ext-2e2fa6e3b6bc3a73",
@@ -2953,7 +3137,7 @@
       "dateSource": "",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-12T14:47:20.459Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z",
+      "lastSeenAt": "2026-12-17T05:49:09.509Z",
       "articleProvider": {
         "name": "NOWnews今日新聞",
         "url": "https://www.nownews.com/"
@@ -3008,7 +3192,7 @@
       "searchCorpus": "「碧藍航線 POP UP in A-BASE 2026」2026年12月24日－2027年1月11日開設 規劃聯名餐點與主題周邊 - 萌朧動漫情報網\nA-BASE公開「碧藍航線 POP UP in A-BASE 2026」，將於2026年12月24日－2027年1月11日開設，除了主題周邊外，也將於3F「22咖哩」推出以《碧藍航線》為主題的聯名餐點。\n碧藍航線\n碧藍航線 POP UP in A-BASE 2026\n22咖哩",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "ext-5c71ef1be25f893e",
@@ -3045,7 +3229,7 @@
       "searchCorpus": "2026 台灣角川松菸快閃店登場！全知讀者視角抽卡、動漫周邊 5 折、滿額贈攻略",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-13T13:25:28.210Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "ext-6e741f79c141fc34",
@@ -3085,7 +3269,7 @@
       "searchCorpus": "Brave group首次參展台灣「2027 台北國際動漫節」！販售「VSPO!」等8個企劃的200種以上周邊商品\n2027 台北國際動漫節\nVSPO!",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-14T13:59:39.571Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "ext-71b9f5566236a933",
@@ -3125,7 +3309,7 @@
       "searchCorpus": "Brave group首次參展台灣「2027 台北國際動漫節」！販售「VSPO!」等8個企劃的200種以上周邊商品\n2027 台北國際動漫節\nVSPO!",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-14T13:59:39.571Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "ext-e88eaa8e361c8997",
@@ -3178,10 +3362,62 @@
       "searchCorpus": "威秀影城「《宅一番》快閃店」將於2026 年 12 月 22 日至 2027 年 2 月 14 日開設《名偵探光之美少女》周邊資訊公開 - 萌朧動漫情報網\n威秀影城「《宅一番》快閃店」將於2026 年 12 月 22 日至 2027 年 2 月 14 日，於台北京站威秀影城、台中iFG遠雄廣場威秀影城與高雄大遠百威秀影城開設，其中之一的IP為《名偵探光之美少女》。\n宅一番\n名偵探光之美少女\n《宅一番》\n海報\n流沙杯墊\n方型木杯墊\n陶瓷杯墊\n滑鼠墊",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-15T19:30:17.892Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z"
+      "lastSeenAt": "2026-12-17T05:49:09.509Z"
     }
   ],
   "archive": [
+    {
+      "id": "gnn-314972",
+      "title": "《超時空輝耀姬！》聯名咖啡廳下周起於台北展開「特殊浴衣」限定造型首度登場",
+      "summary": "《超時空輝耀姬！》攜手 OU-EN （日文：應援；讀音：歐 AN）推出聯名咖啡廳，將於 2026 年 11 月 16 日至 12 月 16 日在 OU-EN 信義松菸店期間限定登場。本次活動由 CAPSULE 旗下 IP 事業營運的 OU-EN 主辦，亮點為台灣首度亮相的「特殊浴衣」造型。酒寄彩葉、輝耀與月見八千代換上和風浴衣，邀請粉絲一同感受充滿作品魅力的節慶氛圍。 《超時空",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=314972",
+      "source": "巴哈姆特 GNN",
+      "discoverySource": "RSS",
+      "sourceTag": "",
+      "type": "主題餐廳／咖啡廳",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-13T06:32:54.000Z",
+      "eventStartDate": "2026-11-16",
+      "eventEndDate": "2026-12-16",
+      "eventStatus": "expired",
+      "venue": "松菸",
+      "admissionType": "需預約",
+      "feeText": "",
+      "workTitles": [
+        "超時空輝耀姬！",
+        "特殊浴衣",
+        "超時空 《 超時空輝耀姬！",
+        "月讀",
+        "名場面明信片",
+        "銀箔書籤"
+      ],
+      "searchCorpus": "《超時空輝耀姬！》聯名咖啡廳下周起於台北登場「特殊浴衣」限定造型首度登場 《超時空輝耀姬！》攜手 OU-EN （日文：應援；讀音：歐 AN）推出聯名咖啡廳，將於 2026 年 11 月 16 日至 12 月 16 日在 OU-EN 信義松菸店期間限定登場。本次活動由 CAPSULE 旗下 IP 事業營運的 OU-EN 主辦，亮點為台灣首度亮相的「特殊浴衣」造型。酒寄彩葉、輝耀與月見八千代換上和風浴衣，邀請粉絲一同感受充滿作品魅力的節慶氛圍。 《超時空",
+      "dateConfidence": "high",
+      "dateSource": "2026 年 11 月 16 日(一)至 12 月 16 日",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-11-13T06:41:56.818Z",
+      "lastSeenAt": "2026-11-13T06:41:56.818Z",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=314972"
+      },
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=314972",
+        "text": "活動期間: 2026 年 11 月 16 日(一)至 12 月 16 日(三)",
+        "role": "event"
+      },
+      "archivedAt": "2026-12-17T05:49:09.509Z"
+    },
     {
       "id": "ext-4bdc12db351c0ed8",
       "title": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店 12/11 起限時四日開啟應援",
@@ -3227,7 +3463,7 @@
       "searchCorpus": "台灣角川「2026 偶像盛典感謝祭」松菸快閃店 12/11 起限時四日開啟應援 GNN 新聞網",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-07T08:03:39.960Z",
-      "lastSeenAt": "2026-12-16T11:43:30.272Z",
+      "lastSeenAt": "2026-12-17T05:49:09.509Z",
       "eventAliasIds": [
         "ext-0225c62dd7a9e058",
         "ext-31ca80626e240920",
@@ -3303,7 +3539,7 @@
           "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5uOENYRjVNQWFLM3pOVnFUTVhDSXZHV0hwcmFDOVZCeDhvVmhzMVZqNWRhUjJhcTlUNTVORm0wdncwb1Q0SVBlSnJCbHhQQ1E2YWlaeXU5Q3A?oc=5",
           "discoveryUrl": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5uOENYRjVNQWFLM3pOVnFUTVhDSXZHV0hwcmFDOVZCeDhvVmhzMVZqNWRhUjJhcTlUNTVORm0wdncwb1Q0SVBlSnJCbHhQQ1E2YWlaeXU5Q3A?oc=5",
           "source": "GNN 新聞網",
-          "discoverySource": "Google News－台灣動漫活動、Google News－官方主辦單位",
+          "discoverySource": "Google News－官方主辦單位",
           "articleProvider": {
             "name": "GNN 新聞網",
             "url": "https://gnn.gamer.com.tw/"
@@ -3332,7 +3568,7 @@
           "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9qSlVPU3BqSXdxYkQxdDVUdFZyVzlIXzVtaVFucmVvV0c3ay1hc19kRHNkcGFWaUxCeVdvWUdPNEVTcF9EVU1zbzlrWWhra2NSaUh1NXBlS0M?oc=5",
           "discoveryUrl": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9qSlVPU3BqSXdxYkQxdDVUdFZyVzlIXzVtaVFucmVvV0c3ay1hc19kRHNkcGFWaUxCeVdvWUdPNEVTcF9EVU1zbzlrWWhra2NSaUh1NXBlS0M?oc=5",
           "source": "GNN 新聞網",
-          "discoverySource": "Google News－台灣動漫活動、Google News－官方主辦單位",
+          "discoverySource": "Google News－官方主辦單位",
           "articleProvider": {
             "name": "GNN 新聞網",
             "url": "https://gnn.gamer.com.tw/"
@@ -3359,7 +3595,7 @@
         "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5uOENYRjVNQWFLM3pOVnFUTVhDSXZHV0hwcmFDOVZCeDhvVmhzMVZqNWRhUjJhcTlUNTVORm0wdncwb1Q0SVBlSnJCbHhQQ1E2YWlaeXU5Q3A?oc=5",
         "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9qSlVPU3BqSXdxYkQxdDVUdFZyVzlIXzVtaVFucmVvV0c3ay1hc19kRHNkcGFWaUxCeVdvWUdPNEVTcF9EVU1zbzlrWWhra2NSaUh1NXBlS0M?oc=5"
       ],
-      "archivedAt": "2026-12-16T11:43:30.272Z"
+      "archivedAt": "2026-12-17T05:49:09.509Z"
     },
     {
       "id": "gnn-313025",
