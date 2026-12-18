@@ -2393,13 +2393,16 @@ window.animeUiReady = (async function () {
         const choices = {};
         for (const conflict of conflicts) {
             const [,scope,type,id,group,field] = conflict.path;
-            const volumes = scope === "mediaEntries" && type === "novel" && group === "@fields" && field === "volumes";
-            const book = volumes && localWorks?.flatMap(work => work.mediaEntries || [])
+            const novel = scope === "mediaEntries" && type === "novel" && group === "@fields";
+            const volumes = novel && field === "volumes";
+            const titles = novel && field === "title";
+            const book = (volumes || titles) && localWorks?.flatMap(work => work.mediaEntries || [])
                 .find(item => item.mediaType === "novel" && String(item.id) === String(id));
-            const label = volumes ? "小說閱讀冊數 · " + String(book?.title || id).replace(/\s+/gu," ").slice(0,100)
+            const label = volumes || titles ? (titles ? "小說書名 · " : "小說閱讀冊數 · ") + String(book?.title || id).replace(/\s+/gu," ").slice(0,100)
                 : conflict.path.map(String).join(" › ");
             const shown = side => {
                 if (!side.present) return "無此欄位";
+                if (titles && side.value?.title) return String(side.value.title).replace(/\s+/gu," ").slice(0,150);
                 if (!volumes) return JSON.stringify(side.value);
                 const total = Object.hasOwn(side.value,"totalVolumes") ? side.value.totalVolumes : side.value.volumes;
                 return (side.value.currentVolume ?? 0) + "／" + (total ?? "未知") + " 冊";

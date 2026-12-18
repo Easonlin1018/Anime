@@ -222,6 +222,8 @@ test("cloud sync asks for an exact pair when two valid novel volume edits become
             assert.deepEqual(volumes(entry),volumes(onlyEntry(winner)));
             assert.equal(entry.notes,"新筆記");
             assert.equal(entry.author,"修正作者");
+            assert.equal(entry.novelManualFields?.totalVolumes,winner === reduceTotal ? true : undefined);
+            assert.equal(entry.novelManualFields.author,true);
         }
     }
 
@@ -287,6 +289,58 @@ test("anime mirroring, backup restore and sync keep a novel sharing the same loc
                 assert.equal(result.find(entry => entry.mediaType === "novel").rating,8);
                 assert.equal(result.find(entry => entry.mediaType === "manga").currentChapter,5);
                 assert.equal(result.find(entry => entry.mediaType === "anime").currentEpisode,snapshot === replaced ? 9 : 10);
+            }
+        }
+    }
+});
+
+function titledNovel(works,fields,updatedAt) {
+    return V.migrateWorks([],works.map(work => ({ ...work,...fields,updatedAt,
+        mediaEntries:work.mediaEntries.map(entry => ({ ...entry,...fields,updatedAt })) })));
+}
+
+test("a single manual title on a separately added novel wins and updates its standalone Work", () => {
+    const manual = {title:"本機手動書名",titleManuallyEdited:true,titleSource:"manual"};
+    const changed = titledNovel(seeded(),manual,second);
+    const source = seeded(candidate(),third);
+    for (const [a,b] of [[changed,source],[source,changed]]) {
+        const merged = V.mergeCloudPayloadThreeWay(null,cloud(a),cloud(b));
+        assert.deepEqual(merged.conflicts,[]);
+        const [work] = merged.payload.works;
+        const [entry] = work.mediaEntries;
+        for (const record of [work,entry]) {
+            assert.equal(record.title,manual.title);
+            assert.equal(record.titleSource,"manual");
+            assert.equal(record.titleManuallyEdited,true);
+            assert.equal(record.aliases[0],manual.title);
+            assert.ok(record.aliases.includes(originalTitle));
+        }
+    }
+});
+
+test("competing novel titles resolve as one group without carrying a rejected title's markers", () => {
+    const source = seeded();
+    const a = titledNovel(source,{title:"第一個手動書名",titleManuallyEdited:true,titleSource:"manual"},second);
+    const b = titledNovel(seeded(candidate(),third),{title:"第二個手動書名",manualTitle:true,titleSource:"manual"},fourth);
+    const countryEdition = titledNovel(source,{title:"原名書目版本",titleSource:"original"},third);
+    for (const [base,left,right] of [[null,a,b],[null,b,a],[cloud(source),a,countryEdition],[cloud(source),countryEdition,a]]) {
+        const merged = V.mergeCloudPayloadThreeWay(base,cloud(left),cloud(right));
+        assert.equal(merged.conflicts.length,1);
+        const [conflict] = merged.conflicts;
+        assert.deepEqual(conflict.path.slice(-2),["@fields","title"]);
+        for (const [choice,winner,loser] of [["local",left,right],["remote",right,left]]) {
+            const selected = onlyEntry(winner);
+            const resolved = V.mergeCloudPayloadThreeWay(base,cloud(left),cloud(right),{ resolutions:{[conflict.id]:choice} });
+            assert.deepEqual(resolved.conflicts,[]);
+            const [work] = resolved.payload.works;
+            for (const record of [work,onlyEntry(resolved.payload.works)]) {
+                for (const field of ["title","titleSource","titleManuallyEdited","manualTitle"]) {
+                    assert.equal(Object.hasOwn(record,field),Object.hasOwn(selected,field));
+                    assert.equal(record[field],selected[field]);
+                }
+                assert.equal(record.aliases[0],selected.title);
+                assert.ok(record.aliases.includes(originalTitle));
+                if (onlyEntry(loser).titleSource === "manual") assert.ok(!record.aliases.includes(onlyEntry(loser).title));
             }
         }
     }

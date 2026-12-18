@@ -228,6 +228,9 @@ async function currentTab(context,previous,activateOffline = false) {
     await monitor.goto(origin + "/__probe");
     offline = activateOffline;
     await previous.close();
+    // On WebKit an immediate registration lookup can race the closing client.
+    // Delay only the first probe, then require activation, control and exact offline data as usual.
+    if (engine === "webkit") await sleep(350);
     await until(() => monitor.evaluate(url => navigator.serviceWorker.getRegistration(url)
         .then(r => r?.active?.state === "activated" && !r.waiting && !r.installing),app()),"new worker activated after old tab closes");
     await monitor.close();
