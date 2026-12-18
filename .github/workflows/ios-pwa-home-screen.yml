@@ -17,14 +17,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-pwa-arm26-2-${{ github.event.pull_request.number || github.ref }}
+  group: ios-pwa-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
   home-screen:
     name: Home Screen (${{ matrix.target }})
-    runs-on: macos-15
-    timeout-minutes: 26
+    runs-on: macos-26
+    timeout-minutes: 36
     strategy:
       fail-fast: false
       matrix:
@@ -40,7 +40,9 @@ jobs:
       ANIME_PWA_PREVIEW_RELEASE: ${{ matrix.historical_release }}
       ANIME_PWA_TARGET: ${{ matrix.target }}
       ANIME_PWA_RESULTS: test-results/ios-pwa/${{ matrix.target }}
-      ANIME_SIMULATOR_IOS: '26.2'
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      ANIME_SIMULATOR_IOS: '26.5'
+      ANIME_SIMULATOR_NAME: 'iPhone 17'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -50,14 +52,13 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
-      - name: Select the iOS 26.2 toolchain
-        env:
-          XCODE_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      - name: Check the previously passing ARM simulator toolchain
         run: |
           test "$(uname -m)" = arm64
-          DEVELOPER_DIR="$XCODE_DIR" xcodebuild -version
-          printf 'DEVELOPER_DIR=%s\n' "$XCODE_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version
+          xcrun simctl list runtimes
       - name: Pin the product and prepare the XCTest target
+        timeout-minutes: 5
         shell: bash
         run: |
           mkdir -p "$ANIME_PWA_RESULTS"
@@ -65,7 +66,7 @@ jobs:
           node scripts/update-shell-hashes.cjs --check
           preview_sha="$ANIME_PWA_PREVIEW_SHA"
           preview_worktree="$GITHUB_WORKSPACE"
-          if [[ "$ANIME_PWA_TARGET" == candidate ]]; then
+          if [[ "$ANIME_PWA_TARGET" == candidate && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             recorded_sha="$(node -p 'require("./qa/handoff-state.json").nextProductCandidate?.sha || ""')"
             # Reuse the recorded product revision only for test and handoff changes.
             if [[ "$recorded_sha" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$recorded_sha" "$ANIME_EXPECTED_SHA" &&
@@ -90,17 +91,24 @@ jobs:
           printf 'ANIME_PWA_PREVIEW_RELEASE=%s\n' "$preview_release" >> "$GITHUB_ENV"
           mkdir -p tests/ios-pwa/Generated
           node tests/ios-pwa/production-entry.cjs "$preview_worktree" "$preview_release" > tests/ios-pwa/Generated/ExpectedProduct.swift
-          brew install xcodegen
-          xcodegen generate --spec tests/ios-pwa/Project.yml
+          # Install the acceptance-tested XcodeGen build without a Homebrew update.
+          xcodegen_zip="$RUNNER_TEMP/anime-xcodegen-2.49.0.zip"
+          curl -fsSL --retry 2 --max-time 45 -o "$xcodegen_zip" \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.0/xcodegen.zip
+          printf "%s  %s\n" ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53 "$xcodegen_zip" | shasum -a 256 -c -
+          unzip -q "$xcodegen_zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate --spec tests/ios-pwa/Project.yml
       - name: Select an available iPhone Simulator
-        timeout-minutes: 5
+        timeout-minutes: 8
         shell: bash
         run: |
           device="$(node tests/ios-simulator.cjs "$ANIME_PWA_RESULTS")"
+          node -e 'const a = require("node:assert/strict"); const sim = require(process.argv[1]); a.deepEqual([sim.ios, sim.runtime, sim.deviceTypeIdentifier],["26.5","com.apple.CoreSimulator.SimRuntime.iOS-26-5","com.apple.CoreSimulator.SimDeviceType.iPhone-17"]);' "./$ANIME_PWA_RESULTS/simulator.json"
           printf 'ANIME_PWA_DEVICE=%s\n' "$device" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$device" -b 2>&1 | tee "$ANIME_PWA_RESULTS/boot.log"
       - name: Install and open the web app from iOS SpringBoard
-        timeout-minutes: 19
+        timeout-minutes: 26
         run: |
           set -euo pipefail
           mkdir -p "$ANIME_PWA_RESULTS"
@@ -124,7 +132,7 @@ jobs:
           }
           if ! run_home_screen "$ANIME_PWA_RESULTS"; then
             # Keep UI assertion failures intact. Retry only XCTest failing to start.
-            grep -q 'Timed out waiting for AX loaded notification' "$ANIME_PWA_RESULTS/xcodebuild.log"
+            grep -Eq 'Timed out waiting for AX loaded notification|Timed out while loading Accessibility' "$ANIME_PWA_RESULTS/xcodebuild.log"
             if grep -Eq 'Test Case .* started\.' "$ANIME_PWA_RESULTS/xcodebuild.log"; then exit 1; fi
             mkdir "$ANIME_PWA_RESULTS/initialization-failure"
             mv "$ANIME_PWA_RESULTS/xcodebuild.log" "$ANIME_PWA_RESULTS/initialization-failure/"

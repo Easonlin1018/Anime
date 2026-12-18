@@ -18,7 +18,7 @@ concurrency:
 jobs:
   safari:
     name: MobileSafari (${{ matrix.label }})
-    runs-on: macos-26
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 24
     strategy:
       fail-fast: false
@@ -26,9 +26,13 @@ jobs:
         include:
           - target: candidate
             label: candidate
+            runner: macos-15-intel
+            ios: '26.2'
           - target: hosted-v7
             label: hosted v7 reference
+            runner: macos-26
     env:
+      ANIME_SIMULATOR_IOS: ${{ matrix.ios }}
       ANIME_SAFARI_TARGET: ${{ matrix.target }}
       ANIME_SAFARI_RESULTS: test-results/ios-safari-${{ matrix.target }}
       ANIME_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -41,13 +45,24 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
+      - name: Select the tested Intel Xcode
+        if: matrix.target == 'candidate'
+        shell: bash
+        run: |
+          test "$(uname -m)" = x86_64
+          printf 'DEVELOPER_DIR=%s\n' /Applications/Xcode_26.3.app/Contents/Developer >> "$GITHUB_ENV"
+      - name: Record the Safari simulator toolchain
+        shell: bash
+        run: |
+          mkdir -p "$ANIME_SAFARI_RESULTS"
+          { uname -m; sw_vers; xcodebuild -version; } | tee "$ANIME_SAFARI_RESULTS/runner.txt"
       - name: Verify candidate shell hashes
         if: matrix.target == 'candidate'
         shell: bash
         run: |
           node scripts/update-shell-hashes.cjs --check
           recorded_sha="$(node -p 'require("./qa/handoff-state.json").nextProductCandidate?.sha || ""')"
-          if [[ "$recorded_sha" =~ ^[0-9a-f]{40}$ && "$recorded_sha" != "$ANIME_EXPECTED_SHA" ]] &&
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$recorded_sha" =~ ^[0-9a-f]{40}$ && "$recorded_sha" != "$ANIME_EXPECTED_SHA" ]] &&
             git merge-base --is-ancestor "$recorded_sha" "$ANIME_EXPECTED_SHA" &&
             git diff --quiet "$recorded_sha" "$ANIME_EXPECTED_SHA" -- . \
               ':(exclude).github/workflows/ios-safari.yml' ':(exclude)tests/browser/ios-simulator-safari.cjs' \

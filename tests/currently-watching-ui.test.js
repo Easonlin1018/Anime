@@ -102,8 +102,9 @@ function runtime(list = [], options = {}) {
     const mainEntries = between(html, "const MAIN_ANIME_CATEGORIES", "function renderList(");
     const search = between(html, "function normalizeAnimeSearchText", "function animeProgress");
     vm.runInContext(indexFunctions.join("\n") + "\n" + search + "\n" + mainEntries, context);
+    node("score-tiers-section").hidden = true;
     const prefix = ui.slice(0, ui.indexOf("    const originalSaveAndRender"));
-    const uiFunctions = ["animeCategoryLabel", "animeCategoryOptions", "currentlyWatchingPage", "renderCurrentlyWatching", "showPage", "renderFilterChips", "renderStats",
+    const uiFunctions = ["animeCategoryLabel", "animeCategoryOptions", "currentlyWatchingPage", "renderCurrentlyWatching", "showPage", "renderFilterChips", "renderStats", "scorecardLabel", "renderScoreTiers",
         "sameAnimeDetailData", "animeDetailProgressText", "animeDetailHistory", "refreshAnimeDetailProgress"].map(name => productionFunction(ui, name, "    "));
     const poster = between(ui, "    const ANIME_POSTER_PLACEHOLDER", "    function renderReminders");
     const progress = between(ui, "    updateProgress = function", "    deleteAnime = function");
