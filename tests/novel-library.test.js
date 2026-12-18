@@ -99,7 +99,7 @@ test("adding a search result isolates manga and novel data, never infers title i
 test("round-trip, repeated backup merge and exact re-search leave manual fields, notes and volumes intact", () => {
     const source = seeded();
     const edited = withEntry(source,{ title:"自行修改書名",titleSource:"manual",titleManuallyEdited:true,
-        currentVolume:3,totalVolumes:5,notes,rating:8.5,updatedAt:second });
+        currentVolume:3,totalVolumes:5,novelManualFields:{totalVolumes:true},notes,rating:8.5,updatedAt:second });
     const restored = importInto([],edited,"replace");
     let again = restored;
     for (let i=0;i<3;i++) again = importInto(again,source);
@@ -169,4 +169,125 @@ test("a reserved novel ID cannot overwrite the same local ID with another provid
         assert.throws(() => V.mergeCloudPayloadThreeWay(null,cloud(a),cloud(b)),/來源識別碼/u);
     }
     assert.equal(onlyEntry(authentic).sourceId,id);
+});
+
+test("repeated merging of a newer catalog replica keeps authored volume totals, author and publisher", () => {
+    const source = candidate(id,{ totalVolumes:10 });
+    const edited = withEntry(seeded(source,first),{ currentVolume:12,totalVolumes:15,
+        author:"修正作者",publisher:"",notes,updatedAt:second });
+    const cleared = withEntry(edited,{ totalVolumes:null,author:"",notes:"",novelManualFields:{totalVolumes:true,author:true,publisher:true} });
+    const addedLater = seeded(source,third);
+    assert.equal(onlyEntry(addedLater).novelCatalogDefaults.totalVolumes,10);
+    for (const [state,expected] of [[edited,{totalVolumes:15,author:"修正作者",notes}],
+        [cleared,{totalVolumes:null,author:"",notes:""}]]) {
+        for (const [a,b] of [[state,addedLater],[addedLater,state]]) {
+            const sync = V.mergeCloudPayloadThreeWay(null,cloud(a),cloud(b));
+            assert.deepEqual(sync.conflicts,[]);
+            const firstMerge = importInto(a,b);
+            for (const works of [firstMerge,importInto(firstMerge,addedLater),sync.payload.works]) {
+                const entry = onlyEntry(works);
+                assert.equal(entry.currentVolume,12);
+                assert.equal(entry.totalVolumes,expected.totalVolumes);
+                assert.equal(entry.author,expected.author);
+                assert.equal(entry.publisher,"");
+                assert.equal(entry.notes,expected.notes);
+                assert.equal(entry.novelCatalogDefaults.totalVolumes,10);
+            }
+        }
+    }
+    const old = works => withEntry(works,{novelCatalogDefaults:undefined});
+    assert.equal(onlyEntry(importInto(old(edited),old(addedLater))).totalVolumes,15);
+    assert.equal(onlyEntry(V.mergeCloudPayloadThreeWay(null,cloud(old(edited)),cloud(old(addedLater))).payload.works).totalVolumes,15);
+});
+
+test("cloud sync asks for an exact pair when two valid novel volume edits become incompatible", () => {
+    const base = withEntry(seeded(candidate(id,{totalVolumes:20})),{currentVolume:5,notes});
+    const readMore = withEntry(base,{currentVolume:15,notes:"新筆記",updatedAt:second});
+    const reduceTotal = withEntry(base,{totalVolumes:10,author:"修正作者",updatedAt:third});
+    const volumes = entry => ({currentVolume:entry.currentVolume,totalVolumes:entry.totalVolumes});
+    for (const [a,b] of [[readMore,reduceTotal],[reduceTotal,readMore]]) {
+        const side = V.mergeCloudPayloadThreeWay(cloud(base),cloud(a),cloud(b));
+        assert.equal(side.conflicts.length,1);
+        const [conflict] = side.conflicts;
+        assert.deepEqual(conflict.path.slice(-2),["@fields","volumes"]);
+        assert.deepEqual(conflict.base.value,{currentVolume:5,totalVolumes:20});
+        assert.deepEqual(conflict.local.value,volumes(onlyEntry(a)));
+        assert.deepEqual(conflict.remote.value,volumes(onlyEntry(b)));
+        for (const [choice,winner] of [["local",a],["remote",b]]) {
+            const resolved = V.mergeCloudPayloadThreeWay(cloud(base),cloud(a),cloud(b),{
+                resolutions:{ [conflict.id]:choice }
+            });
+            assert.deepEqual(resolved.conflicts,[]);
+            const entry = onlyEntry(resolved.payload.works);
+            assert.deepEqual(volumes(entry),volumes(onlyEntry(winner)));
+            assert.equal(entry.notes,"新筆記");
+            assert.equal(entry.author,"修正作者");
+        }
+    }
+
+    // Even when the initial field preference is valid, a lower alternative must
+    // be presented as a pair so selecting it cannot produce a second conflict.
+    const changedA = withEntry(readMore,{totalVolumes:18});
+    const alternative = V.mergeCloudPayloadThreeWay(cloud(base),cloud(changedA),cloud(reduceTotal));
+    assert.equal(alternative.conflicts.length,1);
+    assert.deepEqual(alternative.conflicts[0].path.slice(-2),["@fields","volumes"]);
+    const compatible = V.mergeCloudPayloadThreeWay(cloud(base),cloud(readMore),cloud(withEntry(reduceTotal,{totalVolumes:16})));
+    assert.deepEqual(compatible.conflicts,[]);
+    assert.deepEqual(volumes(onlyEntry(compatible.payload.works)),{currentVolume:15,totalVolumes:16});
+
+    const downward = withEntry(readMore,{currentVolume:0,notes:"",updatedAt:third});
+    const authorEdit = withEntry(readMore,{author:"修正作者",updatedAt:fourth});
+    const combined = V.mergeCloudPayloadThreeWay(cloud(readMore),cloud(downward),cloud(authorEdit));
+    assert.deepEqual(combined.conflicts,[]);
+    assert.equal(onlyEntry(combined.payload.works).currentVolume,0);
+    assert.equal(onlyEntry(combined.payload.works).notes,"");
+    assert.equal(onlyEntry(combined.payload.works).author,"修正作者");
+});
+
+test("legacy volumes are used only when totalVolumes is missing and an explicit clear survives startup and backups", () => {
+    const legacy = [{workId:"legacy-book",mediaEntries:[{id:"legacy",mediaType:"novel",title,currentVolume:7,
+        volumes:6,notes,rating:8,createdAt:first,updatedAt:first}],createdAt:first}];
+    const loaded = V.migrateWorks([],legacy);
+    assert.equal(onlyEntry(loaded).currentVolume,7);
+    assert.equal(onlyEntry(loaded).totalVolumes,6);
+    const cleared = withEntry(loaded,{totalVolumes:null,updatedAt:second});
+    for (const works of [V.migrateWorks([],cleared),importInto([],cleared,"replace"),importInto(cleared,loaded)]) {
+        const entry = onlyEntry(works);
+        assert.equal(entry.volumes,6);
+        assert.equal(entry.totalVolumes,null);
+        assert.equal(entry.currentVolume,7);
+        assert.equal(entry.rating,8);
+        assert.equal(entry.notes,notes);
+    }
+});
+
+test("anime mirroring, backup restore and sync keep a novel sharing the same local ID with another medium", () => {
+    for (const sharedId of ["7132098",8457917]) {
+        const anime = V.migrateAnime({ id:sharedId,title,category:"watching",currentEpisode:9,notes:"動畫資料",
+            createdAt:first,updatedAt:first },first);
+        const novel = { id:sharedId,mediaType:"novel",title,currentVolume:7,notes:"小說資料",rating:8,createdAt:first,updatedAt:first };
+        const manga = { id:sharedId,mediaType:"manga",title,currentChapter:5,notes:"漫畫資料",createdAt:first,updatedAt:first };
+        for (const members of [[novel,{...anime,mediaType:"anime"},manga],[{...anime,mediaType:"anime"},manga,novel]]) {
+            const works = [{workId:"shared-legacy",title,mediaEntries:members,createdAt:first,updatedAt:first}];
+            const state = { ...cloud(works),animeList:[anime] };
+            const rawBackup = V.createBackup(state,{preserveStoredRecords:true});
+            const updatedAnime = { ...anime,currentEpisode:10,watched:10,updatedAt:second };
+            const migrated = V.migrateWorks([updatedAnime],works,second);
+            const replaced = V.importBackup(cloud([]),rawBackup,"replace").works;
+            const merged = V.importBackup({...state,animeList:[updatedAnime]},rawBackup,"merge").works;
+            const synced = V.mergeCloudPayloadThreeWay(state,{...state,animeList:[updatedAnime]},state).payload.works;
+            for (const snapshot of [migrated,replaced,merged,synced]) {
+                const result = snapshot[0].mediaEntries;
+                assert.equal(snapshot.length,1);
+                assert.equal(result.length,3);
+                assert.deepEqual(new Set(result.map(entry => entry.mediaType)),new Set(["anime","manga","novel"]));
+                assert.ok(result.every(entry => String(entry.id) === String(sharedId)));
+                assert.equal(result.find(entry => entry.mediaType === "novel").notes,"小說資料");
+                assert.equal(result.find(entry => entry.mediaType === "novel").currentVolume,7);
+                assert.equal(result.find(entry => entry.mediaType === "novel").rating,8);
+                assert.equal(result.find(entry => entry.mediaType === "manga").currentChapter,5);
+                assert.equal(result.find(entry => entry.mediaType === "anime").currentEpisode,snapshot === replaced ? 9 : 10);
+            }
+        }
+    }
 });

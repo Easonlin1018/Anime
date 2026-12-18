@@ -403,12 +403,15 @@
     function syncAnime(persistReferences = false) { works = V.migrateWorks(typeof animeList === "undefined" ? [] : animeList, works); if (persistReferences && window.__ANIME_STARTUP_STORAGE__?.persisted !== false) persist(); }
     function activeMediaEntries(work) { return (work?.mediaEntries || []).filter(entry => !entry.deletedAt); }
     function findWork(workId) { return works.find(work => String(work.workId) === String(workId)); }
-    function findWorkByMediaId(mediaId, includeDeleted = false) { return works.find(work => (includeDeleted ? work.mediaEntries : activeMediaEntries(work)).some(entry => String(entry.id) === String(mediaId))); }
+    function findWorkByMediaId(mediaId, includeDeleted = false, type = null) {
+        return works.find(work => (includeDeleted ? work.mediaEntries : activeMediaEntries(work))
+            .some(entry => (!type || entry.mediaType === type) && String(entry.id) === String(mediaId)));
+    }
     function findMedia(mediaId, includeDeleted = false) {
-        const work = findWorkByMediaId(mediaId,includeDeleted);
+        const work = findWorkByMediaId(mediaId,includeDeleted,"manga");
         if (work?.deletedAt && !includeDeleted) return null;
         const entries = includeDeleted ? work?.mediaEntries ?? [] : activeMediaEntries(work);
-        return entries.find(entry => String(entry.id) === String(mediaId)) || null;
+        return entries.find(entry => entry.mediaType === "manga" && String(entry.id) === String(mediaId)) || null;
     }
     function mediaTypes(work) { return new Set(activeMediaEntries(work).map(entry => entry.mediaType)); }
     function mediaBadges(work) { return ["anime","manga","novel"].filter(type => mediaTypes(work).has(type)).map(type => `<span class="v11-badge cross-media-badge" aria-label="${mediaLabels[type]}">${mediaLabels[type]}</span>`).join(""); }
@@ -529,7 +532,7 @@
     }
 
     function novelOpenAction(workId,mediaId,text) {
-        return `<button type="button" class="novel-action" data-open-work="${esc(workId)}" data-media-id="${esc(mediaId)}">${text}</button>`;
+        return `<button type="button" class="novel-action" data-open-type="novel" data-open-work="${esc(workId)}" data-media-id="${esc(mediaId)}">${text}</button>`;
     }
 
     function renderNovelResults() {
@@ -1181,7 +1184,7 @@
     function renderSearchResults(value) {
         const box=document.getElementById("cross-media-search-results");if(!box)return;
         const needle=String(value||"").trim();if(!needle){box.hidden=true;box.innerHTML="";return;}
-        const matches=V.searchWorks(works,needle).filter(work=>{const entries=activeMediaEntries(work);return entries.length>0&&!entries.some(entry=>entry.mediaType==="anime" && (typeof animeList!=="undefined"&&animeList.some(anime=>!anime.deletedAt&&String(anime.id)===String(entry.id))));});
+        const matches=V.searchWorks(works,needle).filter(work=>{const entries=activeMediaEntries(work);return !work.deletedAt&&work.category!=="_deleted"&&entries.length>0&&!entries.some(entry=>entry.mediaType==="anime" && (typeof animeList!=="undefined"&&animeList.some(anime=>!anime.deletedAt&&String(anime.id)===String(entry.id))));});
         box.hidden=!matches.length;box.innerHTML=matches.length?`<strong>跨媒體搜尋結果</strong>${matches.slice(0,12).map(work => {
             const manga = activeMediaEntries(work).find(entry => entry.mediaType === "manga");
             const title = manga ? mangaDisplayName(manga) : work.title;
@@ -1205,10 +1208,13 @@
         progress.insertAdjacentHTML("afterend", mangaSuggestionMarkup(work, anime.id));
         startMangaSuggestions(form);
     }
-    function openWorkDetail(workId, mediaId, fromHistory = false) {
+    function openWorkDetail(workId, mediaId, fromHistory = false, mediaType = null) {
         syncAnime(); const work=findWork(workId);if(!work)return;
         const entries=activeMediaEntries(work);
-        let media=entries.find(entry=>String(entry.id)===String(mediaId));
+        if (work.deletedAt || work.category === "_deleted") return;
+        const matches = entries.filter(entry => String(entry.id) === String(mediaId) && (!mediaType || entry.mediaType === mediaType));
+        if (mediaType && matches.length !== 1) return;
+        let media = matches.length > 1 ? matches.find(entry => entry.mediaType === "manga") : matches[0];
         if(!media){media=work.mediaEntries.length===1&&work.mediaEntries[0].mediaType==="manga"?work.mediaEntries[0].deletedAt?null:work.mediaEntries[0]:entries.find(entry=>entry.mediaType==="anime")||entries.find(entry=>entry.mediaType==="manga")||entries[0];}
         if(media?.mediaType==="anime"&&typeof window.openAnimeDetail==="function")return window.openAnimeDetail(media.id,false,fromHistory);
         const modal=document.getElementById("v11-detail-modal"),body=document.getElementById("v11-detail-body");if(!modal||!body)return;
@@ -1217,7 +1223,7 @@
         if (media?.mediaType === "novel") novelDrafts.set(body.querySelector(".cross-media-generic-form"),JSON.stringify(media));
         repaintMangaChapters();
         if (window.showAnimeDetailModal) window.showAnimeDetailModal({kind:"work",workId:String(work.workId),
-            mediaId:media ? String(media.id) : null},fromHistory);
+            mediaId:media ? String(media.id) : null,mediaType:media?.mediaType},fromHistory);
         else modal.hidden = false;
         startMangaSuggestions(body);
         if (media?.mediaType === "manga") {
@@ -1240,7 +1246,7 @@
         if (!work) return;
         const type = tab.dataset.mediaTab;
         const entry = activeMediaEntries(work).find(item => item.mediaType === type);
-        if (entry) return openWorkDetail(work.workId, entry.id);
+        if (entry) return openWorkDetail(work.workId, entry.id, false, type);
         const body = document.getElementById("v11-detail-body");
         body.innerHTML = workTabs(work, type) + renderMissingMedia(work, type);
         body.querySelector('[aria-selected="true"]')?.focus({ preventScroll:true });
@@ -1422,18 +1428,25 @@
                 <label>總冊數<input name="totalVolumes" type="number" min="1" placeholder="未知" value="${esc(media.totalVolumes??"")}"></label>
             </div>
             <label>筆記<textarea name="notes">${esc(media.notes)}</textarea></label>
+            <p class="tiny-note novel-save-status" role="status"></p>
             <button>儲存小說資料</button>
         </form>`;
     }
+    function novelFeedback(form,message) {
+        const status = form.querySelector(".novel-save-status");
+        status.textContent = message;
+        status.scrollIntoView({block:"nearest"});
+    }
     function saveNovelForm(form) {
+        if (!form.isConnected || form.closest("[hidden]")) return;
         const owners = works.filter(work => String(work.workId) === form.dataset.workId);
         const [work] = owners;
-        const matches = work?.mediaEntries.filter(item => String(item.id) === form.dataset.mediaId) || [];
+        const matches = work?.mediaEntries.filter(item => item.mediaType === "novel" && String(item.id) === form.dataset.mediaId) || [];
         const [entry] = matches;
         if (owners.length !== 1 || work.deletedAt || work.category === "_deleted" || matches.length !== 1 ||
             entry.mediaType !== "novel" || entry.deletedAt || entry.category === "_deleted" ||
             novelDrafts.get(form) !== JSON.stringify(entry)) {
-            return showToast("這本小說的資料已變更，請重新開啟再編輯。");
+            return novelFeedback(form,"這本小說的資料已變更，請重新開啟再編輯。");
         }
         const data = new FormData(form);
         const title = data.get("title").trim();
@@ -1441,19 +1454,25 @@
         const totalVolumes = data.get("totalVolumes") === "" ? null : Number(data.get("totalVolumes"));
         if (!title || !Number.isSafeInteger(currentVolume) || currentVolume < 0 ||
             (totalVolumes !== null && (!Number.isSafeInteger(totalVolumes) || totalVolumes < 1 || totalVolumes < currentVolume))) {
-            return showToast("請確認小說名稱和閱讀冊數。");
+            return novelFeedback(form,"請確認小說名稱和閱讀冊數，目前冊數不能超過總冊數。");
         }
         const updatedAt = new Date().toISOString();
         const rename = title !== entry.title ? {title,titleManuallyEdited:true,titleSource:"manual"} : {};
         const edited = {...entry,...rename,currentVolume,totalVolumes,updatedAt,
             author:data.get("author"),publisher:data.get("publisher"),notes:data.get("notes")};
+        if (V.verifiedNovelSource(entry)) {
+            for (const key of ["totalVolumes","author","publisher"]) {
+                if (edited[key] !== entry[key]) edited.novelManualFields = {...edited.novelManualFields,[key]:true};
+            }
+        }
         const next = {...work,...(work.mediaEntries.length === 1 && work.title === entry.title ? rename : {}),
             updatedAt,mediaEntries:work.mediaEntries.map(item => item === entry ? edited : item)};
         commitMangaWorks(works.map(item => item === work ? next : item));
         renderNovelPage();
-        openWorkDetail(work.workId,entry.id);
+        novelDrafts.set(form,JSON.stringify(V.normalizeMediaEntry(edited,"novel")));
+        document.getElementById("v11-detail-title").textContent = form.elements.title.value = title;
+        novelFeedback(form,"小說資料已儲存");
         window.requestAnimeAutoSync?.({persistedOnly:true});
-        showToast("小說資料已儲存");
     }
     function mangaLocalDateTime(value) {
         const date = new Date(value || NaN);
@@ -1749,7 +1768,7 @@
         mangaHistory = result.history;
         persist();
         renderMangaPage();
-        const work = findWorkByMediaId(mediaId);
+        const work = findWorkByMediaId(mediaId,false,"manga");
         if (!document.getElementById("v11-detail-modal")?.hidden) openWorkDetail(work.workId,mediaId);
         guideProgress?.();
     }
@@ -1809,7 +1828,7 @@
             const links=V.normalizeEbookLinks([...manga.ebookLinks,{platform,url,region,language,manuallyAdded:true}]);
             if(links.length===manga.ebookLinks.length)return showToast("網址無效，只接受 http／https");
             manga.ebookLinks=links;manga.updatedAt=new Date().toISOString();persist();
-            openWorkDetail(findWorkByMediaId(mediaId).workId,mediaId);
+            openWorkDetail(findWorkByMediaId(mediaId,false,"manga").workId,mediaId);
         });
     }
     function setMangaCompletion(mediaId, reset) {
@@ -1820,7 +1839,7 @@
             if (manga.totalChapters !== null) return updateMangaProgressLocked(manga.id, manga.totalChapters - manga.currentChapter);
             manga.readingStatus="completed";manga.updatedAt=new Date().toISOString();persist();
             appendContinueReading(document.getElementById("v11-continue-reading"));
-            openWorkDetail(findWorkByMediaId(manga.id).workId,manga.id);
+            openWorkDetail(findWorkByMediaId(manga.id,false,"manga").workId,manga.id);
         });
     }
     function searchMediaEvents(workId,mediaId){const work=findWork(workId),media=work?.mediaEntries.find(entry=>String(entry.id)===String(mediaId));if(!media||typeof window.searchEventsByMedia!=="function")return showToast("活動搜尋尚未載入");window.searchEventsByMedia(work,media);}
@@ -1864,7 +1883,7 @@
         if (remove) return deleteManga(remove);
         if (target.closest("[data-undo-manga-delete]")) return undoMangaDelete();
         const open = target.closest("[data-open-work]");
-        if (open) return openWorkDetail(open.dataset.openWork, open.dataset.mediaId);
+        if (open) return openWorkDetail(open.dataset.openWork, open.dataset.mediaId, false, open.dataset.openType);
         const tab = target.closest("[data-media-tab]");
         if (tab) return switchWorkTab(tab);
         const candidate = target.closest("[data-add-manga-suggestion]");
@@ -1906,7 +1925,14 @@
         }
         if (!form.matches(".cross-media-generic-form")) return;
         event.preventDefault();
-        return window.runAnimeStorageWrite(() => saveNovelForm(form));
+        return Promise.resolve(window.runAnimeStorageWrite(() => saveNovelForm(form))).then(result => {
+            if (result === false && form.isConnected) novelFeedback(form,"小說資料尚未儲存，請檢查本機儲存狀態。");
+        });
+    });
+
+    document.addEventListener("input",event => {
+        const form = event.target.closest(".cross-media-generic-form");
+        if (form) form.querySelector(".novel-save-status").textContent = "";
     });
 
     function mangaSchedules() {
@@ -1948,14 +1974,14 @@
         };
         applyPersistedSnapshot(read(V.WORKS_KEY), read(V.MANGA_HISTORY_KEY));
     }
-    function snapshotAnimeDeletion(animeId){const work=findWorkByMediaId(animeId,true),entry=work?.mediaEntries.find(item=>String(item.id)===String(animeId));if(!work||!entry)return null;return{workId:work.workId,mediaId:entry.id,entryDeletedAt:entry.deletedAt??null,entryUpdatedAt:entry.updatedAt??null,workUpdatedAt:work.updatedAt??null};}
-    function markAnimeDeleted(animeId, deletedAt = new Date().toISOString()){const work=findWorkByMediaId(animeId,true),entry=work?.mediaEntries.find(item=>String(item.id)===String(animeId));if(!entry)return false;entry.deletedAt=deletedAt;entry.updatedAt=deletedAt;work.updatedAt=deletedAt;persist();renderMangaPage();return true;}
-    function restoreAnime(animeId, restoredAt = new Date().toISOString()){const work=findWorkByMediaId(animeId,true),entry=work?.mediaEntries.find(item=>String(item.id)===String(animeId));if(!entry){syncAnime(true);return false;}entry.deletedAt=null;entry.updatedAt=restoredAt;work.updatedAt=restoredAt;persist();renderMangaPage();return true;}
-    function restoreAnimeDeletionSnapshot(snapshot){if(!snapshot)return false;const work=findWork(snapshot.workId)||findWorkByMediaId(snapshot.mediaId,true),entry=work?.mediaEntries.find(item=>String(item.id)===String(snapshot.mediaId));if(!work||!entry)return false;entry.deletedAt=snapshot.entryDeletedAt??null;entry.updatedAt=snapshot.entryUpdatedAt??entry.updatedAt;work.updatedAt=snapshot.workUpdatedAt??work.updatedAt;persist();renderMangaPage();return true;}
+    function snapshotAnimeDeletion(animeId){const work=findWorkByMediaId(animeId,true,"anime"),entry=work?.mediaEntries.find(item=>item.mediaType==="anime"&&String(item.id)===String(animeId));if(!work||!entry)return null;return{workId:work.workId,mediaId:entry.id,entryDeletedAt:entry.deletedAt??null,entryUpdatedAt:entry.updatedAt??null,workUpdatedAt:work.updatedAt??null};}
+    function markAnimeDeleted(animeId, deletedAt = new Date().toISOString()){const work=findWorkByMediaId(animeId,true,"anime"),entry=work?.mediaEntries.find(item=>item.mediaType==="anime"&&String(item.id)===String(animeId));if(!entry)return false;entry.deletedAt=deletedAt;entry.updatedAt=deletedAt;work.updatedAt=deletedAt;persist();renderMangaPage();return true;}
+    function restoreAnime(animeId, restoredAt = new Date().toISOString()){const work=findWorkByMediaId(animeId,true,"anime"),entry=work?.mediaEntries.find(item=>item.mediaType==="anime"&&String(item.id)===String(animeId));if(!entry){syncAnime(true);return false;}entry.deletedAt=null;entry.updatedAt=restoredAt;work.updatedAt=restoredAt;persist();renderMangaPage();return true;}
+    function restoreAnimeDeletionSnapshot(snapshot){if(!snapshot)return false;const work=findWork(snapshot.workId)||findWorkByMediaId(snapshot.mediaId,true,"anime"),entry=work?.mediaEntries.find(item=>item.mediaType==="anime"&&String(item.id)===String(snapshot.mediaId));if(!work||!entry)return false;entry.deletedAt=snapshot.entryDeletedAt??null;entry.updatedAt=snapshot.entryUpdatedAt??entry.updatedAt;work.updatedAt=snapshot.workUpdatedAt??work.updatedAt;persist();renderMangaPage();return true;}
     function syncAnimeReferences(){syncAnime(true);renderMangaPage();return works;}
     function eventContext(work,media){return{...media,workId:work.workId,aliases:[...new Set([...work.aliases,...media.aliases])],publisher:media.publisher};}
 
-    window.CrossMediaTracker={snapshot,replaceData,applyPersistedSnapshot,hydrateForAnimeWrite,renderMangaPage,renderNovelPage,renderSearchResults,enhanceAnimeDetail,openWorkDetail,findWorkByMediaId,snapshotAnimeDeletion,markAnimeDeleted,restoreAnime,restoreAnimeDeletionSnapshot,syncAnimeReferences,mediaBadgesForAnime(anime){const work=findWorkByMediaId(anime.id);return work?mediaBadges(work):'<span class="v11-badge" aria-label="動畫">🎬 動畫</span>';},appendContinueReading,appendMangaReminders,mangaCalendarItems,appendMangaStatistics,eventContext};
+    window.CrossMediaTracker={snapshot,replaceData,applyPersistedSnapshot,hydrateForAnimeWrite,renderMangaPage,renderNovelPage,renderSearchResults,enhanceAnimeDetail,openWorkDetail,findWorkByMediaId,snapshotAnimeDeletion,markAnimeDeleted,restoreAnime,restoreAnimeDeletionSnapshot,syncAnimeReferences,mediaBadgesForAnime(anime){const work=findWorkByMediaId(anime.id,false,"anime");return work?mediaBadges(work):'<span class="v11-badge" aria-label="動畫">🎬 動畫</span>';},appendContinueReading,appendMangaReminders,mangaCalendarItems,appendMangaStatistics,eventContext};
     // Keep derived work identities stable, without rewriting unchanged history at boot.
     if (window.__ANIME_STARTUP_STORAGE__?.persisted !== false && window.runAnimeStorageWrite) {
         void window.runAnimeStorageWrite(() => {

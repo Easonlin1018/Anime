@@ -963,6 +963,51 @@ async function acceptLocal(safari, preview, server) {
         return {active:active.length, raw:rows.length, history:history.length, restorePoints:updated.keys.length};
     });
 
+    const checkNovels = Number(release.split("-").at(-1)) >= 41;
+    if (checkNovels) await check("Japanese light novel search, Traditional Chinese metadata and one-click save",async () => {
+        await safari.domClick(nav("manga"),"open the library shortcut from Manga",true);
+        await safari.domClick("[data-novel-shortcut]","open the light novel bookshelf",true);
+        await safari.js(`
+            const actual = window.fetch.bind(window);
+            const claim = id => [{rank:"normal",mainsnak:{snaktype:"value",datavalue:{value:{id}}}}];
+            const book = (id,type) => ({id,labels:{"zh-tw":{value:"銀燈旅記"},ja:{value:"銀灯の旅"}},
+                claims:{P31:claim(type),P495:claim("Q17"),P407:claim("Q5287"),P50:claim("Q900005007")}});
+            window.fetch = async (request,options) => {
+                const url = new URL(request.url || request,location.href);
+                if (url.origin !== "https://www.wikidata.org") return actual(request,options);
+                const fields = url.searchParams;
+                if (fields.get("action") === "wbsearchentities" && fields.get("search") === "銀燈旅記") {
+                    return Response.json({search:[{id:"Q900005001"},{id:"Q900005003"}]});
+                }
+                if (fields.get("action") === "wbgetentities" && fields.get("ids") === "Q900005001|Q900005003") {
+                    return Response.json({entities:{Q900005001:book("Q900005001","Q104213567"),Q900005003:book("Q900005003","Q21198342")}});
+                }
+                if (fields.get("ids") === "Q900005007") {
+                    return Response.json({entities:{Q900005007:{id:"Q900005007",labels:{"zh-tw":{value:"秋山明"}}}}});
+                }
+                throw Error("Unexpected light novel query");
+            };
+        `);
+        await safari.enterSearchFixture("#novel-catalog-form input","銀燈旅記");
+        await safari.domClick("#novel-catalog-form button","submit the Japanese novel query",true);
+        await waitFor("typed novel result",() => safari.js(`
+            const cards = document.querySelectorAll("#novel-catalog-results article");
+            return cards.length === 1 && cards[0].querySelector("h3").textContent === "銀燈旅記"
+                && cards[0].innerText.includes("秋山明");
+        `),15_000);
+        await safari.domClick("[data-add-novel]","save the only novel, excluding the same-name manga",true);
+        await waitFor("one saved light novel",() => safari.js(`
+            const works = JSON.parse(localStorage.getItem(window.AnimeTrackerV11.WORKS_KEY));
+            const novels = works.flatMap(work => work.mediaEntries).filter(entry => entry.mediaType === "novel");
+            return novels.length === 1 && novels[0].sourceId === "Q900005001" && novels[0].title === "銀燈旅記"
+                && novels[0].originalTitle === "銀灯の旅" && novels[0].author === "秋山明" && novels[0].currentVolume === 0
+                && document.querySelectorAll("#novel-list [data-open-work]").length === 1;
+        `),15_000);
+        assert.deepEqual(await storage(safari),updated);
+        await screenshot(safari,"12-novel-shelf");
+        return {providerTransport:"Wikidata fixture replay",saved:1,matchingMangaExcluded:true,animeAndHistoryUnchanged:true};
+    });
+
     await check("Offline navigation, IndexedDB persistence and return online",async () => {
         await safari.navigate("about:blank");
         await server.stop();
@@ -970,6 +1015,11 @@ async function acceptLocal(safari, preview, server) {
         await safari.navigate(origin + appPath);
         await appReady(safari,origin,revision,release);
         assert.deepEqual(await storage(safari),updated);
+        if (checkNovels) await waitFor("offline light novel shelf",() => safari.js(`
+            const card = document.querySelector("#novel-list .novel-card");
+            return Boolean(card?.getClientRects().length && card.querySelector("h3").textContent === "銀燈旅記"
+                && card.innerText.includes("秋山明"));
+        `),15_000);
         await screenshot(safari,"04-offline-reopen");
         await server.listen(port);
         await verifyHttp(origin,revision,release);

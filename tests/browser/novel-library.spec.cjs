@@ -176,8 +176,15 @@ test("adds only the Japanese light novel, preserves other media, and reopens the
     await expect(form.locator('[name="author"]')).toHaveValue(novel.author);
     await expect(form.locator('[name="publisher"]')).toHaveValue(novel.publisher);
     await form.locator('[name="currentVolume"]').fill("3");
+    await form.locator('[name="totalVolumes"]').fill("2");
+    await form.getByRole("button",{name:"儲存小說資料",exact:true}).click();
+    await expect(form.getByRole("status")).toContainText("目前冊數不能超過總冊數");
+    expect(novels(await snapshot(page))[0].currentVolume).toBe(0);
+    await form.locator('[name="totalVolumes"]').fill("15");
+    await form.locator('[name="publisher"]').fill("自訂文庫");
     await form.locator('[name="notes"]').fill("讀到第三冊");
     await form.getByRole("button",{name:"儲存小說資料",exact:true}).click();
+    await expect(form.getByRole("status")).toHaveText("小說資料已儲存");
     await expect.poll(async () => novels(await snapshot(page))[0]?.currentVolume).toBe(3);
     await detail.getByRole("button",{name:"關閉詳細資料"}).click();
 
@@ -187,7 +194,8 @@ test("adds only the Japanese light novel, preserves other media, and reopens the
     await expect(results(page).locator("[data-add-novel]:enabled")).toHaveCount(0);
     const saved = await snapshot(page);
     expect(novels(saved)).toEqual([expect.objectContaining({
-        title:novel.title, originalTitle:novel.original, author:novel.author, publisher:novel.publisher,
+        title:novel.title, originalTitle:novel.original, author:novel.author, publisher:"自訂文庫",
+        totalVolumes:15,novelManualFields:expect.objectContaining({totalVolumes:true,publisher:true}),
         mediaType:"novel", sourceProvider:"wikidata", sourceId:novel.id,
         sourceUrl:"https://www.wikidata.org/wiki/" + novel.id, currentVolume:3, notes:"讀到第三冊"
     })]);
@@ -202,7 +210,37 @@ test("adds only the Japanese light novel, preserves other media, and reopens the
     await collection(page).locator("[data-open-work]").click();
     await expect(form.locator('[name="currentVolume"]')).toHaveValue("3");
     await expect(form.locator('[name="notes"]')).toHaveValue("讀到第三冊");
+    await expect(form.locator('[name="totalVolumes"]')).toHaveValue("15");
+    await expect(form.locator('[name="publisher"]')).toHaveValue("自訂文庫");
     expect(await snapshot(page)).toEqual(saved);
+});
+
+test("same local IDs in a shared work keep the novel editable without rewriting its anime sibling", async ({page,context}) => {
+    const library = seededLibrary();
+    const owner = library.works.find(work => work.mediaEntries.some(entry => entry.mediaType === "anime"));
+    const id = library.anime[0].id;
+    owner.mediaEntries.unshift({id,mediaType:"novel",title:"手動小說",author:"原作者",currentVolume:3,volumes:6,notes:"原筆記",
+        rating:9,createdAt:time,updatedAt:time});
+    const release = await prepare(page,context,{library});
+    const before = await snapshot(page);
+    expect(before.anime).toMatchObject(library.anime);
+    await collection(page).locator("[data-open-work]").click();
+    const form = page.locator(".cross-media-generic-form");
+    await expect(form.locator('[name="title"]')).toHaveValue("手動小說");
+    await expect(form.locator('[name="totalVolumes"]')).toHaveValue("6");
+    await form.locator('[name="totalVolumes"]').fill("");
+    await form.locator('[name="currentVolume"]').fill("4");
+    await form.getByRole("button",{name:"儲存小說資料"}).click();
+    await expect(form.getByRole("status")).toHaveText("小說資料已儲存");
+    await page.reload({waitUntil:"domcontentloaded"});
+    await appReady(page,release);
+    const state = await snapshot(page);
+    expect(state.anime).toEqual(before.anime);
+    expect(state.history).toEqual(library.history);
+    expect(novels(state)).toEqual([expect.objectContaining({id,title:"手動小說",currentVolume:4,totalVolumes:null,
+        notes:"原筆記",rating:9})]);
+    const entries = state.works.find(work => work.workId === owner.workId).mediaEntries;
+    expect(entries.filter(entry => entry.mediaType === "anime" && entry.id === id)).toHaveLength(1);
 });
 
 test("prefers catalog Chinese, labels machine translations, and keeps the original on a translation outage", async ({page,context}) => {

@@ -3024,7 +3024,7 @@
             ...common,
             author:String(entry?.author || ""),
             publisher:String(entry?.publisher || ""),
-            totalVolumes:nullableNumber(entry?.totalVolumes ?? entry?.volumes),
+            totalVolumes:nullableNumber(Object.hasOwn(entry || {},"totalVolumes") ? entry.totalVolumes : entry?.volumes),
             currentVolume:Math.max(0, numberOr(entry?.currentVolume)),
             rating:entry?.rating ?? null,
             notes:String(entry?.notes ?? entry?.note ?? ""),
@@ -3104,7 +3104,7 @@
                 }
                 if (externalId) merged.sourceId = externalId;
                 const refreshed = normalizeMediaEntry(merged, "anime", now);
-                const index = found.work.mediaEntries.findIndex(entry => String(entry.id) === String(found.entry.id));
+                const index = found.work.mediaEntries.findIndex(entry => entry.mediaType === "anime" && String(entry.id) === String(found.entry.id));
                 found.work.mediaEntries[index] = refreshed;
                 if (!found.work.title || (!found.work.titleManuallyEdited && found.work.title === previousEntryTitle)) found.work.title = anime.title;
                 found.work.aliases = [...new Set([...found.work.aliases, anime.title, ...anime.aliases].filter(Boolean))];
@@ -3156,6 +3156,18 @@
     const novelMediaId = id => "novel:wikidata:" + id;
     const novelWorkId = id => "work:" + novelMediaId(id);
     const novelDeleted = record => Boolean(record?.deletedAt || record?.category === "_deleted");
+    const novelCatalogFields = ["totalVolumes","author","publisher"];
+    const novelVolumeFields = ["currentVolume","totalVolumes","volumes"];
+    const novelTotalVolumes = record => nullableNumber(Object.hasOwn(record,"totalVolumes") ? record.totalVolumes : record.volumes);
+    const invalidNovelVolumeBounds = (current,total) => total !== null && current !== null && current > total;
+
+    function protectNovelVolumeBounds(entry, left, right) {
+        const current = nullableNumber(entry.currentVolume);
+        const total = novelTotalVolumes(entry);
+        const preexisting = record => nullableNumber(record.currentVolume) === current && novelTotalVolumes(record) === total;
+        return invalidNovelVolumeBounds(current,total) && ![left,right].some(preexisting)
+            ? { ...entry,totalVolumes:null } : entry;
+    }
 
     function verifiedNovelEvidence(evidence, id) {
         if (evidence?.id !== id) return null;
@@ -3224,11 +3236,13 @@
         const text = value => typeof value === "string" ? value.trim() : "";
         const title = text(candidate.title), originalTitle = text(candidate.originalTitle);
         const aliases = [originalTitle,...arrayOf(candidate.aliases).map(text)].filter(Boolean);
+        const catalog = { id,capturedAt:iso(now),totalVolumes:positiveMangaNumber(candidate.totalVolumes),
+            author:text(candidate.author),publisher:text(candidate.publisher) };
         const work = createStandaloneWork("novel",{
             id:novelMediaId(id), workId:novelWorkId(id), title, originalTitle, aliases,
-            titleSource:text(candidate.titleSource), author:text(candidate.author), publisher:text(candidate.publisher),
+            titleSource:text(candidate.titleSource), author:catalog.author, publisher:catalog.publisher,
             coverUrl:trustedMangaCover(candidate.coverUrl),
-            totalVolumes:positiveMangaNumber(candidate.totalVolumes),
+            totalVolumes:catalog.totalVolumes, novelCatalogDefaults:catalog,
             sourceProvider:"wikidata", sourceId:id, sourceUrl:novelSourceUrl(id), sourceFormat:"LIGHT_NOVEL",
             dataSource:"Wikidata", novelEvidence:evidence
         },now);
@@ -4947,7 +4961,7 @@
         return result;
     }
 
-    const novelInitialReading = { currentVolume:0, totalVolumes:null, rating:null, notes:"" };
+    const novelInitialReading = { currentVolume:0, rating:null, notes:"" };
 
     function sameCatalogNovel(left, right) {
         const source = verifiedNovelSource(left);
@@ -4970,6 +4984,36 @@
         return savedBackupTime(right) < savedBackupTime(left) ? right : left;
     }
 
+    function novelCatalogSnapshot(entry) {
+        const recorded = entry.novelCatalogDefaults;
+        const values = record => ({ totalVolumes:positiveMangaNumber(record.totalVolumes),
+            author:typeof record.author === "string" ? record.author : "", publisher:typeof record.publisher === "string" ? record.publisher : "" });
+        if (recorded?.id === entry.sourceId && Number.isFinite(savedBackupTime(recorded?.capturedAt))) {
+            return { id:recorded.id,capturedAt:recorded.capturedAt,...values(recorded) };
+        }
+        // Pre-snapshot catalog copies can identify their defaults only before any edit.
+        if (entry.createdAt === entry.updatedAt && Number.isFinite(savedBackupTime(entry.createdAt))) {
+            return { id:entry.sourceId,capturedAt:entry.createdAt,...values(entry) };
+        }
+        return null;
+    }
+
+    function mergeNovelCatalogFields(left,right,resolve) {
+        const a = novelCatalogSnapshot(left), b = novelCatalogSnapshot(right);
+        const newer = !b || (a && (savedBackupTime(a.capturedAt) > savedBackupTime(b.capturedAt)
+            || (savedBackupTime(a.capturedAt) === savedBackupTime(b.capturedAt) && syncFingerprint(a) >= syncFingerprint(b)))) ? a : b;
+        const fields = {}, manual = {};
+        for (const field of novelCatalogFields) {
+            const leftEdited = left.novelManualFields?.[field] === true || (a ? left[field] !== a[field] : Object.hasOwn(left,field));
+            const rightEdited = right.novelManualFields?.[field] === true || (b ? right[field] !== b[field] : Object.hasOwn(right,field));
+            const value = resolve(field,leftEdited,rightEdited,newer?.[field]);
+            if (value !== syncMissing && value !== undefined) fields[field] = value;
+            if (leftEdited || rightEdited) manual[field] = true;
+        }
+        return { ...fields, ...(newer ? { novelCatalogDefaults:newer } : {}),
+            ...(Object.keys(manual).length ? { novelManualFields:manual } : {}) };
+    }
+
     function novelEntryTombstone(entry, work) {
         if (novelDeleted(entry)) return entry;
         if (novelDeleted(work)) return { deletedAt:work.deletedAt,category:work.category };
@@ -4982,12 +5026,17 @@
         const removal = left && right ? (savedBackupTime(right.deletedAt) > savedBackupTime(left.deletedAt) ? right : left) : left || right;
         const result = removal ? { ...metadata,deletedAt:removal.deletedAt ?? null,
             ...(removal.category === "_deleted" ? { category:"_deleted" } : {}) } : metadata;
-        if (!sameCatalogNovel(current,incoming) || current.createdAt === incoming.createdAt) return result;
+        if (!sameCatalogNovel(current,incoming)) return result;
+        const catalog = mergeNovelCatalogFields(current,incoming,(field,leftEdited,rightEdited,sourceDefault) => {
+            if (leftEdited !== rightEdited) return leftEdited ? current[field] : incoming[field];
+            return leftEdited || sourceDefault === undefined ? winner[field] : sourceDefault;
+        });
+        if (current.createdAt === incoming.createdAt) return protectNovelVolumeBounds({ ...result,...catalog },current,incoming);
 
         // Independently added editions have no shared ancestor in a two-way backup.
         // A catalog default cannot erase reading data from the other copy.
         const other = winner === current ? incoming : current;
-        const replica = { ...result };
+        const replica = { ...result,...catalog };
         for (const [field,initial] of Object.entries(novelInitialReading)) {
             if (winner[field] === initial && other[field] != null) replica[field] = other[field];
         }
@@ -4998,11 +5047,11 @@
         }
         replica.createdAt = earliestNovelTimestamp(current.createdAt,incoming.createdAt);
         replica.addedAt = earliestNovelTimestamp(current.addedAt,incoming.addedAt);
-        return replica;
+        return protectNovelVolumeBounds(replica,current,incoming);
     }
 
     function mergeWorks(local, incoming) {
-        const mediaKey = entry => JSON.stringify([entry.mediaType === "novel",String(entry.id)]);
+        const mediaKey = entry => JSON.stringify([entry.mediaType,String(entry.id)]);
         const map = new Map(arrayOf(local).map(work => { const normalized=normalizeWork(work); return [String(normalized.workId), normalized]; }));
         arrayOf(incoming).map(work => normalizeWork(work)).forEach(remote => {
             const current = map.get(String(remote.workId));
@@ -5738,6 +5787,33 @@
             if (selection !== "local") conflicts.push({ id, path, kind, base:display(before), local:display(left), remote:display(right) });
             return left;
         }
+        function reconcileNovelSyncVolumes(before,left,right,merged,path,start) {
+            if (novelDeleted(merged) || [left,right].some(entry => invalidNovelVolumeBounds(nullableNumber(entry.currentVolume),novelTotalVolumes(entry)))) {
+                return protectNovelVolumeBounds(merged,left,right);
+            }
+            const volumePaths = new Map(novelVolumeFields.map(field => [JSON.stringify([...path,field]),field]));
+            const pending = new Map();
+            for (let i = start; i < conflicts.length; i++) {
+                const change = conflicts[i], field = volumePaths.get(change.id);
+                if (field) pending.set(field,[change.local,change.remote].map(option => option.present ? option.value : syncMissing));
+            }
+            const options = field => pending.get(field) || [readSyncField(merged,field)];
+            const numeric = value => nullableNumber(value === syncMissing ? null : value);
+            const totals = options("totalVolumes").flatMap(total => total === syncMissing ? options("volumes") : [total]);
+            if (!options("currentVolume").some(current => totals.some(total => invalidNovelVolumeBounds(numeric(current),numeric(total))))) {
+                return merged;
+            }
+            // Any incompatible combination makes the two volumes a single choice.
+            // Leave unrelated per-field conflicts and their resolutions intact.
+            for (let i = conflicts.length - 1; i >= start; i--) {
+                if (volumePaths.has(conflicts[i].id)) conflicts.splice(i,1);
+            }
+            const selected = conflict(syncPick(before,novelVolumeFields),syncPick(left,novelVolumeFields),
+                syncPick(right,novelVolumeFields),[...path,"@fields","volumes"],"field");
+            const result = { ...merged };
+            for (const field of novelVolumeFields) delete result[field];
+            return { ...result,...selected };
+        }
         function mergeValue(before, left, right, path, { kind = "field", nested = false, localBefore = before } = {}) {
             // The durable download may normalize a local field differently from its cloud ancestor.
             if (syncEqual(left,right) || syncEqual(left,localBefore)) return right;
@@ -5811,6 +5887,10 @@
             const mirror = animeMirror(entry);
             return mirror ? Object.fromEntries(Object.entries(entry).filter(([key]) => !mirror.keys.has(key))) : entry;
         };
+        const withoutNovelCatalog = entry => {
+            const { totalVolumes,author,publisher,novelCatalogDefaults,novelManualFields,...record } = entry;
+            return record;
+        };
 
         const workMaps = records("works", work => syncRecordId(work.workId));
         const workMetadata = work => {
@@ -5829,16 +5909,18 @@
         const media = mergeRecordMaps(mediaMaps,(before,hydrated,left,right,key) => {
             const [type,id] = JSON.parse(key);
             const path = ["works","mediaEntries",type,id];
+            const conflictStart = conflicts.length;
             let a = left.entry, b = right.entry, original = before.entry || {}, deviceOriginal = hydrated.entry || {};
-            if (type === "novel") {
-                assertNovelCopyIdentity(a,b);
-                if (!before.entry && !hydrated.entry && sameCatalogNovel(a,b)) {
-                    const createdAt = earliestNovelTimestamp(a.createdAt,b.createdAt);
-                    const addedAt = earliestNovelTimestamp(a.addedAt,b.addedAt);
-                    a = { ...a,createdAt,addedAt };
-                    b = { ...b,createdAt,addedAt };
-                    original = deviceOriginal = novelInitialReading;
-                }
+            if (type === "novel") assertNovelCopyIdentity(a,b);
+            const catalogNovel = type === "novel" && sameCatalogNovel(a,b);
+            const independent = catalogNovel && !before.entry && !hydrated.entry;
+            if (independent) {
+                const createdAt = earliestNovelTimestamp(a.createdAt,b.createdAt);
+                const addedAt = earliestNovelTimestamp(a.addedAt,b.addedAt);
+                // Capture older unstamped catalog snapshots before aligning the two creation dates.
+                a = { ...a,novelCatalogDefaults:novelCatalogSnapshot(a),createdAt,addedAt };
+                b = { ...b,novelCatalogDefaults:novelCatalogSnapshot(b),createdAt,addedAt };
+                original = deviceOriginal = novelInitialReading;
             }
             const restoreType = ["anime","manga"].includes(type) ? type : null;
             const forced = syncRecordLifecycle(original,deviceOriginal,a,b,restoreType);
@@ -5847,8 +5929,20 @@
                     : mergeValue(readSyncField(before,"owner"),left.owner,right.owner,[...path,"owner"],
                         { kind:"owner", localBefore:readSyncField(hydrated,"owner") });
             const fields = type === "anime" ? syncAnimeFields : type === "manga" ? syncMangaFields : type === "novel" ? syncNovelFields : {};
-            return { owner,entry:mergeRecord(withoutAnimeMirror(original),withoutAnimeMirror(deviceOriginal),
-                withoutAnimeMirror(a),withoutAnimeMirror(b),path,fields,restoreType) };
+            if (catalogNovel) {
+                const catalog = mergeNovelCatalogFields(a,b,(field,leftEdited,rightEdited,sourceDefault) => {
+                    if (independent && leftEdited !== rightEdited) return leftEdited ? a[field] : b[field];
+                    if (independent && !leftEdited && !rightEdited && sourceDefault !== undefined) return sourceDefault;
+                    return mergeValue(readSyncField(original,field),readSyncField(a,field),readSyncField(b,field),[...path,field],
+                        { localBefore:readSyncField(deviceOriginal,field) });
+                });
+                const merged = mergeRecord(withoutNovelCatalog(original),withoutNovelCatalog(deviceOriginal),
+                    withoutNovelCatalog(a),withoutNovelCatalog(b),path,fields,restoreType);
+                return { owner,entry:reconcileNovelSyncVolumes(original,a,b,{ ...merged,...catalog },path,conflictStart) };
+            }
+            const merged = mergeRecord(withoutAnimeMirror(original),withoutAnimeMirror(deviceOriginal),
+                withoutAnimeMirror(a),withoutAnimeMirror(b),path,fields,restoreType);
+            return { owner,entry:type === "novel" ? reconcileNovelSyncVolumes(original,a,b,merged,path,conflictStart) : merged };
         },(before,after) => before.owner === after.owner
             && syncEqual(withoutAnimeMirror(before.entry),withoutAnimeMirror(after.entry)));
         const mergedWorkMap = new Map(works.map(work => [backupId(work.workId),work]));

@@ -977,7 +977,7 @@ window.animeUiReady = (async function () {
             && document.getElementById("v11-detail-form")?.dataset.id === detail.id) return;
         closeV11Modals({ fromHistory:true });
         if (changed) displayNavigationPage(page, fragment?.id);
-        if (detail?.kind === "work") window.CrossMediaTracker?.openWorkDetail?.(detail.workId,detail.mediaId,true);
+        if (detail?.kind === "work") window.CrossMediaTracker?.openWorkDetail?.(detail.workId,detail.mediaId,true,detail.mediaType);
         else if (detail) openAnimeDetail(detail.id, detail.expandThemes, true);
     }
 
@@ -2389,11 +2389,21 @@ window.animeUiReady = (async function () {
         return "{" + keys.map(key => JSON.stringify(key) + ":" + comparableCloudSnapshot(value[key])).join(",") + "}";
     }
 
-    function chooseCloudConflicts(conflicts) {
+    function chooseCloudConflicts(conflicts,localWorks) {
         const choices = {};
         for (const conflict of conflicts) {
-            const label = conflict.path.map(String).join(" › ");
-            const shown = side => side.present ? JSON.stringify(side.value) : "無此欄位";
+            const [,scope,type,id,group,field] = conflict.path;
+            const volumes = scope === "mediaEntries" && type === "novel" && group === "@fields" && field === "volumes";
+            const book = volumes && localWorks?.flatMap(work => work.mediaEntries || [])
+                .find(item => item.mediaType === "novel" && String(item.id) === String(id));
+            const label = volumes ? "小說閱讀冊數 · " + String(book?.title || id).replace(/\s+/gu," ").slice(0,100)
+                : conflict.path.map(String).join(" › ");
+            const shown = side => {
+                if (!side.present) return "無此欄位";
+                if (!volumes) return JSON.stringify(side.value);
+                const total = Object.hasOwn(side.value,"totalVolumes") ? side.value.totalVolumes : side.value.volumes;
+                return (side.value.currentVolume ?? 0) + "／" + (total ?? "未知") + " 冊";
+            };
             const local = shown(conflict.local);
             const remote = shown(conflict.remote);
             const chosen = prompt(label + "\n1 保留此裝置：" + local + "\n2 保留雲端：" + remote, "");
@@ -2487,7 +2497,7 @@ window.animeUiReady = (async function () {
                 : V.mergeCloudPayloadThreeWay(remoteBaseline,local,remote,{localBaseline});
             if (merge.conflicts.length) {
                 if (automatic) return renderSyncStatus("兩邊修改了同一資料。請按「立即同步」處理衝突。");
-                const resolutions = chooseCloudConflicts(merge.conflicts);
+                const resolutions = chooseCloudConflicts(merge.conflicts,local.works);
                 if (!resolutions) return renderSyncStatus("同步尚未完成。兩邊資料仍保留。");
                 merge = V.mergeCloudPayloadThreeWay(remoteBaseline,local,remote,{resolutions,localBaseline});
                 if (merge.conflicts.length) throw Error("仍有資料衝突需要處理。");
