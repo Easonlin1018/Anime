@@ -7,6 +7,11 @@ on:
       - '.github/workflows/ios-native-prototype.yml'
       - 'IOS.md'
   workflow_dispatch:
+    inputs:
+      apple_silicon:
+        description: Use the Home Screen simulator host for the candidate
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,7 +31,7 @@ jobs:
         include:
           - target: candidate
             label: candidate
-            runner: macos-15-intel
+            runner: ${{ inputs.apple_silicon && 'macos-15' || 'macos-15-intel' }}
           - target: hosted-v7
             label: hosted v7 reference
             runner: macos-26
@@ -43,11 +48,11 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
-      - name: Select the tested Intel Xcode
+      - name: Select the iOS 26.2 toolchain
         if: matrix.target == 'candidate'
         shell: bash
         run: |
-          test "$(uname -m)" = x86_64
+          test "$(uname -m)" = "${{ matrix.runner == 'macos-15' && 'arm64' || 'x86_64' }}"
           printf 'DEVELOPER_DIR=%s\n' /Applications/Xcode_26.3.app/Contents/Developer >> "$GITHUB_ENV"
       - name: Record the Safari simulator toolchain
         shell: bash

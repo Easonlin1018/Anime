@@ -1,5 +1,28 @@
 # Anime Tracker 開發交接
 
+## v42 輕小說主導覽
+
+從正式 v41 基準 `6ed25db32d362d98bcb114ee3fc0a860e82b67b6` 建立候選 `831bb4c310353c995bf50612f01e87925d9fc143`。#45 評分系統保持獨立草稿。
+
+- 「輕小說」直接顯示在「漫畫」右邊。首頁一鍵進入，不必打開「更多頁面」。漫畫頁「輕小說書架」保留。
+- 六個入口使用相同頁面名稱。窄螢幕調整首尾欄寬，保持單列和至少 44 × 44 的觸控區。從已展開的選單切到主要頁面會收起選單。
+- v41 原始網址和既有書架、進度、筆記及離線資料保留。新增 v41 → v42 升級路徑及 iPhone Safari 直接從主導覽收藏的測試。
+
+本機 Chromium、觸控 Chromium、Firefox、手機 WebKit 的八種寬度測試已通過，涵蓋 320、360、375、376、390、760、761、1280 像素。
+
+### 審查與驗收
+
+- 首次候選 `b35b2180b35942dc60de96de156d4cde73b3569f` 的導航有延遲載入問題。進入漫畫後立即點回動畫或使用瀏覽器返回，書架載入完成可能再次跳頁。Sentinel 在 Chromium 和 WebKit 獨立重現。我在 WebKit 亦確認兩項失敗，並在新版本取消過時的換頁請求。初版工作已取消，未沿用初版模擬器結果。
+- 第二版 `8d092ce8e05a99c74511c0d29f1f35bbe2bfd5cc` 的 [Linux Firefox 驗收](https://github.com/Easonlin1018/Anime/actions/runs/50446559459/artifacts/17293805443) 發現 320px 時兩側按鈕的文字會換行。四個中文字寬 49px，原本只剩 48.93px 可用。修正版保留 53px 給兩側按鈕，補測 375px 和 376px。前版 iPhone 主畫面通過，Safari 初次開站逾時。最新候選獨立重跑所有驗收。
+- Sentinel `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 在新候選複驗 8 項通過，包括書架延後載入、返回、切換其他頁和舊收藏資料。核心與正式 v41 相同。
+- Scout `01a25af0-d43a-74a3-8d40-c074640489ff` 用 320 和 390px 觸控 WebKit 直接開啟輕小說、切換分頁、返回、前進及離線重開。原書架、筆記和輸入中的搜尋文字均依預期保留。
+- Palette `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d` 驗證深淺主題及 320、390、761 和 1280 像素的畫面。在 320px 的畫面，左右兩個按鈕各寬 53.06px，中間四個各寬 44.22px，六個都能直接點按。
+- 修正延遲導覽後，第二版四種瀏覽器的回歸測試 8／8 通過。可用 `npx playwright test tests/browser/novel-library.spec.cjs tests/browser/navigation-resume.spec.cjs` 重測。
+- [Web 驗收](https://github.com/Easonlin1018/Anime/actions/runs/50448207450) Node 754／754，本機 WebKit 升級 45／45，包含 v41 升級與中斷復原。瀏覽器 384／384、Edge 升級 46／46 及容量復原通過。
+- [主畫面驗收](https://github.com/Easonlin1018/Anime/actions/runs/50448207516/artifacts/17294101694) iPhone 17、iOS 26.2 安裝、獨立開啟、停用來源後離線重開皆為 v42，首次入口為 /Anime/，未經預備頁。
+- [Safari 驗收](https://github.com/Easonlin1018/Anime/actions/runs/50448207455) 仍待確認。首次出現下載逾時，第二次未能建立 Safari 工作階段。改用與主畫面相同的 Apple 晶片環境重測，保留產品與驗收條件。
+- 正式站目前為 v41。此候選仍在 [PR #47](https://github.com/Easonlin1018/Anime/pull/47) 草稿，尚未合併或實機驗收。
+
 ## v41 日本輕小說書架
 
 [PR #46](https://github.com/Easonlin1018/Anime/pull/46) 已合併。台北時間 2026-12-19 11:58，[GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/50440505073) 已發布到[正式站](https://easonlin1018.github.io/Anime/)。產品 b04415246fd6d9020c08124b5996042cece67de4，合併與部署 72480d18946acd11e614beabd860879a75994dfc。正式站 16 項資源與候選完全一致，包含入口、Service Worker、7 項版本檔案與活動資料。評分與分級圖 [PR #45](https://github.com/Easonlin1018/Anime/pull/45) 保留草稿，與 v41 有版本入口及測試檔衝突，日後整合需重新驗收。
