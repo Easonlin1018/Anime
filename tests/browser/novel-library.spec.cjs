@@ -24,7 +24,7 @@ const entity = (id,names,claims = {}) => ({
 const japaneseNovel = { P31:[item("Q104213567")], P495:[item("Q17")], P407:[item("Q5287")] };
 const records = [
     entity(novel.id,{"zh-tw":novel.title,"zh-hant":novel.alternate,ja:novel.original,en:"Silver Lamp Chronicle"},{
-        ...japaneseNovel, P50:[item(novel.authorId)], P123:[item(novel.publisherId)]
+        ...japaneseNovel, P2635:[item("Q1238720")], P50:[item(novel.authorId)], P123:[item(novel.publisherId)]
     }),
     entity("Q900005002",{"zh-tw":novel.title + "動畫版"},{...japaneseNovel,P31:[item("Q63952888"),item("Q104213567")]}),
     entity("Q900005003",{"zh-tw":novel.title + "漫畫版"},{...japaneseNovel,P31:[item("Q21198342")]}),
@@ -100,6 +100,15 @@ async function prepare(page,context,{holdOlder = false,library} = {}) {
                 });
             }
             if (action === "wbgetentities") {
+                if (props.includes("sitelinks") && fixture.pauseVolume) {
+                    fixture.pending=true;
+                    await olderGate;
+                }
+                if (props.includes("sitelinks") && fixture.failVolume) return new Response(null,{status:503});
+                for (const id of ids) {
+                    const claim = entities[id]?.claims?.P2635?.[0];
+                    if (claim) claim.mainsnak.datavalue.value = {amount:"+"+(fixture.nextCount || 7),unit:"http://www.wikidata.org/entity/Q1238720"};
+                }
                 return Response.json({
                     entities:Object.fromEntries(ids.map(id => [id,entities[id] || {id,missing:""}])),success:1
                 });
@@ -344,4 +353,84 @@ test("a failed novel write leaves the collection unchanged and can be retried", 
     await add.click();
     await expect(collection(page)).toHaveCount(1);
     expect(novels(await snapshot(page))).toHaveLength(1);
+});
+
+test("stored novels check published volumes automatically, keeping personal fields and surviving a provider outage", async ({page,context}) => {
+    const library = seededLibrary();
+    const V = require(require("../release-path.cjs")("v11-core.js"));
+    const added = V.addSearchedNovel(library.works,{
+        title:"只在自己書架上的名稱",sourceId:novel.id,sourceProvider:"wikidata",sourceFormat:"LIGHT_NOVEL",
+        sourceUrl:"https://www.wikidata.org/wiki/"+novel.id,mediaType:"novel",
+        novelEvidence:{id:novel.id,classes:["Q104213567"],countries:["Q17"],languages:["Q5287"]}
+    },time);
+    Object.assign(added.entry,{currentVolume:3,totalVolumes:15,novelManualFields:{totalVolumes:true},
+        titleManuallyEdited:true,notes:"仍在讀第三卷",rating:8});
+    library.works = added.works;
+    await prepare(page,context,{library});
+    const info = collection(page).locator("[data-novel-publication]");
+    await expect(info).toContainText("日版已出 7 卷");
+    await expect(info).toContainText("還有 4 卷");
+    const state = await snapshot(page);
+    expect(novels(state)[0]).toMatchObject({currentVolume:3,totalVolumes:15,notes:"仍在讀第三卷",rating:8,title:"只在自己書架上的名稱"});
+    const lookups = () => page.evaluate(()=>window.novelCatalogFixture.calls.filter(call=>call.props?.includes("sitelinks")));
+    expect(await lookups()).toEqual([expect.objectContaining({ids:[novel.id],query:null})]);
+    await collection(page).locator("[data-open-work]").click();
+    const form = page.locator("#v11-detail-body .cross-media-generic-form");
+    await expect(form.locator("[data-volume-detail]")).toContainText("日版已出 7 卷");
+    await expect(form.locator('[name="totalVolumes"]')).toHaveValue("15");
+    await form.locator('[name="notes"]').fill("這段還沒送出");
+    await page.evaluate(() => {
+        window.novelCatalogFixture.nextCount=9;
+        const originalNow=Date.now;
+        Date.now=()=>originalNow()+7*3600_000;
+        window.dispatchEvent(new Event("online"));
+    });
+    await expect(info).toContainText("已出 9 卷");
+    await expect(form.locator("[data-volume-detail]")).toContainText("還有 6 卷");
+    await expect(form.locator('[name="notes"]')).toHaveValue("這段還沒送出");
+    expect((await lookups()).length).toBe(2);
+    expect(await snapshot(page)).toEqual(state);
+    await page.evaluate(()=>{window.novelCatalogFixture.failVolume=true;const now=Date.now;Date.now=()=>now()+7*3600_000;
+        window.dispatchEvent(new Event("online"));});
+    await expect(info).toContainText("上次查到");
+    await expect(info).toContainText("已出 9 卷");
+    expect(await snapshot(page)).toEqual(state);
+    await page.evaluate(()=>{const now=Date.now;Date.now=()=>now()-14*3600_000;});
+});
+
+test("a newly collected novel retains its published count offline without inventing a final volume",async ({page,context}) => {
+    const release = await prepare(page,context);
+    await search(page,novel.title);
+    await expect(results(page)).toContainText("已出 7 卷");
+    await results(page).locator("[data-add-novel]").click();
+    const count = collection(page).locator("[data-novel-publication]");
+    await expect(count).toContainText("已出 7 卷");
+    const state = await snapshot(page);
+    expect(novels(state)[0]).toMatchObject({currentVolume:0,totalVolumes:null});
+    await expect.poll(() => page.evaluate(async id => (await window.animeStorageVault.get("novel-publication-v1"))?.[id]?.published,novel.id)).toBe(7);
+    await context.setOffline(true);
+    await page.reload({waitUntil:"domcontentloaded"});
+    await appReady(page,release);
+    await openNovels(page);
+    await expect(count).toContainText("已出 7 卷");
+    expect(await snapshot(page)).toEqual(state);
+    expect(await page.evaluate(()=>window.novelCatalogFixture.calls.filter(row=>row.props?.includes("sitelinks")))).toHaveLength(0);
+});
+
+test("delayed volume lookups never restore a deleted shelf entry",async ({page,context}) => {
+    await prepare(page,context);
+    await page.evaluate(()=>{window.novelCatalogFixture.pauseVolume = true;});
+    await search(page,novel.title);
+    await results(page).locator("[data-add-novel]").click();
+    await expect.poll(()=>page.evaluate(()=>window.novelCatalogFixture.pending)).toBe(true);
+    const saved=await snapshot(page);
+    novels(saved)[0].deletedAt="2026-12-01T00:00:00.000Z";
+    await page.evaluate(({keys,saved})=>{
+        localStorage.setItem(keys.works,JSON.stringify(saved.works));
+        window.dispatchEvent(new StorageEvent("storage",{key:keys.works}));
+        window.novelCatalogFixture.releaseOlder();
+    },{keys,saved});
+    await expect(collection(page)).toHaveCount(0);
+    await expect.poll(()=>page.evaluate(async()=>await window.animeStorageVault.get("novel-publication-v1"))).toEqual({});
+    expect(await snapshot(page)).toEqual(saved);
 });
