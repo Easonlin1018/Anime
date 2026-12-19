@@ -155,13 +155,13 @@ test("light novels stay beside manga on one primary row, including compact phone
     await expect(nav.locator('[data-v11-page="novels"]')).toHaveCount(1);
     await nav.locator('[data-v11-page="anime"]').click();
     await expect(nav.locator("#anime-category-jump")).toBeVisible();
-    for (const width of [320,360,375,390,760,761,1280]) {
+    for (const width of [320,360,375,376,390,760,761,1280]) {
         await page.setViewportSize({width,height:844});
         const layout = await primary.evaluateAll(buttons => buttons.map(button => {
             const {top,left,right,width,height} = button.getBoundingClientRect();
             const range = document.createRange();
             range.selectNodeContents(button);
-            return {top,left,right,width,height,lines:range.getClientRects().length,textWidth:range.getBoundingClientRect().width};
+            return {text:button.textContent,top,left,right,width,height,lines:range.getClientRects().length,textWidth:range.getBoundingClientRect().width};
         }));
         expect(new Set(layout.map(button => button.top)).size).toBe(1);
         for (const [i,button] of layout.entries()) {
@@ -169,7 +169,7 @@ test("light novels stay beside manga on one primary row, including compact phone
             expect(button.height).toBeGreaterThanOrEqual(44);
             expect(button.left).toBeGreaterThanOrEqual(i ? layout[i-1].right : 0);
             expect(button.right).toBeLessThanOrEqual(width);
-            expect(button.lines).toBe(1);
+            expect(button.lines, width + 'px ' + button.text).toBe(1);
             expect(button.textWidth).toBeLessThanOrEqual(button.width);
         }
     }
