@@ -1,5 +1,25 @@
 # Anime Tracker 開發交接
 
+## v43 輕小說已出版卷數
+
+從正式 v42 `89a25b261de616b8a7f5fa585e0c3e521e1e60da` 接續開發。首版候選 `c5d2e0b5363b3f3efa9472834a0a36367af1681a`。不併入評分系統 PR #45。
+
+- 搜尋結果顯示 Wikidata 已知的出版卷數。新增和已收藏的輕小說會按經核對的 Wikidata ID 批次更新，書架及詳情分別顯示日版已出卷數與閱讀進度。
+- 日文維基百科補充資料須核對同一 Wikidata ID 和小說資訊框。明列的本篇與文庫版會標註，排除漫畫、外傳及未發售數字。矛盾且缺乏日期依據時顯示待確認。
+- 網站開啟、回到前景與恢復連線會檢查到期項目，每 6 小時更新。離線使用獨立快取。自動查詢不改動手動總冊數、進度、筆記、評分、備份或同步內容。
+- 未能辨識來源的舊書不依名稱猜測。偵測的是日版，內容更新時間取決於公開資料。
+
+### 驗收與限制
+
+- 目前 [PR #48](https://github.com/Easonlin1018/Anime/pull/48) 候選 `f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6`。正式站仍為 v42，此 PR 保留草稿，未做實體 iPhone 驗收。
+- 初版 c5d2e0b 在巢狀備註、估計區間和只含來源網址的刪除標記上會誤判。修正版限定小說資訊框最外層欄位、精確卷數和不重複的作品身分。重跑 `node --test tests/novel-volume-updates.test.js` 及 `npx playwright test tests/browser/novel-library.spec.cjs` 可核對。
+- Sentinel `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 獨立複驗 14／14，小說定向測試 18／18。Chromium 與 WebKit 驗證既有收藏、下載備份、雙向合併與快取空間不足的資料保護。此輪未連線測試真實同步帳號。
+- Scout `01a25af0-d43a-74a3-8d40-c074640489ff` 以 390px 觸控 WebKit 實際操作，已採用「未讀」文案，舊書自動回查、編輯中筆記和離線重開通過。Palette `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d` 確認 320px 及 390px 深淺主題。
+- 公開 API 抽查 8 部，7 部有卷數，1 部來源不一致。這是抽查，不能推算全站覆蓋率。以《藥師少女的獨語》回放 [日文維基固定修訂](https://ja.wikipedia.org/wiki/Special:PermanentLink/112183434) 的文庫版 16 卷，排除軟皮版和漫畫。資料截至 2025 年 5 月。
+- [Web](https://github.com/Easonlin1018/Anime/actions/runs/50475539749) Node 760／760、WebKit 升級 46／46。瀏覽器 396／396、Edge 升級 47／47 及容量測試通過。
+- [iPhone 模擬器 Safari](https://github.com/Easonlin1018/Anime/actions/runs/50476507223/artifacts/17305956194) 10／10 通過。回放出版 7 卷、進度 0、總卷數未知的情境，離線重開卷數仍在。Intel 模擬器未建立 Safari 工作階段，改用 Apple 晶片、同一產品與測試版本重測。
+- [iPhone 模擬器主畫面](https://github.com/Easonlin1018/Anime/actions/runs/50475539724/artifacts/17305291840) 從正式入口安裝、獨立啟動和中斷來源後離線重開均為 v43。舊版 v7 對照首次卡在安裝步驟，單獨重跑後通過。
+
 ## v42 輕小說主導覽
 
 [PR #47](https://github.com/Easonlin1018/Anime/pull/47) 已合併。台北時間 2026-12-19 14:33，[GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/50454737346) 已發布到[正式站](https://easonlin1018.github.io/Anime/)。產品 `831bb4c310353c995bf50612f01e87925d9fc143`，合併與部署 `9b418aef47e6abc6befbeb01a92bac3a9532df2b`。

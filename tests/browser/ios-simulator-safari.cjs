@@ -871,6 +871,17 @@ async function acceptMangaInCleanPreview(safari, preview) {
     }
 }
 
+async function waitForPublishedNovelVolumes(safari) {
+    await waitFor("seven published light novel volumes with unchanged reading progress and unknown total",() => safari.js(String.raw`
+        const publication = document.querySelector("#novel-list [data-novel-publication]");
+        if (!publication?.getClientRects().length || !/已出\s*7\s*卷/u.test(publication.textContent)) return false;
+        const works = JSON.parse(localStorage.getItem(window.AnimeTrackerV11.WORKS_KEY) || "[]");
+        const novel = works.flatMap(work => work.mediaEntries)
+            .find(entry => entry.mediaType === "novel" && entry.sourceId === "Q900005001");
+        return novel?.currentVolume === 0 && novel.totalVolumes === null;
+    `),15_000);
+}
+
 async function acceptLocal(safari, preview, server) {
     const port = await server.listen();
     const origin = "http://127.0.0.1:" + port;
@@ -993,9 +1004,11 @@ async function acceptLocal(safari, preview, server) {
         return {active:active.length, raw:rows.length, history:history.length, restorePoints:updated.keys.length};
     });
 
-    const checkNovels = Number(release.split("-").at(-1)) >= 41;
+    const releaseNumber = Number(release.split("-").at(-1));
+    const checkNovels = releaseNumber >= 41;
+    const checkNovelPublication = releaseNumber >= 43;
     if (checkNovels) await check("Japanese light novel search, Traditional Chinese metadata and one-click save",async () => {
-        if (Number(release.split("-").at(-1)) >= 42) {
+        if (releaseNumber >= 42) {
             const primary = '.app-nav-primary [data-v11-page="manga"] + [data-v11-page="novels"]';
             await safari.domClick(primary,"open light novels directly beside Manga",true);
             assert.equal(await safari.js(`
@@ -1012,6 +1025,15 @@ async function acceptLocal(safari, preview, server) {
             const claim = id => [{rank:"normal",mainsnak:{snaktype:"value",datavalue:{value:{id}}}}];
             const book = (id,type) => ({id,labels:{"zh-tw":{value:"銀燈旅記"},ja:{value:"銀灯の旅"}},
                 claims:{P31:claim(type),P495:claim("Q17"),P407:claim("Q5287"),P50:claim("Q900005007")}});
+            const entities = {
+                Q900005001:book("Q900005001","Q104213567"),
+                Q900005003:book("Q900005003","Q21198342"),
+                Q900005007:{id:"Q900005007",labels:{"zh-tw":{value:"秋山明"}}}
+            };
+            const novel = entities.Q900005001;
+            novel.sitelinks = {};
+            novel.claims.P2635 = [{rank:"normal",mainsnak:{snaktype:"value",property:"P2635",datatype:"quantity",
+                datavalue:{type:"quantity",value:{amount:"+7",unit:"http://www.wikidata.org/entity/Q1238720"}}}}];
             window.fetch = async (request,options) => {
                 const url = new URL(request.url || request,location.href);
                 if (url.origin !== "https://www.wikidata.org") return actual(request,options);
@@ -1019,11 +1041,12 @@ async function acceptLocal(safari, preview, server) {
                 if (fields.get("action") === "wbsearchentities" && fields.get("search") === "銀燈旅記") {
                     return Response.json({search:[{id:"Q900005001"},{id:"Q900005003"}]});
                 }
-                if (fields.get("action") === "wbgetentities" && fields.get("ids") === "Q900005001|Q900005003") {
-                    return Response.json({entities:{Q900005001:book("Q900005001","Q104213567"),Q900005003:book("Q900005003","Q21198342")}});
-                }
-                if (fields.get("ids") === "Q900005007") {
-                    return Response.json({entities:{Q900005007:{id:"Q900005007",labels:{"zh-tw":{value:"秋山明"}}}}});
+                if (fields.get("action") === "wbgetentities") {
+                    const ids = (fields.get("ids") || "").split("|");
+                    // The shelf can load publication claims separately from the search and author labels.
+                    if (ids.every(id => Object.hasOwn(entities,id))) {
+                        return Response.json({entities:Object.fromEntries(ids.map(id => [id,entities[id]]))});
+                    }
                 }
                 throw Error("Unexpected light novel query");
             };
@@ -1043,9 +1066,11 @@ async function acceptLocal(safari, preview, server) {
                 && novels[0].originalTitle === "銀灯の旅" && novels[0].author === "秋山明" && novels[0].currentVolume === 0
                 && document.querySelectorAll("#novel-list [data-open-work]").length === 1;
         `),15_000);
+        if (checkNovelPublication) await waitForPublishedNovelVolumes(safari);
         assert.deepEqual(await storage(safari),updated);
         await screenshot(safari,"12-novel-shelf");
-        return {providerTransport:"Wikidata fixture replay",saved:1,matchingMangaExcluded:true,animeAndHistoryUnchanged:true};
+        return {providerTransport:"Wikidata fixture replay",saved:1,matchingMangaExcluded:true,animeAndHistoryUnchanged:true,
+            ...(checkNovelPublication ? { publishedVolumes:7,currentVolume:0,totalVolumes:null } : {})};
     });
 
     await check("Offline navigation, IndexedDB persistence and return online",async () => {
@@ -1060,13 +1085,15 @@ async function acceptLocal(safari, preview, server) {
             return Boolean(card?.getClientRects().length && card.querySelector("h3").textContent === "銀燈旅記"
                 && card.innerText.includes("秋山明"));
         `),15_000);
+        if (checkNovelPublication) await waitForPublishedNovelVolumes(safari);
         await screenshot(safari,"04-offline-reopen");
         await server.listen(port);
         await verifyHttp(origin,revision,release);
         await safari.navigate(origin + appPath);
         await appReady(safari,origin,revision,release);
         assert.deepEqual(await storage(safari),updated);
-        return { simulatedOutage:"loopback HTTP origin stopped for the offline navigation" };
+        return { simulatedOutage:"loopback HTTP origin stopped for the offline navigation",
+            ...(checkNovelPublication ? { novelPublishedVolumesRetained:true } : {}) };
     });
 }
 
