@@ -1,0 +1,950 @@
+(function (host, factory) {
+    const library = factory(host);
+    if (typeof module === "object" && module.exports) module.exports = library;
+    else host.LibraryBooks = library;
+})(typeof window === "object" ? window : globalThis, function (host) {
+    "use strict";
+
+    const regions = { TW:"台灣繁中版", JP:"日本版" };
+    const formats = { paper:"實體書", ebook:"電子書", unknown:"書目未標示" };
+    const sources = { wikipedia:"中文維基百科", publisher:"出版社公告", personal:"手動提醒", ndl:"日本國立國會圖書館" };
+    const platforms = ["BOOK☆WALKER", "Readmoo 讀墨", "Kobo", "博客來電子書", "Kindle", "Google Play 圖書", "其他"];
+    const catalogLifetime = 24 * 60 * 60 * 1000;
+    const sameDay = new Intl.DateTimeFormat("en-CA", { timeZone:"Asia/Taipei", year:"numeric", month:"2-digit", day:"2-digit" });
+    const money = new Intl.NumberFormat("zh-TW", { style:"currency", currency:"TWD", maximumFractionDigits:2 });
+    const sourceQid = /^Q[1-9]\d*$/;
+    const external = 'target="_blank" rel="noopener noreferrer"';
+
+    function bookDate(at = Date.now()) {
+        const parts = Object.fromEntries(sameDay.formatToParts(at).map(part => [part.type,part.value]));
+        return `${parts.year}-${parts.month}-${parts.day}`;
+    }
+
+    function isbn13(value) {
+        const isbn = typeof value === "string" ? value.normalize("NFKC").replace(/[\s\-‐‑‒–—−]/gu, "").toUpperCase() : "";
+        const checksum = text => (10 - [...text].reduce((sum,digit,index) => sum + Number(digit) * (index % 2 ? 3 : 1),0) % 10) % 10;
+        if (/^\d{9}[\dX]$/.test(isbn)) {
+            const valid = [...isbn].reduce((sum,digit,index) => sum + (digit === "X" ? 10 : Number(digit)) * (10 - index),0) % 11 === 0;
+            if (!valid) return "";
+            const base = "978" + isbn.slice(0,-1);
+            return base + checksum(base);
+        }
+        if (!/^97[89]\d{10}$/.test(isbn) || isbn.startsWith("9790")) return "";
+        return checksum(isbn.slice(0,-1)) === Number(isbn.at(-1)) ? isbn : "";
+    }
+
+    function isRecord(value) {
+        if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+        const prototype = Object.getPrototypeOf(value);
+        return prototype === null || Object.getPrototypeOf(prototype) === null;
+    }
+
+    function requireRecord(value) {
+        if (!isRecord(value)) throw Error("藏書資料格式有誤。");
+        return value;
+    }
+
+    function string(value, max = 250, required = false) {
+        if (value === undefined && !required) return "";
+        if (typeof value !== "string" || value.trim().length > max || (required && !value.trim())) throw Error("藏書文字資料有誤。");
+        return value.trim();
+    }
+
+    function integer(value, { min = 0, max = Number.MAX_SAFE_INTEGER, optional = false } = {}) {
+        if (optional && (value === undefined || value === null)) return null;
+        if (!Number.isSafeInteger(value) || value < min || value > max) throw Error("請確認冊數、頁數或金額。");
+        return value;
+    }
+
+    function date(value, required = false) {
+        if (!value && !required) return "";
+        if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) throw Error("請輸入有效日期。");
+        const time = new Date(value);
+        if (!Number.isFinite(time.getTime()) || time.toISOString().slice(0,10) !== value) throw Error("請輸入有效日期。");
+        return value;
+    }
+
+    function webUrl(value, required = false) {
+        if (!value && !required) return "";
+        try {
+            const url = new URL(string(value,2048,true));
+            if (url.protocol === "https:" && url.hostname && !url.username && !url.password && !url.port) return url.href;
+        } catch {}
+        throw Error("請輸入完整的 HTTPS 來源網址。");
+    }
+
+    function fromChoice(value, choices) {
+        if (typeof value !== "string" || !choices.includes(value)) throw Error("請選擇有效版別、媒體或來源。");
+        return value;
+    }
+
+    function bookEdition(entry) {
+        return {
+            region:fromChoice(entry.region,Object.keys(regions)), edition:string(entry.edition,100,true),
+            volume:integer(entry.volume,{min:1,max:9999,optional:true})
+        };
+    }
+
+    function optionalISBN(value) {
+        if (value === "" || value === undefined) return "";
+        const id = isbn13(value);
+        if (!id) throw Error("ISBN 校驗未通過。");
+        return id;
+    }
+
+    function storedBook(entry) {
+        return { id:string(entry.id,160,true), key:string(entry.key,240), title:string(entry.title,250,true) };
+    }
+
+    function normalizeCopy(entry) {
+        const format = fromChoice(entry.format,["paper","ebook"]);
+        const cents = integer(entry.cents,{optional:true,max:100_000_000_00});
+        const purchasedOn = date(entry.purchasedOn, cents !== null);
+        return { ...storedBook(entry), ...bookEdition(entry), format, isbn:optionalISBN(entry.isbn), cents, purchasedOn,
+            platform:string(entry.platform,100), url:webUrl(entry.url) };
+    }
+
+    function normalizeBookmark(entry) {
+        const position = fromChoice(entry.position,["page","chapter"]);
+        const location = string(entry.location,80,true);
+        if (position === "page" && (!/^\d+$/u.test(location) || !Number.isSafeInteger(Number(location)) || Number(location) < 1)) {
+            throw Error("書籤頁碼須為正整數。");
+        }
+        return { ...storedBook(entry), ...bookEdition(entry), position, location, note:string(entry.note,600),
+            platform:string(entry.platform,100), url:webUrl(entry.url) };
+    }
+
+    const publishers = {
+        "kadokawa.com.tw":/\/(?:[\w-]+\/)?(?:products\/[^/]+|blog\/posts\/[^/]+)\/?$/u,
+        "tongli.com.tw":/\/(?:BooksDetail|WebPages\/BookDetail|news)[^/]*(?:\/[^/]+)?/iu,
+        "chonghong.com.tw":/\/(?:product|products|news|book)\/[^/]+/iu,
+        "sharp-point.com.tw":/\/(?:product|products|news|book)\/[^/]+/iu,
+        "kadokawa.co.jp":/^\/product\/[^/]+/u,
+        "dengekibunko.jp":/^\/product\/[^/]+\/.+/u,
+        "herobunko.com":/^\/(?:books|news)\/[^/]+/u,
+        "tobooks.jp":/^\/contents\/\d+\/?$/u
+    };
+
+    function publisherEvidence(value, region) {
+        try {
+            const url = new URL(webUrl(value,true));
+            const domain = url.hostname.replace(/^www\./u,"");
+            const expectedRegion = /\.tw$/u.test(domain) ? "TW" : "JP";
+            return expectedRegion === region && Boolean(publishers[domain]?.test(url.pathname));
+        } catch { return false; }
+    }
+
+    function normalizeWatch(entry) {
+        const record = { ...storedBook(entry), ...bookEdition(entry), event:fromChoice(entry.event,["release","preorder"]),
+            date:date(entry.date,true), url:webUrl(entry.url), publisher:string(entry.publisher,100),
+            source:fromChoice(entry.source,["publisher","personal"]) };
+        if (record.source === "publisher" && !publisherEvidence(record.url,record.region)) throw Error("請提供該版本出版社的書目或公告連結。");
+        return record;
+    }
+
+    function normalizeRange(entry) {
+        return { ...storedBook(entry), ...bookEdition(entry), through:integer(entry.through,{min:1,max:9999}) };
+    }
+
+    function normalizePublication(entry) {
+        requireRecord(entry);
+        return { ...bookEdition(entry), format:fromChoice(entry.format,Object.keys(formats)),
+            isbn:optionalISBN(entry.isbn), date:date(entry.date,true), publisher:string(entry.publisher,120),
+            title:string(entry.title,250), reference:webUrl(entry.reference) };
+    }
+
+    function normalizeCatalog(entry) {
+        const qid = string(entry.qid,30,true);
+        if (!sourceQid.test(qid)) throw Error("出版書目的作品識別碼無效。");
+        const revision = integer(entry.revision,{min:1});
+        const rows = records(entry.rows,normalizePublication,false);
+        return { id:qid, qid, kind:fromChoice(entry.kind,["manga","novel"]), revision, rows,
+            checkedAt:integer(entry.checkedAt,{min:1,max:253402300799999}) };
+    }
+
+    function records(value, process, withId = true) {
+        if (value === undefined) return [];
+        if (!Array.isArray(value)) throw Error("藏書清單格式有誤。");
+        const seen = new Set();
+        return value.map(raw => {
+            const row = process(requireRecord(raw));
+            if (withId && seen.has(row.id)) throw Error("藏書資料有重複識別碼。");
+            seen.add(row.id);
+            return row;
+        });
+    }
+
+    function normalize(state) {
+        requireRecord(state);
+        if (state.version !== undefined && state.version !== 1) throw Error("此藏書備份版本目前無法讀取。");
+        return { version:1,copies:records(state.copies,normalizeCopy), bookmarks:records(state.bookmarks,normalizeBookmark),
+            watches:records(state.watches,normalizeWatch),ranges:records(state.ranges,normalizeRange),
+            catalog:records(state.catalog,normalizeCatalog) };
+    }
+
+    function priceInCents(value) {
+        if (typeof value !== "string" || !value.trim()) return null;
+        const match = /^(\d{1,9})(?:\.(\d{1,2}))?$/u.exec(value.trim());
+        if (!match) throw Error("台幣金額可輸入至小數後兩位。");
+        return Number(match[1]) * 100 + Number((match[2] || "").padEnd(2,"0"));
+    }
+
+    function monthlySpending(copies,month) {
+        return copies.filter(copy => copy.purchasedOn.slice(0,7) === month && copy.cents !== null)
+            .reduce((report,copy) => ({ count:report.count + 1, cents:report.cents + copy.cents }),{count:0,cents:0});
+    }
+
+    const sameEdition = (a,b) => (a.key || b.key ? a.key === b.key : a.title === b.title) && a.region === b.region && a.edition === b.edition;
+    function missingVolumes(range,copies,confirmedVolumes = null) {
+        const owned = new Set(copies.filter(copy => copy.format === "paper" && sameEdition(copy,range)).map(copy => copy.volume));
+        const expected = confirmedVolumes ?? Array.from({length:range.through},(_, index) => index + 1);
+        return [...new Set(expected)].filter(volume => Number.isSafeInteger(volume) && volume > 0 && !owned.has(volume)).sort((a,b) => a - b);
+    }
+
+    function updates(state,items,nowMs = Date.now()) {
+        const stored = normalize(state);
+        const titles = new Map(items.map(item => [item.key,item.title]));
+        const since = bookDate(nowMs - 7 * 86400000);
+        return stored.watches.filter(row => row.date >= since && row.source === "publisher").map(row => {
+            const activity = row.event === "preorder" ? "預購" : "發售";
+            const title = titles.get(row.key) || row.title;
+            return { id:"books:" + row.id,title,text:`${regions[row.region]}・${row.edition}${row.volume ? `・第 ${row.volume} 冊` : ""}・${activity}提醒（${sources[row.source]}）`,
+                date:row.date,...(titles.has(row.key) ? {key:row.key} : {}),...(row.url ? {url:row.url} : {}) };
+        });
+    }
+
+    // EAN-13 GS1 digit encodings expressed as four run widths (space/bar/space/bar for L).
+    const widthsL = ["3211","2221","2122","1411","1132","1231","1114","1312","1213","3112"];
+    const widthsG = widthsL.map(width => [...width].reverse().join(""));
+    const parity = ["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"];
+
+    function decodeRuns(runs) {
+        const scan = (offset,n) => runs.slice(offset,offset + n).map(run => run.width);
+        const within = (observed,unit,tolerance = 0.62) => observed.every(width => Math.abs(width / unit - 1) <= tolerance);
+        const scaled = values => {
+            const unit = values.reduce((sum,value) => sum + value,0) / 7;
+            const estimated = values.map(value => Math.round(value / unit));
+            return values.every((value,index) => Math.abs(value / unit - estimated[index]) <= 0.45) ? estimated.join("") : "";
+        };
+        for (let start = 1; start + 58 < runs.length; start++) {
+            if (!runs[start].dark) continue;
+            const startGuard = scan(start,3), middleGuard = scan(start + 27,5), endGuard = scan(start + 56,3);
+            const unit = (runs[start].width + runs[start + 1].width + runs[start + 2].width) / 3;
+            if (runs[start - 1].width < unit * 2.5 || !within(startGuard,unit) || !within(middleGuard,unit) || !within(endGuard,unit)) continue;
+            let left = "", right = "", keys = "";
+            for (let i = 0; i < 6; i++) {
+                const a = scaled(scan(start + 3 + i * 4,4)), b = scaled(scan(start + 32 + i * 4,4));
+                const l = widthsL.indexOf(a), g = widthsG.indexOf(a), r = widthsL.indexOf(b);
+                if ((l < 0 && g < 0) || r < 0) break;
+                left += l >= 0 ? l : g;
+                keys += l >= 0 ? "L" : "G";
+                right += r;
+            }
+            const first = parity.indexOf(keys);
+            const code = first >= 0 && right.length === 6 ? isbn13(String(first) + left + right) : "";
+            if (code) return code;
+        }
+        return "";
+    }
+
+    function decodeScanline(samples) {
+        let min = 255, max = 0;
+        for (const sample of samples) { min = Math.min(sample,min); max = Math.max(max,sample); }
+        if (max - min < 50) return "";
+        const pivot = (min + max) / 2;
+        const runs = [];
+        for (const sample of samples) {
+            const dark = sample < pivot, last = runs.at(-1);
+            if (last?.dark === dark) last.width++;
+            else runs.push({dark,width:1});
+        }
+        return decodeRuns(runs) || decodeRuns(runs.reverse());
+    }
+
+    function decodeBookPhoto({data,width,height}) {
+        const span = Math.ceil(Math.hypot(width,height));
+        for (const direction of [0,90,-10,10,80,100,-22,22,68,112,45,135]) {
+            const angle = direction * Math.PI / 180, dx = Math.cos(angle), dy = Math.sin(angle);
+            for (const shift of [0,-0.1,0.1,-0.22,0.22,-0.36,0.36]) {
+                const offset = Math.min(width,height) * shift;
+                const x0 = width / 2 - dy * offset, y0 = height / 2 + dx * offset;
+                const samples = [];
+                for (let i = -span / 2; i <= span / 2; i++) {
+                    const x = Math.round(x0 + dx * i), y = Math.round(y0 + dy * i);
+                    if (x < 0 || x >= width || y < 0 || y >= height) continue;
+                    const pos = 4 * (y * width + x);
+                    samples.push((data[pos] + data[pos + 1] * 2 + data[pos + 2]) / 4);
+                }
+                const code = decodeScanline(samples);
+                if (code) return code;
+            }
+        }
+        return "";
+    }
+
+    async function scanPhoto(file) {
+        if (!file) return "";
+        if (file.size > 25 * 1024 * 1024) throw Error("照片太大。請裁切到條碼附近，或輸入 ISBN。");
+        const url = host.URL.createObjectURL(file);
+        try {
+            const image = new host.Image();
+            image.src = url;
+            await image.decode();
+            const ratio = Math.min(1,1600 / Math.max(image.naturalWidth,image.naturalHeight));
+            const canvas = host.document.createElement("canvas");
+            canvas.width = Math.max(1,Math.round(image.naturalWidth * ratio));
+            canvas.height = Math.max(1,Math.round(image.naturalHeight * ratio));
+            const context = canvas.getContext("2d",{willReadFrequently:true});
+            if (!context) return "";
+            context.fillStyle = "white";
+            context.fillRect(0,0,canvas.width,canvas.height);
+            context.drawImage(image,0,0,canvas.width,canvas.height);
+            if (typeof host.BarcodeDetector === "function") {
+                try {
+                    const detector = new host.BarcodeDetector({formats:["ean_13"]});
+                    const found = [...new Set((await detector.detect(canvas)).map(hit => isbn13(hit.rawValue)).filter(Boolean))];
+                    if (found.length === 1) return found[0];
+                    if (found.length > 1) return "";
+                } catch { /* A canvas-only reader works without BarcodeDetector. */ }
+            }
+            return decodeBookPhoto(context.getImageData(0,0,canvas.width,canvas.height));
+        } finally { host.URL.revokeObjectURL(url); }
+    }
+
+    const alreadyChecked = new Map();
+    let retryCatalogAt = 0;
+    let pendingRefresh;
+    let writing = Promise.resolve();
+
+    function mutate(ctx,change) {
+        const operation = writing.then(async () => {
+            ctx.signal?.throwIfAborted();
+            const live = normalize(ctx.state);
+            await ctx.save(normalize(change(live)));
+        });
+        writing = operation.catch(() => {});
+        return operation;
+    }
+
+    async function sourceRequest(endpoint,params,signal,fetcher = host.fetch) {
+        signal?.throwIfAborted();
+        const response = await fetcher(endpoint + "?" + new URLSearchParams(params),{
+            credentials:"omit",redirect:"error",signal:signal ? AbortSignal.any([signal,AbortSignal.timeout(7000)]) : AbortSignal.timeout(7000)
+        });
+        if (response.status === 429 && !endpoint.startsWith("https://ndlsearch.ndl.go.jp/")) {
+            const delay = response.headers.get("Retry-After");
+            const seconds = delay?.trim() && /^\d+$/u.test(delay) ? Number(delay) * 1000 : Date.parse(delay) - Date.now();
+            retryCatalogAt = Date.now() + (seconds > 0 ? Math.min(seconds,3600000) : 60000);
+        }
+        if (!response.ok) throw Error("出版來源暫時無法查詢。");
+        return response;
+    }
+
+    function publicationTarget(item, core = host.AnimeTrackerV11) {
+        if (!item || !core) return null;
+        const source = item.kind === "novel" ? core.verifiedNovelSource?.(item.raw)?.id
+            : item.kind === "manga" ? core.mangaChapterLookupTarget?.(item.raw)?.wikidataId : "";
+        return sourceQid.test(source || "") ? {qid:source,kind:item.kind} : null;
+    }
+
+    function preciseBookDate(value) {
+        const match = /^([12]\d{3})\s*(?:年|[/.\-])\s*(\d{1,2})\s*(?:月|[/.\-])\s*(\d{1,2})\s*日?\s*$/u.exec(value.trim());
+        if (!match) return "";
+        try { return date(`${match[1]}-${match[2].padStart(2,"0")}-${match[3].padStart(2,"0")}`,true); }
+        catch { return ""; }
+    }
+
+    function rowGrid(rows) {
+        const result = [];
+        for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+            const row = result[rowIndex] ||= [];
+            let column = 0;
+            for (const cell of rows[rowIndex]) {
+                while (row[column]) column++;
+                const height = Math.min(64,cell.rowSpan || 1,rows.length - rowIndex);
+                const width = Math.min(24,cell.colSpan || 1);
+                for (let y = rowIndex; y < rowIndex + height; y++) {
+                    const mapped = result[y] ||= [];
+                    for (let x = column; x < column + width; x++) mapped[x] = cell;
+                }
+                column += width;
+            }
+        }
+        return result;
+    }
+
+    function publicationTable(table) {
+        const grid = rowGrid(table.rows);
+        if (grid.length < 2) return [];
+        const headings = grid[0], first = grid[1];
+        const volumeColumn = headings.findIndex(cell => /^(?:[卷巻冊册集]數|[卷巻冊册]数|編號)$/u.test(cell?.text.trim()));
+        if (volumeColumn < 0) return [];
+        const columns = [];
+        for (let index = 0; index < headings.length; index++) {
+            const dateCell = first[index], codeCell = first[index + 1], publisher = headings[index];
+            if (!publisher || publisher !== headings[index + 1] || !dateCell || !codeCell || dateCell === codeCell
+                || !/(?:[發発]售|出版|上市)[日]期/u.test(dateCell.text) || !/ISBN/iu.test(codeCell.text)) continue;
+            const hints = [publisher.text,...publisher.hints].join(" ");
+            const tw = /(?:臺灣|台灣|台湾|Taiwan)/iu.test(hints);
+            const jp = /(?:日本|Japan|ASCII Media Works|主婦の友|電撃文庫|講談社|集英社|小学館)/iu.test(hints);
+            if (tw !== jp) columns.push({region:tw ? "TW" : "JP",publisher:publisher.text.trim(),index});
+        }
+        if (!columns.length) return [];
+        const result = [];
+        for (const row of grid.slice(2)) {
+            const rawVolume = row[volumeColumn]?.text.trim();
+            if (!/^\d{1,4}$/u.test(rawVolume || "") || Number(rawVolume) < 1) continue;
+            for (const {region,publisher,index} of columns) {
+                const issued = preciseBookDate(row[index]?.text || "");
+                if (!issued || !row[index + 1]) continue;
+                for (const line of row[index + 1].text.split(/\r?\n/u)) {
+                    const hit = /ISBN\s*((?:\d[\s\-‐‑‒–—−]?){9,12}[\dXx])(?:[^\d]|$)/u.exec(line);
+                    const isbn = isbn13(hit?.[1]);
+                    if (!isbn || /特裝|限定|豪華|BOX|套書/u.test(line)) continue;
+                    const format = /電子|電子書|EPUB|e[- ]?book/iu.test(line) ? "ebook"
+                        : /實體|纸|紙|印刷/u.test(line) ? "paper" : "unknown";
+                    result.push({region,publisher,date:issued,isbn,format,volume:Number(rawVolume),edition:table.edition || "一般版"});
+                }
+            }
+        }
+        return result;
+    }
+
+    function collectWikiTables(html,kind,document = host.document) {
+        // A template's contents stay inert and are never attached to the app.
+        const safe = document.createElement("template");
+        safe.innerHTML = html;
+        const sections = [];
+        const subject = kind === "novel" ? /^(?:輕小說|轻小说|小說|小说|原作小說|文庫版|文库版)$/u : /^(?:漫畫|漫画|漫畫版|漫画版)$/u;
+        const other = kind === "novel" ? /漫畫|漫画|動畫|动画|廣播|廣播劇|游戏|遊戲/u : /小說|小说|動畫|动画|遊戲|游戏/u;
+        const tables = [];
+        for (const node of safe.content.querySelectorAll("h2,h3,h4,h5,table.wikitable")) {
+            if (node.tagName !== "TABLE") {
+                const level = Number(node.tagName[1]);
+                sections.length = level;
+                sections[level] = node.querySelector(".mw-headline")?.textContent.trim() || node.textContent.trim();
+                continue;
+            }
+            const headings = sections.filter(Boolean);
+            if (!headings.some(value => subject.test(value)) || headings.some(value => other.test(value) || /外傳|外传|番外|試閱|续篇|續篇|漫畫版|画集/u.test(value) && kind === "novel")) continue;
+            // Distinct adaptations cannot inherit the main manga identification from a franchise page.
+            if (kind === "manga" && headings.some(value => /外傳|外传|番外|衍生|續集|续集/u.test(value))) continue;
+            const edition = headings.at(-1)?.match(/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}A-Za-z]{1,14}(?:文庫|文库|愛藏|愛蔵|完全|新裝|新装|珍藏|精裝|平裝)版$/u)?.[0]
+                || (/^(?:文庫|文库|愛藏|愛蔵|完全|新裝|新装|珍藏|精裝|平裝)版$/u.test(headings.at(-1) || "") ? headings.at(-1) : "一般版");
+            const rows = [...node.rows].filter(row => row.closest("table") === node).map(row => [...row.cells].map(cell => {
+                const hints = [...cell.querySelectorAll("img[alt],a[title]")].map(link => link.alt || link.title);
+                const clone = cell.cloneNode(true);
+                for (const note of clone.querySelectorAll("sup,.mw-editsection,.sortkey")) note.remove();
+                for (const br of clone.querySelectorAll("br")) br.replaceWith(document.createTextNode("\n"));
+                return {text:clone.textContent.trim(),hints,rowSpan:cell.rowSpan,colSpan:cell.colSpan};
+            }));
+            tables.push({edition,rows});
+        }
+        return tables;
+    }
+
+    function parsePublicationResponse(payload, target, options = {}) {
+        const page = payload?.parse;
+        if (!sourceQid.test(target.qid) || page?.properties?.wikibase_item !== target.qid
+            || !Number.isSafeInteger(page.revid) || page.revid < 1 || typeof page.text !== "string") return null;
+        const tables = (options.readTables || collectWikiTables)(page.text,target.kind);
+        const matches = tables.flatMap(publicationTable);
+        const byEdition = new Map();
+        for (const row of matches) {
+            const id = JSON.stringify([row.region,row.edition,row.volume,row.format]);
+            if (!byEdition.has(id)) byEdition.set(id,row);
+            else if (byEdition.get(id)?.isbn !== row.isbn || byEdition.get(id)?.date !== row.date) byEdition.set(id,null);
+        }
+        const rows = [...byEdition.values()].filter(Boolean).sort((a,b) => a.region.localeCompare(b.region) || b.volume - a.volume);
+        return rows.length ? normalizeCatalog({...target,revision:page.revid,checkedAt:options.now || Date.now(),rows}) : null;
+    }
+
+    async function fetchCatalog(targets,signal) {
+        const wiki = await (await sourceRequest("https://www.wikidata.org/w/api.php",{
+            action:"wbgetentities",format:"json",formatversion:2,origin:"*",props:"sitelinks",sitefilter:"zhwiki",ids:targets.map(row => row.qid).join("|")
+        },signal)).json();
+        const records = [];
+        for (const target of targets) {
+            const entity = wiki?.entities?.[target.qid];
+            const page = entity?.id === target.qid && entity.sitelinks?.zhwiki?.title;
+            alreadyChecked.set(target.qid,Date.now());
+            if (typeof page !== "string" || !page || page.includes(":")) continue;
+            try {
+                const payload = await (await sourceRequest("https://zh.wikipedia.org/w/api.php",{
+                    action:"parse",format:"json",formatversion:2,origin:"*",prop:"text|revid|properties",page,variant:"zh-tw",disableeditsection:1
+                },signal)).json();
+                const record = parsePublicationResponse(payload,target);
+                if (record) records.push(record);
+            } catch (error) {
+                if (signal?.aborted || retryCatalogAt > Date.now()) break;
+            }
+        }
+        return records;
+    }
+
+    async function refresh(ctx, focusKey = ctx.focusKey) {
+        if (host.navigator?.onLine === false || ctx.signal?.aborted || Date.now() < retryCatalogAt) return false;
+        if (pendingRefresh) return pendingRefresh;
+        const targets = new Map();
+        const stored = new Map(normalize(ctx.state).catalog.map(record => [record.qid,record]));
+        const items = [...ctx.items].sort((a,b) => Number(b.key === focusKey) - Number(a.key === focusKey));
+        for (const item of items) {
+            const target = publicationTarget(item);
+            if (!target || Date.now() - (stored.get(target.qid)?.checkedAt || 0) < catalogLifetime
+                || Date.now() - (alreadyChecked.get(target.qid) || 0) < 60 * 60 * 1000) continue;
+            const previous = targets.get(target.qid);
+            if (!targets.has(target.qid)) targets.set(target.qid,target);
+            else if (previous?.kind !== target.kind) targets.set(target.qid,null);
+        }
+        const batch = [...targets.values()].filter(Boolean).slice(0,3);
+        if (!batch.length) return false;
+        pendingRefresh = (async () => {
+            try {
+                const catalog = await fetchCatalog(batch,ctx.signal);
+                if (!catalog.length || ctx.signal?.aborted) return false;
+                await mutate(ctx,state => ({...state,catalog:[...new Map([...state.catalog,...catalog].map(record => [record.qid,record])).values()]}));
+                return true;
+            } catch { return false; }
+            finally { pendingRefresh = null; }
+        })();
+        return pendingRefresh;
+    }
+
+    function parseNDL(xml, isbn, parseXML = content => new host.DOMParser().parseFromString(content,"application/xml")) {
+        const document = parseXML(xml);
+        if (document.getElementsByTagName("parsererror").length) return null;
+        const text = (entry,tag) => entry.getElementsByTagName(tag)[0]?.textContent.trim() || "";
+        for (const entry of document.getElementsByTagName("item")) {
+            const ids = [...entry.getElementsByTagName("dc:identifier")];
+            const matched = ids.some(value => value.getAttribute("xsi:type") === "dcndl:ISBN" && isbn13(value.textContent) === isbn);
+            const title = text(entry,"title"), url = text(entry,"link");
+            if (!matched || !title || !/^https:\/\/ndlsearch\.ndl\.go\.jp\/books\/[A-Za-z0-9-]+$/u.test(url)
+                || text(entry,"dcndl:publicationPlace") !== "JP") continue;
+            const volume = text(entry,"dcndl:volume");
+            return { title,isbn,url,region:"JP",volume:/^\d{1,4}$/u.test(volume) ? Number(volume) : null,
+                publisher:text(entry,"dc:publisher"), edition:text(entry,"dcndl:seriesTitle") || "一般版",source:"ndl" };
+        }
+        return null;
+    }
+
+    async function lookupISBN(value,state,signal) {
+        const isbn = isbn13(value);
+        if (!isbn) throw Error("請輸入有效的 ISBN-10 或 ISBN-13。");
+        const local = normalize(state).catalog.flatMap(record => record.rows.filter(row => row.isbn === isbn)
+            .map(row => ({...row,url:`https://zh.wikipedia.org/w/index.php?oldid=${record.revision}`,qid:record.qid,source:"wikipedia"})));
+        if (local.length) return local;
+        if (!isbn.startsWith("9784") || host.navigator?.onLine === false) return [];
+        const response = await sourceRequest("https://ndlsearch.ndl.go.jp/api/opensearch",{
+            dpid:"iss-ndl-opac-national",isbn,cnt:3
+        },signal);
+        const book = parseNDL(await response.text(),isbn);
+        return book ? [book] : [];
+    }
+
+    function mount(root,ctx) {
+        const esc = ctx.escape;
+        const items = ctx.items.filter(item => item.kind === "manga" || item.kind === "novel");
+        const buttons = {publication:"出版查詢", collection:"我的藏書", spending:"購書支出", bookmark:"閱讀書籤"};
+        let page = "publication", selected = items.some(item => item.key === ctx.focusKey) ? ctx.focusKey : items[0]?.key || "";
+        let month = bookDate().slice(0,7), editing = null, isbnResult = [], lookupSequence = 0;
+        let disposed = false;
+        const signal = ctx.signal;
+        const active = () => !disposed && !signal?.aborted && root.isConnected;
+        const getItem = () => items.find(item => item.key === selected);
+        const title = entry => entry.key && items.find(item => item.key === entry.key)?.title || entry.title;
+        const state = () => normalize(ctx.state);
+        const inputAttrs = 'type="number" min="1" max="9999" inputmode="numeric"';
+        const button = (label,attrs,extra = "") => `<button class="lib-btn ${extra}" type="button" ${attrs}>${label}</button>`;
+        const link = (label,url,cls = "lib-link") => `<a class="${cls}" href="${esc(url)}" ${external}>${label}</a>`;
+        const option = (value,label,selectedValue) => `<option value="${esc(value)}"${value === selectedValue ? " selected" : ""}>${esc(label)}</option>`;
+        const selection = selectedValue => Object.entries(regions).map(([key,label]) => option(key,label,selectedValue)).join("");
+        const selectedTitle = () => getItem()?.title || "";
+        const field = (label,name,value,attrs = "") => `<label>${label}<input name="${name}" value="${esc(value ?? "")}" ${attrs}></label>`;
+        const queryLinks = value => {
+            const q = encodeURIComponent(value);
+            return `<div class="lib-actions">${link("台灣角川",`https://www.kadokawa.com.tw/search?query=${q}`)}
+                ${link("國圖新書書目","https://isbn.ncl.edu.tw/NEW_ISBNNet/" )}${link("博客來",`https://search.books.com.tw/search/query/key/${q}/cat/all`)}
+                ${link("日本國會圖書館",`https://ndlsearch.ndl.go.jp/search?keyword=${q}`)}</div>`;
+        };
+        const platformOptions = value => `<option value="">未記錄平台</option>${platforms.map(platform => option(platform,platform,value)).join("")}`;
+        const detail = (label,content,open = false) => `<details class="lib-details"${open ? " open" : ""}><summary>${label}</summary><div class="lib-stack">${content}</div></details>`;
+
+        function currentCatalog(stored = state()) {
+            const target = publicationTarget(getItem());
+            return target && stored.catalog.find(record => record.qid === target.qid && record.kind === target.kind);
+        }
+
+        function bookFields(initial = {},hasTitle = true) {
+            return `${hasTitle ? field("書名","title",initial.title || selectedTitle(),'maxlength="250" required') : ""}
+                <div class="lib-fields"><label>版本地區<select name="region">${selection(initial.region || "TW")}</select></label>
+                ${field("版別","edition",initial.edition || "一般版",'maxlength="100" required')}
+                ${field("冊數","volume",initial.volume,inputAttrs)}</div>`;
+        }
+
+        function copyForm(initial = {}) {
+            const defaultAmount = initial.cents === null || initial.cents === undefined ? "" : String(initial.cents / 100);
+            return `<form class="lib-form" data-books-form="copies" data-books-id="${esc(initial.id || "")}" data-books-key="${esc(initial.key ?? selected)}">
+                ${bookFields(initial)}
+                <div class="lib-fields"><label>收藏格式<select name="format">${option("paper",formats.paper,initial.format || "paper")}${option("ebook",formats.ebook,initial.format)}</select></label>
+                ${field("ISBN","isbn",initial.isbn,'maxlength="36" inputmode="text"')}
+                ${field("購書日期","purchasedOn",initial.purchasedOn || "",'type="date"')}
+                ${field("實付金額（台幣）","cost",defaultAmount,'inputmode="decimal" maxlength="12"')}</div>
+                <div class="lib-fields"><label>電子平台<select name="platform">${platformOptions(initial.platform)}</select></label>
+                ${field("書籍／平台網址","url",initial.url,'type="url"')}</div>
+                <p class="lib-status" role="status"></p><div class="lib-actions">
+                <button class="lib-btn lib-primary" type="submit">儲存藏書</button>
+                ${initial.id ? button("取消修改",'data-books-cancel','lib-quiet') : ""}</div></form>`;
+        }
+
+        function bookmarkForm(initial = {}) {
+            return `<form class="lib-form" data-books-form="bookmarks" data-books-id="${esc(initial.id || "")}" data-books-key="${esc(initial.key ?? selected)}">
+                ${bookFields(initial)}<div class="lib-fields">
+                <label>位置類型<select name="position">${option("page","頁碼",initial.position || "page")}${option("chapter","章節",initial.position)}</select></label>
+                ${field("頁碼或章節名稱","location",initial.location,'maxlength="80" required')}
+                <label>電子平台<select name="platform">${platformOptions(initial.platform)}</select></label>${field("閱讀連結","url",initial.url,'type="url"')}</div>
+                <label>書籤筆記<textarea name="note" maxlength="600">${esc(initial.note || "")}</textarea></label>
+                <p class="lib-status" role="status"></p><div class="lib-actions"><button class="lib-btn lib-primary" type="submit">儲存書籤</button>
+                ${initial.id ? button("取消修改",'data-books-cancel','lib-quiet') : ""}</div></form>`;
+        }
+
+        function watchForm(initial = {}) {
+            return `<form class="lib-form" data-books-form="watches" data-books-id="${esc(initial.id || "")}" data-books-key="${esc(initial.key ?? selected)}">
+                ${bookFields(initial)}<div class="lib-fields"><label>提醒項目<select name="event">
+                ${option("release","發售",initial.event || "release")}${option("preorder","預購開始",initial.event)}</select></label>
+                ${field("日期","date",initial.date,'type="date" required')}
+                ${field("出版社","publisher",initial.publisher,'maxlength="100"')}
+                ${field("來源網址","url",initial.url,'type="url"')}</div>
+                <label class="lib-check"><input type="checkbox" name="official"${initial.source === "publisher" ? " checked" : ""}><span>我已核對出版社公告上的版別和日期，加入新動態</span></label>
+                <p class="lib-status" role="status"></p><div class="lib-actions"><button class="lib-btn lib-primary" type="submit">儲存提醒</button>
+                ${initial.id ? button("取消修改",'data-books-cancel','lib-quiet') : ""}</div></form>`;
+        }
+
+        const bookLabel = row => `${regions[row.region]}・${esc(row.edition)}${row.volume ? `・第 ${row.volume} 冊` : ""}`;
+        const recordActions = (type,row) => `<div class="lib-actions">
+            ${button("修改",`data-books-edit="${type}" data-books-id="${esc(row.id)}"`,'lib-small')}
+            ${button("刪除",`data-books-remove="${type}" data-books-id="${esc(row.id)}"`,'lib-small lib-danger')}</div>`;
+
+        function watchRows(stored) {
+            const rows = [...stored.watches].sort((a,b) => a.date.localeCompare(b.date));
+            return rows.length ? `<div class="lib-grid">${rows.map(row => `<article class="lib-card"><div class="lib-row"><div class="lib-grow"><h4>${esc(title(row))}</h4>
+                <p>${bookLabel(row)}</p><p><time datetime="${row.date}">${row.date}</time> ${row.event === "preorder" ? "預購" : "發售"}</p>
+                <p class="lib-meta">${sources[row.source]}${row.publisher ? `・${esc(row.publisher)}` : ""}${row.url ? `・${link("來源",row.url)}` : ""}</p></div></div>
+                ${recordActions("watches",row)}</article>`).join("")}</div>` : '<p class="lib-empty">尚未追蹤發售或預購。</p>';
+        }
+
+        function publicationResults() {
+            const stored = state(), catalog = currentCatalog(stored), item = getItem(), target = publicationTarget(item);
+            const knownJapanese = item?.kind === "novel" && Number.isSafeInteger(item.published) && item.published > 0 ? item.published : null;
+            if (!catalog) {
+                if (!item) return '<p class="lib-empty">可先選擇書架作品，或使用 ISBN 查詢。</p>';
+                const present = target ? "尚無可核對的台版與日版書目，查不到的卷數會留空。" : "此作品缺少可核對的來源身分。";
+                return `${knownJapanese ? `<article class="lib-card"><h4>日本版</h4><p>輕小說書架來源已出 ${knownJapanese} 冊</p></article>` : ""}
+                    <p class="lib-empty">${present}</p>${queryLinks(item.title)}`;
+            }
+            const sourceUrl = `https://zh.wikipedia.org/w/index.php?oldid=${catalog.revision}`;
+            const today = bookDate();
+            return `<p class="lib-meta">${link("中文維基百科固定修訂",sourceUrl)}・核對於 ${bookDate(catalog.checkedAt)}</p>
+                <div class="lib-grid">${Object.entries(regions).map(([region,label]) => {
+                    const bookRows = catalog.rows.filter(row => row.region === region);
+                    const newest = new Map();
+                    for (const row of bookRows) {
+                        if (row.date <= today && row.format !== "ebook" && !newest.has(row.edition)) newest.set(row.edition,row);
+                    }
+                    const summaries = [...newest.values()].map(row => `<p>${esc(row.edition)}・書目列至第 ${row.volume} 冊</p>${row.publisher ? `<p class="lib-meta">${esc(row.publisher)}</p>` : ""}`).join("")
+                        || (region === "JP" && knownJapanese ? `<p>輕小說書架來源已出 ${knownJapanese} 冊</p>` : "");
+                    const entries = bookRows.map(row => `<div class="lib-row"><div class="lib-grow"><strong>第 ${row.volume} 冊</strong>・${esc(row.edition)}・${formats[row.format]}
+                        <p class="lib-meta">${row.date > today ? "書目預定 " : "書目發售 "}${row.date}・ISBN ${row.isbn}</p></div>
+                        ${button("加入藏書",`data-books-use-publication="${row.isbn}"`,'lib-small')}</div>`).join("");
+                    return `<article class="lib-card"><h4>${label}</h4>${summaries || '<p class="lib-empty">未查到可核對的紙本冊數。</p>'}
+                        ${entries ? detail("逐冊資料",entries) : ""}</article>`;
+                }).join("")}</div>${item ? queryLinks(item.title) : ""}`;
+        }
+
+        function lookupMarkup() {
+            return `<form class="lib-form" data-books-isbn-form><div class="lib-search">${field("ISBN-10 或 ISBN-13","isbn","",'maxlength="36" inputmode="text" required')}
+                <button class="lib-btn lib-primary" type="submit">查書</button></div><div class="lib-actions">
+                ${button("拍條碼",'data-books-photo="camera"','lib-small')}${button("選條碼照片",'data-books-photo="photo"','lib-small')}
+                <input data-books-image="camera" type="file" accept="image/*" capture="environment" hidden>
+                <input data-books-image="photo" type="file" accept="image/*" hidden></div>
+                <p class="lib-meta">日版 ISBN 由 ${link("NDL Search API", "https://ndlsearch.ndl.go.jp/en/help/api")} 提供。</p>
+                <p class="lib-status" data-books-isbn-status role="status"></p><div data-books-isbn-result></div></form>`;
+        }
+
+        function publicationPage(stored) {
+            return `<section class="lib-section"><header class="lib-head"><h3>出版查詢</h3>${button("重新核對",'data-books-refresh','lib-quiet')}</header>
+                <p role="status" class="lib-status" data-books-publication-status></p><div class="lib-stack" data-books-editions>${publicationResults()}</div>
+                ${detail("用 ISBN 查書或掃條碼",lookupMarkup())}</section>
+                <section class="lib-section"><header class="lib-head"><h3>發售與預購提醒</h3></header>
+                ${detail(editing?.type === "watches" ? "修改提醒" : "新增提醒",watchForm(editing?.type === "watches" ? editing.record : {}),editing?.type === "watches")}
+                ${watchRows(stored)}</section>`;
+        }
+
+        function collectionPage(stored) {
+            const rows = [...stored.copies].sort((a,b) => title(a).localeCompare(title(b),"zh-Hant") || (a.volume || 0) - (b.volume || 0));
+            const ranges = stored.ranges.filter(row => !selected || row.key === selected);
+            const gapReports = ranges.map(range => {
+                const numbers = missingVolumes(range,stored.copies);
+                return `<p><strong>${esc(title(range))}・${bookLabel(range)}</strong>・目標 ${range.through} 冊</p><p>${numbers.length ? `缺 ${numbers.map(n => esc(n)).join("、")} 冊` : "已集齊目標冊數"}</p>
+                    ${recordActions("ranges",range)}`;
+            }).join("");
+            const sourceVolumes = new Map();
+            for (const copy of currentCatalog(stored)?.rows || []) {
+                const group = {...copy,key:selected,title:selectedTitle()};
+                if (copy.format !== "paper" || copy.date > bookDate() || ranges.some(row => sameEdition(row,group))) continue;
+                const id = JSON.stringify([copy.region,copy.edition]);
+                if (!sourceVolumes.has(id)) sourceVolumes.set(id,{group,volumes:[]});
+                sourceVolumes.get(id).volumes.push(copy.volume);
+            }
+            const catalogGaps = [...sourceVolumes.values()].map(({group,volumes}) => {
+                const numbers = missingVolumes(group,stored.copies,volumes);
+                return `<p><strong>${regions[group.region]}・${esc(group.edition)}</strong>・依已核對的紙本書目</p>
+                    <p>${numbers.length ? `缺 ${numbers.join("、")} 冊` : "已擁有書目所列紙本冊數"}</p>`;
+            }).join("");
+            const range = editing?.type === "ranges" ? editing.record : {};
+            const rangeForm = `<form class="lib-form" data-books-form="ranges" data-books-id="${esc(range.id || "")}" data-books-key="${esc(range.key ?? selected)}">
+                ${field("書名","title",range.title || selectedTitle(),'maxlength="250" required')}
+                <div class="lib-fields"><label>版本地區<select name="region">${selection(range.region || "TW")}</select></label>
+                ${field("版別","edition",range.edition || "一般版",'maxlength="100" required')}
+                ${field("從第 1 冊追蹤至","through",range.through,`${inputAttrs} required`)}</div><p class="lib-status" role="status"></p>
+                <div class="lib-actions"><button class="lib-btn lib-primary" type="submit">儲存集數目標</button>${range.id ? button("取消修改",'data-books-cancel','lib-quiet') : ""}</div></form>`;
+            return `<section class="lib-section"><header class="lib-head"><h3>我的藏書</h3><span class="lib-counter">${rows.length} 筆</span></header>
+                ${detail(editing?.type === "copies" ? "編輯藏書" : "新增實體書或電子書",copyForm(editing?.type === "copies" ? editing.record : {}),editing?.type === "copies")}
+                ${rows.length ? `<div class="lib-grid">${rows.map(row => `<article class="lib-card"><div class="lib-row"><div class="lib-grow">
+                    <h4>${esc(title(row))}</h4><p>${bookLabel(row)}・${formats[row.format]}</p><p class="lib-meta">${row.isbn ? `ISBN ${row.isbn}` : ""}
+                    ${row.platform ? `・${esc(row.platform)}` : ""}${row.url ? `・${link("開啟書籍",row.url)}` : ""}</p></div></div>${recordActions("copies",row)}</article>`).join("")}</div>` : '<p class="lib-empty">還沒有記錄藏書。</p>'}
+                </section><section class="lib-section"><header class="lib-head"><h3>實體書缺冊</h3></header>
+                ${detail("設定集數目標",rangeForm,editing?.type === "ranges")}
+                ${catalogGaps || ""}${gapReports || ""}${!catalogGaps && !gapReports ? '<p class="lib-empty">設定版別與目標冊數後可查看缺冊。</p>' : ""}</section>`;
+        }
+
+        function spendingPage(stored) {
+            const purchases = stored.copies.filter(row => row.purchasedOn.slice(0,7) === month && row.cents !== null);
+            const summary = monthlySpending(purchases,month);
+            return `<section class="lib-section"><header class="lib-head"><h3>購書支出</h3></header><div class="lib-form">
+                <label>購書月份<input type="month" value="${esc(month)}" data-books-month></label></div>
+                <div class="lib-metrics"><div><strong>${esc(money.format(summary.cents / 100))}</strong><span>當月台幣實付</span></div>
+                <div><strong>${summary.count}</strong><span>有金額的紀錄</span></div></div>
+                ${purchases.length ? `<div class="lib-list">${purchases.sort((a,b) => b.purchasedOn.localeCompare(a.purchasedOn)).map(row => `<article class="lib-card lib-row"><div class="lib-grow">
+                    <h4>${esc(title(row))}</h4><p class="lib-meta">${row.purchasedOn}・${bookLabel(row)}</p></div><strong>${esc(money.format(row.cents / 100))}</strong></article>`).join("")}</div>`
+                    : '<p class="lib-empty">這個月份沒有購書金額紀錄。</p>'}</section>`;
+        }
+
+        function bookmarkPage(stored) {
+            return `<section class="lib-section"><header class="lib-head"><h3>閱讀書籤</h3></header>
+                ${detail(editing?.type === "bookmarks" ? "修改書籤" : "新增頁碼或章節書籤",bookmarkForm(editing?.type === "bookmarks" ? editing.record : {}),editing?.type === "bookmarks")}
+                ${stored.bookmarks.length ? `<div class="lib-grid">${stored.bookmarks.map(row => `<article class="lib-card"><h4>${esc(title(row))}</h4>
+                    <p>${bookLabel(row)}・${row.position === "page" ? `第 ${esc(row.location)} 頁` : `章節 ${esc(row.location)}`}</p>
+                    ${row.note ? `<p class="lib-meta">${esc(row.note)}</p>` : ""}${row.url ? link(esc(row.platform || "開啟閱讀連結"),row.url) : ""}
+                    ${recordActions("bookmarks",row)}</article>`).join("")}</div>` : '<p class="lib-empty">還沒有閱讀書籤。</p>'}</section>`;
+        }
+
+        function render() {
+            if (!active()) return;
+            const stored = state();
+            root.innerHTML = `<nav class="lib-switch" aria-label="藏書工具">${Object.entries(buttons).map(([key,label]) =>
+                button(label,`data-books-page="${key}" aria-pressed="${page === key}"`)).join("")}</nav>
+                ${page === "spending" ? "" : `<div class="lib-form"><label>書架作品<select data-books-item>
+                    ${option("","其他書籍／直接輸入",selected)}${items.map(item => option(item.key,item.title,selected)).join("")}</select></label></div>`}
+                ${page === "publication" ? publicationPage(stored) : page === "collection" ? collectionPage(stored)
+                    : page === "spending" ? spendingPage(stored) : bookmarkPage(stored)}`;
+        }
+
+        async function refreshVisible(explicit = false) {
+            if (!active() || page !== "publication" || !getItem()) return;
+            const item = getItem(), status = root.querySelector("[data-books-publication-status]");
+            if (explicit && status) status.textContent = "核對出版資料中…";
+            const changed = await refresh(ctx,item.key);
+            if (!active() || page !== "publication" || item.key !== selected) return;
+            const area = root.querySelector("[data-books-editions]");
+            if (area && changed) area.innerHTML = publicationResults();
+            if (explicit && status?.isConnected) status.textContent = changed ? "已核對出版資料。"
+                : currentCatalog() ? "目前顯示上次核對的資料。" : "此次未能確認可用的出版書目。";
+        }
+
+        function editFromPublication(isbn) {
+            const catalog = currentCatalog();
+            const row = catalog?.rows.find(row => row.isbn === isbn);
+            if (!row || !getItem()) return;
+            editing = {type:"copies",record:{key:selected,title:selectedTitle(),...row,
+                format:row.format === "ebook" ? "ebook" : "paper",url:`https://zh.wikipedia.org/w/index.php?oldid=${catalog.revision}`}};
+            page = "collection";
+            render();
+        }
+
+        function showISBNResults(form,isbn,results) {
+            const area = form.querySelector("[data-books-isbn-result]");
+            if (!area) return;
+            isbnResult = results;
+            area.innerHTML = results.length ? `<div class="lib-list">${results.map((row,index) => `<article class="lib-card">
+                <h4>${esc(row.title || `${regions[row.region]} 第 ${row.volume} 冊`)}</h4>
+                <p>${bookLabel(row)}・ISBN ${row.isbn}</p><p class="lib-meta">${esc(row.publisher || "")}${row.date ? `・書目日期 ${row.date}` : ""}
+                ・${link(sources[row.source],row.url)}</p>
+                ${button("填入藏書",`data-books-use-isbn="${index}"`,'lib-small')}</article>`).join("")}</div>`
+                : `<p class="lib-empty">ISBN ${isbn} 有效，內建書目未找到對應版本。</p>${queryLinks(isbn)}`;
+        }
+
+        async function runLookup(form) {
+            const input = form.elements.isbn, status = form.querySelector("[data-books-isbn-status]");
+            const isbn = isbn13(input.value);
+            const attempt = ++lookupSequence;
+            if (!isbn) {
+                status.textContent = "請輸入通過校驗的 ISBN-10 或 ISBN-13。";
+                form.querySelector("[data-books-isbn-result]").innerHTML = "";
+                return;
+            }
+            input.value = isbn;
+            status.textContent = "查詢書目中…";
+            try {
+                if (pendingRefresh) await pendingRefresh;
+                const results = await lookupISBN(isbn,ctx.state,signal);
+                if (!active() || !form.isConnected || lookupSequence !== attempt || isbn13(input.value) !== isbn) return;
+                status.textContent = results.length ? "找到相同 ISBN 的書目。" : "";
+                showISBNResults(form,isbn,results);
+            } catch {
+                if (!active() || !form.isConnected || lookupSequence !== attempt) return;
+                status.textContent = "書目來源暫時無法查詢。";
+                showISBNResults(form,isbn,[]);
+            }
+        }
+
+        async function saveForm(form) {
+            const list = form.dataset.booksForm;
+            const data = new host.FormData(form);
+            const status = form.querySelector("[role=status]");
+            const id = form.dataset.booksId || host.crypto.randomUUID();
+            const values = Object.fromEntries(data);
+            const controls = [...form.elements];
+            const initial = editing?.type === list && editing.record.id === id ? editing.record : null;
+            const numberOrNull = value => value ? Number(value) : null;
+            try {
+                const base = {id,key:form.dataset.booksKey,title:values.title,region:values.region,edition:values.edition,
+                    volume:numberOrNull(values.volume)};
+                const row = list === "copies" ? normalizeCopy({...base,format:values.format,isbn:values.isbn,
+                    purchasedOn:values.purchasedOn,cents:priceInCents(values.cost),platform:values.platform,url:values.url})
+                    : list === "watches" ? normalizeWatch({...base,event:values.event,date:values.date,publisher:values.publisher,
+                        url:values.url,source:data.has("official") ? "publisher" : "personal"})
+                        : list === "ranges" ? normalizeRange({...base,through:Number(values.through)})
+                            : normalizeBookmark({...base,position:values.position,location:values.location,note:values.note,
+                                platform:values.platform,url:values.url});
+                controls.forEach(control => control.disabled = true);
+                await mutate(ctx,stored => {
+                    const previous = stored[list].find(item => item.id === id);
+                    if (initial && JSON.stringify(initial) !== JSON.stringify(previous)) throw Error("這筆紀錄已變更，請重新開啟再試。");
+                    const duplicate = !initial && list === "copies" && row.isbn && stored.copies.some(copy =>
+                        copy.isbn === row.isbn && sameEdition(copy,row) && copy.format === row.format && copy.purchasedOn === row.purchasedOn);
+                    if (duplicate) throw Error("相同 ISBN、版別與購買日期已有紀錄。");
+                    return {...stored,[list]:previous ? stored[list].map(item => item.id === id ? row : item) : [...stored[list],row]};
+                });
+                if (!active()) return;
+                editing = null;
+                render();
+                ctx.toast("已儲存。");
+            } catch (error) {
+                if (status.isConnected) status.textContent = error.message || "儲存未完成，請稍後再試。";
+            } finally { controls.forEach(control => control.disabled = false); }
+        }
+
+        async function removeRecord(list,id) {
+            const row = state()[list].find(item => item.id === id);
+            if (!row || !host.confirm(`刪除「${title(row)}」這筆紀錄？`)) return;
+            try {
+                await mutate(ctx,stored => {
+                    const fresh = stored[list].find(item => item.id === id);
+                    if (JSON.stringify(fresh) !== JSON.stringify(row)) throw Error("這筆紀錄已變更，請重新確認。");
+                    return {...stored,[list]:stored[list].filter(item => item.id !== id)};
+                });
+                if (active()) { editing = null; render(); ctx.toast("已刪除紀錄。"); }
+            } catch (error) { if (active()) ctx.toast(error.message || "刪除未完成。"); }
+        }
+
+        function onClick(event) {
+            const target = event.target.closest("button");
+            if (!target) return;
+            const data = target.dataset;
+            if (data.booksPage) {
+                page = data.booksPage;
+                editing = null;
+                render();
+                root.querySelector(`[data-books-page="${page}"]`)?.focus();
+                void refreshVisible();
+            } else if (data.booksRefresh !== undefined) {
+                void refreshVisible(true);
+            } else if (data.booksPhoto) {
+                root.querySelector(`[data-books-image="${data.booksPhoto}"]`)?.click();
+            } else if (data.booksUsePublication) {
+                editFromPublication(data.booksUsePublication);
+            } else if (data.booksUseIsbn !== undefined) {
+                const record = isbnResult[Number(data.booksUseIsbn)];
+                if (!record) return;
+                const item = record.qid && items.find(row => publicationTarget(row)?.qid === record.qid);
+                editing = {type:"copies",record:{...record,title:record.title || item?.title || "",key:item?.key || "",
+                    format:record.format === "ebook" ? "ebook" : "paper"}};
+                page = "collection";
+                render();
+            } else if (data.booksEdit) {
+                const record = state()[data.booksEdit]?.find(row => row.id === data.booksId);
+                if (!record) return;
+                editing = {type:data.booksEdit,record};
+                render();
+                root.querySelector(`[data-books-form="${data.booksEdit}"] input`)?.focus();
+            } else if (data.booksRemove) {
+                void removeRecord(data.booksRemove,data.booksId);
+            } else if (data.booksCancel !== undefined) {
+                editing = null;
+                render();
+            }
+        }
+
+        async function onChange(event) {
+            const input = event.target, data = input.dataset;
+            if (data.booksItem !== undefined) {
+                selected = input.value;
+                editing = null;
+                render();
+                root.querySelector("[data-books-item]")?.focus();
+                void refreshVisible();
+            } else if (data.booksMonth !== undefined) {
+                if (/^\d{4}-\d{2}$/u.test(input.value)) month = input.value;
+                render();
+            } else if (data.booksImage !== undefined) {
+                const file = input.files[0], form = input.closest("form");
+                if (!file) return;
+                input.value = "";
+                const status = form.querySelector("[data-books-isbn-status]");
+                const attempt = ++lookupSequence;
+                status.textContent = "正在辨識條碼照片…";
+                try {
+                    const isbn = await scanPhoto(file);
+                    if (!active() || !form.isConnected || lookupSequence !== attempt) return;
+                    if (isbn) {
+                        form.elements.isbn.value = isbn;
+                        await runLookup(form);
+                    } else status.textContent = "未辨識到書籍條碼。請平拍完整條碼，或直接輸入 ISBN。";
+                } catch (error) {
+                    if (active() && form.isConnected && lookupSequence === attempt) status.textContent = error.message || "無法讀取照片。";
+                }
+            }
+        }
+
+        function onSubmit(event) {
+            const form = event.target;
+            if (form.matches("[data-books-isbn-form]")) { event.preventDefault(); void runLookup(form); }
+            else if (form.matches("[data-books-form]")) { event.preventDefault(); void saveForm(form); }
+        }
+
+        root.addEventListener("click",onClick);
+        root.addEventListener("change",onChange);
+        root.addEventListener("submit",onSubmit);
+        render();
+        void refreshVisible();
+        return () => {
+            disposed = true;
+            root.removeEventListener("click",onClick);
+            root.removeEventListener("change",onChange);
+            root.removeEventListener("submit",onSubmit);
+        };
+    }
+
+    return {mount,normalize,updates,refresh,isbn13,monthlySpending,missingVolumes,decodeScanline,decodeBookPhoto,scanPhoto,
+        preciseBookDate,publicationTable,parsePublicationResponse,parseNDL,lookupISBN};
+});

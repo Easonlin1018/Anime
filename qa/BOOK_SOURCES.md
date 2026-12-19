@@ -1,0 +1,24 @@
+# v44 藏書資料來源
+
+## 已出版書目
+
+- 從收藏中有已核對 Wikidata 身分的漫畫、輕小說取得 `zhwiki` 站點連結。只向 Wikidata 傳送 `Q` 編號，向中文維基百科傳送該站點正式頁名。查詢回應的 `wikibase_item` 必須等於原 `Q` 編號。這個流程不對外傳送私人改名、筆記、閱讀進度或買書資料。
+- 從中文維基資訊的指定媒體出版表讀取版本地區、明確的發售日及可校驗 ISBN。保留來源修訂與查核日。表格文字及外部標籤不會插入頁面。無法核對、不同版別或來源撤回時，會留空或保留上次成功核對的版本供離線查看。
+- 查核實例為《藥師少女的獨語》[Wikidata Q48751907](https://www.wikidata.org/wiki/Q48751907) 與 [中文維基修訂 96107315](https://zh.wikipedia.org/w/index.php?oldid=96107315)。同一輕小說出版表中，台灣角川紙本第 16 冊 `9786264453592` 記載 2026-04-07，日本版 `9784074618767` 記載 2025-05-30。台灣版電子書另有 `9786264454353`。台版特裝品的 `4711289629771` 是商品條碼，另有官網首賣／預購紀錄，不可當成一般版 ISBN 或發售日。[台灣角川公告](https://www.kadokawa.com.tw/blog/posts/20260320) [特裝版來源](https://www.kadokawa.com.tw/products/4711289629771) [Hero 文庫第 16 冊](https://herobunko.com/news/15040/)
+- 使用 [Wikidata Action API](https://www.wikidata.org/w/api.php) `wbgetentities` 及 [MediaWiki Parse API](https://www.mediawiki.org/wiki/API:Parsing_wikitext) 取得公開事實資料。以正式站 Origin 抽查，`zh.wikipedia.org/w/api.php` HTTP 200、CORS `*`。每次背景最多選三個已收藏且到期的作品，一天更新一次成功快照。資料格式與編輯時間依來源，未涵蓋所有書系。維基百科內容由各頁編者依 CC BY-SA 公開，畫面連到實際固定修訂作為來源。
+
+## ISBN 和購買連結
+
+- 台版優先使用已確認的出版快照精確匹配 ISBN。一筆紙本／電子版 ISBN 不會套給另一種版本。缺資料時提供國家圖書館、出版社及書店的查詢入口，使用者自行核對後可記錄。
+- 日本 ISBN 可在螢幕上明確發起 [日本國立國會圖書館 OpenSearch](https://ndlsearch.ndl.go.jp/en/help/api)。只查 `iss-ndl-opac-national`，固定最多三筆，核對 `dcndl:ISBN` 及出版國 JP，再顯示書名、冊數與館藏來源。ISBN `9784074618767` 測得 HTTP 200、CORS `*`，命中 [國會圖書館書目](https://ndlsearch.ndl.go.jp/books/R100000002-I034093533)。館藏登記時間與出版社發售日用途不同，API 回傳的年月或 RSS 時戳不會變成發售日。使用方式依 [NDL API 條件](https://ndlsearch.ndl.go.jp/en/help/api) 與 [JNB 資料集代號](https://www.ndl.go.jp/en/data/data_service/jnb)。
+- 台灣 [NBINet 聯合目錄](https://data.gov.tw/dataset/7502) 有可重用的批次檔案，更新不定期。以正式站 Origin 抽查台灣角川及 NBINet 網頁未提供跨來源讀取。Open Library 對 `9786264453592` 回 200 但沒有資料，Google Books 對同一台、日版 ISBN 回 429。本次沒有把這些來源當成自動發售依據。[國家圖書館 ISBN 說明](https://www.ncl.edu.tw/tw/system-faqs?page=2)指出部分 ISBN／CIP 書目是出版預告。
+
+## 提醒、支出、照片
+
+- 「新動態」使用經使用者核對、附符合地區的出版社連結的發售／預購日期。手動自訂提醒留在藏書。日期有預購開始、發售兩種類型。同一作品的普通版與特裝版公告可以不同。提醒留在網站內，沒有向商家下單，也沒有代登入或向商家轉送資料。
+- 藏書、缺冊目標、支出與頁碼／章節書籤是書房獨立資料。支出來自手動填寫的台幣實付金額及購買日。缺冊以指定地區、版別與實體藏書比較，電子書和其他版別各自保留。
+- [BarcodeDetector](https://developer.mozilla.org/en-US/docs/Web/API/Barcode_Detection_API) 有支援時用來辨識 EAN-13。其他瀏覽器以本機影像逐線讀取 ISBN 條碼，支援照片選擇與拍照，完成後釋放暫存影像網址。也可手輸 ISBN-10／13。照片不上傳，非 ISBN 商品碼、校驗失敗、讀不到的照片均不會自動建立藏書。
+
+執行 `node --test tests/library-books.test.js` 可重跑資料驗證、真實 ISBN 對照、版本隔離、月支出、來源提醒與本機相片條碼掃描的核心檢查。
+
+隔離的 390px WebKit 額外在無 `BarcodeDetector`、已離線的環境，以包含上述台版真實 ISBN 的標準 EAN-13 PNG 檔完成選檔、掃碼和離線書目命中。另在 WebKit 與 Chromium 驗證台／日分列、儲存失敗保留輸入、月支出及章節書籤。測試照片是條碼規格回歸用的圖，並未在實體 iPhone 驗證拍照。
