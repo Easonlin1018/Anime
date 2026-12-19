@@ -2,6 +2,10 @@
 
 ## v43 輕小說已出版卷數
 
+[PR #48](https://github.com/Easonlin1018/Anime/pull/48) 已合併。台北時間 2026-12-20 07:26，[GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/50553535407) 已發布到[正式站](https://easonlin1018.github.io/Anime/)。產品 `f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6`，合併與部署 `5746d4005d9670a957dcf82360a610cdab1dc8af`。
+
+正式站 16 項資源與合併版本一致，活動資料未變。全新的 390px 觸控 Chromium 和 WebKit 首次開啟即載入 v43。兩者都從輕小說搜尋「薬屋のひとりごと」並收藏，書架顯示「日版文庫已出 16 卷」，斷網重開後仍停在輕小說，卷數不變。此數字為來源回傳的紀錄，未另向出版社核對。未做實體 iPhone 驗收。PR #45 仍是草稿。
+
 從正式 v42 `89a25b261de616b8a7f5fa585e0c3e521e1e60da` 接續開發。首版候選 `c5d2e0b5363b3f3efa9472834a0a36367af1681a`。不併入評分系統 PR #45。
 
 - 搜尋結果顯示 Wikidata 已知的出版卷數。新增和已收藏的輕小說會按經核對的 Wikidata ID 批次更新，書架及詳情分別顯示日版已出卷數與閱讀進度。
@@ -11,7 +15,6 @@
 
 ### 驗收與限制
 
-- 目前 [PR #48](https://github.com/Easonlin1018/Anime/pull/48) 候選 `f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6`。正式站仍為 v42，此 PR 保留草稿，未做實體 iPhone 驗收。
 - 初版 c5d2e0b 在巢狀備註、估計區間和只含來源網址的刪除標記上會誤判。修正版限定小說資訊框最外層欄位、精確卷數和不重複的作品身分。重跑 `node --test tests/novel-volume-updates.test.js` 及 `npx playwright test tests/browser/novel-library.spec.cjs` 可核對。
 - Sentinel `01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923` 獨立複驗 14／14，小說定向測試 18／18。Chromium 與 WebKit 驗證既有收藏、下載備份、雙向合併與快取空間不足的資料保護。此輪未連線測試真實同步帳號。
 - Scout `01a25af0-d43a-74a3-8d40-c074640489ff` 以 390px 觸控 WebKit 實際操作，已採用「未讀」文案，舊書自動回查、編輯中筆記和離線重開通過。Palette `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d` 確認 320px 及 390px 深淺主題。
