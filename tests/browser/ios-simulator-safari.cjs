@@ -128,18 +128,33 @@ class Safari {
     }
 
     async domClick(selector, reason, verifyHitTarget = false) {
-        await this.js(`
-            const node = document.querySelector(arguments[0]);
-            if (!node || node.disabled || !node.getClientRects().length) throw Error("Inactive control: " + arguments[0]);
-            if (arguments[1]) {
-                node.scrollIntoView({block:"center",behavior:"instant"});
-                const rect = node.getBoundingClientRect();
-                const hit = document.elementFromPoint(rect.left + rect.width / 2,rect.top + rect.height / 2);
-                if (!node.contains(hit)) throw Error("Obstructed control: " + arguments[0]);
+        // Navigation restores scroll on the next frame. Only retry a blocked
+        // hit test, never a click or an unacknowledged WebDriver command.
+        const blocked = [];
+        for (let attempt = 0; attempt < 6; attempt++) {
+            const obstruction = await this.js(`
+                const node = document.querySelector(arguments[0]);
+                if (!node || node.disabled || !node.getClientRects().length) throw Error("Inactive control: " + arguments[0]);
+                if (arguments[1]) {
+                    const rect = node.getBoundingClientRect();
+                    const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+                    const hit = document.elementFromPoint(x,y);
+                    if (!node.contains(hit)) {
+                        node.scrollIntoView({block:arguments[2],behavior:"instant"});
+                        return {x,y,hit:hit?.tagName || null,id:hit?.id || null};
+                    }
+                }
+                node.click();
+                return null;
+            `,selector,verifyHitTarget,attempt < 3 ? "center" : "end");
+            if (!obstruction) {
+                report.interactions.push({ selector, method:"DOM click", reason, blocked });
+                return;
             }
-            node.click();
-        `,selector,verifyHitTarget);
-        report.interactions.push({ selector, method:"DOM click", reason });
+            blocked.push(obstruction);
+            await delay(250);
+        }
+        throw Error("Obstructed control: " + selector + " " + JSON.stringify(blocked));
     }
 
     async enterSearchFixture(selector, value) {
@@ -192,21 +207,26 @@ async function screenshot(safari, label) {
     const pending = path.join(evidence,label + ".pending.png");
     const capture = { label, errors:[] };
     report.screenshots.push(capture);
+    async function nativeCapture() {
+        try {
+            await execFileAsync("xcrun",["simctl","io",report.simulator.udid,"screenshot",pending],{
+                timeout:8_000, killSignal:"SIGKILL"
+            });
+            assertScreenshotPng(readFileSync(pending));
+            renameSync(pending,output);
+            capture.transport = "simctl";
+        } finally {
+            rmSync(pending,{force:true});
+        }
+    }
     let nativeError;
     try {
-        await execFileAsync("xcrun",["simctl","io",report.simulator.udid,"screenshot",pending],{
-            timeout:8_000, killSignal:"SIGKILL"
-        });
-        assertScreenshotPng(readFileSync(pending));
-        renameSync(pending,output);
-        capture.transport = "simctl";
+        await nativeCapture();
         return;
     } catch (error) {
         nativeError = error;
         capture.errors.push({ transport:"simctl", message:error.killed ? "Screenshot terminated (8 second limit)" : error.message });
         console.warn(`${label}: simctl capture failed: ${capture.errors[0].message}`);
-    } finally {
-        rmSync(pending,{force:true});
     }
     if (!safari) throw nativeError;
     try {
@@ -218,6 +238,12 @@ async function screenshot(safari, label) {
         capture.transport = "WebDriver viewport";
     } catch (error) {
         capture.errors.push({ transport:"WebDriver viewport", message:error.message });
+        // On busy hosts the next native capture can recover once the driver
+        // times out. Stay on the same screen and still require a complete PNG.
+        if (nativeError.killed && /timeout/i.test(error.message)) {
+            await nativeCapture();
+            return;
+        }
         throw new Error(`${label}: WebDriver screenshot after simctl capture failure: ${error.message}`,{cause:error});
     }
 }
@@ -352,6 +378,10 @@ async function importBackup(safari, source = backup, fixtureMergeReason = "") {
     }
     await waitFor("import commit",() => safari.js(`return document.querySelector("#v11-import-modal").hidden
         && document.querySelector("#toast-msg").textContent.includes("匯入完成");`),45_000);
+    // The import confirmation can overlap the next tab or shelf shortcut.
+    await waitFor("import confirmation cleared",() => safari.js(`
+        return !document.querySelector("#toast-box").getClientRects().length;
+    `),10_000);
 }
 
 async function storage(safari) {
@@ -963,6 +993,51 @@ async function acceptLocal(safari, preview, server) {
         return {active:active.length, raw:rows.length, history:history.length, restorePoints:updated.keys.length};
     });
 
+    const checkNovels = Number(release.split("-").at(-1)) >= 41;
+    if (checkNovels) await check("Japanese light novel search, Traditional Chinese metadata and one-click save",async () => {
+        await safari.domClick(nav("manga"),"open the library shortcut from Manga",true);
+        await safari.domClick("[data-novel-shortcut]","open the light novel bookshelf",true);
+        await safari.js(`
+            const actual = window.fetch.bind(window);
+            const claim = id => [{rank:"normal",mainsnak:{snaktype:"value",datavalue:{value:{id}}}}];
+            const book = (id,type) => ({id,labels:{"zh-tw":{value:"銀燈旅記"},ja:{value:"銀灯の旅"}},
+                claims:{P31:claim(type),P495:claim("Q17"),P407:claim("Q5287"),P50:claim("Q900005007")}});
+            window.fetch = async (request,options) => {
+                const url = new URL(request.url || request,location.href);
+                if (url.origin !== "https://www.wikidata.org") return actual(request,options);
+                const fields = url.searchParams;
+                if (fields.get("action") === "wbsearchentities" && fields.get("search") === "銀燈旅記") {
+                    return Response.json({search:[{id:"Q900005001"},{id:"Q900005003"}]});
+                }
+                if (fields.get("action") === "wbgetentities" && fields.get("ids") === "Q900005001|Q900005003") {
+                    return Response.json({entities:{Q900005001:book("Q900005001","Q104213567"),Q900005003:book("Q900005003","Q21198342")}});
+                }
+                if (fields.get("ids") === "Q900005007") {
+                    return Response.json({entities:{Q900005007:{id:"Q900005007",labels:{"zh-tw":{value:"秋山明"}}}}});
+                }
+                throw Error("Unexpected light novel query");
+            };
+        `);
+        await safari.enterSearchFixture("#novel-catalog-form input","銀燈旅記");
+        await safari.domClick("#novel-catalog-form button","submit the Japanese novel query",true);
+        await waitFor("typed novel result",() => safari.js(`
+            const cards = document.querySelectorAll("#novel-catalog-results article");
+            return cards.length === 1 && cards[0].querySelector("h3").textContent === "銀燈旅記"
+                && cards[0].innerText.includes("秋山明");
+        `),15_000);
+        await safari.domClick("[data-add-novel]","save the only novel, excluding the same-name manga",true);
+        await waitFor("one saved light novel",() => safari.js(`
+            const works = JSON.parse(localStorage.getItem(window.AnimeTrackerV11.WORKS_KEY));
+            const novels = works.flatMap(work => work.mediaEntries).filter(entry => entry.mediaType === "novel");
+            return novels.length === 1 && novels[0].sourceId === "Q900005001" && novels[0].title === "銀燈旅記"
+                && novels[0].originalTitle === "銀灯の旅" && novels[0].author === "秋山明" && novels[0].currentVolume === 0
+                && document.querySelectorAll("#novel-list [data-open-work]").length === 1;
+        `),15_000);
+        assert.deepEqual(await storage(safari),updated);
+        await screenshot(safari,"12-novel-shelf");
+        return {providerTransport:"Wikidata fixture replay",saved:1,matchingMangaExcluded:true,animeAndHistoryUnchanged:true};
+    });
+
     await check("Offline navigation, IndexedDB persistence and return online",async () => {
         await safari.navigate("about:blank");
         await server.stop();
@@ -970,6 +1045,11 @@ async function acceptLocal(safari, preview, server) {
         await safari.navigate(origin + appPath);
         await appReady(safari,origin,revision,release);
         assert.deepEqual(await storage(safari),updated);
+        if (checkNovels) await waitFor("offline light novel shelf",() => safari.js(`
+            const card = document.querySelector("#novel-list .novel-card");
+            return Boolean(card?.getClientRects().length && card.querySelector("h3").textContent === "銀燈旅記"
+                && card.innerText.includes("秋山明"));
+        `),15_000);
         await screenshot(safari,"04-offline-reopen");
         await server.listen(port);
         await verifyHttp(origin,revision,release);

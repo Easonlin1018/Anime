@@ -47,11 +47,12 @@ const predecessors = new Map([
     ["series-storage-integration-34","0ac936914974a3e225079a76c7de93e1e05c89f0"],
     ["series-storage-integration-35","35d234258417cbe347b3216145ecf69d245bfb7e"],
     ["series-storage-integration-37","afbaca07d8c0ab620e676be7fad9b05862287e5a"],
-    ["series-storage-integration-38","b945976f281e2bae081f7762cdb0a96affed6a48"]
+    ["series-storage-integration-38","b945976f281e2bae081f7762cdb0a96affed6a48"],
+    ["series-storage-integration-39","45007c1ae35ad7d1144c82fe328f05f27f47cda4"]
 ]);
 const old = "currently-watching-1";
 const legacyCache = "anime-tracker-v11-" + old;
-const version = "series-storage-integration-39";
+const version = "series-storage-integration-41";
 const release = "releases/" + version + "/";
 const currentCache = "anime-tracker-v11-" + version;
 const area = "/Anime/";
@@ -227,6 +228,9 @@ async function currentTab(context,previous,activateOffline = false) {
     await monitor.goto(origin + "/__probe");
     offline = activateOffline;
     await previous.close();
+    // On WebKit an immediate registration lookup can race the closing client.
+    // Delay only the first probe, then require activation, control and exact offline data as usual.
+    if (engine === "webkit") await sleep(350);
     await until(() => monitor.evaluate(url => navigator.serviceWorker.getRegistration(url)
         .then(r => r?.active?.state === "activated" && !r.waiting && !r.installing),app()),"new worker activated after old tab closes");
     await monitor.close();
