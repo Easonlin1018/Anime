@@ -2,6 +2,10 @@
 
 ## v42 輕小說主導覽
 
+[PR #47](https://github.com/Easonlin1018/Anime/pull/47) 已合併。台北時間 2026-12-19 14:33，[GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/50454737346) 已發布到[正式站](https://easonlin1018.github.io/Anime/)。產品 `831bb4c310353c995bf50612f01e87925d9fc143`，合併與部署 `9b418aef47e6abc6befbeb01a92bac3a9532df2b`。
+
+正式站 16 項資源逐一符合合併版本，保留主分支最新活動資料。全新 390px 觸控 Chromium 直接開啟正式網址，無須手動重新整理即載入 v42。點選「漫畫」旁的「輕小說」後，斷線重開仍為 v42，搜尋欄可見。Scout 另以全新 390px 觸控 WebKit 驗證，首頁第一排「漫畫」右側的「輕小說」可一點進入，不必打開「更多頁面」。原 iPhone 尚未實機驗收。PR #45 維持草稿。
+
 從正式 v41 基準 `6ed25db32d362d98bcb114ee3fc0a860e82b67b6` 建立候選 `831bb4c310353c995bf50612f01e87925d9fc143`。#45 評分系統保持獨立草稿。
 
 - 「輕小說」直接顯示在「漫畫」右邊。首頁一鍵進入，不必打開「更多頁面」。漫畫頁「輕小說書架」保留。
@@ -22,7 +26,6 @@
 - [主畫面驗收](https://github.com/Easonlin1018/Anime/actions/runs/50448207516/artifacts/17294101694) iPhone 17、iOS 26.2 安裝、獨立開啟、停用來源後離線重開皆為 v42，首次入口為 /Anime/，未經預備頁。
 - [Safari 驗收](https://github.com/Easonlin1018/Anime/actions/runs/50449933142/artifacts/17295010533) 10／10 通過。直接從漫畫右邊的「輕小說」進入，使用 Wikidata 回放資料驗證搜尋、繁中欄位、單次收藏及離線讀回。Intel 環境首輪出現下載逾時，次輪未建成 Safari 工作階段。改用主畫面相同的 Apple 晶片環境，Xcode 26.3 和 iOS 26.2。驗收工具 6afd8c4cc50ee1c68a6c832cde57ecc64982b1df 與候選只差 Safari 工作流程及兩份交接檔。報告與首開檔案雜湊均核對到相同的 v42 產品。
 - v7 獨立對照首次通過。換機後對照環境的 Safari 配對失敗，[單獨重跑](https://github.com/Easonlin1018/Anime/actions/runs/50449933142/artifacts/17295071113) 通過。
-- 正式站目前為 v41。此候選仍在 [PR #47](https://github.com/Easonlin1018/Anime/pull/47) 草稿，尚未合併或實機驗收。
 
 ## v41 日本輕小說書架
 
