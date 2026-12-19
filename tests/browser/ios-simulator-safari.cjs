@@ -207,21 +207,26 @@ async function screenshot(safari, label) {
     const pending = path.join(evidence,label + ".pending.png");
     const capture = { label, errors:[] };
     report.screenshots.push(capture);
+    async function nativeCapture() {
+        try {
+            await execFileAsync("xcrun",["simctl","io",report.simulator.udid,"screenshot",pending],{
+                timeout:8_000, killSignal:"SIGKILL"
+            });
+            assertScreenshotPng(readFileSync(pending));
+            renameSync(pending,output);
+            capture.transport = "simctl";
+        } finally {
+            rmSync(pending,{force:true});
+        }
+    }
     let nativeError;
     try {
-        await execFileAsync("xcrun",["simctl","io",report.simulator.udid,"screenshot",pending],{
-            timeout:8_000, killSignal:"SIGKILL"
-        });
-        assertScreenshotPng(readFileSync(pending));
-        renameSync(pending,output);
-        capture.transport = "simctl";
+        await nativeCapture();
         return;
     } catch (error) {
         nativeError = error;
         capture.errors.push({ transport:"simctl", message:error.killed ? "Screenshot terminated (8 second limit)" : error.message });
         console.warn(`${label}: simctl capture failed: ${capture.errors[0].message}`);
-    } finally {
-        rmSync(pending,{force:true});
     }
     if (!safari) throw nativeError;
     try {
@@ -233,6 +238,12 @@ async function screenshot(safari, label) {
         capture.transport = "WebDriver viewport";
     } catch (error) {
         capture.errors.push({ transport:"WebDriver viewport", message:error.message });
+        // On busy hosts the next native capture can recover once the driver
+        // times out. Stay on the same screen and still require a complete PNG.
+        if (nativeError.killed && /timeout/i.test(error.message)) {
+            await nativeCapture();
+            return;
+        }
         throw new Error(`${label}: WebDriver screenshot after simctl capture failure: ${error.message}`,{cause:error});
     }
 }
@@ -367,6 +378,10 @@ async function importBackup(safari, source = backup, fixtureMergeReason = "") {
     }
     await waitFor("import commit",() => safari.js(`return document.querySelector("#v11-import-modal").hidden
         && document.querySelector("#toast-msg").textContent.includes("匯入完成");`),45_000);
+    // The import confirmation can overlap the next tab or shelf shortcut.
+    await waitFor("import confirmation cleared",() => safari.js(`
+        return !document.querySelector("#toast-box").getClientRects().length;
+    `),10_000);
 }
 
 async function storage(safari) {
