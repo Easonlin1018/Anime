@@ -20,7 +20,8 @@
 - 修正延遲導覽後，第二版四種瀏覽器的回歸測試 8／8 通過。可用 `npx playwright test tests/browser/novel-library.spec.cjs tests/browser/navigation-resume.spec.cjs` 重測。
 - [Web 驗收](https://github.com/Easonlin1018/Anime/actions/runs/50448207450) Node 754／754，本機 WebKit 升級 45／45，包含 v41 升級與中斷復原。瀏覽器 384／384、Edge 升級 46／46 及容量復原通過。
 - [主畫面驗收](https://github.com/Easonlin1018/Anime/actions/runs/50448207516/artifacts/17294101694) iPhone 17、iOS 26.2 安裝、獨立開啟、停用來源後離線重開皆為 v42，首次入口為 /Anime/，未經預備頁。
-- [Safari 驗收](https://github.com/Easonlin1018/Anime/actions/runs/50448207455) 仍待確認。首次出現下載逾時，第二次未能建立 Safari 工作階段。改用與主畫面相同的 Apple 晶片環境重測，保留產品與驗收條件。
+- [Safari 驗收](https://github.com/Easonlin1018/Anime/actions/runs/50449933142/artifacts/17295010533) 10／10 通過。直接從漫畫右邊的「輕小說」進入，使用 Wikidata 回放資料驗證搜尋、繁中欄位、單次收藏及離線讀回。Intel 環境首輪出現下載逾時，次輪未建成 Safari 工作階段。改用主畫面相同的 Apple 晶片環境，Xcode 26.3 和 iOS 26.2。驗收工具 6afd8c4cc50ee1c68a6c832cde57ecc64982b1df 與候選只差 Safari 工作流程及兩份交接檔。報告與首開檔案雜湊均核對到相同的 v42 產品。
+- v7 獨立對照首次通過。換機後對照環境的 Safari 配對失敗，[單獨重跑](https://github.com/Easonlin1018/Anime/actions/runs/50449933142/artifacts/17295071113) 通過。
 - 正式站目前為 v41。此候選仍在 [PR #47](https://github.com/Easonlin1018/Anime/pull/47) 草稿，尚未合併或實機驗收。
 
 ## v41 日本輕小說書架

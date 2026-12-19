@@ -73,7 +73,6 @@
       "PR #47 on 831bb4c310353c995bf50612f01e87925d9fc143 closed the late media navigation finding. Both tabs, browser history and v41 data protection verified."
     ],
     "pendingIssues": [
-      "iPhone Simulator Safari on 831bb4c310353c995bf50612f01e87925d9fc143",
       "Physical iPhone not tested on v42."
     ],
     "previousV12Review": {
@@ -727,10 +726,37 @@
         "environment": "Edge 159.0.4402.72"
       },
       "iosSafari": {
-        "status": "pending",
+        "status": "passed",
         "productSha": "831bb4c310353c995bf50612f01e87925d9fc143",
-        "checkoutSha": "831bb4c310353c995bf50612f01e87925d9fc143",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50448207455",
+        "checkoutSha": "6afd8c4cc50ee1c68a6c832cde57ecc64982b1df",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50449933142",
+        "previewRevision": "831bb4c310353c995bf50612f01e87925d9fc143",
+        "productBytesEqual": true,
+        "passed": 10,
+        "total": 10,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50449933142/artifacts/17295010533",
+        "device": "iPhone 17",
+        "ios": "26.2",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "3a0c545ac77ab57bfe6185ef1738ae11fbe18649f4e3dbea0b0a7b3ffdda4833",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "environment": "arm64 ProductName: macOS ProductVersion: 15.8.3 BuildVersion: 24H241 Xcode 26.3 Build version 17C529",
+        "primaryTab": {
+          "selector": ".app-nav-primary [data-v11-page=\"manga\"] + [data-v11-page=\"novels\"]",
+          "method": "DOM click",
+          "reason": "open light novels directly beside Manga",
+          "blocked": []
+        },
+        "lightNovels": {
+          "providerTransport": "Wikidata fixture replay",
+          "saved": 1,
+          "matchingMangaExcluded": true,
+          "animeAndHistoryUnchanged": true
+        },
+        "offlineReopen": true,
         "earlierAttempts": [
           {
             "attempt": 1,
@@ -745,7 +771,15 @@
             "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50448207455/artifacts/17293943842"
           }
         ],
-        "note": "首次出現下載逾時，第二次未能建立 Safari 工作階段。改用與主畫面相同的 Apple 晶片環境重測，保留產品與驗收條件。"
+        "note": "Intel 環境首輪出現下載逾時，次輪未建成 Safari 工作階段。改用主畫面相同的 Apple 晶片環境，Xcode 26.3 和 iOS 26.2。驗收工具 6afd8c4cc50ee1c68a6c832cde57ecc64982b1df 與候選只差 Safari 工作流程及兩份交接檔。報告與首開檔案雜湊均核對到相同的 v42 產品。",
+        "historicalReference": {
+          "status": "passed",
+          "sha": "6a102a42fb0a4194acba6a6fec389c6490dd86fc",
+          "earlierVerifiedArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/50448207455/artifacts/17294011956",
+          "connectionFailure": "https://github.com/Easonlin1018/Anime/actions/runs/50449933142/artifacts/17294223122",
+          "summary": "v7 獨立對照首次通過。換機後對照環境的 Safari 配對失敗，[單獨重跑](https://github.com/Easonlin1018/Anime/actions/runs/50449933142/artifacts/17295071113) 通過。",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50449933142/artifacts/17295071113"
+        }
       },
       "iosHomeScreen": {
         "status": "passed",
@@ -774,7 +808,6 @@
       }
     },
     "pendingAcceptance": [
-      "iPhone Simulator Safari on 831bb4c310353c995bf50612f01e87925d9fc143",
       "Physical iPhone not tested on v42."
     ],
     "releaseApproval": "No deployment authorized for this PR. Keep the v40 rating PR #45 separate.",
@@ -908,9 +941,9 @@
   ],
   "gates": {
     "workflowResults": "https://github.com/Easonlin1018/Anime/pull/47/checks",
-    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/50448207455",
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/50449933142",
     "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/50448207516",
-    "simulatorSafariCandidateEvidence": null,
+    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50449933142/artifacts/17295010533",
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50448207516/artifacts/17294101694",
     "physicalIPhoneSafari": "not-tested-for-v42",
     "physicalIPhoneHomeScreen": "not-tested-for-v42",
