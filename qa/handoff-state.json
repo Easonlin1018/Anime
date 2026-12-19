@@ -70,10 +70,11 @@
       "v27 Manga schedule and reading updates independently verified for time zone, merge, and record lifecycle.",
       "v28 local appearance was verified independently with collection, backup, sync and photo lifecycle checks.",
       "Exact v38 independently verified: unchanged downloads, stable local legacy Work IDs, and rejection of seven malformed identity structures.",
-      "v41 Sentinel independently checked and closed all #46 identity, legacy migration, manual metadata and reading conflict issues on b04415246fd6d9020c08124b5996042cece67de4."
+      "v41 Sentinel independently checked and closed all #46 identity, legacy migration, manual metadata and reading conflict issues on b04415246fd6d9020c08124b5996042cece67de4.",
+      "PR #46 merged at 72480d18946acd11e614beabd860879a75994dfc. Public v41 root, worker, seven release files and supporting data matched the verified product b04415246fd6d9020c08124b5996042cece67de4 on all 16 requests."
     ],
     "pendingIssues": [
-      "Physical iPhone not tested. Separate release decision required. Keep #45 on hold."
+      "Physical iPhone acceptance has not been run for v41."
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -663,7 +664,7 @@
     "sha": "b04415246fd6d9020c08124b5996042cece67de4",
     "baseSha": "95c298ecf8371c4325c241561fab1e3f9e215237",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/46",
-    "status": "draft",
+    "status": "published",
     "verification": {
       "node": {
         "status": "passed",
@@ -903,9 +904,17 @@
       }
     },
     "pendingAcceptance": [
-      "Physical iPhone not tested. Separate release decision required. Keep #45 on hold."
+      "Physical iPhone acceptance has not been run for v41."
     ],
-    "releaseApproval": "No merge or production update requested. PR #45 (rating tiers v40) remains a separate draft.",
+    "releaseApproval": {
+      "status": "released",
+      "date": "2026-12-19",
+      "pullRequest": 46,
+      "productSha": "b04415246fd6d9020c08124b5996042cece67de4",
+      "mergeSha": "72480d18946acd11e614beabd860879a75994dfc",
+      "publishedAt": "2026-12-19T03:58:30Z",
+      "scope": "Merge PR 46 after acceptance and verify the production deployment. Keep PR 45 on hold."
+    },
     "scope": "Japanese light novel search in Wikidata, Traditional Chinese metadata, one-click collection and storage/merge compatibility.",
     "limitations": [
       "Coverage depends on explicit Japanese light novel metadata. Missing localized titles can use a labelled machine translation or the original title.",
@@ -1050,7 +1059,7 @@
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50328480487/artifacts/17282917024",
     "physicalIPhoneSafari": "not-tested-for-v41",
     "physicalIPhoneHomeScreen": "not-tested-for-v41",
-    "productionReleaseApproved": false,
+    "productionReleaseApproved": true,
     "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/50328480461",
     "latestVerifiedWebSha": "b04415246fd6d9020c08124b5996042cece67de4",
     "latestVerifiedWebResult": "754 Node, 372 browser, 45 Edge upgrades and 10 settings tests passed.",
@@ -1344,6 +1353,76 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
+    "release": "series-storage-integration-41",
+    "productSha": "b04415246fd6d9020c08124b5996042cece67de4",
+    "mergeSha": "72480d18946acd11e614beabd860879a75994dfc",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/50440505073",
+    "publishedAt": "2026-12-19T03:58:30Z",
+    "pagesSha": "72480d18946acd11e614beabd860879a75994dfc",
+    "runtimeProof": {
+      "verifiedAt": "2026-12-19T03:58:42.034Z",
+      "verifiedResourceCount": 16,
+      "rootSha256": "f5f8d5bb2ac0b87ed62bb0482ffb2d0f133458c2a028e3a201ba211278373b92",
+      "workerSha256": "287d2c77b63f818d0c406d287698af33fe804a429b74b69716e38297167238f4",
+      "eventsSha256": "a26c78b70786373290d82657ba882a82e3cc6110f4b0fe0cd155326abf9d3515",
+      "syncConfig": "configured",
+      "syncConfigSha256": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+      "resources": {
+        "index.html": "f5f8d5bb2ac0b87ed62bb0482ffb2d0f133458c2a028e3a201ba211278373b92",
+        "/": "f5f8d5bb2ac0b87ed62bb0482ffb2d0f133458c2a028e3a201ba211278373b92",
+        "sw.js": "287d2c77b63f818d0c406d287698af33fe804a429b74b69716e38297167238f4",
+        "manifest.webmanifest": "ae92ca0ebd465c39a48665d8d1a31458f7d99822e9ac291ba946f2636047d2ed",
+        "sync-config.js": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+        "spotify-config.js": "3fdc7423eba79a77ce7c9332e752a68460c2f267a2afd5b306ebb2c02b2b0392",
+        "events.json": "a26c78b70786373290d82657ba882a82e3cc6110f4b0fe0cd155326abf9d3515",
+        "icons/app-icon.svg": "662405018be573f4399086a2d0ac11c6f0193f852eb21a04b5e51cde4600c71a",
+        "releases/series-storage-integration-41/cross-media.js": "6ae4843db2f51ae24b4c7dec274963b327e6f228c111cf21582d8dbb824511d1",
+        "releases/series-storage-integration-41/index.html": "0d7a8b6585e13bee5f9815576b1cc62191099916c3e5c103f3d97997c061cf6e",
+        "releases/series-storage-integration-41/spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
+        "releases/series-storage-integration-41/v11-core.js": "db19eca021b14688cbafb94f7c52a9435d2a68da1f9c02533b97468a436c63e4",
+        "releases/series-storage-integration-41/v11-styles.css": "fb11f8964a11a0fd461d7a996884219ab7170e6a601de41af9f19752401fbea8",
+        "social-preview.png": "cc5d96d3198897e207323f4c891aa4fe389fd331f98e7c2929ec276ee687b043",
+        "releases/series-storage-integration-41/v11-ui.js": "9b35d16e3cf4da6c0c53eab950d6929db9ad2652fa349ab7a42745b1252dbd56",
+        "releases/series-storage-integration-41/vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8"
+      }
+    },
+    "publicNovelFlow": {
+      "status": "passed",
+      "productSha": "b04415246fd6d9020c08124b5996042cece67de4",
+      "mergeSha": "72480d18946acd11e614beabd860879a75994dfc",
+      "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+      "browser": "touch WebKit 390×844",
+      "url": "https://easonlin1018.github.io/Anime/",
+      "completedAt": "2026-12-19T04:00:09.716Z",
+      "provider": "Wikidata",
+      "realProviderOnly": true,
+      "selected": {
+        "catalogQuery": "藥師少女的獨語",
+        "title": "藥師少女的獨語",
+        "originalTitle": "薬屋のひとりごと",
+        "author": "日向夏",
+        "source": "https://www.wikidata.org/wiki/Q48751907",
+        "workId": "work:novel:wikidata:Q48751907",
+        "addedOnce": true
+      },
+      "offline": {
+        "url": "https://easonlin1018.github.io/Anime/",
+        "version": "series-storage-integration-41",
+        "innerWidth": 390,
+        "docWidth": 390,
+        "online": false,
+        "worker": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-41",
+        "workerState": "activated",
+        "serviceWorkerResponse": true,
+        "detailAuthor": "日向夏",
+        "detailTitle": "藥師少女的獨語",
+        "collectionIdentical": true
+      },
+      "evidence": "Anime-Scout-v41-public-novels/proof.json"
+    }
+  },
+  "previousV39ProductionRelease": {
     "release": "series-storage-integration-39",
     "productSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
     "mergeSha": "45007c1ae35ad7d1144c82fe328f05f27f47cda4",
@@ -1685,10 +1764,15 @@
     }
   },
   "approval": {
+    "status": "released",
+    "date": "2026-12-19",
     "pullRequest": 46,
+    "productSha": "b04415246fd6d9020c08124b5996042cece67de4",
+    "mergeSha": "72480d18946acd11e614beabd860879a75994dfc",
+    "publishedAt": "2026-12-19T03:58:30Z",
+    "scope": "Merge PR 46 after acceptance and verify the production deployment. Keep PR 45 on hold.",
     "candidateSha": "b04415246fd6d9020c08124b5996042cece67de4",
-    "status": "draft",
-    "productionGitHubPagesUpdate": false
+    "productionGitHubPagesUpdate": true
   },
   "previousV13Approval": {
     "date": "2026-12-08",
@@ -2070,7 +2154,8 @@
     "evidence": [
       "Anime-Scout-v41-novel-exact-b044152/novels-sync-scout.jsonl",
       "Anime-Scout-v41-novel-exact-42bf30b/novels-scout.jsonl",
-      "Two isolated 390px WebKit contexts with a mock service. Cancel left data intact, retry synced cloud title and local 5/8 with notes in one write. 320/390 shelf flows were verified on unchanged cross-media.js and styles."
+      "Two isolated 390px WebKit contexts with a mock service. Cancel left data intact, retry synced cloud title and local 5/8 with notes in one write. 320/390 shelf flows were verified on unchanged cross-media.js and styles.",
+      "Production WebKit after PR #46 deployment, Anime-Scout-v41-public-novels/proof.json, live Wikidata save and offline reopen."
     ]
   },
   "previousV17VerifiedCandidate": {

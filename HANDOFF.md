@@ -2,7 +2,9 @@
 
 ## v41 日本輕小說書架
 
-[PR #46](https://github.com/Easonlin1018/Anime/pull/46) 保持 Draft。產品候選 `b04415246fd6d9020c08124b5996042cece67de4`，基準為正式 v39 的 `95c298ecf8371c4325c241561fab1e3f9e215237`。評分系統 [PR #45](https://github.com/Easonlin1018/Anime/pull/45) 的 v40 仍獨立保留。兩個 PR 都未合併，正式站仍為 v39。
+[PR #46](https://github.com/Easonlin1018/Anime/pull/46) 已合併。台北時間 2026-12-19 11:58，[GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/50440505073) 已發布到[正式站](https://easonlin1018.github.io/Anime/)。產品 b04415246fd6d9020c08124b5996042cece67de4，合併與部署 72480d18946acd11e614beabd860879a75994dfc。正式站 16 項資源與候選完全一致，包含入口、Service Worker、7 項版本檔案與活動資料。評分與分級圖 [PR #45](https://github.com/Easonlin1018/Anime/pull/45) 保留草稿，與 v41 有版本入口及測試檔衝突，日後整合需重新驗收。
+
+Scout 以全新 390 × 844 手機版 WebKit 直接開啟正式網址，未登入也未手動重新整理。從漫畫頁進入輕小說書架，用 [Wikidata 實際書目](https://www.wikidata.org/wiki/Q48751907) 搜尋《藥師少女的獨語》，按一次加入後，斷網重開仍顯示書名和作者日向夏。實體 iPhone 另列為未驗收。
 
 - 從「更多頁面 → 輕小說」或「漫畫 → 輕小說書架」進入。輸入中文、日文或英文書名，按搜尋，在結果按一次「加入收藏」。可離線查看、改名、記錄冊數與筆記。
 - 核對 Wikidata 的輕小說類型及日本來源或日語，排除衝突及同名改編。台灣繁中書名優先，中文轉繁體。無中文書名時嘗試翻譯來源的公開書名，標明機器翻譯，失敗保留原名。作者及出版者依書目帶入，可能包含海外出版社，資料不足時不猜總冊或封面。
@@ -21,7 +23,7 @@
 - [Safari 原始報告](https://github.com/Easonlin1018/Anime/actions/runs/50428693142/artifacts/17286021582) 和 [主畫面原始報告](https://github.com/Easonlin1018/Anime/actions/runs/50328480487/artifacts/17282917024) 均直接開啟 `/Anime/`，未呼叫預備頁，根檔 SHA-256 均為 `f5f8d5bb2ac0b87ed62bb0482ffb2d0f133458c2a028e3a201ba211278373b92`。Safari 驗收工具為 `30daad917d9c0e4c87f2ffdf7a5b12dbed412b5e`，實際服務產品為 `b04415246fd6d9020c08124b5996042cece67de4`。完整 11 張截圖已核對。
 - 重跑可用 `npm test`、`npm run check:shell`、`npm run test:web`，另設定 `POSTER_ENGINE=webkit` 後執行 `node tests/browser/service-worker-upgrade.cjs`。
 
-以 `qa/handoff-state.json` 的 `nextProductCandidate` 和 `productionRelease` 區分待驗版本與正式站。下方保留歷史版本與其他待辦。
+以 `qa/handoff-state.json` 的 `nextProductCandidate` 和 `productionRelease` 核對產品驗收及正式站部署。下方保留歷史版本與其他待辦。
 
 ## v39 動態新手指導
 
