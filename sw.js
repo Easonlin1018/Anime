@@ -1,5 +1,5 @@
-const SHELL_RELEASE = "series-storage-integration-41";
-const CACHE_VERSION = "anime-tracker-v11-series-storage-integration-41";
+const SHELL_RELEASE = "series-storage-integration-42";
+const CACHE_VERSION = "anime-tracker-v11-series-storage-integration-42";
 const SHELL_CACHE_PREFIX = `${CACHE_VERSION}-shell-`;
 const LEGACY_CACHE = "anime-tracker-v11-currently-watching-1";
 const DATA_CACHE = "anime-tracker-runtime-v1";
@@ -12,12 +12,12 @@ const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
-    "index.html": "0d7a8b6585e13bee5f9815576b1cc62191099916c3e5c103f3d97997c061cf6e",
+    "index.html": "895353c971211106bd6d75a76df99ad447da6cfa173025023381d1a144c38722",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "db19eca021b14688cbafb94f7c52a9435d2a68da1f9c02533b97468a436c63e4",
-    "v11-ui.js": "9b35d16e3cf4da6c0c53eab950d6929db9ad2652fa349ab7a42745b1252dbd56",
-    "v11-styles.css": "fb11f8964a11a0fd461d7a996884219ab7170e6a601de41af9f19752401fbea8",
-    "cross-media.js": "6ae4843db2f51ae24b4c7dec274963b327e6f228c111cf21582d8dbb824511d1",
+    "v11-ui.js": "030d10a62603916c846378d3b446805036312a3d30fae1073442a0e6e8032bf2",
+    "v11-styles.css": "11263fd0c089b3fcbdc7070b57414f383379e7f42b92d5a8f1f299b647a3dac4",
+    "cross-media.js": "81553c182022975648549ab7382341f2d0bb381bfaf84bb36d965724e94d8790",
     "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10"
 };
 

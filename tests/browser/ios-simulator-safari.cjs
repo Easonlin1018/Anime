@@ -995,8 +995,18 @@ async function acceptLocal(safari, preview, server) {
 
     const checkNovels = Number(release.split("-").at(-1)) >= 41;
     if (checkNovels) await check("Japanese light novel search, Traditional Chinese metadata and one-click save",async () => {
-        await safari.domClick(nav("manga"),"open the library shortcut from Manga",true);
-        await safari.domClick("[data-novel-shortcut]","open the light novel bookshelf",true);
+        if (Number(release.split("-").at(-1)) >= 42) {
+            const primary = '.app-nav-primary [data-v11-page="manga"] + [data-v11-page="novels"]';
+            await safari.domClick(primary,"open light novels directly beside Manga",true);
+            assert.equal(await safari.js(`
+                const tab = document.querySelector(arguments[0]);
+                return tab.getAttribute("aria-current") === "page" && !document.querySelector(".app-nav-secondary").open
+                    && Boolean(document.querySelector("#novel-catalog-form").getClientRects().length);
+            `,primary),true);
+        } else {
+            await safari.domClick(nav("manga"),"open the library shortcut from Manga",true);
+            await safari.domClick("[data-novel-shortcut]","open the light novel bookshelf",true);
+        }
         await safari.js(`
             const actual = window.fetch.bind(window);
             const claim = id => [{rank:"normal",mainsnak:{snaktype:"value",datavalue:{value:{id}}}}];

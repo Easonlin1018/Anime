@@ -2,7 +2,7 @@
 
 const {test,expect} = require("@playwright/test");
 const {appReady} = require("./series-category-audit.cjs");
-const V = require("../../releases/series-storage-integration-41/v11-core.js");
+const V = require("../../releases/series-storage-integration-42/v11-core.js");
 
 const account = {id:"00000000-0000-4000-8000-000000000001"};
 const otherAccount = {id:"00000000-0000-4000-8000-000000000002"};
