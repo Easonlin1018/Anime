@@ -380,7 +380,7 @@
         let draftName = state.profile?.name || "";
         let year = today;
         let tab = "recap", friendId = null;
-        let inputText = "", outputText = "";
+        let inputText = "", outputText = "", consentVersion = 0;
         let pending = false, disposed = false;
         const live = () => !disposed && !ctx.signal?.aborted;
         const clearUrls = () => {
@@ -463,13 +463,18 @@
             const id = previous?.id || view.crypto.randomUUID();
             return { id, name:display, revision:revision((previous?.revision || 0) + Number(nextRevision),0) };
         }
-        function nameField() {
+        function nameField(onChange) {
             const label = el("label","","分享暱稱");
             const input = el("input");
             input.value = draftName;
             input.maxLength = 64;
             input.required = true;
-            input.addEventListener("input",() => { draftName = input.value; });
+            input.addEventListener("input",() => {
+                draftName = input.value;
+                outputText = "";
+                consentVersion++;
+                onChange?.();
+            });
             label.append(input);
             return label;
         }
@@ -523,8 +528,11 @@
         function showImage() {
             const block = section("分享圖片","PNG 包含你填寫的暱稱與統計數字。下方可先預覽。");
             const form = el("div","lib-form"), fields = el("div","lib-fields");
-            fields.append(nameField(),yearField(buildRecap(data,year)));
             const actions = el("div","lib-actions"), image = el("div","lib-stack");
+            fields.append(nameField(() => {
+                clearUrls();
+                image.replaceChildren();
+            }),yearField(buildRecap(data,year)));
             form.append(fields,actions,image);
             block.append(form);
             const announce = statusLine(block);
@@ -543,8 +551,9 @@
             };
             function previewButton(title,type) {
                 const trigger = button(title,() => run(trigger,announce,async () => {
+                    const requestedName = draftName, requestedYear = year;
                     const blob = await generate(type);
-                    if (!live()) return;
+                    if (!live() || draftName !== requestedName || year !== requestedYear) return;
                     clearUrls();
                     const filename = type === "card" ? "anime-tracker-card.png" : `anime-tracker-${year}-recap.png`;
                     const download = linkTo(blob,filename,"下載 PNG");
@@ -574,6 +583,18 @@
         function showFriends() {
             const exportBlock = section("選擇分享作品","好友書單會包含你勾選的作品名稱、來源識別碼，以及另行勾選的評分。");
             const exportForm = el("div","lib-form"), chooser = el("div","lib-list"), controls = el("div","lib-actions");
+            const output = el("div","lib-stack");
+            function clearExchange() {
+                outputText = "";
+                clearUrls();
+                output.replaceChildren();
+            }
+            function selectionChanged() {
+                consentVersion++;
+                clearExchange();
+                renderFriendsList();
+                selectedWorkCount();
+            }
             const search = el("input");
             search.type = "search";
             const labeledSearch = el("label","","搜尋可配對的作品");
@@ -595,12 +616,12 @@
                         if (workBox.checked) selected.add(choice.key);
                         else { selected.delete(choice.key); ratings.delete(choice.key); ratingBox.checked = false; }
                         ratingBox.disabled = !workBox.checked || choice.rating === null;
-                        selectedWorkCount();
+                        selectionChanged();
                     });
                     ratingBox.addEventListener("change",() => {
                         if (ratingBox.checked) ratings.add(choice.key);
                         else ratings.delete(choice.key);
-                        selectedWorkCount();
+                        selectionChanged();
                     });
                     pick.append(workBox,el("span","",`${choice.work.title}（${kinds[choice.work.kind]}）`));
                     rated.append(ratingBox,el("span","",choice.rating === null ? "尚未評分" : `分享 ${choice.rating} 分`));
@@ -618,8 +639,7 @@
             }
             selectedWorkCount();
             renderChoices();
-            const output = el("div","lib-stack");
-            exportForm.append(nameField(),labeledSearch,chosenCount,chooser,controls,output);
+            exportForm.append(nameField(clearExchange),labeledSearch,chosenCount,chooser,controls,output);
             exportBlock.append(exportForm);
             const announce = statusLine(exportBlock);
             function showExchange() {
@@ -648,9 +668,15 @@
                 if (!selected.size) throw Error("請先勾選想分享的作品。");
                 const nextProfile = profile(draftName,true);
                 const packet = createExchange(nextProfile,choices,selected,ratings);
+                const version = consentVersion;
                 await save({ ...state,profile:nextProfile });
+                if (!live()) return;
+                if (version !== consentVersion) {
+                    announce("分享選擇已更新，請重新建立書單。");
+                    return;
+                }
                 outputText = JSON.stringify(packet);
-                if (live()) showExchange();
+                showExchange();
                 announce(`已建立第 ${packet.revision} 版書單，可下載或複製給好友。`);
             }),"lib-primary");
             controls.append(create);
