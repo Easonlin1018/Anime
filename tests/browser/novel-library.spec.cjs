@@ -53,11 +53,11 @@ function seededLibrary() {
 }
 
 async function openNovels(page) {
-    const nav = page.locator(".app-nav-secondary");
-    const tab = nav.locator('[data-v11-page="novels"]');
-    if (!await tab.isVisible()) await nav.locator("summary").click();
+    const tab = page.locator('.app-nav-primary [data-v11-page="novels"]');
+    await expect(tab).toBeVisible();
     await expect(tab).toHaveAccessibleName("輕小說");
     await tab.click();
+    await expect(tab).toHaveAttribute("aria-current","page");
     await expect(page.locator("#novel-catalog-form")).toBeVisible();
 }
 
@@ -146,6 +146,42 @@ function snapshot(page) {
 function novels(state) {
     return state.works.flatMap(work => work.mediaEntries.filter(entry => entry.mediaType === "novel"));
 }
+
+test("light novels stay beside manga on one primary row, including compact phones", async ({page,context}) => {
+    await prepare(page,context);
+    const nav = page.locator(".v11-nav");
+    const primary = nav.locator(".app-nav-primary button");
+    await expect(primary).toHaveText(["我的動漫","正在看","漫畫","輕小說","活動","資料管理"]);
+    await expect(nav.locator('[data-v11-page="novels"]')).toHaveCount(1);
+    await nav.locator('[data-v11-page="anime"]').click();
+    await expect(nav.locator("#anime-category-jump")).toBeVisible();
+    for (const width of [320,360,375,390,760,761,1280]) {
+        await page.setViewportSize({width,height:844});
+        const layout = await primary.evaluateAll(buttons => buttons.map(button => {
+            const {top,left,right,width,height} = button.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(button);
+            return {top,left,right,width,height,lines:range.getClientRects().length,textWidth:range.getBoundingClientRect().width};
+        }));
+        expect(new Set(layout.map(button => button.top)).size).toBe(1);
+        for (const [i,button] of layout.entries()) {
+            expect(button.width).toBeGreaterThanOrEqual(44);
+            expect(button.height).toBeGreaterThanOrEqual(44);
+            expect(button.left).toBeGreaterThanOrEqual(i ? layout[i-1].right : 0);
+            expect(button.right).toBeLessThanOrEqual(width);
+            expect(button.lines).toBe(1);
+            expect(button.textWidth).toBeLessThanOrEqual(button.width);
+        }
+    }
+    await page.setViewportSize({width:320,height:640});
+    await nav.getByRole("button",{name:"漫畫",exact:true}).click();
+    await page.locator("[data-novel-shortcut]").click();
+    await expect(page.locator("#novel-catalog-form")).toBeVisible();
+    await nav.locator('[data-v11-page="anime"]').click();
+    await nav.locator(".app-nav-secondary summary").click();
+    await openNovels(page);
+    await expect(nav.locator(".app-nav-secondary")).not.toHaveAttribute("open","");
+});
 
 test("adds only the Japanese light novel, preserves other media, and reopens the edited collection", async ({page,context}) => {
     const release = await prepare(page,context,{library:seededLibrary()});
