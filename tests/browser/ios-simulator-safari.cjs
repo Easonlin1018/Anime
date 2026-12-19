@@ -128,18 +128,33 @@ class Safari {
     }
 
     async domClick(selector, reason, verifyHitTarget = false) {
-        await this.js(`
-            const node = document.querySelector(arguments[0]);
-            if (!node || node.disabled || !node.getClientRects().length) throw Error("Inactive control: " + arguments[0]);
-            if (arguments[1]) {
-                node.scrollIntoView({block:"center",behavior:"instant"});
-                const rect = node.getBoundingClientRect();
-                const hit = document.elementFromPoint(rect.left + rect.width / 2,rect.top + rect.height / 2);
-                if (!node.contains(hit)) throw Error("Obstructed control: " + arguments[0]);
+        // Navigation restores scroll on the next frame. Only retry a blocked
+        // hit test, never a click or an unacknowledged WebDriver command.
+        const blocked = [];
+        for (let attempt = 0; attempt < 6; attempt++) {
+            const obstruction = await this.js(`
+                const node = document.querySelector(arguments[0]);
+                if (!node || node.disabled || !node.getClientRects().length) throw Error("Inactive control: " + arguments[0]);
+                if (arguments[1]) {
+                    const rect = node.getBoundingClientRect();
+                    const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+                    const hit = document.elementFromPoint(x,y);
+                    if (!node.contains(hit)) {
+                        node.scrollIntoView({block:arguments[2],behavior:"instant"});
+                        return {x,y,hit:hit?.tagName || null,id:hit?.id || null};
+                    }
+                }
+                node.click();
+                return null;
+            `,selector,verifyHitTarget,attempt < 3 ? "center" : "end");
+            if (!obstruction) {
+                report.interactions.push({ selector, method:"DOM click", reason, blocked });
+                return;
             }
-            node.click();
-        `,selector,verifyHitTarget);
-        report.interactions.push({ selector, method:"DOM click", reason });
+            blocked.push(obstruction);
+            await delay(250);
+        }
+        throw Error("Obstructed control: " + selector + " " + JSON.stringify(blocked));
     }
 
     async enterSearchFixture(selector, value) {
