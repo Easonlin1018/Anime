@@ -27,7 +27,7 @@ window.animeUiReady = (async function () {
     }));
     let startPage = navigationPages.has(savedNavigation.startPage) ? savedNavigation.startPage : "last";
     let navigationScrollFrame = null, navigationScrollTimer = null;
-    let navigationPageObserver = null;
+    let pendingBookPage = null;
     let stopWaitingForScrollRoom = null;
     const state = { filters: parse(FILTER_KEY, {}), selected: new Set(), batchMode: false, calendarDate: new Date(), calendarView: "month", calendarSelectedDay: "", calendarTypes: new Set(["episode", "manga-chapter", "movie", "season", "event-start", "event-end"]), installPrompt: null, lastImportRestore: null };
     let watchHistory = parse(V.HISTORY_KEY, []);
@@ -938,7 +938,8 @@ window.animeUiReady = (async function () {
     }
 
     function displayNavigationPage(page, fragment) {
-        navigationPageObserver?.disconnect();
+        pendingBookPage?.observer.disconnect();
+        pendingBookPage = null;
         const apply = () => {
             rememberPagePosition();
             showPage(page);
@@ -951,18 +952,22 @@ window.animeUiReady = (async function () {
         if (document.querySelector(selector)) return apply();
         const container = document.querySelector(".container");
         // The book pages are inserted after animeUiReady, including on a cold launch.
-        navigationPageObserver = new MutationObserver(() => {
+        const observer = new MutationObserver(() => {
             if (!container.querySelector(selector)) return;
-            navigationPageObserver.disconnect();
+            observer.disconnect();
+            pendingBookPage = null;
             apply();
         });
-        navigationPageObserver.observe(container, { childList:true });
+        pendingBookPage = { page, observer };
+        observer.observe(container, { childList:true });
     }
 
     function navigatePage(page, fragment = null) {
-        if (!navigationPages.has(page) || (state.currentPage === page && !fragment)) return;
+        // While a book view is loading, tapping the still-visible page cancels that request.
+        const destination = pendingBookPage?.page ?? state.currentPage;
+        if (!navigationPages.has(page) || (destination === page && !fragment)) return;
         const nextHash = fragment || (navigationFragment() ? "" : undefined);
-        if (fragment && state.currentPage === page && navigationFragment()?.id === fragment) {
+        if (!pendingBookPage && fragment && state.currentPage === page && navigationFragment()?.id === fragment) {
             restorePagePosition(page, fragment);
             return;
         }
@@ -974,7 +979,7 @@ window.animeUiReady = (async function () {
         const fragment = navigationFragment();
         const entry = history.state?.[NAVIGATION_HISTORY_KEY];
         const page = fragment?.page || (navigationPages.has(entry?.page) ? entry.page : launchPage());
-        const changed = state.currentPage !== page || state.navigationFragment !== (fragment?.id || null);
+        const changed = Boolean(pendingBookPage) || state.currentPage !== page || state.navigationFragment !== (fragment?.id || null);
         const detail = entry?.page === page && entry.detail;
         if (!changed && detail && !document.getElementById("v11-detail-modal").hidden
             && document.getElementById("v11-detail-form")?.dataset.id === detail.id) return;

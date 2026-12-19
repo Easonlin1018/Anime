@@ -74,6 +74,38 @@ async function settings(page, value) {
     await page.getByLabel("開啟時顯示").selectOption(value);
 }
 
+for (const [media,action] of [["manga","tab"],["novels","back"]]) {
+    test(`a later ${action} navigation cancels a pending ${media} page`, async ({ page, context }) => {
+        // Keep the primary bar interactive while the separate book module waits for startup.
+        await context.addInitScript(() => {
+            if (location.pathname !== "/Anime/") return;
+            let ready;
+            const gate = new Promise(resolve => { window.releaseBooks = resolve; });
+            Object.defineProperty(window,"animeUiReady",{
+                configurable:true,
+                get:() => ready?.then(() => gate),
+                set:value => { ready = value; }
+            });
+        });
+        await page.goto("/Anime/",{waitUntil:"domcontentloaded"});
+        await current(page,"anime");
+        await expect(page.locator("#novel-catalog-form")).toHaveCount(0);
+        const route = () => page.evaluate(() => history.state?.animeTrackerNavigation?.page);
+        await nav(page,media).click();
+        await expect.poll(route).toBe(media);
+        if (action === "back") await page.evaluate(() => history.back());
+        else await nav(page,"anime").click();
+        await expect.poll(route).toBe("anime");
+        await page.evaluate(() => window.releaseBooks());
+        await page.locator("#novel-catalog-form").waitFor({state:"attached"});
+        await current(page,"anime");
+        await expect.poll(route).toBe("anime");
+        await expect(page.locator("#novel-catalog-form")).toBeHidden();
+        await nav(page,media).click();
+        await current(page,media);
+    });
+}
+
 test("Back closes Anime detail before changing route and restores each page position", async ({ page, context }) => {
     await openFixture(page,context);
     await scrollByTest(page,680);
