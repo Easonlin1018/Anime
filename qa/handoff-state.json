@@ -73,7 +73,6 @@
       "v41 Sentinel independently checked and closed all #46 identity, legacy migration, manual metadata and reading conflict issues on b04415246fd6d9020c08124b5996042cece67de4."
     ],
     "pendingIssues": [
-      "iPhone Simulator Safari on the product SHA",
       "Physical iPhone not tested. Separate release decision required. Keep #45 on hold."
     ],
     "previousV12Review": {
@@ -688,7 +687,29 @@
         "checkoutSha": "b04415246fd6d9020c08124b5996042cece67de4",
         "url": "https://github.com/Easonlin1018/Anime/actions/runs/50328480461",
         "productBytesEqual": true,
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50328480461/artifacts/17240224868"
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50328480461/artifacts/17240224868",
+        "additionalRun": {
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/50424652682",
+          "productSha": "b04415246fd6d9020c08124b5996042cece67de4",
+          "checkoutSha": "0b2358e371326f5ba0155678f0f2f80e37e223ad",
+          "status": "passed",
+          "attempt": 2,
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50424652682/artifacts/17284341810",
+          "browser": 372,
+          "edgeUpgrades": 45,
+          "nativeQuotaRecovered": true,
+          "archiveRetry": true,
+          "oldRestorePointUsable": true,
+          "earlierAttempt": {
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/50424652682",
+            "checkoutSha": "0b2358e371326f5ba0155678f0f2f80e37e223ad",
+            "productSha": "b04415246fd6d9020c08124b5996042cece67de4",
+            "attempt": 1,
+            "status": "failed",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50424652682/artifacts/17283128440",
+            "reason": "After 372 browser and 45 Edge upgrades, the starter page navigated while checking getRegistration before seeding quota data at quota-storage-recovery.cjs:189. Same suite passed locally in Edge 159."
+          }
+        }
       },
       "serviceWorkerUpgrade": {
         "status": "passed",
@@ -715,28 +736,111 @@
       },
       "iosSafari": {
         "productSha": "b04415246fd6d9020c08124b5996042cece67de4",
-        "checkoutSha": "b04415246fd6d9020c08124b5996042cece67de4",
-        "status": "pending",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50328480452",
+        "checkoutSha": "30daad917d9c0e4c87f2ffdf7a5b12dbed412b5e",
+        "status": "passed",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50428693142",
         "earlierAttempts": [
           {
             "attempt": 1,
             "status": "cancelled",
-            "reason": "No hosted macOS arm64 runner acquired. No Safari test executed."
+            "reason": "No hosted macOS arm64 runner acquired. No Safari test executed.",
+            "run": "https://github.com/Easonlin1018/Anime/actions/runs/50328480452"
           },
           {
             "attempt": 2,
             "status": "failed",
             "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50328480452/artifacts/17283101004",
-            "reason": "Exact v41 cold launch passed on iPhone 17, iOS 26.5. WebDriver timed out on the data management click at ios-simulator-safari.cjs line 866, before the light novel check."
+            "reason": "Exact v41 cold launch passed on iPhone 17, iOS 26.5. WebDriver timed out on the data management click at ios-simulator-safari.cjs line 866, before the light novel check.",
+            "run": "https://github.com/Easonlin1018/Anime/actions/runs/50328480452"
           },
           {
             "attempt": 3,
             "status": "failed",
             "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50328480452/artifacts/17283216115",
-            "reason": "macOS 26. Third attempt stalled on simctl and WebDriver screenshot 08 during legacy manga localization before novels."
+            "reason": "macOS 26. Third attempt stalled on simctl and WebDriver screenshot 08 during legacy manga localization before novels.",
+            "run": "https://github.com/Easonlin1018/Anime/actions/runs/50328480452"
+          },
+          {
+            "attempt": 1,
+            "run": "https://github.com/Easonlin1018/Anime/actions/runs/50424652712",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50424652712/artifacts/17283797468",
+            "status": "failed",
+            "reason": "Intel macOS 15.8.3 and iOS 26.2. Safari launch took 442s. Navigation to the manga preview timed out before the first data entry."
+          },
+          {
+            "attempt": 2,
+            "run": "https://github.com/Easonlin1018/Anime/actions/runs/50424652712",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50424652712/artifacts/17283258803",
+            "status": "failed",
+            "reason": "After the capacity checks, the instantaneous center test reported an obstruction on the novel shortcut. The subsequent screenshot showed the button. b3d2a2e now waits for an unobstructed hit before a single click. Local WebKit passed blocked, delayed, disabled and lost command controls."
+          },
+          {
+            "attempt": 1,
+            "run": "https://github.com/Easonlin1018/Anime/actions/runs/50427070350",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50427070350/artifacts/17283379527",
+            "status": "failed",
+            "reason": "Manga screenshot 06 timed out through both interfaces. The native failure capture then succeeded."
+          },
+          {
+            "attempt": 2,
+            "run": "https://github.com/Easonlin1018/Anime/actions/runs/50427070350",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50427070350/artifacts/17284368949",
+            "status": "failed",
+            "reason": "Manga checks passed but both initial home page screenshot channels timed out, before novel search."
+          },
+          {
+            "attempt": 1,
+            "run": "https://github.com/Easonlin1018/Anime/actions/runs/50428693142",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50428693142/artifacts/17285771419",
+            "status": "failed",
+            "reason": "xcrun simctl bootstatus exceeded the time limit before Safari opened. ios-simulator-safari.cjs:1116."
           }
-        ]
+        ],
+        "originalRun": "https://github.com/Easonlin1018/Anime/actions/runs/50328480452",
+        "referenceFirstAttempt": {
+          "status": "failed",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50424652712/artifacts/17283920269",
+          "reason": "Hosted v7 reference, macOS 26: failed to create the WebDriver session."
+        },
+        "referenceRetry": {
+          "status": "passed",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50424652712/artifacts/17284680461"
+        },
+        "harnessCheck": {
+          "sha": "30daad917d9c0e4c87f2ffdf7a5b12dbed412b5e",
+          "hitTests": 4,
+          "screenshotTests": 6,
+          "localOnly": "Touch Chromium replay of the acceptLocal steps identified #toast-box covering a tab on a fast interaction. After waiting for dismissal the seven steps passed including capacity, save, anime/history integrity and offline novel reopen. Not an iOS result. Windows WebKit cannot independently establish navigator.maxTouchPoints > 0."
+        },
+        "reference": {
+          "status": "passed",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50428693142/artifacts/17284694837"
+        },
+        "attempt": 2,
+        "previewRevision": "b04415246fd6d9020c08124b5996042cece67de4",
+        "productBytesEqual": true,
+        "passed": 10,
+        "total": 10,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50428693142/artifacts/17286021582",
+        "device": "iPhone 17",
+        "ios": "26.2",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "f5f8d5bb2ac0b87ed62bb0482ffb2d0f133458c2a028e3a201ba211278373b92",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "environment": "x86_64 ProductName:\t\tmacOS ProductVersion:\t\t15.8.3 BuildVersion:\t\t24H241 Xcode 26.3 Build version 17C529",
+        "lightNovels": {
+          "providerTransport": "Wikidata fixture replay",
+          "saved": 1,
+          "matchingMangaExcluded": true,
+          "animeAndHistoryUnchanged": true
+        },
+        "offlineReopen": true,
+        "screenshots": 11,
+        "shelfScreenshot": "12-novel-shelf.png",
+        "offlineScreenshot": "04-offline-reopen.png"
       },
       "iosHomeScreen": {
         "productSha": "b04415246fd6d9020c08124b5996042cece67de4",
@@ -766,11 +870,39 @@
           "firstSafariPath": "/Anime/",
           "prepareRequests": 0
         },
-        "environment": "arm64 ProductName:\t\tmacOS ProductVersion:\t\t15.8.3 BuildVersion:\t\t24H241 Xcode 26.3 Build version 17C529"
+        "environment": "arm64 ProductName:\t\tmacOS ProductVersion:\t\t15.8.3 BuildVersion:\t\t24H241 Xcode 26.3 Build version 17C529",
+        "additionalRun": {
+          "attempt": 2,
+          "status": "passed",
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/50424652781",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50424652781/artifacts/17284660411",
+          "device": "iPhone 17",
+          "productSha": "b04415246fd6d9020c08124b5996042cece67de4",
+          "checkoutSha": "0b2358e371326f5ba0155678f0f2f80e37e223ad",
+          "previewRevision": "b04415246fd6d9020c08124b5996042cece67de4",
+          "productionEntry": {
+            "pathname": "/Anime/",
+            "rootSha256": "f5f8d5bb2ac0b87ed62bb0482ffb2d0f133458c2a028e3a201ba211278373b92",
+            "firstSafariPath": "/Anime/",
+            "prepareRequests": 0
+          },
+          "installed": true,
+          "standalone": true,
+          "offlineReopen": true,
+          "productBytesEqual": true,
+          "earlierAttempt": {
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/50424652781",
+            "checkoutSha": "0b2358e371326f5ba0155678f0f2f80e37e223ad",
+            "productSha": "b04415246fd6d9020c08124b5996042cece67de4",
+            "attempt": 1,
+            "status": "failed",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50424652781/artifacts/17282814155",
+            "reason": "At HomeScreenTests.swift:29 XCTest timed out waiting for the first heading. A later accessibility dump included it. The run did not reach installation."
+          }
+        }
       }
     },
     "pendingAcceptance": [
-      "iPhone Simulator Safari on the product SHA",
       "Physical iPhone not tested. Separate release decision required. Keep #45 on hold."
     ],
     "releaseApproval": "No merge or production update requested. PR #45 (rating tiers v40) remains a separate draft.",
@@ -912,9 +1044,9 @@
   ],
   "gates": {
     "workflowResults": "https://github.com/Easonlin1018/Anime/pull/46/checks",
-    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/50328480452",
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/50428693142",
     "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/50328480487",
-    "simulatorSafariCandidateEvidence": null,
+    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50428693142/artifacts/17286021582",
     "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50328480487/artifacts/17282917024",
     "physicalIPhoneSafari": "not-tested-for-v41",
     "physicalIPhoneHomeScreen": "not-tested-for-v41",
