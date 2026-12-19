@@ -436,7 +436,7 @@
         const stale = record.failed || Date.now() >= record.nextCheck;
         const progress = Number(book.currentVolume) || 0;
         const rest = !stale && progress > 0 && progress < count && (!book.totalVolumes || book.totalVolumes >= count)
-            ? " · 還有 " + (count - progress) + " 卷" : "";
+            ? " · 未讀 " + (count - progress) + " 卷" : "";
         const label = "日版" + scope + "已出 " + count + " 卷" + rest;
         if (!detail) return label + (progress > count ? "（資料待更新）" : stale ? "（上次查到）" : "");
         const wiki = Number.isSafeInteger(record.revision) && record.revision > 0;

@@ -106,3 +106,26 @@ test("shelf targets exclude deletes, duplicates, mixed source claims and name-on
         assert.equal(V.novelVolumeTargets(invalid).size,0);
     }
 });
+
+test("nested notes, uncertain quantities and a second URL-only novel are not publication evidence",async () => {
+    for (const [source,n] of [[id,6],[other,13]]) {
+        const data = withPage(novel(source));
+        const get = async (parts,text) => (await V.createNovelVolumeLookup(provider({[source]:
+            {...data,claims:{...data.claims,P2635:parts}}},[page(text,source)]))([source])).get(source);
+        const note = "| 備考 = {{注記\n| 巻数 = 全46巻\n}}\n";
+        const heading = "{{Infobox animanga/Novel\n";
+        assert.equal((await get([],heading+note+"}}")).status,"unknown");
+        assert.equal((await get([],heading+note+"| 巻数 = 既刊"+n+"巻\n}}")).published,n);
+        const interval = count(n);
+        Object.assign(interval.mainsnak.datavalue.value,{lowerBound:"+"+(n-1),upperBound:"+"+(n+1)});
+        assert.equal((await get([interval],"")).status,"unknown");
+        Object.assign(interval.mainsnak.datavalue.value,{lowerBound:"+"+n,upperBound:"+"+n});
+        assert.equal((await get([interval],"")).published,n);
+        const {works,entry} = V.addSearchedNovel([],book(source));
+        const duplicate = {id:"old",mediaType:"novel",sourceUrl:entry.sourceUrl,deletedAt:"2025-03-21"};
+        const copies = [...works,{workId:"older",mediaEntries:[duplicate]}];
+        assert.equal(V.novelVolumeTargets(copies).size,0);
+        duplicate.mediaType="manga";
+        assert.equal(V.novelVolumeTargets(copies).size,1);
+    }
+});

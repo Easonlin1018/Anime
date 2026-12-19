@@ -369,7 +369,7 @@ test("stored novels check published volumes automatically, keeping personal fiel
     await prepare(page,context,{library});
     const info = collection(page).locator("[data-novel-publication]");
     await expect(info).toContainText("日版已出 7 卷");
-    await expect(info).toContainText("還有 4 卷");
+    await expect(info).toContainText("未讀 4 卷");
     const state = await snapshot(page);
     expect(novels(state)[0]).toMatchObject({currentVolume:3,totalVolumes:15,notes:"仍在讀第三卷",rating:8,title:"只在自己書架上的名稱"});
     const lookups = () => page.evaluate(()=>window.novelCatalogFixture.calls.filter(call=>call.props?.includes("sitelinks")));
@@ -386,7 +386,7 @@ test("stored novels check published volumes automatically, keeping personal fiel
         window.dispatchEvent(new Event("online"));
     });
     await expect(info).toContainText("已出 9 卷");
-    await expect(form.locator("[data-volume-detail]")).toContainText("還有 6 卷");
+    await expect(form.locator("[data-volume-detail]")).toContainText("未讀 6 卷");
     await expect(form.locator('[name="notes"]')).toHaveValue("這段還沒送出");
     expect((await lookups()).length).toBe(2);
     expect(await snapshot(page)).toEqual(state);

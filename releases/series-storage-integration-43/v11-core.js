@@ -3243,8 +3243,10 @@
                 count(mediaIds,mediaId);
                 if (String(entry?.mediaType).toLowerCase() !== "novel") continue;
                 const source = verifiedNovelSource(entry);
-                const key = source?.id || mangaWikidataId(entry.sourceId);
+                const key = mangaWikidataId(entry.sourceId);
+                const urlId = mangaWikidataId(mangaProviderFromUrl(entry.sourceUrl).id);
                 if (key) count(sourceIds,key);
+                if (urlId && urlId !== key) count(sourceIds,urlId);
                 if (source && owner && mediaId && !novelDeleted(work) && !novelDeleted(entry)) {
                     targets.set(key,{owner,mediaId,entry});
                 }
@@ -3257,6 +3259,41 @@
         return unique;
     }
 
+    // Split only outer template parameters. A nested note can itself have a
+    // 巻数 argument, and a piped link can contain text that looks like a field.
+    function novelInfoboxFields(lead) {
+        const clean = lead.replace(/<(nowiki|pre|syntaxhighlight)\b[^>]*>[\s\S]*?<\/\1\s*>/giu,"");
+        const tokens = /\{\{|\}\}|\[\[|\]\]|\|/gu;
+        const stack = [];
+        let start = 0, fields = null, header = false, collecting = false;
+        for (const match of clean.matchAll(tokens)) {
+            const token = match[0];
+            if (token === "{{" || token === "[[") {
+                if (!stack.length && token === "{{") {
+                    start = match.index + 2;
+                    header = true;
+                    collecting = false;
+                }
+                stack.push(token === "{{" ? "}}" : "]]");
+                continue;
+            }
+            if (!stack.length) continue;
+            if (stack.length === 1 && stack[0] === "}}" && (token === "|" || token === "}}")) {
+                const field = clean.slice(start,match.index).trim();
+                if (collecting) fields.push(field);
+                else if (header && /^Infobox[ _]+animanga\s*\/\s*Novel$/iu.test(field)) {
+                    if (fields) return null;
+                    collecting = true;
+                    fields = [];
+                }
+                header = false;
+                start = match.index + 1;
+            }
+            if (token !== "|" && token !== stack.pop()) return null;
+        }
+        return stack.length ? null : fields;
+    }
+
     // Read only a single Japanese novel infobox. A page may also describe an
     // anime, a manga, different editions or a separately numbered spin-off.
     function japaneseNovelVolumes(page, id) {
@@ -3266,10 +3303,8 @@
         if (typeof content !== "string" || content.length > 300000 ||
             !Number.isSafeInteger(revision.revid) || revision.revid < 1) return null;
         const lead = content.replace(/<!--[\s\S]*?-->/gu,"").replace(/<ref\b[^>]*\/\s*>|<ref\b[^>]*>[\s\S]*?<\/ref\s*>/giu,"");
-        const starts = [...lead.matchAll(/^\s*\{\{\s*Infobox[ _]+animanga\s*\/\s*Novel\s*(?=\||\r?$)/gimu)];
-        if (starts.length !== 1) return null;
-        const box = lead.slice(starts[0].index + starts[0][0].length).split(/^\s*(?:\}\}|\{\{\s*Infobox\b)/imu)[0];
-        const fields = box.split(/^\s*\|\s*/mu);
+        const fields = novelInfoboxFields(lead);
+        if (!fields) return null;
         const values = key => fields.filter(f => f.split("=")[0].trim() === key)
             .map(f => f.slice(f.indexOf("=")+1).normalize("NFKC").replace(/\s+/gu,""));
         const titles = values("タイトル"), counts = values("巻数");
@@ -3806,6 +3841,7 @@
                 const unit = /^https?:\/\/www\.wikidata\.org\/entity\/(Q[1-9]\d*)$/u.exec(value?.unit || "")?.[1];
                 if (!unitIds.has(unit) || !/^\+?\d+$/u.test(String(value?.amount))) return [];
                 const count = Number(value.amount);
+                if ([value.lowerBound,value.upperBound].some(bound => bound != null && Number(bound) !== count)) return [];
                 if (!Number.isSafeInteger(count) || count <= 0) return [];
                 if (qualifiers.P585 && (!Array.isArray(qualifiers.P585) || qualifiers.P585.length !== 1)) return [];
                 const dates = [...new Set(arrayOf(qualifiers.P585).map(snak => dateValue(snak?.datavalue?.value)).filter(Boolean))];
