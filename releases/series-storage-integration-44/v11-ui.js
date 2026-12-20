@@ -2065,6 +2065,22 @@ window.animeUiReady = (async function () {
             showToast("原始資料暫時無法安全讀取，備份尚未匯出。原有資料仍保留。", 7000);
         }
     }
+    function readMainBackup(text, inspect) {
+        // Identify the file by its contents, even if the user renamed it.
+        let value;
+        try { value = JSON.parse(text.replace(/^\uFEFF/u, "")); }
+        catch { throw Error("備份不是有效的 JSON"); }
+        if (window.LibraryStore?.SCHEMA && value?.schema === window.LibraryStore.SCHEMA) {
+            throw Error("這是書房備份，請到「我的書房」→「備份」選擇檔案。");
+        }
+        if (window.LibraryReader?.packetFormat && value?.format === window.LibraryReader.packetFormat) {
+            throw Error("這是好友書單，請到「我的書房」→「足跡」→「好友書單」。");
+        }
+        if (!Array.isArray(value) && (!value || typeof value !== "object" || !Object.hasOwn(value,V.STORAGE_KEY))) {
+            throw Error("找不到動畫清單，請選擇從「資料管理」匯出的主收藏 JSON。");
+        }
+        return inspect(value);
+    }
     let importRead = 0;
     async function readImport(event) {
         const file = event.target.files[0];
@@ -2078,7 +2094,7 @@ window.animeUiReady = (async function () {
         try {
             const content = await file.text();
             if (request !== importRead) return;
-            const validation = V.validateBackup(content);
+            const validation = readMainBackup(content, V.validateBackup);
             if (!validation.valid) throw Error(validation.error);
             const { preview:p, missing } = validation;
             const summary = [
@@ -2100,7 +2116,7 @@ window.animeUiReady = (async function () {
             pendingImport = validation;
             modal.hidden = false;
         } catch (error) {
-            if (request === importRead) showToast(`匯入失敗：${escapeHtml(error.message)}`);
+            if (request === importRead) showToast(`匯入失敗：${escapeHtml(error.message)}`, 6500);
         }
     }
     function applyImport(mode) {
@@ -2331,7 +2347,7 @@ window.animeUiReady = (async function () {
         const output = document.getElementById("v11-backup-report");
         try {
             const content = await file.arrayBuffer();
-            const result = V.verifyAnimeBackup(new TextDecoder().decode(content));
+            const result = readMainBackup(new TextDecoder().decode(content), V.verifyAnimeBackup);
             if (!result.valid) throw new Error(result.error);
             const p = result.preview;
             const digest = await crypto.subtle.digest("SHA-256", content);

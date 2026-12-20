@@ -19,7 +19,7 @@ test("first use directly offers searchable anime and the protected JSON picker",
     await expect(page.getByText(/收藏第一部動畫/)).toBeVisible();
     await expect(page.getByText(/找不到符合條件的動漫/)).toBeHidden();
     const pickerPromise = page.waitForEvent("filechooser");
-    await page.getByRole("button",{name:"匯入 JSON 備份"}).click();
+    await page.getByRole("button",{name:"匯入主收藏備份"}).click();
     const picker = await pickerPromise;
     expect(await picker.element().getAttribute("id")).toBe("v11-import-file");
 
@@ -27,6 +27,51 @@ test("first use directly offers searchable anime and the protected JSON picker",
     await page.getByRole("textbox",{name:"搜尋要新增的動畫"}).fill("電影搜尋");
     await page.locator("#search-btn").click();
     await expect(page.locator("#anime-add-search-status")).toHaveText(/目前離線/);
+});
+
+test("the first import and file checker identify shelf backups and friend lists without changing the collection", async ({page}) => {
+    await launch(page);
+    const packets = await page.evaluate(async () => {
+        const db = window.LibraryStore.create(window.animeStorageVault,{
+            hub:window.LibraryCore, books:window.LibraryBooks, reader:window.LibraryReader, explore:window.LibraryExplore
+        });
+        await db.load();
+        const friend = window.LibraryReader.createExchange(
+            {id:crypto.randomUUID(),name:"測試讀者",revision:1},
+            [{key:"one",work:{kind:"anime",provider:"anilist",id:"125",title:"測試作品"}}],
+            new Set(["one"]),new Set()
+        );
+        return [db.backup(),friend];
+    });
+    const snapshot = () => page.evaluate(async () => {
+        const V = window.AnimeTrackerV11;
+        return {
+            main:[V.STORAGE_KEY,V.WORKS_KEY,V.HISTORY_KEY,V.MANGA_HISTORY_KEY].map(key => localStorage.getItem(key)),
+            library:await window.animeStorageVault.get(window.LibraryStore.KEY)
+        };
+    });
+    const before = await snapshot();
+    const files = packets.map(value => ({
+        name:"backup.json",mimeType:"application/json",buffer:Buffer.from("\uFEFF"+JSON.stringify(value))
+    }));
+    const paths = ["「我的書房」→「備份」","「我的書房」→「足跡」→「好友書單」"];
+    for (const [index,file] of files.entries()) {
+        const picker = page.waitForEvent("filechooser");
+        await page.locator("[data-anime-first-import]").click();
+        await (await picker).setFiles(file);
+        await expect(page.locator("#toast-msg")).toContainText(paths[index]);
+        await expect(page.locator("#toast-msg")).not.toContainText(/anime_list|測試讀者|測試作品/);
+        await expect(page.locator("#v11-import-modal")).toBeHidden();
+        expect(await snapshot()).toEqual(before);
+        await page.evaluate(() => closeToast());
+    }
+    await page.locator('button[data-v11-page="data"]').first().click();
+    await page.locator("#v11-backup-tools summary").click();
+    for (const [index,file] of files.entries()) {
+        await page.locator("#v11-backup-verify").setInputFiles(file);
+        await expect(page.locator("#v11-backup-report")).toContainText(paths[index]);
+        expect(await snapshot()).toEqual(before);
+    }
 });
 
 test("a filtered collection can clear the filter without showing first-use guidance", async ({page}) => {

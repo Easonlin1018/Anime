@@ -877,5 +877,5 @@
         return cleanup;
     }
 
-    return { normalize, mount, buildRecap, eligibleItems, createExchange, parseExchange, acceptExchange, compareWorks, drawShareImage };
+    return { normalize, mount, buildRecap, eligibleItems, createExchange, parseExchange, acceptExchange, compareWorks, drawShareImage, packetFormat };
 });
