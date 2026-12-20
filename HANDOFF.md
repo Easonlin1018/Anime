@@ -17,6 +17,14 @@
 
 補驗時以另一個本機來源提供隔離的測試登入，和安裝用網站分開。XCTest 直接在 Safari 按「立即同步」，再按系統確認框的「取消」，核對觸控次數、雲端讀取、綁定及重試狀態，不允許改用程式代按。
 
+驗收工具 `0945dff94fa29a78f5e4bf849ba5622d684674a9` 與同一產品只有測試、工作流程和交接檔的差異。[Safari 第一次](https://github.com/Easonlin1018/Anime/actions/runs/50627972782/attempts/1) 在開啟瀏覽器時逾時，[主畫面第一次](https://github.com/Easonlin1018/Anime/actions/runs/50627972720/attempts/1) 安裝後 XCTest 失去連線。保留失敗紀錄，使用同一提交重測。[MobileSafari](https://github.com/Easonlin1018/Anime/actions/runs/50627972782/artifacts/17367620731) 11 項通過，其中同步按鈕以頁面事件觸發，只計功能驗收。
+
+[XCTest](https://github.com/Easonlin1018/Anime/actions/runs/50627972720/artifacts/17368100213) 在 iPhone 17 模擬器完成安裝、獨立開啟、停止來源後的離線重開與同步入口。另在真正的 Safari 介面點一次「立即同步」，系統首次同步確認框出現，取消後可重試。紀錄顯示一次可信點按、一次讀取、零寫入且未綁定。附件 10 至 12 分別留存按鈕、首次確認框和取消結果。這次補驗使用本機隔離帳號，未讀寫使用者的雲端收藏。[Web](https://github.com/Easonlin1018/Anime/actions/runs/50627972704) 核心 760/760、瀏覽器 420/420、Edge 升級 48/48、容量復原、封面及 10 項設定備份測試均通過。
+
+Sentinel 與 Scout 沿用原工作階段，核對上述模擬器報告及 09 至 12 的原始截圖。兩者確認 WebDriver 的替代操作只能驗證功能，XCTest 另有真正的觸控與原生確認框證據。主畫面 App 驗到未設定帳號時的離線入口。正式帳號上傳、主畫面登入後的同步與實體 iPhone 仍未驗證。
+
+v7 對照在前兩輪主畫面顯示「更新待確認」，並有啟動寫入警示。保留原條件在同一個驗收提交[單獨重測 v7](https://github.com/Easonlin1018/Anime/actions/runs/50627972720/attempts/3)，安裝、獨立開啟、離線重開均通過。這項重測只證明本輪結果，歷史版本偶發啟動警示的成因仍待定位。
+
 ## v43 輕小說已出版卷數
 
 [PR #48](https://github.com/Easonlin1018/Anime/pull/48) 已合併。台北時間 2026-12-20 07:26，[GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/50553535407) 已發布到[正式站](https://easonlin1018.github.io/Anime/)。產品 `f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6`，合併與部署 `5746d4005d9670a957dcf82360a610cdab1dc8af`。
