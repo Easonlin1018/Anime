@@ -55,15 +55,27 @@ test("the first import and file checker identify shelf backups and friend lists 
         name:"backup.json",mimeType:"application/json",buffer:Buffer.from("\uFEFF"+JSON.stringify(value))
     }));
     const paths = ["「我的書房」→「備份」","「我的書房」→「足跡」→「好友書單」"];
-    for (const [index,file] of files.entries()) {
-        const picker = page.waitForEvent("filechooser");
-        await page.locator("[data-anime-first-import]").click();
-        await (await picker).setFiles(file);
-        await expect(page.locator("#toast-msg")).toContainText(paths[index]);
-        await expect(page.locator("#toast-msg")).not.toContainText(/anime_list|測試讀者|測試作品/);
-        await expect(page.locator("#v11-import-modal")).toBeHidden();
-        expect(await snapshot()).toEqual(before);
-        await page.evaluate(() => closeToast());
+    // Keep one subscription while the user chooses two files in succession.
+    // Removing the last listener between clicks toggles browser interception.
+    const pickers = [];
+    const capture = picker => pickers.push(picker);
+    page.on("filechooser",capture);
+    try {
+        for (const [index,file] of files.entries()) {
+            await page.locator("[data-anime-first-import]").click();
+            await expect.poll(() => pickers.length).toBe(index + 1);
+            const picker = pickers[index];
+            expect(await picker.element().getAttribute("id")).toBe("v11-import-file");
+            await picker.setFiles(file);
+            await expect(page.locator("#toast-msg")).toContainText(paths[index]);
+            await expect(page.locator("#toast-msg")).not.toContainText(/anime_list|測試讀者|測試作品/);
+            await expect(page.locator("#v11-import-modal")).toBeHidden();
+            expect(await snapshot()).toEqual(before);
+            await page.locator("#toast-box button").click();
+            await expect(page.locator("#toast-box")).toBeHidden();
+        }
+    } finally {
+        page.off("filechooser",capture);
     }
     await page.locator('button[data-v11-page="data"]').first().click();
     await page.locator("#v11-backup-tools summary").click();

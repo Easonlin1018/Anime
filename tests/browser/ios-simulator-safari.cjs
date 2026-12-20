@@ -1457,9 +1457,18 @@ async function main() {
         }
         await server?.stop();
         try {
-            const logs = run("xcrun",["simctl","spawn",report.simulator.udid,"log","show","--last","8m","--style","compact",
-                "--predicate",'process == "MobileSafari" OR process BEGINSWITH "com.apple.WebKit"'],25_000);
-            writeFileSync(path.join(evidence,"simulator-safari.log"),logs);
+            // The simulator log alone can exceed the command helper's 4 MiB
+            // buffer. Stream it to the evidence file, including partial diagnostics
+            // on timeout, without changing the result of the Safari checks.
+            const fd = openSync(path.join(evidence,"simulator-safari.log"),"w");
+            try {
+                execFileSync("xcrun",["simctl","spawn",report.simulator.udid,"log","show","--last","8m","--style","compact",
+                    "--predicate",'process == "MobileSafari" OR process BEGINSWITH "com.apple.WebKit"'],{
+                    timeout:25_000, killSignal:"SIGKILL", stdio:["ignore",fd,"pipe"]
+                });
+            } finally {
+                closeSync(fd);
+            }
         } catch (error) {
             writeFileSync(path.join(evidence,"simulator-log-error.txt"),String(error));
         }
