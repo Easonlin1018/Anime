@@ -120,6 +120,7 @@ test("an obsolete PNG cannot start sharing before a storage event arrives",async
     await expect(page.getByText(staleNotice)).toBeVisible();
     await expect(page.getByRole("link",{name:"下載 PNG"})).toHaveCount(0);
     await expect(page.getByRole("img",{name:"年度回顧預覽"})).toHaveCount(0);
+    await expect(page.getByText("圖片已建立。",{exact:true})).toHaveCount(0);
     expect(await page.evaluate(() => window.readerShareCount)).toBe(0);
 });
 
@@ -163,4 +164,82 @@ test("the mobile friends view can jump from the share chooser to the import text
     await expect(destination).toBeInViewport({ratio:.8});
     expect(await destination.evaluate(element => element.getBoundingClientRect().top >=
         (document.querySelector(".v11-nav")?.getBoundingClientRect().bottom || 0))).toBe(true);
+});
+
+
+test("the small-screen share result shows success and the PNG actions before the picture",async ({page,context,baseURL}) => {
+    await page.setViewportSize({width:320,height:568});
+    await seedLibrary(context,baseURL);
+    await page.addInitScript(() => {
+        window.readerShareCount = 0;
+        Object.defineProperty(navigator,"canShare",{value:() => true});
+        Object.defineProperty(navigator,"share",{value:async () => { window.readerShareCount++; }});
+    });
+    await open(page);
+    await openReader(page,"分享圖片");
+    const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+    const activate = locator => touch ? locator.tap() : locator.click();
+    await activate(page.getByRole("button",{name:"製作年度回顧"}));
+
+    const status = page.getByText("圖片已建立。",{exact:true});
+    const download = page.getByRole("link",{name:"下載 PNG"});
+    const share = page.getByRole("button",{name:"系統分享"});
+    const preview = page.getByRole("img",{name:"年度回顧預覽"});
+    await expect(status).toBeInViewport({ratio:1});
+    await expect(download).toBeInViewport({ratio:1});
+    await expect(share).toBeInViewport({ratio:1});
+    await expect(download).toBeFocused();
+    await expect(preview).toBeInViewport();
+    expect(await download.evaluate(link => {
+        const box = link.getBoundingClientRect();
+        const picture = document.querySelector('img[alt="年度回顧預覽"]').getBoundingClientRect();
+        return box.height >= 44 && box.bottom <= picture.top &&
+            link.contains(document.elementFromPoint(box.left + box.width / 2,box.top + box.height / 2));
+    })).toBe(true);
+    expect(await page.evaluate(() => window.readerShareCount)).toBe(0);
+
+    const [file] = await Promise.all([page.waitForEvent("download"),activate(download)]);
+    expect(file.suggestedFilename()).toMatch(/^anime-tracker-\d+-recap\.png$/u);
+    expect(await page.evaluate(() => window.readerShareCount)).toBe(0);
+
+    await page.getByLabel("分享暱稱").fill("新的暱稱");
+    await expect(status).toHaveCount(0);
+    await expect(download).toHaveCount(0);
+    await expect(share).toHaveCount(0);
+    await expect(preview).toHaveCount(0);
+});
+
+test("the library keeps its navigation tappable while a light-theme toast remains visible",async ({page,context,baseURL}) => {
+    await page.setViewportSize({width:390,height:844});
+    await seedLibrary(context,baseURL);
+    await open(page);
+    await page.locator(".appearance-launch").click();
+    await page.locator('[data-preview-theme="paper"]').click();
+    await expect(page.locator("html")).toHaveAttribute("data-anime-theme","paper");
+    await page.locator("[data-appearance-close]").click();
+
+    await page.evaluate(() => showToast("已加入收藏。",15000));
+    const toast = page.locator("#toast-box");
+    await expect(toast).toBeVisible();
+    const original = await toast.boundingBox();
+    const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+    const activate = locator => touch ? locator.tap() : locator.click();
+    await activate(page.getByRole("button",{name:"我的書房",exact:true}));
+    const works = page.locator('#library-studio [data-tab="works"]');
+    await expect(works).toBeInViewport({ratio:1});
+    expect(await works.evaluate(button => {
+        const box = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(box.left + box.width / 2,box.top + box.height / 2));
+    })).toBe(true);
+    const moved = await toast.boundingBox();
+    expect(moved.y).toBeGreaterThan(original.y);
+    await activate(works);
+    await expect(works).toHaveAttribute("aria-current","page");
+
+    const dismiss = toast.getByRole("button",{name:"關閉"});
+    await expect(dismiss).toBeInViewport({ratio:1});
+    await expect(dismiss).toHaveCSS("color","rgb(255, 255, 255)");
+    expect((await dismiss.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await activate(dismiss);
+    await expect(toast).toBeHidden();
 });

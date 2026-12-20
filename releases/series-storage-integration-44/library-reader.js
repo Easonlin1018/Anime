@@ -584,14 +584,20 @@
         function showImage() {
             const block = section("分享圖片","PNG 包含你填寫的暱稱與統計數字。下方可先預覽。");
             const form = el("div","lib-form"), fields = el("div","lib-fields");
-            const actions = el("div","lib-actions"), image = el("div","lib-stack");
-            fields.append(nameField(() => {
+            const actions = el("div","lib-actions");
+            const result = el("div","lib-stack lib-share-result");
+            const tools = el("div","lib-actions"), image = el("div","lib-share-image");
+            const announce = statusLine(result);
+            result.append(tools);
+            function clearPreview() {
                 clearUrls();
+                tools.replaceChildren();
                 image.replaceChildren();
-            }),yearField(buildRecap(data,year)));
-            form.append(fields,actions,image);
-            block.append(form);
-            const announce = statusLine(block);
+                announce("");
+            }
+            fields.append(nameField(clearPreview),yearField(buildRecap(data,year)));
+            form.append(fields,actions);
+            block.append(form,result,image);
             const storedName = button("儲存暱稱",() => run(storedName,announce,async () => {
                 await save({ ...state,profile:profile(draftName) });
                 announce("暱稱已儲存。");
@@ -608,16 +614,15 @@
             function previewButton(title,type) {
                 const trigger = button(title,() => run(trigger,announce,async () => {
                     const requestedName = draftName, requestedYear = year;
+                    clearPreview();
                     const blob = await generate(type);
                     if (!checkCurrent() || draftName !== requestedName || year !== requestedYear) return;
-                    clearUrls();
                     const filename = type === "card" ? "anime-tracker-card.png" : `anime-tracker-${year}-recap.png`;
                     const { link,url } = prepareDownload(blob,filename,"下載 PNG");
                     const preview = el("img","lib-image");
                     preview.src = url;
                     preview.alt = title.replace("製作","") + "預覽";
                     guardPreview(preview,["contextmenu","dragstart"]);
-                    const tools = el("div","lib-actions");
                     tools.append(link);
                     const file = new view.File([blob],filename,{ type:"image/png" });
                     const metadata = { files:[file],title:preview.alt };
@@ -632,8 +637,12 @@
                             }
                         },"lib-primary"));
                     }
-                    image.replaceChildren(preview,tools);
+                    image.replaceChildren(preview);
                     announce("圖片已建立。");
+                    const bounds = result.getBoundingClientRect();
+                    const navBottom = doc.querySelector(".v11-nav")?.getBoundingClientRect().bottom ?? 0;
+                    if (bounds.top < navBottom || bounds.bottom > view.innerHeight) result.scrollIntoView({ block:"center" });
+                    link.focus({ preventScroll:true });
                 },true),"lib-primary");
                 return trigger;
             }
@@ -641,9 +650,8 @@
             const recap = previewButton("製作年度回顧","recap");
             actions.append(card,recap,storedName);
             invalidateView = () => {
-                image.replaceChildren();
+                clearPreview();
                 card.disabled = recap.disabled = true;
-                announce("");
             };
             if (stale) invalidateView();
             body.append(block);

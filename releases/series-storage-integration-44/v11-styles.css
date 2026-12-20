@@ -752,6 +752,23 @@ button:active { filter: brightness(.9); }
 .v11-bar { background: #997bea; }
 .toast { background: var(--surface-raised); border-color: #9880c6; }
 
+#toast-box > button {
+    min-width: 44px;
+    min-height: 44px;
+    color: #fff;
+}
+
+body:has(#library-studio:not([hidden])) #toast-box {
+    top: auto;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    box-sizing: border-box;
+    max-height: 35vh;
+    max-height: 35dvh;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+}
+
 @media (min-width: 760px) {
     #list-watching,
     #list-backlog,
@@ -2539,6 +2556,24 @@ html[data-anime-theme="photo"][data-has-appearance-photo] .library-studio.sectio
 }
 
 .library-studio [data-feed-list] > button { justify-self: start; margin-block-start: 8px; }
+
+.library-studio .lib-share-result {
+    gap: 5px;
+    padding: 8px 10px;
+    border-inline-start: 2px solid var(--accent);
+    border-radius: 0 7px 7px 0;
+    background: var(--surface-inset);
+}
+
+.library-studio .lib-share-result > .lib-status:not(.lib-alert) {
+    color: var(--text-main);
+    font-weight: 650;
+}
+
+.library-studio .lib-share-result:not(:has(> .lib-status:not(:empty), > .lib-actions > *)),
+.library-studio :is(.lib-share-result > .lib-actions, .lib-share-image):empty {
+    display: none;
+}
 
 .library-studio [data-panel="reader"] .lib-section > .lib-form { max-width: 15rem; }
 
