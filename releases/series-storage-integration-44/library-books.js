@@ -1105,6 +1105,8 @@
                 ${page === "publication" ? publicationPage(stored) : page === "collection" ? collectionPage(stored)
                     : page === "spending" ? spendingPage(stored) : bookmarkPage(stored)}`;
             restoreFormInputs();
+            const copies = formOf("copies");
+            if (copies) purchaseHint(copies);
         }
 
         async function refreshVisible(explicit = false) {
@@ -1254,15 +1256,7 @@
                 const base = {id,key:form.dataset.booksKey,title:values.title,region:values.region,edition:values.edition,
                     volume:numberOrNull(values.volume)};
                 const cents = list === "copies" ? priceInCents(values.cost) : null;
-                if (cents !== null && !values.purchasedOn) {
-                    const dateInput = form.elements.namedItem("purchasedOn");
-                    dateInput.setAttribute("aria-invalid","true");
-                    form.querySelector("#lib-purchase-hint").classList.add("lib-alert");
-                    status.textContent = "";
-                    dateInput.focus({preventScroll:true});
-                    dateInput.scrollIntoView({block:"center",behavior:"instant"});
-                    return;
-                }
+                if (list === "copies" && !purchaseHint(form,"submit")) return;
                 const row = list === "copies" ? normalizeCopy({...base,format:values.format,isbn:values.isbn,
                     purchasedOn:values.purchasedOn,cents,platform:values.platform,url:values.url})
                     : list === "watches" ? normalizeWatch({...base,event:values.event,date:values.date,publisher:values.publisher,
@@ -1405,14 +1399,38 @@
             }
         }
 
-        function updatePurchaseHint(event) {
-            const form = event.target.form;
-            if (form?.dataset.booksForm !== "copies" || !["cost","purchasedOn"].includes(event.target.name)) return;
-            const dateInput = form.elements.namedItem("purchasedOn");
-            if (dateInput.value || !form.elements.namedItem("cost").value.trim()) {
-                dateInput.removeAttribute("aria-invalid");
-                form.querySelector("#lib-purchase-hint").classList.remove("lib-alert");
+        function purchaseHint(form,reason = "") {
+            const input = form.elements.namedItem("purchasedOn");
+            const required = Boolean(form.elements.namedItem("cost").value.trim());
+            const hint = form.querySelector("#lib-purchase-hint");
+            input.setAttribute("aria-required",String(required));
+            // A segmented date can have an empty value while a partially edited segment is invalid.
+            let incomplete = input.validity.badInput;
+            if (input.value) {
+                try { date(input.value,true); }
+                catch { incomplete = true; }
             }
+            const valid = !incomplete && (!required || Boolean(input.value));
+            const submitted = reason === "invalid" || reason === "submit";
+            const warn = !valid && (submitted || reason === "purchasedOn" || input.hasAttribute("aria-invalid"));
+            hint.classList.toggle("lib-alert",warn);
+            hint.textContent = warn && incomplete && !required ? "請輸入完整的購書日期，或清空日期欄。" :
+                "填寫實付金額時，請一併填寫購書日期。";
+            if (warn) input.setAttribute("aria-invalid","true");
+            else input.removeAttribute("aria-invalid");
+            if (warn && submitted) {
+                form.querySelector("[role=status]").textContent = "";
+                input.focus({preventScroll:true});
+                input.scrollIntoView({block:"center",behavior:"instant"});
+            }
+            return valid;
+        }
+
+        function updatePurchaseHint(event) {
+            const {name,form} = event.target;
+            if (form?.dataset.booksForm !== "copies" || !["cost","purchasedOn"].includes(name)) return;
+            if (event.type === "invalid" && name !== "purchasedOn") return;
+            purchaseHint(form,event.type === "invalid" ? "invalid" : name);
         }
 
         function onSubmit(event) {
@@ -1424,6 +1442,8 @@
         root.addEventListener("click",onClick);
         root.addEventListener("change",onChange);
         root.addEventListener("input",updatePurchaseHint);
+        // Native constraint validation may stop a submission before submit. invalid does not bubble.
+        root.addEventListener("invalid",updatePurchaseHint,true);
         root.addEventListener("submit",onSubmit);
         restoreEditor();
         render();
@@ -1434,6 +1454,7 @@
             root.removeEventListener("click",onClick);
             root.removeEventListener("change",onChange);
             root.removeEventListener("input",updatePurchaseHint);
+            root.removeEventListener("invalid",updatePurchaseHint,true);
             root.removeEventListener("submit",onSubmit);
         };
     }

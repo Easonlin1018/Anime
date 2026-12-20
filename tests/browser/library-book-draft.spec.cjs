@@ -85,8 +85,29 @@ test("a private copy draft survives the current tab, switching books and Back fr
     const date = form(page).getByLabel("購書日期",{exact:true});
     const hint = form(page).getByText("填寫實付金額時，請一併填寫購書日期。");
     await expect(hint).toBeVisible();
+    await expect(date).toHaveValue("2026-05-22");
+    await expect(date).toHaveAttribute("aria-required","true");
+    await form(page).evaluate(el=>{
+        const input=el.elements.namedItem("purchasedOn");
+        window.purchaseEvents=[];
+        for (const type of ["input","click","invalid","submit"]) {
+            el.addEventListener(type,event=>{
+                window.purchaseEvents.push({type,target:event.target.name || event.target.tagName,
+                    empty:!input.value,badInput:input.validity.badInput,valid:input.validity.valid});
+            },true);
+        }
+    });
     await date.fill("");
+    await expect(date).toHaveValue("");
+    // Finish editing the native control. Focus after saving must come back to the date,
+    // rather than merely staying there from fill().
+    await date.blur();
+    await expect(date).not.toBeFocused();
+    await expect(date).toHaveValue("");
     await save(page);
+    const events=await page.evaluate(()=>window.purchaseEvents);
+    console.log("Purchase date after Back",JSON.stringify(events));
+    expect(events.some(e=>e.type==="submit" || e.type==="invalid" && e.target==="purchasedOn")).toBe(true);
     await expect(date).toBeFocused();
     await expect(date).toHaveAttribute("aria-invalid","true");
     await expect(hint).toBeInViewport({ratio:1});
