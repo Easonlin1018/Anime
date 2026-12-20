@@ -887,6 +887,10 @@ async function installNovelSourceFixture(safari, responses = null) {
         };
         const novel = entities.Q900005001;
         novel.sitelinks = studio?.sitelinks || {};
+        if (studio) {
+            novel.type = "item";
+            novel.claims.P8731 = [{rank:"normal",mainsnak:{snaktype:"value",datavalue:{value:publication.sourceId}}}];
+        }
         novel.claims.P2635 = [{rank:"normal",mainsnak:{snaktype:"value",property:"P2635",datatype:"quantity",
             datavalue:{type:"quantity",value:{amount:"+7",unit:"http://www.wikidata.org/entity/Q1238720"}}}}];
         window.fetch = async (request,options) => {
@@ -896,6 +900,12 @@ async function installNovelSourceFixture(safari, responses = null) {
                 if (url.pathname === "/api/edge/mappings" && (fields.get("filter[externalSite]") !== "anilist/anime"
                     || fields.get("filter[externalId]") !== studio.source)) throw Error("Unexpected Kitsu source mapping");
                 return Response.json(studio.kitsu[url.pathname]);
+            }
+            if (studio && url.origin === "https://api.mangabaka.org" && url.pathname === "/v1/source/anilist/"+publication.sourceId) {
+                if (options?.credentials !== "omit" || options?.referrerPolicy !== "no-referrer" || url.search) {
+                    throw Error("Unexpected original guide request");
+                }
+                return Response.json(studio.guide);
             }
             if (studio && url.origin === "https://zh.wikipedia.org" && url.pathname === "/w/api.php"
                 && fields.get("action") === "parse" && fields.get("page") === publication.title
@@ -964,6 +974,24 @@ async function verifySavedStudioItem(safari) {
     `,`${studio} [data-works-content] ${sequelAction}`,sequel),15_000);
 }
 
+async function verifyNovelCenter(safari) {
+    await safari.domClick(`${studio} [data-hub="subpage"][data-hub-key="library"]`,"open the main shelf",true);
+    await safari.domClick(`${studio} [data-hub="media"][data-hub-key="novel"]`,"choose only light novels",true);
+    await safari.domClick(`${studio} [data-library-cards] [data-hub="center"]`,"open the original novel's work center",true);
+    await waitFor("verified original novel has its linked animation and both seasonal ranges",()=>safari.js(`
+        const root=document.querySelector("#library-studio .lib-center");
+        const group=root?.querySelector("[data-center-group]");
+        const ranges=root?.querySelectorAll(".lib-range strong");
+        const source=root?.querySelector('a[href="https://mangabaka.org/series/1900000997"]');
+        const license=root?.querySelector('a[href="https://mangabaka.org/about/data-license"]');
+        return Boolean(root?.querySelector(".lib-feature h3")?.textContent===arguments[0]
+            && group?.querySelector('[data-hub="center"]') && group.textContent.includes("台版")
+            && ranges?.length===2 && ranges[0].textContent.includes("第 4 卷") && ranges[1].textContent.includes("第 7 卷")
+            && source?.getClientRects().length && license?.getClientRects().length
+            && document.documentElement.scrollWidth<=window.innerWidth+1);
+    `,publication.title),20_000);
+}
+
 async function verifyStudioPublication(safari) {
     await safari.domClick(studioTab("books"),"open publication lookup for the saved book",true);
     await waitFor("Taiwan publication backed by the exact source revision",() => safari.js(`
@@ -993,6 +1021,7 @@ async function verifyStudioReopen(safari, baseline, original) {
     await safari.domClick(`${studio} [data-hub="filter"][data-hub-key="related"]`,"read the verified sequel feed",true);
     await waitForStudioSequel(safari,"移出想看");
     await verifySavedStudioItem(safari);
+    await verifyNovelCenter(safari);
     await verifyStudioPublication(safari);
     assert.deepEqual(await studioCollection(safari),baseline);
     assert.deepEqual(await storage(safari),original);
@@ -1177,12 +1206,16 @@ async function acceptLocal(safari, preview, server) {
         await waitForStudioSequel(safari,"移出想看");
         await verifySavedStudioItem(safari);
         await verifyStudioPublication(safari);
+        await verifySavedStudioItem(safari);
+        await verifyNovelCenter(safari);
+        await screenshot(safari,"13-novel-work-center");
         await safari.navigate("about:blank");
         await safari.navigate(origin + appPath);
         await appReady(safari,origin,revision,release);
         await verifyStudioReopen(safari,studioBaseline,updated);
         await safari.domClick(nav("novels"),"return to the Light Novel shelf before the existing offline check",true);
-        return { sourceTransport:"Kitsu and Wikidata/Chinese Wikipedia fixture replay",
+        return { sourceTransport:"Kitsu, Wikidata/Chinese Wikipedia and MangaBaka fixture replay",
+            animeLinkedFromNovel:true,seasonContinuationVolumes:[4,7],
             sequel:sequel.anilistId, publicationRevision:publication.revision, taiwanVolume:publication.volume,
             wantToWatchRetained:true, collectionsAndHistoriesUnchanged:true, restorePointKeysUnchanged:true };
     });
@@ -1209,7 +1242,7 @@ async function acceptLocal(safari, preview, server) {
         assert.deepEqual(await storage(safari),updated);
         return { simulatedOutage:"loopback HTTP origin stopped for the offline navigation",
             ...(checkNovelPublication ? { novelPublishedVolumesRetained:true } : {}),
-            ...(checkStudio ? { librarySequelPublicationAndSavedItemRetained:true, libraryCollectionUnchanged:true } : {}) };
+            ...(checkStudio ? { librarySequelPublicationAndSavedItemRetained:true, novelCenterEditionAndGuideRetained:true, libraryCollectionUnchanged:true } : {}) };
     });
 }
 

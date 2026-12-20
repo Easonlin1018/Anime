@@ -6,12 +6,14 @@ const sequel = {
 };
 const publication = {
     qid:"Q900005001", title:"銀燈旅記", revision:980000001, isbn:"9781234567897", volume:4,
-    date:"2025-04-16"
+    date:"2025-04-16", sourceId:"1900000996", originalTitle:"銀灯の旅"
 };
 
 function withAnimeSourceEvidence(backup, animeId) {
     return { ...backup, anime_list_v8_8:backup.anime_list_v8_8.map(row =>
-        row.id === animeId ? { ...row, anilistTitles:{ native:row.title } } : row) };
+        row.id === animeId ? { ...row, anilistTitles:{ native:row.title },
+            relations:[...(row.relations || []),{relationType:"SOURCE",node:{id:Number(publication.sourceId),
+                type:"MANGA",format:"NOVEL",title:{native:publication.originalTitle}}}] } : row) };
 }
 
 function studioResponses(anime) {
@@ -49,6 +51,11 @@ function studioResponses(anime) {
             [kitsu+"/anime/"+originId]:{data:parent,included:[parentMap,relation,destination]},
             [kitsu+"/anime/"+sequel.kitsuId+"/mappings"]:{data:[mapping("1900000995",sequel.anilistId,sequel.kitsuId)]}
         },
+        guide:{status:200,data:{series:[{
+            id:1900000997,state:"active",source:{anilist:{id:Number(publication.sourceId)}},has_anime:true,
+            native_title:publication.originalTitle,original_language:"ja",type:"novel",status:"releasing",final_volume:"7",
+            anime:{start:"Vol. 1 (S1) / Vol. 4 (S2)",end:"Vol. 3 (S1) / Vol. 6 (S2)"}
+        }]}},
         sitelinks:{zhwiki:{title:publication.title}},
         book:{parse:{
             revid:publication.revision,properties:{wikibase_item:publication.qid},
