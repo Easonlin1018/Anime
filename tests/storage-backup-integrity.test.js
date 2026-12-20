@@ -320,3 +320,60 @@ test("wrong types in protected object sections cannot be downgraded into an empt
         }
     }
 });
+
+test("a partial replacement cannot inherit another work's book links or viewing history by reusing a local ID", () => {
+    for (const seed of [9800003,9800331]) {
+        const anime = (origin,extra={}) => V.migrateAnime({id:"same-"+seed,title:"同名",source:"anilist",
+            sourceId:String(origin),anilistId:origin,updatedAt:time,createdAt:time,...extra},time);
+        const original = anime(seed);
+        const manga = {id:"owned-"+seed,title:"手動連結",mediaType:"manga",notes:"保留",relationLocked:true};
+        const work = V.normalizeWork({workId:"manual-"+seed,mediaEntries:[{...original,mediaType:"anime"},manga]},time);
+        const current = {animeList:[original],works:[work],watchHistory:[{...oldEvent,animeId:original.id}]};
+        const before = structuredClone(current);
+        for (const file of [[anime(seed+1)], [anime(seed+1,{workId:work.workId})],
+            [anime(seed+1,{anilistId:seed})], [anime(seed),anime(seed+1)],
+            [anime(seed+1,{id:"unrelated-"+seed,workId:work.workId})]]) {
+            assert.throws(()=>V.importBackup(current,file,"replace"),/身分|衝突/u);
+        }
+        const same = V.importBackup(current,[anime(seed,{title:"自訂名"})],"replace");
+        assert.equal(same.works[0].workId,work.workId);
+        assert.deepEqual(same.works[0].mediaEntries.map(item=>item.id),[original.id,manga.id]);
+        assert.equal(same.works[0].mediaEntries[1].notes,"保留");
+        assert.deepEqual(same.watchHistory,current.watchHistory);
+        const full = V.createBackup({animeList:[anime(seed+1)]});
+        assert.deepEqual(V.importBackup(current,full,"replace").watchHistory,[]);
+        assert.deepEqual(current,before);
+    }
+});
+
+test("a damaged work tree or contradicting mirrors cannot be validated as a complete archive", () => {
+    const manga = {id:"m-b",mediaType:"manga",title:"子項目",note:"原文",updatedAt:time,createdAt:time};
+    const work = {workId:"group-b",title:"自訂作品名",titleManuallyEdited:true,mediaEntries:[manga],updatedAt:time,createdAt:time};
+    const current = {animeList:[oldAnime],works:[work],watchHistory:[oldEvent]};
+    const full = V.createBackup(current,{preserveStoredRecords:true});
+    for (const damage of [
+        file=>{delete file.works[0].mediaEntries;},file=>{file.works=[];},
+        file=>{file.works[0].mediaEntries=[];},file=>{file.mediaEntries[0].workId="other";},
+        file=>{file.mediaEntries[0].note="conflict";},file=>{file[V.HISTORY_KEY]=[];}
+    ]) {
+        const file = structuredClone(full);
+        damage(file);
+        assert.equal(V.verifyAnimeBackup(file).valid,false,damage.toString());
+        assert.equal(V.validateBackup(file).valid,false,damage.toString());
+        for (const mode of ["replace","merge"]) assert.throws(()=>V.importBackup(current,file,mode),undefined,damage.toString());
+    }
+    const reordered = obj=>Object.fromEntries(Object.entries(obj).reverse());
+    const equivalent = {...full,[V.HISTORY_KEY]:[reordered(oldEvent)],mediaEntries:full.mediaEntries.map(reordered)};
+    assert.equal(V.validateBackup(equivalent).valid,true);
+    const flat = structuredClone(full);
+    delete flat.works;
+    for (const mode of ["replace","merge"]) {
+        const restored = V.importBackup(current,flat,mode);
+        const owner = restored.works.find(item=>item.workId===work.workId);
+        assert.equal(owner.title,work.title);
+        assert.equal(owner.titleManuallyEdited,true);
+        assert.equal(owner.mediaEntries[0].id,manga.id);
+        const newDevice = V.importBackup({animeList:[]},flat,mode);
+        assert.equal(newDevice.works.find(item=>item.workId===work.workId).mediaEntries[0].id,manga.id);
+    }
+});

@@ -249,7 +249,9 @@ function userProjection(item) {
 
 function runProductionBackupAudit(backupPath) {
     const backup = JSON.parse(fs.readFileSync(backupPath, "utf8"));
-    const normalized = V.normalizeImportedBackup(backup);
+    const validation = V.validateBackup(backup);
+    assert.ok(validation.valid, validation.error);
+    const normalized = { ...validation.normalized, works:validation.projectedWorks };
     const before = normalized[V.STORAGE_KEY];
     const worksJson = JSON.stringify(normalized.works);
     const historyJson = JSON.stringify(normalized.watchHistory);
@@ -282,7 +284,7 @@ function runProductionBackupAudit(backupPath) {
     assert.equal(JSON.stringify({ eventOverrides:normalized.eventOverrides, eventAnimeOverrides:normalized.eventAnimeOverrides }), eventJson);
 
     const ids = new Set(after.map(item => String(item.id)));
-    assert.equal(normalized.watchHistory.filter(record => !ids.has(String(record.animeId))).length, 0);
+    assert.equal((normalized.watchHistory || []).filter(record => !ids.has(String(record.animeId))).length, 0);
     const second = V.recoverLegacyAnimeIdentities(after, state, "2026-08-13T00:00:00.000Z");
     assert.equal(second.recoveredCount, 0);
     for (const id of [103572, 109261, 154587, 182255, 209939]) {
@@ -310,7 +312,7 @@ function runProductionBackupAudit(backupPath) {
         localIdCollisions:countDuplicates(after.map(item => item.id)),
         watchHistoryBefore:(normalized.watchHistory || []).length,
         watchHistoryAfter:(normalized.watchHistory || []).length,
-        danglingWatchHistory:normalized.watchHistory.filter(record => !ids.has(String(record.animeId))).length,
+        danglingWatchHistory:(normalized.watchHistory || []).filter(record => !ids.has(String(record.animeId))).length,
         activeMetadataIds:V.collectActiveAnimeAniListIds(after).length,
         secondPassChanges:second.recoveredCount
     }));

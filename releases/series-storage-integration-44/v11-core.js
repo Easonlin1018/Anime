@@ -4944,7 +4944,7 @@
 
     function importedWorks(value) {
         const works = arrayOf(value.works);
-        if (works.length || !Array.isArray(value.mediaEntries)) return works;
+        if (hasBackupField(value,"works") || !Array.isArray(value.mediaEntries)) return works;
         const grouped = new Map();
         value.mediaEntries.forEach(entry => {
             const workId = String(entry?.workId || ""); if (!workId) return;
@@ -4967,6 +4967,30 @@
         if (records.some(isArchivePoint)) throw new Error("這是本機還原點封存檔，請選擇動漫收藏的 JSON 備份。");
     }
 
+    function checkBackupMirrors(value) {
+        if (hasBackupField(value,"watchHistory") && hasBackupField(value,HISTORY_KEY)
+            && !syncEqual(value.watchHistory,value[HISTORY_KEY])) {
+            throw Error("備份內有兩份不同的觀看紀錄，請核對原始檔。");
+        }
+        // Flat-only files predate Work ownership. Modern exports repeat the full
+        // media projection. The two copies must account for the same rows once.
+        if (!Array.isArray(value.works) || !Array.isArray(value.mediaEntries)) return;
+        const flat = value.mediaEntries;
+        const carriesOwners = flat.some(entry => hasBackupField(entry,"workId"));
+        if (!carriesOwners && !(Number(value.schemaVersion) >= SCHEMA_VERSION)) {
+            // Very old flat lists could be an unowned subset. They cannot introduce
+            // an entry that is absent from the accompanying Work tree.
+            const nested = new Set(value.works.flatMap(work => work.mediaEntries.map(syncFingerprint)));
+            if (flat.every(entry => nested.has(syncFingerprint(entry)))) return;
+        }
+        const expected = value.works.flatMap(work => work.mediaEntries.map(entry => ({...entry,workId:work.workId})));
+        if (syncEqual(expected,flat)) return;
+        const identities = rows => rows.map(syncFingerprint).sort();
+        if (expected.length !== flat.length || !syncEqual(identities(expected),identities(flat))) {
+            throw Error("備份中的作品關聯與媒體清單不一致，請核對原始檔。");
+        }
+    }
+
     function inspectAnimeBackup(input) {
         const value = readBackupJson(input);
         const wrapped = !Array.isArray(value) && isBackupRecord(value);
@@ -4980,8 +5004,9 @@
                 if (hasBackupField(value, field)) checkRecords(field, value[field]);
             }
             for (const work of value.works || []) {
-                if (hasBackupField(work, "mediaEntries")) checkRecords("works.mediaEntries", work.mediaEntries);
+                checkRecords("works.mediaEntries", work.mediaEntries);
             }
+            checkBackupMirrors(value);
         }
         const normalized = normalizeImportedBackup(value);
         const records = normalized[STORAGE_KEY];
@@ -4991,7 +5016,7 @@
         const mediaEntries = works.flatMap(work => arrayOf(work.mediaEntries));
         const ids = records.map(record => backupId(record.id)).filter(Boolean);
         const distinctIdCount = new Set(ids).size;
-        return { normalized, missing:missingSections(normalized), preview:{
+        return { normalized, projectedWorks:works, missing:missingSections(normalized), preview:{
             format:normalized.backupFormat,
             schemaVersion:normalized.schemaVersion,
             exportedAt:normalized.exportedAt,
@@ -5369,10 +5394,39 @@
         };
     }
 
+    function protectRetainedAnimeOwners(currentAnime, currentWorks, incoming, incomingWorks) {
+        // A reused local key does not transfer identity to another provider record.
+        // A partial import keeps related data, so it must not silently reassign it.
+        const animeEntries = works => arrayOf(works).flatMap(work =>
+            arrayOf(work.mediaEntries).filter(entry => entry.mediaType === "anime"));
+        const identities = new Map();
+        const observe = (row,local) => {
+            const key = backupId(row.id);
+            if (!key || (!local && !identities.has(key))) return;
+            const info = identities.get(key) || {providers:new Set(),ids:new Set(),invalid:false};
+            identities.set(key,info);
+            const sources = [row.source,row.dataSource].filter(hasAniListIdentityValue);
+            for (const source of sources) info.providers.add(String(source).trim().toLowerCase());
+            for (const id of getAnimeAniListClaims(row)) {
+                info.providers.add("anilist");
+                info.ids.add(id);
+            }
+            if (sources.length && !sources.some(isAniListSource) && hasAniListIdentityValue(row.sourceId)) {
+                info.ids.add(String(row.sourceId));
+            }
+            info.invalid ||= hasLegacySeriesIdentityConflict(row);
+            if (!local && (info.ids.size > 1 || info.providers.size > 1 || info.invalid)) {
+                throw Error("部分備份有相同本機編號、不同來源的作品。為保護既有關聯與歷史，請核對作品身分。");
+            }
+        };
+        for (const row of [...currentAnime,...animeEntries(currentWorks)]) observe(row,true);
+        for (const row of [...incoming,...animeEntries(incomingWorks)]) observe(row,false);
+    }
+
     function importBackup(current, backup, mode = "merge") {
-        const { normalized: supplied } = inspectAnimeBackup(backup);
+        const { normalized:supplied, projectedWorks } = inspectAnimeBackup(backup);
         const replaces = field => mode === "replace" && hasBackupField(supplied,field);
-        const source = { ...supplied, works:importedWorks(supplied), mediaEntries:arrayOf(supplied.mediaEntries) };
+        const source = { ...supplied, works:projectedWorks, mediaEntries:arrayOf(supplied.mediaEntries) };
         const incomingRecovery = recoverLegacyAnimeIdentities(source[STORAGE_KEY], source, source.exportedAt || new Date().toISOString());
         const currentRecovery = recoverLegacyAnimeIdentities(current.animeList, current, new Date().toISOString());
         // Recovery can supply corroborated identity, but does not synthesize an updatedAt.
@@ -5380,7 +5434,15 @@
         const normalized = mode === "replace" ? identified : protectImportedTombstones(currentRecovery.list,identified);
         const incoming = migrateList(normalized[STORAGE_KEY]);
         const currentAnime = migrateList(currentRecovery.list);
-        const incomingWorks = normalized.works.map(work => normalizeWork(work));
+        const owners = new Map(arrayOf(current.works).map(work => [String(work.workId),work]));
+        const incomingWorks = normalized.works.map(work => {
+            const owner = !hasBackupField(supplied,"works") && owners.get(String(work.workId));
+            // A synthesized flat owner has no independent title or manual metadata.
+            return normalizeWork(owner ? {...owner,mediaEntries:work.mediaEntries} : work);
+        });
+        if (!hasBackupField(supplied,"works") || !hasBackupField(supplied,"watchHistory")) {
+            protectRetainedAnimeOwners(currentAnime,current.works,incoming,incomingWorks);
+        }
         const represented = new Set(incomingWorks.flatMap(work => work.mediaEntries
             .filter(entry => entry.mediaType === "anime").map(entry => String(entry.id))));
         const unrepresented = new Set(incoming.map(item => String(item.id)).filter(id => !represented.has(id)));
@@ -5395,6 +5457,16 @@
                 const kept = entries.filter(entry => entry.mediaType !== "anime" || incomingIds.has(String(entry.id)));
                 return kept.length || !entries.length ? [{ ...work, mediaEntries:kept }] : [];
             });
+        }
+        if (!hasBackupField(supplied,"works")) {
+            const claimed = new Set([...arrayOf(retainedWorks),...incomingWorks].map(work => String(work.workId)));
+            const mapped = new Set([...arrayOf(retainedWorks),...incomingWorks].flatMap(work => arrayOf(work.mediaEntries)
+                .filter(entry=>entry.mediaType === "anime").map(entry=>String(entry.id))));
+            for (const item of incoming) {
+                if (!item.workId || mapped.has(String(item.id))) continue;
+                if (claimed.has(String(item.workId))) throw Error("部分備份的作品身分與既有作品編號衝突。");
+                claimed.add(String(item.workId));
+            }
         }
         const objectSection = field => replaces(field) ? normalized[field] : { ...current[field], ...normalized[field] };
         const result = {
