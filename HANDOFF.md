@@ -1,5 +1,18 @@
 # Anime Tracker 開發交接
 
+## 手機同步與回饋（[草稿 PR #50](https://github.com/Easonlin1018/Anime/pull/50)）
+
+正式站維持下方 v43。這次從 `b6cbdc71ede39512f4e716f0dd63f3e1860cf01b` 建立 `fix/mobile-sync-entry`，只修同步。v45 產品為 `f011540fb83ee121d68dd8234a0335662e8f7afb`。PR #49 的 v44 與 PR #45 都留在各自分支。未獲授權合併 PR #50。日後整合 #49 時需保留兩邊的改動，為整合後產品使用新的版本路徑。
+
+- 在 v43 的「資料管理」點「雲端同步」沒有作用。從「更多頁面 → 設定／同步 → 雲端同步工具」才看得到按鈕。Safari 可[直接打開同步區](https://easonlin1018.github.io/Anime/#v11-sync-controls)。若收藏在主畫面 App，請在原 App 操作。核對原收藏和帳號，再確認第一次同步的方向。完成登入仍要核對同步結果。
+- v45 可從資料管理直達工具。斷線重開、切回前景時能重新核對。只在瀏覽器內保留原帳號登入狀態，顯示遮蔽後的信箱。帳號核對、寄送及登出有 15 秒等待上限與明確回饋。寄信回覆不明時要先查看信箱。若服務尚未結束舊操作，畫面提供重新載入核對，不自動再寄或強制登出。
+- 既有單次確認、首次同步綁定、衝突處理與寫入保護沿用原流程。沒有變更主站雲端設定、資料表、備份格式或分組核心。手機小畫面可直接看見同步結果。登入元件隨版本安裝，保留來源授權，見 [SYNC_SETUP.md](SYNC_SETUP.md)。
+- 前一候選 `b28d52a15e593d5b8d667b4719308429a0080998` 的寄信／登出延遲會鎖住面板，320px 的長信箱會讓按鈕超出首屏。首次主畫面驗收發現登入元件未回報載入完成，8 項資源中 1 項未通過。Safari 初次啟動逾時，沒有操作網站。已修正面板與載入標記，保留驗證條件。離線重開也核對每個資源的雜湊與載入證據。
+- Sentinel、Scout 與 Palette 沿用原工作階段並通過產品複驗。隔離帳號驗收涵蓋首次取消無寫入、同意僅寫一次、遲到的登出不清除新帳號、沒有重寄。760 項核心、76 項同步、47 項 WebKit 升級通過。未使用真實帳號做候選版上傳或驗收實體 iPhone。
+- 由 [當前驗收索引](qa/handoff-state.json) 的 `nextProductCandidate` 核對產品與驗收工具，對照 [GitHub 檢查](https://github.com/Easonlin1018/Anime/pull/50/checks)。Safari 新案例以封鎖外部連線的隔離資料，實際操作同步按鈕並取消首次綁定。主畫面檢查離線重開後入口及未設定狀態。這些測試不寄送真信。保留 v43 原始歷史證據。
+
+[Web 驗收](https://github.com/Easonlin1018/Anime/actions/runs/50624678655) 在產品提交上通過 420 項瀏覽器操作、48 項 Edge 升級、容量復原及 10 項設定備份測試。[主畫面](https://github.com/Easonlin1018/Anime/actions/runs/50624678647/artifacts/17365718355) 已驗過安裝、獨立及離線重開。該輪尚未檢查同步捷徑。[Intel Safari](https://github.com/Easonlin1018/Anime/actions/runs/50624678779/artifacts/17365479093) 在模擬器截圖接連逾時後，等候套用本機照片逾時。後續 PR 使用與主畫面相同的 Apple 晶片主機，仍可手動選 Intel。原有照片與資料保護斷言均保留。新增截圖、檢查載入的測試圖片與記錄等待失敗的畫面狀態。
+
 ## v43 輕小說已出版卷數
 
 [PR #48](https://github.com/Easonlin1018/Anime/pull/48) 已合併。台北時間 2026-12-20 07:26，[GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/50553535407) 已發布到[正式站](https://easonlin1018.github.io/Anime/)。產品 `f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6`，合併與部署 `5746d4005d9670a957dcf82360a610cdab1dc8af`。

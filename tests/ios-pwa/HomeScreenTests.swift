@@ -99,6 +99,16 @@ final class HomeScreenTests: XCTestCase {
         offline.buttons["資料管理"].firstMatch.tap()
         XCTAssertTrue(offline.buttons["匯出完整 JSON 備份"].firstMatch.waitForExistence(timeout: 10))
         attach("08-offline-standalone-relaunch")
+        if let number = Int(homeScreenExpectedRelease.split(separator: "-").last ?? ""), number >= 45 {
+            let entry = offline.buttons["前往雲端同步"].firstMatch
+            XCTAssertTrue(entry.waitForExistence(timeout: 10))
+            entry.tap()
+            let notice = webLabel(containing: "尚未設定雲端同步", in: offline)
+            _ = try XCTUnwrap(notice.waitForExistence(timeout: 10) ? notice : nil, offline.debugDescription)
+            XCTAssertFalse(offline.buttons["立即同步"].firstMatch.exists)
+            print("ANIME_QA_SYNC_ENTRY \(notice.label)")
+            attach("09-offline-sync-entry")
+        }
     }
 
     @MainActor
