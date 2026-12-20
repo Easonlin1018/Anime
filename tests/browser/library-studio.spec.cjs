@@ -299,7 +299,9 @@ test("a withdrawn original stays withdrawn when an older tab finishes later, eve
     await studio(page).locator("[data-library-search]").fill(title);
     await hub(page,"center").click();
     const associated=studio(page).locator("[data-center-group]");
-    await expect(associated).toBeVisible();
-    await expect(associated).not.toContainText("自訂書名不變");
+    await expect(studio(page).locator(".lib-feature h3")).toHaveText(title);
+    await expect(associated).toHaveCount(1);
+    await expect(associated).toBeEmpty();
+    expect(await read(page)).toEqual(withdrawal);
     expect(await stored(page)).toEqual(before);
 });
