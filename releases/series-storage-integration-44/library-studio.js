@@ -266,9 +266,21 @@
         const url = row.kind === "anime" ? V.getAnimePosterCandidates(row.raw)?.[0] :
             V.trustedCommonsCover(row.raw.coverUrl || row.raw.cover);
         const image = C.safeUrl(url);
-        return image ? `<img class="lib-cover" src="${esc(image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` :
-            `<span class="lib-spine" aria-hidden="true">${esc(Array.from(row.title)[0])}</span>`;
+        const initial=esc(Array.from(row.title)[0]);
+        return image ? `<img class="lib-cover" data-spine="${initial}" src="${esc(image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` :
+            `<span class="lib-spine" aria-hidden="true">${initial}</span>`;
     }
+    // A saved remote cover may be unavailable offline. Use the same book spine as an
+    // untitled image slot, without removing the stored URL or retrying in a loop.
+    section.addEventListener("error",event=>{
+        const image=event.target;
+        if (!(image instanceof HTMLImageElement) || !image.matches(".lib-cover[data-spine]")) return;
+        const spine=document.createElement("span");
+        spine.className="lib-spine";
+        spine.setAttribute("aria-hidden","true");
+        spine.textContent=image.dataset.spine;
+        image.replaceWith(spine);
+    },true);
     function summary(row,secondary=progress(row),action="center",actionName="查看",number="") {
         return `<div class="lib-row">${thumb(row)}
             <div class="lib-grow"><p class="lib-meta">${esc(number+classes(row))}${row.raw.year ? " · "+esc(row.raw.year) : ""}</p>
@@ -383,6 +395,7 @@
         return sections.join("");
     }
 
+    const renderedGroups=new WeakMap();
     // Update the read-only portion without discarding in-progress guide or duration forms.
     function repaintCenter() {
         const box=pane?.querySelector("[data-center-group]");
@@ -394,7 +407,10 @@
         items=raw.items=subset;
         const group=C.mediaGroup(subset,row.key,data().links);
         const content=groupContent(row,group);
-        if (content!==box.innerHTML) box.innerHTML=content;
+        if (renderedGroups.get(box)!==content) {
+            box.innerHTML=content;
+            renderedGroups.set(box,content);
+        }
         refreshGuides(row,group);
     }
 
@@ -408,6 +424,7 @@
         const others = items.filter(x=>x.kind!==row.kind && !connected.has(x.key));
         const minutes = state.minutes.find(x=>x.key===row.key)?.value;
         const film = row.kind === "anime";
+        const groupHtml=groupContent(row,group);
         const duration = C.minutesFor(row,state.minutes,details);
         pane.innerHTML = `<section class="lib-section lib-center">
             <div class="lib-actions">${button("back-list","‹ 回作品清單","","lib-quiet")}</div>
@@ -422,7 +439,7 @@
                     ${button("explore","相關收藏",row.key,"lib-small")}</div>
             </article>
             <div class="lib-center-content">
-                <div class="lib-stack" data-center-group>${groupContent(row,group)}</div>
+                <div class="lib-stack" data-center-group>${groupHtml}</div>
                 <section class="lib-section lib-guides">${head("原作接續指南")}
                     <div data-guides class="lib-list" role="status"></div>
                     ${manualGuide(row,state)}
@@ -441,6 +458,7 @@
                 <label>一集約幾分鐘<input type="number" inputmode="numeric" min="1" max="1440" step="1" name="minutes" value="${minutes||""}"></label>
                 <p class="lib-meta">「幫我挑」會優先採用這個時間。留白則使用已知片長。</p><button class="lib-btn" type="submit">儲存片長</button></form></details>` : ""}
             </section>`;
+        renderedGroups.set(pane.querySelector("[data-center-group]"),groupHtml);
         refreshGuides(row,group);
     }
 

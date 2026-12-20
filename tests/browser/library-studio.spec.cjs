@@ -27,15 +27,16 @@ async function boot(page,context,seed = null) {
     if (seed) {
         const responses = studioResponses(seed[0][0]);
         responses.kitsu["/api/edge/anime/1900000990"].data.attributes.episodeLength=24;
+        const isNovel=seed[0][0].relations?.[0]?.node?.format==="NOVEL";
         const coverage = {status:200,data:{series:[{
             id:121,state:"active",source:{anilist:{id:1900000012}},has_anime:true,original_language:"ja",
-            ...seed[0][0].relations?.[0]?.node?.format==="NOVEL" ? {
+            ...(isNovel ? {
                 native_title:"銀灯旅記",type:"novel",status:"releasing",final_volume:"14",
                 anime:{start:"Vol. 1 (S1) / Vol. 4 (S2)",end:"Vol. 3 (S1) / Vol. 6 (S2)"}
             } : {
                 native_title:"秋庭郵局 漫畫",type:"manga",status:"completed",total_chapters:"50",
                 anime:{start:"Ch. 1 (S1) / Ch. 21 (S2)",end:"Ch. 20 (S1) / Ch. 50 (S2)"}
-            }
+            })
         }]}};
         await context.addInitScript(({responses,coverage})=>{
             if (location.pathname!=="/Anime/") return;
@@ -224,6 +225,9 @@ function novelShelf() {
 
 test("a verified novel and its Taiwan edition appear in the anime center, including after offline reopen",async({page,context})=>{
     const {seed,link}=novelShelf();
+    const cover="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1900000011-failure.jpg";
+    seed[0][0].coverImage={large:cover};
+    await context.route(cover,route=>route.abort());
     await context.addInitScript(({responses,pub,sourceId})=>{
         if (location.pathname!=="/Anime/") return;
         const native=window.fetch.bind(window);
@@ -252,6 +256,7 @@ test("a verified novel and its Taiwan edition appear in the anime center, includ
         await studio(page).locator("[data-library-search]").fill(title);
         await hub(page,"center").click();
         const associated=studio(page).locator("[data-center-group]");
+        await expect(studio(page).locator(".lib-focus-row .lib-spine")).toHaveText(title[0]);
         await expect(associated).toContainText("自訂書名不變");
         await expect(associated).toContainText("第 2 卷");
         await expect(associated,offline ? "offline Taiwan catalogue" : "online Taiwan catalogue").toContainText("台版");
