@@ -13,6 +13,10 @@
 
 [Web 驗收](https://github.com/Easonlin1018/Anime/actions/runs/50624678655) 在產品提交上通過 420 項瀏覽器操作、48 項 Edge 升級、容量復原及 10 項設定備份測試。[主畫面](https://github.com/Easonlin1018/Anime/actions/runs/50624678647/artifacts/17365718355) 已驗過安裝、獨立及離線重開。該輪尚未檢查同步捷徑。[Intel Safari](https://github.com/Easonlin1018/Anime/actions/runs/50624678779/artifacts/17365479093) 在模擬器截圖接連逾時後，等候套用本機照片逾時。後續 PR 使用與主畫面相同的 Apple 晶片主機，仍可手動選 Intel。原有照片與資料保護斷言均保留。新增截圖、檢查載入的測試圖片與記錄等待失敗的畫面狀態。
 
+驗收工具 `d8fb4b6302a6475ffa87847a0d31bab622c30b94` 只改測試、流程與交接，與產品 `f011540fb83ee121d68dd8234a0335662e8f7afb` 的網站資源一致。[Web](https://github.com/Easonlin1018/Anime/actions/runs/50626232676) 通過核心 760 項、瀏覽器 420 項、Edge 升級 48 項。[Safari](https://github.com/Easonlin1018/Anime/actions/runs/50626232663/artifacts/17366526826) 切換 Apple 晶片後 11 項均通過，包含照片。同步查詢一次、取消一次且資料與綁定不變。不過 WebDriver 三次未送達同步按鈕，最後使用頁面程式觸發，尚未證實原生點按。[主畫面](https://github.com/Easonlin1018/Anime/actions/runs/50626232619/artifacts/17366018954) 安裝、獨立、停止來源後重開與離線同步入口均通過。兩份報告實際運行 `f011540fb83ee121d68dd8234a0335662e8f7afb`，首頁雜湊均為 `8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7`。
+
+補驗時以另一個本機來源提供隔離的測試登入，和安裝用網站分開。XCTest 直接在 Safari 按「立即同步」，再按系統確認框的「取消」，核對觸控次數、雲端讀取、綁定及重試狀態，不允許改用程式代按。
+
 ## v43 輕小說已出版卷數
 
 [PR #48](https://github.com/Easonlin1018/Anime/pull/48) 已合併。台北時間 2026-12-20 07:26，[GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/50553535407) 已發布到[正式站](https://easonlin1018.github.io/Anime/)。產品 `f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6`，合併與部署 `5746d4005d9670a957dcf82360a610cdab1dc8af`。

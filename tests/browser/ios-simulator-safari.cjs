@@ -10,6 +10,7 @@ const { setTimeout: delay } = require("node:timers/promises");
 const { promisify } = require("node:util");
 const previewWorktree = process.env.ANIME_SAFARI_PREVIEW_WORKTREE || path.resolve(__dirname,"../..");
 const { buildPreview, respond } = require(path.resolve(previewWorktree,"tools/integration-preview/serve.cjs"));
+const { installSyncProbe } = require("../ios-pwa/sync-probe.cjs");
 const { backup, expected, groups } = require("./fixtures/series-category-audit.cjs");
 const { assertProductionColdStart, observeProductionEntry, productionEntryEvidence, usesProductionEntry } = require("../ios-pwa/production-entry.cjs");
 
@@ -1124,36 +1125,7 @@ async function acceptSyncEntry(safari) {
             && document.querySelector("#v11-sync-controls").getClientRects().length > 0;
     `));
     await safari.click(nav("data"));
-    await safari.js(`
-        if (location.hostname !== "127.0.0.1" || window.ANIME_SYNC_CONFIG) throw Error("Not an isolated preview");
-        const project = "https://mobile-sync.example.invalid";
-        const user = {id:"00000000-0000-4000-8000-000000000100",email:"local@example.invalid"};
-        const probe = window.simSyncProbe = {reads:0,unexpected:0,confirmations:0};
-        const platform = window.fetch.bind(window);
-        window.fetch = async (input,init) => {
-            const url = new URL(input.url || input, location.href);
-            if (url.origin === location.origin) return platform(input,init);
-            if (url.origin === project && (init?.method || input.method || "GET") === "GET") {
-                if (url.pathname === "/auth/v1/user") return Response.json(user);
-                if (url.pathname === "/rest/v1/anime_tracker_payloads" && url.searchParams.get("user_id") === "eq." + user.id) {
-                    probe.reads++;
-                    await new Promise(resolve => probe.resolve = resolve);
-                    return Response.json([]);
-                }
-            }
-            probe.unexpected++;
-            throw Error("Unexpected sync request");
-        };
-        window.confirm = message => {
-            if (message.includes("要開始同步嗎")) probe.confirmations++;
-            return false;
-        };
-        window.ANIME_SYNC_CONFIG = {supabaseUrl:project,anonKey:"fixture-only"};
-        localStorage.setItem("sb-mobile-sync-auth-token",JSON.stringify({
-            access_token:"fixture",refresh_token:"fixture",token_type:"bearer",
-            expires_at:Math.floor(Date.now()/1000)+3600,user
-        }));
-    `);
+    await safari.js("(" + installSyncProbe.toString() + ")();");
     await safari.click(destination);
     await waitFor("visible sync action after account verification",() => safari.js(`
         const b=document.querySelector(arguments[0]);
@@ -1162,6 +1134,7 @@ async function acceptSyncEntry(safari) {
         return rect.height>=44 && rect.bottom<=innerHeight &&
             b.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2));
     `,button));
+    await delay(700); // Wait for WebKit to finish repositioning the page after navigation.
     await safari.click(button);
     await waitFor("pending sync and nearby feedback",() => safari.js(`
         const b=document.querySelector(arguments[0]);
@@ -1177,10 +1150,12 @@ async function acceptSyncEntry(safari) {
             && !document.querySelector(arguments[0]).disabled;
     `,button,status));
     const stats=await safari.js(`
-        const {reads,unexpected,confirmations} = window.simSyncProbe;
-        return {reads,unexpected,confirmations};
+        const {reads,unexpected,confirmations,taps,trusted} = window.simSyncProbe;
+        return {reads,unexpected,confirmations,taps,trusted};
     `);
-    assert.deepEqual(stats,{reads:1,unexpected:0,confirmations:1});
+    const {trusted,...counts} = stats;
+    assert.deepEqual(counts,{reads:1,unexpected:0,confirmations:1,taps:1});
+    assert.ok([0,1].includes(trusted));
     assert.deepEqual(await storage(safari),before);
     assert.equal(await safari.asyncJs(async () => Boolean(await window.animeStorageVault.get("sync:local-library-v1"))),false);
     await screenshot(safari,"07-sync-cancelled");

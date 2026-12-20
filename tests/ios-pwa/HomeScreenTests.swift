@@ -108,7 +108,35 @@ final class HomeScreenTests: XCTestCase {
             XCTAssertFalse(offline.buttons["立即同步"].firstMatch.exists)
             print("ANIME_QA_SYNC_ENTRY \(notice.label)")
             attach("09-offline-sync-entry")
+            try verifySafariSyncTap(in: safari, verified: verified)
         }
+    }
+
+    // WebDriver can fall back to a programmatic click. Exercise the real
+    // Safari control and the system confirmation with one native tap instead.
+    @MainActor
+    private func verifySafariSyncTap(in safari: XCUIApplication, verified: String) throws {
+        safari.launch()
+        safari.open(URL(string: "http://127.0.0.1:43279/Anime/#v11-sync-controls")!)
+        let shell = webLabel(containing: verified, in: safari)
+        _ = try XCTUnwrap(shell.waitForExistence(timeout: 45) ? shell : nil, safari.debugDescription)
+        try dismissSafariTip(in: safari)
+        let sync = safari.buttons["立即同步"].firstMatch
+        _ = try XCTUnwrap(sync.waitForExistence(timeout: 20) && sync.isEnabled ? sync : nil, safari.debugDescription)
+        XCTAssertTrue(sync.isHittable, safari.debugDescription)
+        attach("10-Safari-sync-action")
+        sync.tap()
+        let cancel = safari.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "取消"])).firstMatch
+        _ = try XCTUnwrap(cancel.waitForExistence(timeout: 15) ? cancel : nil, safari.debugDescription)
+        attach("11-Safari-first-sync-prompt")
+        cancel.tap()
+        let result = webLabel(containing: "已取消首次同步", in: safari)
+        _ = try XCTUnwrap(result.waitForExistence(timeout: 15) ? result : nil, safari.debugDescription)
+        let proof = webLabel(containing: "QA sync tap: trusted, 1 read, 0 writes, unbound", in: safari)
+        _ = try XCTUnwrap(proof.waitForExistence(timeout: 10) ? proof : nil, safari.debugDescription)
+        XCTAssertTrue(sync.isEnabled)
+        print("ANIME_QA_SAFARI_SYNC_TAP \(proof.label)")
+        attach("12-Safari-sync-cancelled")
     }
 
     @MainActor
