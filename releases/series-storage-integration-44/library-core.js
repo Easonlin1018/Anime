@@ -8,7 +8,8 @@
     const list = x => Array.isArray(x) ? x : [];
     const clean = value => typeof value === "string" ? value.trim() : "";
     const active = x => x && !x.deletedAt && x.category !== "_deleted";
-    const natural = value => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
+    const natural = value => (typeof value === "number" || typeof value === "string" && /^[0-9]+$/u.test(value)) &&
+        Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
     const score = value => Number.isFinite(Number(value)) && Number(value) > 0 && Number(value) <= 10 ? Number(value) : null;
     const monthDay = value => {
         if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) return "";
@@ -38,13 +39,21 @@
         return id;
     }
 
-    function airedCount(row, total, now) {
+    function currentIdentity(row) {
+        if (row.identityConfirmedAt == null) return true;
+        const confirmed = Date.parse(row.identityConfirmedAt), seen = Date.parse(row.lastMetadataSync || "");
+        return Number.isFinite(seen) && Number.isFinite(confirmed) && seen >= confirmed;
+    }
+    function airedCount(row, total, now, verifiedFinish) {
+        if (!currentIdentity(row)) return null;
         const current = natural(row.releasedEpisodes);
-        const last = natural(row.airedEpisode?.episode);
-        const finished = row.status === "FINISHED" && row.finishedAiringEvidence !== false;
+        const observedAt = natural(row.airedEpisode?.airingAt);
+        const last = observedAt && observedAt * 1000 <= now ? natural(row.airedEpisode?.episode) : null;
+        // The same identity, observed-at and calendar validation used by the original card.
+        const finished = row.status === "FINISHED" && verifiedFinish?.(row,new Date(now)) === true;
         const next = natural(row.nextEpisode), time = natural(row.nextAiringAt);
         let released = Math.max(current || 0, last || 0, finished && total ? total : 0);
-        if (next && time && time * 1000 > now && row.status !== "NOT_YET_RELEASED") {
+        if (next && (!total || next<=total) && time && time * 1000 > now && row.status !== "NOT_YET_RELEASED") {
             released = Math.max(released,next - 1);
         }
         if (row.status === "NOT_YET_RELEASED") return null;
@@ -52,7 +61,7 @@
     }
 
     // Membership is computed before filtering. Deleted/ambiguous records continue to guard identifiers.
-    function buildItems({anime = [], works = [], publications = []}, now = Date.now()) {
+    function buildItems({anime = [], works = [], publications = [], verifiedFinish}, now = Date.now()) {
         const out = [];
         const projected = V.projectAnimeSeries(anime);
         const animeCounts = counts(anime.map(x => String(x?.id)));
@@ -101,11 +110,12 @@
             const {current:progress,total} = V.getNormalAnimeProgress(raw);
             const id = V.hasUniqueConfirmedAnimeAniListId(anime,raw) ? V.getConfirmedAnimeAniListId(raw) : "";
             const ownerId = owner && V.getConfirmedAnimeAniListId(owner.entry);
-            const workId = owner && (!ownerId || ownerId === id) ? owner.workId : "";
+            const claims = owner && V.getAnimeAniListClaims(owner.entry);
+            const workId = owner && (!claims.length || ownerId && ownerId === id) ? owner.workId : "";
             const category = raw.category;
             const title = V.getAnimeTitlePresentation(raw)?.title || raw.title || "未命名";
             out.push({kind:"anime",raw,key:stableKey("anime",raw.id,raw.createdAt || raw.addedAt || id),
-                title:String(title),workId,id,wiki:"",progress,total,published:airedCount(raw,total,now),
+                title:String(title),workId,id,wiki:"",progress,total,published:airedCount(raw,total,now,id ? verifiedFinish : null),
                 completed:category === "completed" || Boolean(total && progress >= total), rating:score(raw.rating),
                 unit:"集",series:V.getAnimeSeriesKey(row),seriesLabel:V.getAnimeSeriesDisplayLabel(row)});
         });
@@ -121,11 +131,13 @@
         const pair = (a,b) => {
             if (a.kind === b.kind) return false;
             if (links.some(([x,y]) => x === a.key && y === b.key || x === b.key && y === a.key)) return true;
-            if (workPair(a,b)) return true;
             if (b.kind === "anime") [a,b] = [b,a];
+            const explicit = row => row.raw.manuallyLinked === true || row.raw.relationLocked === true;
+            if (workPair(a,b) && (explicit(b) || a.kind !== "anime" && explicit(a))) return true;
             if (a.kind !== "anime" || !a.id || b.kind !== "manga" || !b.id) return false;
-            return edges(a.raw).some(edge => edge.relationType === "ADAPTATION" &&
-                relationTarget(edge,"MANGA") === b.id && edge.node.format === "MANGA");
+            if (workPair(a,b) && b.raw.relationType === "SOURCE" &&
+                V.normalizeAniListMediaId(b.raw.animeSourceId) === a.id) return true;
+            return adaptations(a).some(target => target.id === b.id && target.format === "MANGA");
         };
         const seasons = new Set();
         if (base.kind === "anime") seasons.add(base.series);
@@ -285,7 +297,8 @@
                 push(kind,item,label+" "+published+" "+unit+" · "+(kind === "anime" ? "待看" : "未讀")+" "+remaining+" "+unit+stale,
                     published,"",item.evidence?.url);
             }
-            if (kind === "anime" && natural(raw.nextAiringAt) && natural(raw.nextEpisode) && raw.nextEpisode > progress &&
+            if (kind === "anime" && currentIdentity(raw) && natural(raw.nextAiringAt) && natural(raw.nextEpisode) &&
+                (!total || raw.nextEpisode <= total) && raw.nextEpisode > progress &&
                 raw.nextAiringAt * 1000 > now && !item.completed && raw.status !== "FINISHED") {
                 const date = new Date(raw.nextAiringAt * 1000);
                 if (Number.isFinite(date.getTime()) && localDay(date) <= cutoff) {

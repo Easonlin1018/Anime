@@ -141,10 +141,13 @@
             if (!min || !max || max < min || (unit === "volume" && (to.chapter || from.chapter)) ||
                 from.volume && to.volume && from.volume > to.volume || (index === 0 && min !== 1) ||
                 (index && (ranges.at(-1).unit !== unit || ranges.at(-1).end+1 !== min))) return evidence;
-            const limit = Number(unit === "chapter" ? row.total_chapters : row.final_volume);
-            if (limit > 0 && max > limit) return evidence;
-            const stopped = ["completed","finished","cancelled"].includes(row.status) && max === limit;
-            ranges.push({season,unit,start:min,end:max,next:stopped ? null : max+1});
+            const count = unit === "chapter" ? row.total_chapters : row.final_volume;
+            const limit = positive(String(count)) ? Number(count) : null;
+            if (limit && max > limit) return evidence;
+            const final = ["completed","finished","cancelled"].includes(row.status) && max === limit;
+            // A later verified range is evidence for the next part, even if the source omits its total.
+            const exists = index+1 < entries.length || limit && limit > max;
+            ranges.push({season,unit,start:min,end:max,next:exists ? max+1 : null,final});
         }
         return {...evidence,ranges};
     }

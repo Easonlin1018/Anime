@@ -55,7 +55,7 @@
         if (recovery()) throw Error("原本的收藏尚待修復，請先前往資料管理。");
         const anime = stored(V.STORAGE_KEY), works = stored(V.WORKS_KEY);
         const result = {anime,works,watchHistory:stored(V.HISTORY_KEY),mangaHistory:stored(V.MANGA_HISTORY_KEY)};
-        result.items = C.buildItems({...result,publications:window.CrossMediaTracker?.libraryPublications?.() || []});
+        result.items = C.buildItems({...result,verifiedFinish:window.hasStoredAiringCompletion,publications:window.CrossMediaTracker?.libraryPublications?.() || []});
         return result;
     }
     function updateSnapshot() {
@@ -412,7 +412,7 @@
             const source = `<p class="lib-meta">${esc(guide.checked)} 查詢${failed||!navigator.onLine?" · 上次紀錄":""} · ${link(guide.url,"MangaBaka")} · ${link("https://mangabaka.org/about/data-license","授權")}</p>`;
             const ranges = guide.ranges.map(r=>{
                 const unit = r.unit === "chapter" ? "話" : "卷";
-                const next = !r.next ? "原作已到末尾" : "可從第 "+r.next+" "+unit+" 接續";
+                const next = r.next ? "可從第 "+r.next+" "+unit+" 接續" : r.final ? "原作已到末尾" : "後續篇章尚未確認";
                 return `<div><p>${r.season?"第 "+r.season+" 季":"來源未分季"} · 第 ${r.start}–${r.end} ${unit}</p>
                     ${film || conflict ? "" : `<strong>${next}</strong>`}</div>`;
             }).join("");
