@@ -87,6 +87,7 @@
         const {items,anime,works,watchHistory,mangaHistory} = structuredClone(view);
         return {items,anime,works,watchHistory,mangaHistory,toast,escape:esc,focusKey,signal:controller.signal,
             isCurrent:()=>!controller.signal.aborted && stillCurrent(view),
+            currentBookItem:key=>name==="books" && !controller.signal.aborted ? snapshot().items.find(row=>row.key===key) : undefined,
             get state() { return db.state(name); },
             get autoEnabled() { return data().enabled; },
             async save(next) {
@@ -101,8 +102,8 @@
     }
 
     let pendingView = null;
-    function navigateState(next,historyAction = "replaceState") {
-        const previous=history.state?.libraryView;
+    function navigateState(next,historyAction = "replaceState",returnKey = "") {
+        const previous=history.state?.libraryView, count=mode.count;
         Object.assign(mode,next);
         // Keep subpage state alongside the app's own Back stack; no title, note or query enters the URL.
         const {tab,works,selection,filter} = mode;
@@ -112,8 +113,11 @@
         try {
             if (push && previous) {
                 const y = Math.max(0,window.scrollY);
-                history.replaceState({...history.state,libraryView:{...previous,y}},"");
+                // Save the expanded list before switchPanel resets it to one page.
+                history.replaceState({...history.state,libraryView:{...previous,y,count,returnKey}},"");
             }
+            route.count=mode.count;
+            route.fromFeed=Boolean(selection && (push ? previous?.tab==="feed" : previous?.fromFeed));
             route.fromList = Boolean(selection && (push ? previous?.tab==="works" && !previous.selection : previous?.fromList));
             history[push ? "pushState" : "replaceState"]({...history.state,libraryView:route},"");
         } catch { /* Restoring scroll still works in restricted browser sessions. */ }
@@ -123,6 +127,7 @@
         const route = history.state?.libraryView || {tab:"feed"};
         if (tabs.some(([key])=>key === route.tab) || route.tab === "backup") {
             mode.tab=route.tab;
+            mode.count=Number.isSafeInteger(route.count) && route.count>=10 ? route.count : 10;
             mode.works=["library","discover","later"].includes(route.works) ? route.works : "library";
             mode.selection=typeof route.selection === "string" ? route.selection : "";
             mode.filter=["new","related","schedule","all","read"].includes(route.filter) ? route.filter : "new";
@@ -174,9 +179,9 @@
             if (refocus) { pane.tabIndex=-1; pane.focus({preventScroll:true}); }
         } catch (error) { showError(error); }
     }
-    function switchPanel(tab,changes={}) {
+    function switchPanel(tab,changes={},returnKey="") {
         if (!tabs.some(([id])=>id === tab) && tab !== "backup") return;
-        navigateState({tab,selection:"",focusKey:"",count:10,...changes},"pushState");
+        navigateState({tab,selection:"",focusKey:"",count:10,...changes},"pushState",returnKey);
         draw({scroll:true,refocus:true});
     }
 
@@ -237,6 +242,8 @@
             return mode.filter === "all" || row.type === mode.filter;
         });
         const box = pane.querySelector("[data-feed-list]");
+        const focused = box.contains(document.activeElement) && document.activeElement.dataset.hub==="notice"
+            ? document.activeElement.dataset.hubKey : null;
         const blurb = mode.filter === "read" ? "還沒有已讀動態。" : mode.filter === "related" ? "目前沒有核對到未收藏的續作。" :
             mode.filter === "schedule" ? "還沒有可核對的近期日期。" : "目前沒有新的動態。";
         const content = matching.slice(0,mode.count).map(row=>{
@@ -254,6 +261,18 @@
             content+(matching.length > mode.count ? button("more-feed","再顯示 10 則") : "") :
             !items.length && !feed.length ? empty("收藏作品後，可以在這裡看待看集數、出版消息和續作。",button("add-anime","找第一部動畫","","lib-primary")) :
             empty(blurb,button("works","查看作品"));
+        if (focused) focusListItem(focused,false);
+    }
+
+    function focusListItem(key,ensureVisible=true) {
+        const selector = mode.tab==="feed" ? '[data-hub="notice"]' : '[data-library-cards] [data-hub="center"]';
+        const target = [...pane.querySelectorAll(selector)].find(el=>el.dataset.hubKey===key);
+        if (!target) return;
+        target.focus({preventScroll:true});
+        if (!ensureVisible) return;
+        const rect=target.getBoundingClientRect();
+        const top=document.querySelector(".v11-nav")?.getBoundingClientRect().bottom || 0;
+        if (rect.top<top || rect.bottom>innerHeight) target.scrollIntoView({block:"center",behavior:"instant"});
     }
 
     function progress(row) {
@@ -442,7 +461,7 @@
         const groupHtml=groupContent(row,group);
         const duration = C.minutesFor(row,state.minutes,details);
         pane.innerHTML = `<section class="lib-section lib-center">
-            <div class="lib-actions">${button("back-list","‹ 回作品清單","","lib-quiet")}</div>
+            <div class="lib-actions">${button("back-list",history.state?.libraryView?.fromFeed ? "‹ 回新動態" : "‹ 回作品清單","","lib-quiet")}</div>
             <article class="lib-card lib-feature">
                 <div class="lib-focus-row">${thumb(row)}<div class="lib-grow">
                     <p class="lib-meta">${esc(classes(row))} · 作品中心</p><h3>${esc(row.title)}</h3>
@@ -713,9 +732,9 @@
         if (action === "tab") return switchPanel(key);
         if (action === "works") return switchPanel("works",{works:"library"});
         if (action === "visit") return window.navigateLibraryPage(key);
-        if (action === "center") return switchPanel("works",{selection:key});
+        if (action === "center") return switchPanel("works",{selection:key},key);
         if (action === "back-list") {
-            if (history.state?.libraryView?.fromList) return history.back();
+            if (history.state?.libraryView?.fromList || history.state?.libraryView?.fromFeed) return history.back();
             navigateState({tab:"works",selection:"",focusKey:"",count:10});
             return draw({scroll:true,refocus:true});
         }
@@ -746,8 +765,8 @@
         if (action === "notice") {
             const notice = feed.find(x=>x.id===key);
             if (!notice) return;
-            if (notice.target) return switchPanel(notice.target,{focusKey:notice.key});
-            return switchPanel("works",{selection:notice.key});
+            if (notice.target) return switchPanel(notice.target,{focusKey:notice.key},key);
+            return switchPanel("works",{selection:notice.key},key);
         }
         if (action === "find-original") {
             if (!stillCurrent(raw)) return toast("收藏已變動，請重新核對。");
@@ -795,11 +814,14 @@
             toast(saved.length > prior.length ? "已加入想看清單。" : "已從想看清單移除。");
         } else if (action === "restore" && importPreview || action === "undo") {
             if (stale || recovery()) throw Error("資料已變動，請重新開啟書房後再操作。");
-            if (!confirm("確定替換目前的書房資料嗎？主收藏與進度不受影響。")) return;
+            if (!confirm("確定替換目前的書房資料嗎？未儲存的藏書草稿會清除，主收藏與進度不受影響。")) return;
             backgroundSignal.abort();
             backgroundSignal = new AbortController();
             if (action === "restore") await db.restore(importPreview);
             else await db.undo();
+            modules.books.clearDrafts();
+            // A successful full replacement also invalidates drafts held by other open tabs.
+            try { broadcast?.postMessage("reset-book-drafts"); } catch { /* Already committed. */ }
             toast("書房已還原。");
         } else return;
         if (visiblePanel(panel)) draw();
@@ -1046,6 +1068,10 @@
         }
     }
     if (broadcast) broadcast.onmessage=event=>{
+        if (event.data==="reset-book-drafts") {
+            modules.books.clearDrafts();
+            return;
+        }
         if (event.data==="public-book-check") {
             if (ready && active) void loadCache().then(repaintCenter).catch(()=>{});
             return;
@@ -1062,10 +1088,13 @@
         const old=JSON.stringify(mode);
         readRoute();
         if (old!==JSON.stringify(mode)) {
-            const y=history.state?.libraryView?.y;
+            const {y,returnKey}=history.state?.libraryView || {};
             draw({scroll:!Number.isFinite(y)});
+            const token=drawToken;
             if (Number.isFinite(y)) requestAnimationFrame(()=>{
-                if (active && history.state?.libraryView?.y===y) window.scrollTo({top:y,behavior:"instant"});
+                if (!active || drawToken!==token || history.state?.libraryView?.y!==y) return;
+                window.scrollTo({top:y,behavior:"instant"});
+                if (returnKey) focusListItem(returnKey);
             });
         }
     });

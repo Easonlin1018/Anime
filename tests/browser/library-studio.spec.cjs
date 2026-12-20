@@ -443,3 +443,93 @@ test("a late guide cannot revive a removed novel or discard a draft in another t
     await expect(hub(page,"center")).toHaveCount(0);
     expect(await stored(page)).toEqual(afterRemoval);
 });
+
+test("Back and the visible return control keep an expanded update or collection within reach",async({page,context})=>{
+    await page.setViewportSize({width:390,height:844});
+    const rows=Array.from({length:17},(_,i)=>{
+        const name="長清單 "+String(i+1).padStart(2,"0");
+        return V.migrateAnime({id:"list-"+i,title:name,category:"watching",status:"RELEASING",format:"TV",
+            currentEpisode:2,watched:2,releasedEpisodes:6,totalEpisodes:12,createdAt:time,updatedAt:time},time);
+    });
+    await boot(page,context,[rows,V.migrateWorks(rows,[],time),[],[]]);
+    const before=await stored(page);
+    const reachable=el=>{
+        const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+        return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(x,y));
+    };
+    for (const area of ["feed","works"]) {
+        const feed=area==="feed";
+        if(feed) await hub(page,"filter","all").click();
+        else await tab(page,"works").click();
+        const cards=studio(page).locator(feed?"[data-notice]":"[data-library-cards] article");
+        const chosen=cards.nth(12);
+        const open=chosen.locator(feed?'button[data-hub="notice"]':'button[data-hub="center"]');
+        await expect(cards).toHaveCount(10);
+        await hub(page,feed?"more-feed":"more-items").click();
+        await expect(cards).toHaveCount(17);
+        const name=await chosen.locator("h4").innerText();
+        await open.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+        await expect.poll(()=>open.evaluate(reachable)).toBe(true);
+        const y=await page.evaluate(()=>scrollY);
+        for(const back of ["browser","page"]){
+            await open.click();
+            await expect(studio(page).locator(".lib-focus-row h3")).toHaveText(name);
+            if (back==="browser") await page.goBack();
+            else await studio(page).getByRole("button",{name:feed?"‹ 回新動態":"‹ 回作品清單",exact:true}).click();
+            await expect(cards).toHaveCount(17,{timeout:3500});
+            await expect(chosen.locator("h4")).toHaveText(name);
+            if(feed) await expect(hub(page,"filter","all")).toHaveAttribute("aria-pressed","true");
+            // Never use a locator action before measuring. Playwright would scroll the target into view.
+            await expect.poll(()=>open.evaluate(reachable)).toBe(true);
+            await expect.poll(()=>page.evaluate(prev=>Math.abs(scrollY-prev),y)).toBeLessThan(8);
+            await expect(open).toBeFocused();
+        }
+    }
+    expect(await stored(page)).toEqual(before);
+});
+
+test("cancelling a restore keeps private drafts while confirmed restore and undo invalidate them across tabs",async ({page,context})=>{
+    const release=await boot(page,context);
+    const other=await context.newPage();
+    await other.goto("/Anime/",{waitUntil:"domcontentloaded"});
+    await appReady(other,release);
+    if (!await studio(other).isVisible()) await entry(other).click();
+    const title=p=>studio(p).locator('[data-books-form="copies"] [name="title"]');
+    const showForm=async p=>{
+        await tab(p,"books").click();
+        await studio(p).locator('[data-books-page="collection"]').click();
+        if (!await title(p).isVisible()) await p.getByText("新增實體書或電子書",{exact:true}).click();
+    };
+    for(const p of [page,other]){
+        await showForm(p);
+        await title(p).fill("暫存的私人草稿");
+        await hub(p,"tab","backup").click();
+    }
+    const [download]=await Promise.all([page.waitForEvent("download"),hub(page,"download").click()]);
+    const saved=require("node:fs").readFileSync(await download.path(),"utf8");
+    expect(saved).not.toContain("暫存的私人草稿");
+    const load=()=>studio(page).locator("[data-library-file]").setInputFiles({
+        name:"library.json",mimeType:"application/json",buffer:Buffer.from(saved)
+    });
+    await load();
+    page.once("dialog",d=>d.dismiss());
+    await hub(page,"restore").click();
+    await showForm(page);
+    await expect(title(page)).toHaveValue("暫存的私人草稿");
+    await hub(page,"tab","backup").click();
+    await load();
+    page.on("dialog",d=>d.accept());
+    await hub(page,"restore").click();
+    await expect(hub(page,"undo")).toBeVisible();
+    await expect(studio(other).locator("[data-library-status]")).toContainText("另一分頁");
+    for(const p of [page,other]){
+        await showForm(p);
+        await expect(title(p)).toHaveValue("");
+    }
+    await title(page).fill("復原前的草稿");
+    await hub(page,"tab","backup").click();
+    await hub(page,"undo").click();
+    await expect(page.locator("#toast-msg")).toHaveText("書房已還原。");
+    await showForm(page);
+    await expect(title(page)).toHaveValue("");
+});
