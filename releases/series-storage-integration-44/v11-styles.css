@@ -2755,6 +2755,11 @@ html[data-anime-theme="photo"][data-has-appearance-photo] .library-studio.sectio
 
 .library-studio .lib-guides { min-width: 0; }
 
+.library-studio .lib-guides [data-guides] > .lib-card:last-child {
+    padding-block-end: 0;
+    border-block-end: 0;
+}
+
 .library-studio .lib-ranges {
     display: grid;
     gap: 0;
@@ -2920,6 +2925,19 @@ html[data-anime-theme="photo"][data-has-appearance-photo] .library-studio.sectio
     .library-studio .lib-center-content:has(> [data-center-group] > *) > .lib-guides {
         padding-inline-start: clamp(14px, 2vw, 22px);
         border-inline-start: 1px solid var(--surface-line);
+    }
+}
+
+@media (max-width: 440px) {
+    .library-studio .lib-switch:has(> [data-books-page]) {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 2px;
+    }
+
+    .library-studio .lib-switch > [data-books-page] {
+        width: 100%;
+        padding-inline: 3px;
     }
 }
 
