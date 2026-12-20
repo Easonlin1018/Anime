@@ -276,3 +276,41 @@ test("the smallest Home Screen reveals the code input and action without raising
         await expect(page.locator("#v11-sync-code")).not.toBeFocused();
     }finally{await home.close();}
 });
+
+for(const variant of ["mismatch","another window","reopen"])test("unconfirmed login stays out of persistent storage during identity check: "+variant, async({browser})=>{
+    const home=await isolated(browser);
+    try{
+        const {page,status,before}=await open(home);
+        await request(page);
+        await page.evaluate(variant=>{
+            emailProbe.holdIdentity=true;
+            if(variant==="mismatch")emailProbe.verifiedOwner={id:"00000000-0000-4000-8000-000000000220",email:"different@example.invalid"};
+        },variant);
+        await page.locator("#v11-sync-code").fill(code);
+        await page.getByRole("button",{name:"驗證並登入"}).tap();
+        await page.waitForFunction(()=>!!emailProbe.allowIdentity);
+        expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBeNull();
+        await checkIdle(page,before);
+        if(variant==="another window"){
+            const saved=await page.evaluate(key=>{
+                const value=JSON.stringify({access_token:"second-account",refresh_token:"local-alt",
+                    token_type:"bearer",user:{id:"second"},expires_at:Math.floor(Date.now()/1000)+3600});
+                localStorage.setItem(key,value);
+                emailProbe.allowIdentity();
+                return value;
+            },key);
+            await expect(status).toContainText("無法核對登入");
+            expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe(saved);
+        }else{
+            if(variant==="mismatch"){
+                await page.evaluate(()=>emailProbe.allowIdentity());
+                await expect(status).toContainText("登入尚未確認");
+                expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBeNull();
+            }
+            await page.reload();
+            await expect(status).toContainText("尚未登入");
+        }
+        await expect(page.locator('[data-sync="sync"]')).toBeHidden();
+        await checkIdle(page,before);
+    }finally{await home.close();}
+});

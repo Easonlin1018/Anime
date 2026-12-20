@@ -50,7 +50,8 @@ function installEmailProbe() {
             if (authenticated && method === "GET" && path === "/auth/v1/user") {
                 probe.identities++;
                 if (probe.rejectIdentity) return Response.json({msg:"check required"},{status:403});
-                return Response.json(user);
+                if (probe.holdIdentity) await new Promise(resolve => probe.allowIdentity = resolve);
+                return Response.json(probe.verifiedOwner || user);
             }
             if (authenticated && method === "GET" && path === "/rest/v1/anime_tracker_payloads" && url.searchParams.get("user_id") === "eq." + user.id) {
                 probe.reads++;

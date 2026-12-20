@@ -2397,7 +2397,10 @@ window.animeUiReady = (async function () {
         const {data,error} = await checkWithDeadline(client.auth.getUser());
         if (error) throw error;
         if (!data?.user?.id) return null;
-        if (data.user.id !== session.data.session.user?.id) throw Error("登入帳號已變更，請重新核對。");
+        if (data.user.id !== session.data.session.user?.id) {
+            pendingCodeLogin = null;
+            throw Error("登入帳號已變更，請重新核對。");
+        }
         return data.user;
     }
 
@@ -2444,27 +2447,56 @@ window.animeUiReady = (async function () {
         }
     }
 
-    // verifyOtp saves a session before its promise resolves. Recheck the
-    // account at the actual storage boundary, even if the cross-tab event
-    // has not been delivered yet. All other SDK operations keep the same key.
+    // The SDK saves a session during verifyOtp, before the account lookup.
+    // Keep it in this page until getUser confirms both the email and user ID.
+    // Do not publish an unconfirmed login to a reload or to another tab.
+    let pendingCodeLogin = null;
     function syncAuthStorage(storageKey) {
         return {
-            getItem: key => localStorage.getItem(key),
-            removeItem: key => localStorage.removeItem(key),
+            getItem(key) {
+                const saved = localStorage.getItem(key);
+                const pending = pendingCodeLogin;
+                if (saved !== null || key !== pending?.key) return saved;
+                return pending.value;
+            },
+            removeItem(key) {
+                if (pendingCodeLogin?.key === key) pendingCodeLogin = null;
+                else localStorage.removeItem(key);
+            },
             setItem(key,value) {
                 const attempt = activeAuthChange;
                 if (key === storageKey && attempt?.email) {
                     const owner = JSON.parse(value)?.user;
                     if (!owner?.id || owner.email?.toLowerCase() !== attempt.email) throw Error("登入信箱不符。");
+                    if (attempt.controller.signal.aborted) throw new DOMException("Auth request cancelled","AbortError");
                     if (queuedLoginCheck || localStorage.getItem(key) !== null) {
                         queuedLoginCheck = true;
                         throw Error("登入帳號已變更。");
                     }
-                    if (attempt.controller.signal.aborted) throw new DOMException("Auth request cancelled","AbortError");
+                    pendingCodeLogin = {key,value,id:owner.id,email:attempt.email};
+                    return;
                 }
+                if (key === pendingCodeLogin?.key) throw Error("登入確認尚未完成。");
                 localStorage.setItem(key,value);
             }
         };
+    }
+
+    async function confirmSyncLogin(client) {
+        const pending = pendingCodeLogin;
+        const user = await verifiedSyncAccount(client);
+        if (!pending) return user;
+        if (pendingCodeLogin !== pending || queuedLoginCheck || localStorage.getItem(pending.key) !== null) {
+            pendingCodeLogin = null;
+            queuedLoginCheck = true;
+            return null;
+        }
+        pendingCodeLogin = null;
+        if (user?.id !== pending.id || user.email?.toLowerCase() !== pending.email) {
+            throw Error("登入信箱不符。");
+        }
+        localStorage.setItem(pending.key,pending.value);
+        return user;
     }
 
     function getSyncClient() {
@@ -2500,7 +2532,7 @@ window.animeUiReady = (async function () {
                 const initialized = await checkWithDeadline(client.auth.initialize?.());
                 if (initialized?.error) throw initialized.error;
             }
-            const user = await verifiedSyncAccount(client);
+            const user = await confirmSyncLogin(client);
             if (queuedLoginCheck) return;
             syncAccount = user;
             renderSyncStatus(user && callback ? "已登入此瀏覽器。看得到原收藏才按「立即同步」。若收藏在主畫面 App，請回原 App 重寄登入信，用驗證碼登入。"
@@ -2817,6 +2849,7 @@ window.animeUiReady = (async function () {
         if (!syncConfigured() || !navigator.onLine) return renderSyncStatus();
         if (window.__ANIME_STARTUP_STORAGE__?.recoveryPending) return renderSyncStatus("原始資料復原尚未完成，目前只能查看或匯出備份。");
         if (action === "verify") return showSyncLoginStatus();
+        if (action === "sync" && pendingCodeLogin) return renderSyncStatus("請先重新核對登入。");
         if (action === "enter-code" && !syncAccount) {
             syncCodeStep = true;
             renderSyncStatus("請輸入收信的信箱和最新一封信的驗證碼。");
@@ -2855,7 +2888,7 @@ window.animeUiReady = (async function () {
                             return false;
                         });
                     if (!accepted || queuedLoginCheck) return;
-                    const user = await verifiedSyncAccount(client);
+                    const user = await confirmSyncLogin(client);
                     if (queuedLoginCheck) return;
                     if (!user?.email || user.email.toLowerCase() !== email.toLowerCase()) {
                         return renderSyncStatus("無法核對登入信箱。請重新核對登入。");
@@ -2864,6 +2897,7 @@ window.animeUiReady = (async function () {
                     return renderSyncStatus("已登入。請按「立即同步」核對收藏。");
                 }
                 codeField.value = "";
+                pendingCodeLogin = null;
                 renderSyncStatus("正在寄送登入信…");
                 const redirect = new URL(location.href);
                 redirect.search = "";
@@ -2931,13 +2965,19 @@ window.animeUiReady = (async function () {
     if (window.getAnimeStartupStoredItem) refreshLocalSettings();
     addShell(); renderList(); refreshV11();
     const syncCodeField = document.getElementById("v11-sync-code");
-    document.getElementById("v11-sync-email").addEventListener("input",() => { syncCodeField.value = ""; });
+    document.getElementById("v11-sync-email").addEventListener("input",() => {
+        pendingCodeLogin = null;
+        syncCodeField.value = "";
+    });
     syncCodeField.addEventListener("keydown",event => {
         if (event.key !== "Enter" || event.isComposing || event.repeat) return;
         event.preventDefault();
         document.querySelector('[data-sync="code"]').click();
     });
-    window.addEventListener("pagehide",() => { syncCodeField.value = ""; });
+    window.addEventListener("pagehide",() => {
+        pendingCodeLogin = null;
+        syncCodeField.value = "";
+    });
     const syncStandalone = navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)").matches;
     if (syncStandalone) {
         document.getElementById("v11-sync-code-guide").textContent = "主畫面 App 請用驗證碼登入。別點信中連結，以免開到其他瀏覽器。";
@@ -2954,6 +2994,7 @@ window.animeUiReady = (async function () {
     window.addEventListener("storage", event => {
         if (!hasSyncEndpoint() || event.key !== syncAuthStorageKey(new URL(window.ANIME_SYNC_CONFIG.supabaseUrl))) return;
         // Another tab may have completed the email link, or signed out.
+        pendingCodeLogin = null;
         if (event.newValue && !syncAccount) waitForManualSyncAfterLogin = true;
         if (syncAction === "logout" || syncAction === "code") activeAuthChange?.controller.abort();
         if (syncAction) queuedLoginCheck = true;
