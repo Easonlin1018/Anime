@@ -115,11 +115,30 @@ test("enlarged text keeps all update filters reachable inside the library",async
             expect(b.overflow,which).toBeLessThanOrEqual(1);
             expect(Math.min(b.width,b.height),which).toBeGreaterThanOrEqual(44);
         }
-        await hub(page,"filter","read").click();
-        await expect(hub(page,"filter","read")).toHaveAttribute("aria-pressed","true");
-        await hub(page,"filter","new").press("Enter");
-        await expect(hub(page,"filter","new")).toHaveAttribute("aria-pressed","true");
+        const actions = ["read","related","schedule","all","new"];
+        for (const key of actions) {
+            await hub(page,"filter",key).click();
+            await expect(hub(page,"filter",key)).toHaveAttribute("aria-pressed","true");
+        }
+        for (const key of actions) {
+            await hub(page,"filter",key).press("Enter");
+            await expect(hub(page,"filter",key)).toHaveAttribute("aria-pressed","true");
+        }
     }
+
+    await page.setViewportSize({width:320,height:568});
+    await context.setOffline(true);
+    const badge = studio(page).locator("[data-lib-offline]");
+    await expect(badge).toBeVisible();
+    const {left,right,limit} = await badge.evaluate(el=>{
+        const rect = el.getBoundingClientRect();
+        const title = el.parentElement.getBoundingClientRect();
+        return {left:rect.left,right:rect.right,limit:Math.min(title.right,innerWidth)};
+    });
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(limit+1);
+    await hub(page,"tab","backup").click();
+    await expect(studio(page).locator('[data-panel="backup"]')).toBeVisible();
 });
 
 test("verified sequel, source ranges, duration and manual links survive offline without changing the shelf",async({page,context})=>{

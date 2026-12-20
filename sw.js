@@ -16,7 +16,7 @@ const SHELL_HASHES = {
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "ab24781eaf1faff26868cf1bfb95f5291b7547d963215fc685cbaeb0a41072b5",
     "v11-ui.js": "53b8a5efd197785d431769f3cb99c85e905698357d11837eb67a53ca2728989a",
-    "v11-styles.css": "9e1a56d9834cb9bd02c26c5bcc7b717f654192e2dd3d1e0375f589791ada1daa",
+    "v11-styles.css": "76e0335a4e122db6fc5ff77875e5c6795b00e4ede4645432fa27b82b0e391374",
     "cross-media.js": "efe4a328411606c85d619b8dc22be29082e6855adcd0775fe0b10d99cdf2410b",
     "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
     "library-core.js": "ecebbae5d0554b6ba7e4b449b9f30d27bc2b34805b35a7ae684ba29f5bbe3c4c",
