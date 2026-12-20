@@ -1,0 +1,197 @@
+"use strict";
+const { test, expect } = require("@playwright/test");
+const { appReady } = require("./series-category-audit.cjs");
+const { studioResponses, sequel } = require("./ios-library-studio-fixture.cjs");
+const V = require("../../releases/series-storage-integration-44/v11-core.js");
+const keys = [V.STORAGE_KEY,V.WORKS_KEY,V.HISTORY_KEY,V.MANGA_HISTORY_KEY];
+const time = "2026-07-20T00:00:00.000Z";
+const title = "秋庭郵局";
+function shelf() {
+    const anime = [V.migrateAnime({
+        id:"test-a",title,anilistId:1900000011,source:"AniList",sourceId:"1900000011",anilistTitles:{native:title},
+        category:"watching",status:"RELEASING",format:"TV",year:2026,currentEpisode:2,watched:2,releasedEpisodes:4,
+        totalEpisodes:12,notes:"不公開備忘錄",rating:8,createdAt:time,updatedAt:time,
+        relations:[{relationType:"SOURCE",node:{type:"MANGA",format:"MANGA",id:1900000012,title:{native:"秋庭郵局 漫畫"}}}]
+    },time)];
+    const book = { id:"test-m",mediaType:"manga",title:"星光號外",currentChapter:6,notes:"不公開閱讀筆記",
+        lastReadAt:time,updatedAt:time,createdAt:time };
+    const works = V.migrateWorks(anime,[{workId:"test-w",title:book.title,mediaEntries:[book],updatedAt:time,createdAt:time}],time);
+    return [anime,works,[],[{id:"history-m",workId:"test-w",mediaId:book.id,deltaChapters:1,deltaVolumes:0,timestamp:time}]];
+}
+const stored = page=>page.evaluate(keys=>keys.map(key=>localStorage.getItem(key)),keys);
+const studio = page=>page.locator("#library-studio");
+const tab = (page,key)=>studio(page).locator('[data-tab="'+key+'"]');
+const hub = (page,key,value)=>studio(page).locator('[data-hub="'+key+'"]'+(value==null?"":'[data-hub-key="'+value+'"]'));
+const entry = page=>page.locator('button[data-v11-page="library"]');
+async function boot(page,context,seed = null) {
+    if (seed) {
+        const responses = studioResponses(seed[0][0]);
+        responses.kitsu["/api/edge/anime/1900000990"].data.attributes.episodeLength=24;
+        const coverage = {status:200,data:{series:[{
+            id:121,state:"active",source:{anilist:{id:1900000012}},has_anime:true,native_title:"秋庭郵局 漫畫",
+            original_language:"ja",type:"manga",status:"completed",total_chapters:"50",
+            anime:{start:"Ch. 1 (S1) / Ch. 21 (S2)",end:"Ch. 20 (S1) / Ch. 50 (S2)"}
+        }]}};
+        await context.addInitScript(({responses,coverage})=>{
+            if (location.pathname!=="/Anime/") return;
+            const native = window.fetch.bind(window);
+            window.studioProbes = [];
+            window.fetch = async function(uri,opts) {
+                const url = new URL(uri instanceof Request ? uri.url : uri,location.href);
+                if (["kitsu.io","api.mangabaka.org"].includes(url.host)) {
+                    if (!navigator.onLine) throw new TypeError("offline");
+                    window.studioProbes.push([url.href,opts?.credentials,opts?.referrerPolicy]);
+                    const reply = url.pathname==="/v1/source/anilist/1900000012" ? coverage : responses.kitsu[url.pathname];
+                    if (!reply) return new Response("{}",{status:404});
+                    return new Response(JSON.stringify(reply),{headers:{"Content-Type":"application/json"}});
+                }
+                return native(uri,opts);
+            };
+        },{responses,coverage});
+    }
+    const response = await page.goto("/",{waitUntil:"domcontentloaded"});
+    const release = response.headers()["x-anime-preview-release"];
+    await page.locator("#prepare").click();
+    await expect(page.locator("#status")).toContainText("離線資源已就緒",{timeout:55_000});
+    if (seed) await page.evaluate(({keys,seed})=>{
+        keys.forEach((key,i)=>localStorage.setItem(key,JSON.stringify(seed[i])));
+    },{keys,seed});
+    await page.locator("#open-app").click();
+    await page.waitForURL("**/Anime/");
+    await appReady(page,release);
+    await entry(page).click();
+    await expect(studio(page).locator("[data-feed-list]")).toBeVisible();
+    return release;
+}
+
+test("first library visit supports Back, Forward, direct search and compact mobile controls",async({page,context})=>{
+    await page.setViewportSize({width:320,height:790});
+    await boot(page,context);
+    await expect(hub(page,"add-anime")).toBeVisible();
+    await tab(page,"works").click();
+    await expect(tab(page,"works")).toHaveAttribute("aria-current","page");
+    await page.goBack();
+    await expect(tab(page,"feed")).toHaveAttribute("aria-current","page");
+    await page.goForward();
+    await expect(tab(page,"works")).toHaveAttribute("aria-current","page");
+    for (const key of ["books","explore","reader","feed"]) {
+        await tab(page,key).click();
+        const pane = studio(page).locator('[data-panel="'+key+'"]');
+        await expect(pane).toBeVisible();
+        expect(await pane.evaluate(el=>el.scrollWidth-el.clientWidth),key+" has no horizontal scroll").toBeLessThanOrEqual(1);
+    }
+    await hub(page,"add-anime").click();
+    await expect(page.locator("#search-input")).toBeVisible();
+    await expect(page.locator("#search-input")).toBeFocused();
+});
+
+test("verified sequel, source ranges, duration and manual links survive offline without changing the shelf",async({page,context})=>{
+    const release = await boot(page,context,shelf());
+    const panel = studio(page);
+    const before = await stored(page);
+    const notice = panel.locator("[data-notice]").filter({hasText:sequel.title});
+    await expect(notice).toBeVisible({timeout:20000});
+    await notice.locator('[data-hub="save-later"]').click();
+    await expect(notice.getByText("移出想看")).toBeVisible();
+    await notice.locator('[data-hub="read"]').click();
+    await expect(notice).toHaveCount(0);
+    await hub(page,"filter","read").click();
+    await expect(notice).toBeVisible();
+    await notice.getByText("還原未讀").click();
+    await hub(page,"filter","new").click();
+    await expect(notice).toBeVisible();
+    await tab(page,"works").click();
+    await panel.locator("[data-library-search]").fill("秋庭");
+    await hub(page,"center").click();
+    const guide = panel.locator("[data-guides]");
+    await expect(guide).toContainText("第 21 話");
+    await expect(guide).toContainText("原作已到末尾");
+    await expect(panel.locator(".lib-feature")).toContainText("24 分");
+    const link = panel.locator("details").filter({has:page.locator('[data-form="link"]')});
+    await link.locator("summary").click();
+    await link.locator("select").selectOption({index:1});
+    await link.getByText("加入連結").click();
+    await expect(panel.getByRole("heading",{name:"星光號外"})).toBeVisible();
+    const privateGuide = panel.locator("details").filter({has:page.locator('[data-form="guide"]')});
+    await privateGuide.locator("summary").click();
+    await privateGuide.locator('[name="edition"]').fill("自存版本");
+    await privateGuide.locator('[name="end"]').fill("17");
+    await privateGuide.locator('[name="notes"]').fill("略過的部分");
+    await privateGuide.getByText("儲存個人紀錄").click();
+    await expect(guide).toContainText("請先核對版本");
+    await expect(guide).not.toContainText("可從第");
+    await hub(page,"back-list").click();
+    await expect(panel.locator("[data-library-search]")).toHaveValue("秋庭");
+    await hub(page,"subpage","discover").click();
+    await hub(page,"budget","15").click();
+    await expect(hub(page,"roll")).toHaveCount(0);
+    await hub(page,"budget","30").click();
+    await hub(page,"roll").click();
+    await expect(panel.locator(".lib-feature")).toContainText(title);
+    const requests = await page.evaluate(()=>window.studioProbes);
+    expect(requests.length).toBeGreaterThanOrEqual(4);
+    for (const [url,credentials,policy] of requests) {
+        expect([credentials,policy]).toEqual(["omit","no-referrer"]);
+        expect(decodeURIComponent(url)).not.toMatch(/不公開|秋庭|略過|test-[amw]/u);
+    }
+    await context.setOffline(true);
+    await page.reload({waitUntil:"domcontentloaded"});
+    await appReady(page,release);
+    if (!await panel.isVisible()) await entry(page).click();
+    await tab(page,"works").click();
+    await hub(page,"subpage","later").click();
+    await expect(panel).toContainText(sequel.title);
+    await hub(page,"subpage","library").click();
+    await panel.locator("[data-library-search]").fill("秋庭");
+    await hub(page,"center").click();
+    await expect(guide).toContainText("上次紀錄");
+    await expect(panel).toContainText("略過的部分");
+    await expect(panel.getByRole("heading",{name:"星光號外"})).toBeVisible();
+    const linked = panel.locator("details").filter({has:page.locator('[data-hub="unlink"]')});
+    await linked.locator("summary").click();
+    await hub(page,"unlink").click();
+    await expect(panel.getByRole("heading",{name:"星光號外"})).toHaveCount(0);
+    expect(await stored(page)).toEqual(before);
+});
+
+test("a partial library archive cannot replace the shelf and a valid restore can be undone",async({page,context})=>{
+    await boot(page,context,shelf());
+    const panel=studio(page);
+    await expect(hub(page,"save-later")).toBeVisible();
+    const before=await stored(page);
+    await hub(page,"save-later").click();
+    await expect(panel.getByText("移出想看")).toBeVisible();
+    await page.locator('button[data-v11-page="data"]').first().click();
+    await expect(page.locator("#v11-export")).toHaveText("匯出主收藏 JSON");
+    await expect(page.getByText(/使用書房時，請另外備份/)).toBeVisible();
+    await page.locator("[data-library-backup]").click();
+    await expect(hub(page,"download")).toBeVisible();
+    const downloaded = page.waitForEvent("download");
+    await hub(page,"download").click();
+    const file=await downloaded;
+    const saved=JSON.parse(require("node:fs").readFileSync(await file.path(),"utf8"));
+    expect(saved.data.hub.saved.length).toBe(1);
+    expect(JSON.stringify(saved)).not.toContain("不公開");
+    const importFile = content=>panel.locator("[data-library-file]").setInputFiles({
+        name:"library-backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(content))
+    });
+    const bad=structuredClone(saved);
+    delete bad.data.hub.saved;
+    await importFile(bad);
+    await expect(panel.locator("[data-library-preview]")).toContainText("完整");
+    await expect(hub(page,"restore")).toHaveCount(0);
+    const good=structuredClone(saved);
+    good.data.hub.saved=[];
+    await importFile(good);
+    await expect(panel.locator("[data-library-preview]")).toContainText("想看 0 部");
+    page.on("dialog",d=>d.accept());
+    await hub(page,"restore").click();
+    await expect(hub(page,"undo")).toBeVisible();
+    await tab(page,"works").click();
+    await expect(hub(page,"subpage","later")).toContainText("想看 0");
+    await hub(page,"tab","backup").click();
+    await hub(page,"undo").click();
+    await tab(page,"works").click();
+    await expect(hub(page,"subpage","later")).toContainText("想看 1");
+    expect(await stored(page)).toEqual(before);
+});

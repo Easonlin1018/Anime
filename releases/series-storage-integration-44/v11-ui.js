@@ -580,17 +580,15 @@ window.animeUiReady = (async function () {
             <dl class="data-status-list">
                 <div><dt>儲存位置</dt><dd>這台裝置的瀏覽器</dd></div>
                 <div><dt>雲端同步</dt><dd id="v11-data-sync-status"></dd></div>
-                <div><dt>最近匯出</dt><dd id="v11-last-export" role="status"></dd></div>
+                <div><dt>主收藏最近匯出</dt><dd id="v11-last-export" role="status"></dd></div>
             </dl>
+            <p class="tiny-note">主收藏包含動畫、漫畫、輕小說和進度。使用書房時，請另外備份藏書、書籤、探索與好友。</p>
             <div class="data-backup-actions">
-                <button id="v11-export" type="button">匯出完整 JSON 備份</button>
-                <button id="v11-import" type="button">匯入 JSON</button>
+                <button id="v11-export" type="button">匯出主收藏 JSON</button>
+                <button id="v11-import" type="button">匯入主收藏 JSON</button>
                 <input id="v11-import-file" type="file" accept="application/json,.json" hidden>
             </div>
-            <details class="collection-tools"><summary>我的書房備份</summary><div class="collection-tools-body">
-                <p>書房另存於此裝置。購書、書籤、探索與好友資料需在書房內另行備份。</p>
-                <button type="button" class="library-entry" data-library-backup>前往書房備份</button>
-            </div></details>
+            <button type="button" class="library-entry" data-library-backup>前往書房備份</button>
             <div id="v11-restores"></div>
             <details id="v11-backup-tools" class="collection-tools">
                 <summary class="collection-tools-title">進階備份工具</summary>

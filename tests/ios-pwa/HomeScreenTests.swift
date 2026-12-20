@@ -97,8 +97,19 @@ final class HomeScreenTests: XCTestCase {
         XCTAssertTrue(offlineShell.waitForExistence(timeout: 30))
         print("ANIME_QA_OFFLINE \(offlineShell.label)")
         offline.buttons["資料管理"].firstMatch.tap()
-        XCTAssertTrue(offline.buttons["匯出完整 JSON 備份"].firstMatch.waitForExistence(timeout: 10))
+        let librarySupported = (Int(homeScreenExpectedRelease.split(separator: "-").last ?? "0") ?? 0) >= 44
+        let exportTitle = librarySupported ? "匯出主收藏 JSON" : "匯出完整 JSON 備份"
+        XCTAssertTrue(offline.buttons[exportTitle].firstMatch.waitForExistence(timeout: 10))
         attach("08-offline-standalone-relaunch")
+        if librarySupported {
+            let library = offline.buttons["我的書房"].firstMatch
+            XCTAssertTrue(library.waitForExistence(timeout: 10))
+            library.tap()
+            XCTAssertTrue(offline.buttons["重新檢查"].firstMatch.waitForExistence(timeout: 15))
+            XCTAssertTrue(offline.buttons["足跡"].firstMatch.exists)
+            print("ANIME_QA_LIBRARY_OFFLINE \(homeScreenExpectedRelease)")
+            attach("09-offline-library")
+        }
     }
 
     @MainActor

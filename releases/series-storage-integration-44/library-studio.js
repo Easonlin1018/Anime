@@ -36,6 +36,7 @@
     const mode = {tab:"feed",filter:"new",works:"library",selection:"",focusKey:"",search:"",kind:"all",budget:0,pick:"",count:10};
     const available = () => !recovery() && !document.hidden && navigator.onLine !== false;
     let pane, cleanup, currentPanel, refreshTask, lastRefresh=0, backgroundSignal = new AbortController();
+    let visited = false, batchTimer;
     let ready = false, active = false, drawToken = 0, timer, message = "", suggestions = [], importPreview = null;
     let items = [], raw, feed = [], details = new Map(), stale = false;
     const cacheName = window.LibraryStore.CACHE;
@@ -99,16 +100,27 @@
         };
     }
 
+    let pendingView = null;
     function navigateState(next,historyAction = "replaceState") {
+        const previous=history.state?.libraryView;
         Object.assign(mode,next);
         // Keep subpage state alongside the app's own Back stack; no title, note or query enters the URL.
         const {tab,works,selection,filter} = mode;
-        try { history[historyAction]({...history.state,libraryView:{tab,works,selection,filter}},""); }
-        catch { /* Restoring scroll still works in restricted browser sessions. */ }
+        const route = {tab,works,selection,filter};
+        const changed = !previous || Object.keys(route).some(k=>route[k]!==previous[k]);
+        const push = changed && historyAction==="pushState";
+        try {
+            if (push && previous) {
+                const y = Math.max(0,window.scrollY);
+                history.replaceState({...history.state,libraryView:{...previous,y}},"");
+            }
+            route.fromList = Boolean(selection && (push ? previous?.tab==="works" && !previous.selection : previous?.fromList));
+            history[push ? "pushState" : "replaceState"]({...history.state,libraryView:route},"");
+        } catch { /* Restoring scroll still works in restricted browser sessions. */ }
     }
     function readRoute() {
-        const route = history.state?.libraryView;
-        if (history.state?.animeTrackerNavigation?.page !== "library" || !route) return;
+        if (history.state?.animeTrackerNavigation?.page !== "library") return;
+        const route = history.state?.libraryView || {tab:"feed"};
         if (tabs.some(([key])=>key === route.tab) || route.tab === "backup") {
             mode.tab=route.tab;
             mode.works=["library","discover","later"].includes(route.works) ? route.works : "library";
@@ -208,7 +220,7 @@
             <div class="lib-list" data-feed-list></div>
             <details class="lib-details"><summary>更新來源與設定</summary><div class="lib-stack">
                 <label class="lib-check"><input type="checkbox" data-hub-autocheck ${enabled?"checked":""}><span>連網時自動查詢書房的新消息</span></label>
-                <p class="lib-meta">開啟網站或回到前景時，分批以作品編號向 Kitsu 核對續作與片長，並更新關注的公開資料。進度、評分與筆記不會傳給查詢服務。關閉網站後不會推播。</p>
+                <p class="lib-meta">初次進入書房後，會分批以作品編號向 Kitsu 核對續作與片長，並更新出版與關注的公開資料。已存有書房紀錄時，開站也會核對。進度、評分與筆記不會傳給查詢服務。關閉網站後不會推播。</p>
                 <p class="lib-meta">書房沿用書架上的出版及播出資訊。排程與已播數可能有時間差，已讀不會更改進度。${link("https://mangabaka.org/about/data-license","MangaBaka 資料授權")}</p>
             </div></details>
         </section>`;
@@ -574,7 +586,11 @@
         if (action === "works") return switchPanel("works",{works:"library"});
         if (action === "visit") return window.navigateLibraryPage(key);
         if (action === "center") return switchPanel("works",{selection:key});
-        if (action === "back-list") return switchPanel("works",{works:mode.works});
+        if (action === "back-list") {
+            if (history.state?.libraryView?.fromList) return history.back();
+            navigateState({tab:"works",selection:"",focusKey:"",count:10});
+            return draw({scroll:true,refocus:true});
+        }
         if (action === "books" || action === "explore") return switchPanel(action,{focusKey:key});
         if (action === "subpage") return switchPanel("works",{works:key});
         if (action === "clear") {mode.kind="all";mode.search="";mode.count=10;draw();pane.querySelector("[data-library-search]")?.focus();return;}
@@ -673,12 +689,13 @@
     async function checkSources(force,signal) {
         const view = snapshot(), now=Date.now();
         const eligible = view.items.filter(x=>x.kind==="anime" && x.id && x.raw.anilistTitles && !x.raw.deletedAt);
-        const rank = item => cache.get(item.id)?.row?.stamp !== S.stamp(item) ? 0 : cache.get(item.id).at;
-        const due = eligible.filter(x=>{
+        const rank = item => cache.get(item.id)?.stamp !== S.stamp(item) ? 0 : cache.get(item.id).at;
+        const pending = eligible.filter(x=>{
             const last = cache.get(x.id);
             if (!last || last.stamp !== S.stamp(x)) return true;
             return now-last.at >= (force ? 60_000 : last.failed ? 3600000 : 86400000);
-        }).sort((a,b)=>rank(a)-rank(b) || Number(b.completed)-Number(a.completed)).slice(0,4);
+        }).sort((a,b)=>rank(a)-rank(b) || Number(b.completed)-Number(a.completed));
+        const due = pending.slice(0,4);
         const secondary = [];
         // Books refreshes its own current view to preserve unsaved forms.
         if (!visibleBooks()) secondary.push(modules.books.refresh(ctx("books",view,backgroundSignal)));
@@ -719,14 +736,22 @@
         const text = [];
         if (eligible.length) text.push("已核對續作來源 "+verified+"／"+eligible.length+" 部");
         if (checked) text.push("本次查詢 "+checked+" 部");
+        if (pending.length > due.length) text.push("另有 "+(pending.length-due.length)+" 部待分批檢查");
         if (unknown) text.push(unknown+" 部來源待確認");
         if (failed) text.push("部分來源未回應，保留上次紀錄");
         if (force && !due.length && !failed && eligible.length) text.push("近期查過的作品稍後再查");
         if (force && !text.length) text.push("沒有可供核對的動畫來源");
         message = text.join(" · ");
+        // Only continue while the reader is in the studio. A failed provider cannot spin retries.
+        const more = pending.length>due.length || results.some(r=>r.value?.checked>=3);
+        if (active && more && !failed && !signal.aborted && data().enabled) {
+            clearTimeout(batchTimer);
+            batchTimer=setTimeout(()=>{if (active && available()) void refresh();},61000);
+        }
     }
     function visibleBooks() {return active && mode.tab==="books";}
     function refresh(force=false) {
+        if (!visited && !active && !db.revision) return;
         if (!ready || stale || !available()) {
             if (force) toast("目前無法連線查詢，請稍後再試。");
             return;
@@ -773,12 +798,16 @@
         if (visible === active && ready) return;
         active=visible;
         if (!visible) {
+            clearTimeout(batchTimer);
             closePanel();
             section.querySelector("[data-library-body]")?.replaceChildren();
             return;
         }
         try {
+            visited=true;
             readRoute();
+            navigateState(pendingView ?? {});
+            pendingView=null;
             await db.load();
             stale=false;
             if (!active) return;
@@ -831,6 +860,7 @@
         try {
             await saveHub({enabled:target.checked});
             if (!target.checked) {
+                clearTimeout(batchTimer);
                 backgroundSignal.abort();
                 backgroundSignal=new AbortController();
                 message="已暫停自動查詢。";
@@ -855,7 +885,13 @@
             history.state?.animeTrackerNavigation?.detail) return;
         const old=JSON.stringify(mode);
         readRoute();
-        if (old!==JSON.stringify(mode)) draw({scroll:true});
+        if (old!==JSON.stringify(mode)) {
+            const y=history.state?.libraryView?.y;
+            draw({scroll:!Number.isFinite(y)});
+            if (Number.isFinite(y)) requestAnimationFrame(()=>{
+                if (active && history.state?.libraryView?.y===y) window.scrollTo({top:y,behavior:"instant"});
+            });
+        }
     });
     window.addEventListener("online",()=>{refreshNote();void refresh();});
     window.addEventListener("offline",refreshNote);
@@ -876,7 +912,7 @@
         }
     }).observe(modal,{attributes:true,attributeFilter:["hidden"]});
     document.querySelector("[data-library-backup]")?.addEventListener("click",()=>{
-        navigateState({tab:"backup",selection:""});
+        pendingView={tab:"backup",selection:""};
         window.navigateLibraryPage("library");
     });
     window.LibraryStudio = {visibility,publicationChanged};
