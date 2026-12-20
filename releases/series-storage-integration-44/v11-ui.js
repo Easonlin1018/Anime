@@ -16,7 +16,7 @@ window.animeUiReady = (async function () {
     const NAVIGATION_HISTORY_KEY = "animeTrackerNavigation";
     const navigationPages = new Map([
         ["anime", "我的動漫"], ["currently-watching", "正在看"], ["manga", "漫畫"], ["novels", "輕小說"],
-        ["events", "活動"], ["data", "資料管理"], ["reminders", "本週待看"],
+        ["events", "活動"], ["data", "資料管理"], ["library", "我的書房"], ["reminders", "本週待看"],
         ["planner", "行事曆"], ["stats", "統計"], ["sync", "設定／同步"]
     ]);
     const savedNavigation = parse(NAVIGATION_KEY, {});
@@ -508,7 +508,8 @@ window.animeUiReady = (async function () {
         const nav = document.createElement("nav"); nav.className = "v11-nav"; nav.setAttribute("aria-label", "主導覽");
         const tabs = ids => ids.map(id => `<button type="button" data-v11-page="${id}">${navigationPages.get(id)}</button>`).join("");
         nav.innerHTML = `<div class="app-nav-primary">${tabs(["anime","currently-watching","manga","novels","events","data"])}</div>
-            <details class="app-nav-secondary"><summary>更多頁面</summary><div>${tabs(["reminders","planner","stats","sync"])}<button type="button" data-open-starter-guide>新手指導</button></div></details>`;
+            <details class="app-nav-secondary"><summary>更多頁面</summary><div>${tabs(["reminders","planner","stats","sync"])}<button type="button" data-open-starter-guide>新手指導</button></div></details>
+            <button type="button" class="library-entry" data-v11-page="library">我的書房</button>`;
         container.insertBefore(nav, container.firstElementChild.nextSibling);
         const categoryJump = document.getElementById("anime-category-jump");
         if (categoryJump) categoryJump.dataset.v11PageGroup = "anime";
@@ -520,7 +521,8 @@ window.animeUiReady = (async function () {
         });
         document.querySelector(".bottom-nav")?.setAttribute("hidden", "");
         const pages = document.createElement("div");
-        pages.innerHTML = currentlyWatchingPage() + reminderPage() + calendarPage() + statsPage() + dataPage() + syncPage();
+        pages.innerHTML = currentlyWatchingPage() + reminderPage() + calendarPage() + statsPage() + dataPage() + syncPage() +
+            '<section class="section v11-page library-studio" data-v11-page-group="library" id="library-studio" hidden><p role="status">正在整理書房…</p></section>';
         container.append(...pages.children);
         nav.insertAdjacentHTML("afterend", starterGuidePanel());
         starterGuideElement = document.getElementById("starter-guide-panel");
@@ -585,6 +587,10 @@ window.animeUiReady = (async function () {
                 <button id="v11-import" type="button">匯入 JSON</button>
                 <input id="v11-import-file" type="file" accept="application/json,.json" hidden>
             </div>
+            <details class="collection-tools"><summary>我的書房備份</summary><div class="collection-tools-body">
+                <p>書房另存於此裝置。購書、書籤、探索與好友資料需在書房內另行備份。</p>
+                <button type="button" class="library-entry" data-library-backup>前往書房備份</button>
+            </div></details>
             <div id="v11-restores"></div>
             <details id="v11-backup-tools" class="collection-tools">
                 <summary class="collection-tools-title">進階備份工具</summary>
@@ -840,6 +846,7 @@ window.animeUiReady = (async function () {
             if (active) button.setAttribute("aria-current", "page");
             else button.removeAttribute("aria-current");
         });
+        window.LibraryStudio?.visibility(page === "library");
         if (page === "anime") renderList();
         if (page === "manga") window.CrossMediaTracker?.renderMangaPage();
         if (page === "novels") window.CrossMediaTracker?.renderNovelPage();
@@ -2631,6 +2638,7 @@ window.animeUiReady = (async function () {
     window.exportData = exportBackup;
     window.importData = readImport;
     window.openAnimeDetail = openAnimeDetail;
+    window.navigateLibraryPage = navigatePage;
     window.showAnimeDetailModal = showDetailModal;
     window.addEventListener("anime:event-day-changed", () => {
         if (state.currentPage === "planner") renderCalendar();

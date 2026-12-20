@@ -2,7 +2,7 @@
 
 const { execFileSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
-const { readFileSync } = require("node:fs");
+const { existsSync, readFileSync } = require("node:fs");
 const { createServer } = require("node:http");
 const path = require("node:path");
 const { buildAuditFrame } = require("./category-audit-renderer.cjs");
@@ -46,6 +46,7 @@ function buildPreview() {
         add(base + versionRoot + file,body);
         for (const previous of previousReleases) {
             const previousFile = `releases/${previous}/${file}`;
+            if (file.startsWith("library-") && !existsSync(path.join(repo,previousFile))) continue;
             add(base + previousFile,read(previousFile));
         }
     }

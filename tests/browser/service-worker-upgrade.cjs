@@ -71,7 +71,13 @@ const root = Object.fromEntries(rootFiles.map(file => [file,fs.readFileSync(path
 const legacyRoot = Object.fromEntries(rootFiles.map(file => [file,legacySource(file)]));
 const immutable = Object.fromEntries(releaseFiles.map(file => [file,Buffer.from(
     fs.readFileSync(path.join(repo,release,file),"utf8").replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n"))]));
-const previousAssets = Object.fromEntries([...predecessors].flatMap(([version,sha]) => releaseFiles.map(file => {
+// v44 added files. Replay precisely the immutable assets listed by each historical worker.
+const historicalFiles = version => {
+    const text = previousWorkers.get(version).toString("utf8").replace(/\r\n/g,"\n");
+    const match = text.match(/^const SHELL_HASHES = (\{[\s\S]*?^\});/m);
+    return match ? Object.keys(JSON.parse(match[1])) : releaseFiles.filter(file => !file.startsWith("library-"));
+};
+const previousAssets = Object.fromEntries([...predecessors].flatMap(([version,sha]) => historicalFiles(version).map(file => {
     const name = "releases/" + version + "/" + file;
     const oldBytes = sourceAt(sha,name);
     assert.deepEqual(fs.readFileSync(path.join(repo,name)).toString("utf8").replace(/\r\n/g,"\n"),oldBytes.toString("utf8"));

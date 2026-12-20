@@ -1835,6 +1835,17 @@ html[data-has-appearance-photo] .appearance-choice[data-preview-theme="photo"] .
 .novel-cover > [hidden],
 .novel-action[hidden] { display: none; }
 
+/* Keep category navigation on the same line when the library shortcut is visible. */
+.v11-nav:has(.library-entry) { grid-template-columns: minmax(0, 1fr) auto auto minmax(115px, auto); }
+.v11-nav:has(.library-entry):not(:has(.anime-category-jump:not([hidden]))) { grid-template-columns: minmax(0, 1fr) auto auto; }
+@media(max-width: 840px) {
+    .v11-nav:has(.library-entry) .app-nav-primary { grid-column: 1 / -1; }
+    .v11-nav:has(.library-entry),
+    .v11-nav:has(.library-entry):not(:has(.anime-category-jump:not([hidden]))) {
+        grid-template-columns: auto auto minmax(0, 1fr);
+    }
+    .v11-nav:has(.library-entry) .anime-category-jump { min-width:0; padding-inline:5px; }
+}
 /* Library studio */
 .library-entry,
 .v11-nav .library-entry {

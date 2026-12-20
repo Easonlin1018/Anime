@@ -1,0 +1,124 @@
+/* A single IDB record keeps cross-tab checks, restore and undo in the same transaction. */
+(function (root, factory) {
+    "use strict";
+    if (typeof module === "object" && module.exports) module.exports = factory();
+    else root.LibraryStore = factory();
+})(globalThis, function () {
+    "use strict";
+    const KEY = "library-studio-v1";
+    const CACHE = "library-public-v1";
+    const SCHEMA = "anime-tracker-library/1";
+    const sections = ["hub","books","explore","reader"];
+    const copy = x => JSON.parse(JSON.stringify(x));
+    const isRecord = x => Boolean(x && typeof x === "object" && !Array.isArray(x));
+    const same = (x,y) => JSON.stringify(x) === JSON.stringify(y);
+    const error = () => { throw Error("書房備份不是完整的支援版本。已保留原本的資料。"); };
+    const conflict = () => { throw Error("書房已在其他操作中更新。請先保留輸入，再重開書房核對。"); };
+    const checkSize = x => {
+        if (new Blob([JSON.stringify(x)]).size > 8 * 1024 * 1024) throw Error("書房資料超過 8 MB，請精簡後再儲存。");
+    };
+
+    function create(vault,modules,{writable = () => true,onChange = () => {}} = {}) {
+        let current = null, opening, queue = Promise.resolve();
+        const normalize = data => {
+            if (!isRecord(data) || Object.keys(data).length !== sections.length) error();
+            const clean = {};
+            for (const name of sections) {
+                if (!Object.hasOwn(data,name) || !isRecord(data[name])) error();
+                clean[name] = modules[name].normalize(data[name]);
+            }
+            checkSize(clean);
+            return clean;
+        };
+        const empty = () => ({revision:0,data:normalize(Object.fromEntries(sections.map(k => [k,{}])))});
+        function read(record) {
+            if (record === undefined) return empty();
+            if (record?.schema !== SCHEMA || !Number.isSafeInteger(record.revision) || record.revision < 1) error();
+            const state = {schema:SCHEMA,revision:record.revision,data:normalize(record.data)};
+            if (record.previous !== undefined) {
+                const {data,savedAt} = record.previous ?? {};
+                if (typeof savedAt !== "string" || !Number.isFinite(Date.parse(savedAt))) error();
+                state.previous = {savedAt,data:normalize(data)};
+            }
+            return state;
+        }
+        async function load() {
+            if (!opening) opening = (async () => {
+                const next = read(await vault.get(KEY));
+                if (!current || current.revision < next.revision) current = next;
+                if (next.revision === current.revision && !same(next.data,current.data)) conflict();
+                if (next.revision < current.revision) conflict();
+            })().finally(()=> { opening = null; });
+            await opening;
+            return current.revision;
+        }
+        function state(section) {
+            if (!current || !sections.includes(section)) error();
+            return copy(current.data[section]);
+        }
+        function commit(job) {
+            const action = async () => {
+                if (!writable()) throw Error("本機資料仍待修復，書房暫停寫入。");
+                const result = await vault.update(KEY,stored => {
+                    if (!writable()) throw Error("資料保護中，暫停寫入。");
+                    const live = read(stored);
+                    const next = job(live);
+                    if (!Number.isSafeInteger(live.revision + 1)) error();
+                    return {...next,schema:SCHEMA,revision:live.revision+1};
+                });
+                current = result;
+                try { onChange(current.revision); } catch { /* The write is already committed. */ }
+                return current.revision;
+            };
+            const done = queue.then(action);
+            queue = done.catch(()=>{});
+            return done;
+        }
+        async function save(section,value,signal) {
+            const prior = state(section);
+            const next = modules[section].normalize(copy(value));
+            return commit(live => {
+                signal?.throwIfAborted();
+                if (!same(prior,live.data[section])) conflict();
+                const data = {...live.data,[section]:next};
+                checkSize(data);
+                return {...live,data};
+            });
+        }
+        function preview(raw) {
+            let input;
+            try { input = typeof raw === "string" ? JSON.parse(raw) : raw; }
+            catch { error(); }
+            if (input?.schema !== SCHEMA || typeof input.exportedAt !== "string" ||
+                !Number.isFinite(Date.parse(input.exportedAt))) error();
+            const data = normalize(input.data);
+            if (modules.books.withoutCatalog) data.books = modules.books.withoutCatalog(data.books);
+            // Stored profiles and catalogues never become trusted just because a backup supplied them.
+            return {revision:current?.revision,exportedAt:input.exportedAt,data};
+        }
+        function backup() {
+            if (!current) error();
+            const data = copy(current.data);
+            if (modules.books.withoutCatalog) data.books = modules.books.withoutCatalog(data.books);
+            return {schema:SCHEMA,exportedAt:new Date().toISOString(),data};
+        }
+        function restore(proposed) {
+            const data = normalize(proposed.data);
+            if (modules.books.withoutCatalog) data.books = modules.books.withoutCatalog(data.books);
+            return commit(live => {
+                if (proposed.revision !== live.revision) conflict();
+                return {data,previous:{savedAt:new Date().toISOString(),data:live.data}};
+            });
+        }
+        function undo() {
+            const revision = current?.revision;
+            return commit(live => {
+                if (!live.previous || revision !== live.revision) conflict();
+                return {data:live.previous.data,previous:{savedAt:new Date().toISOString(),data:live.data}};
+            });
+        }
+        return {load,save,state,preview,backup,restore,undo,
+            get revision(){return current?.revision;},get previous(){return current?.previous?.savedAt;}};
+    }
+    return {create,KEY,CACHE,SCHEMA};
+});

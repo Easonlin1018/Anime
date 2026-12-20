@@ -109,6 +109,7 @@
     function portableWork(item) {
         const raw = item?.raw;
         if (!isRecord(raw) || deleted(raw)) return null;
+        if (Object.hasOwn(item,"id") && !item.id && !item.wiki) return null;
         if (item.kind === "anime") {
             const id = V.getConfirmedAnimeAniListId(raw);
             return id ? { provider:"anilist", id } : null;

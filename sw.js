@@ -12,13 +12,20 @@ const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
-    "index.html": "1a554be19d15f1e17232271f573ab98aff550a726a321c94772f87d7b37c5aeb",
+    "index.html": "a2901372505d349ad3e3a4c8cc4770dc53a1099bb5f6dfba267090ebc41c2c1e",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
-    "v11-core.js": "caf66c5899fe409520cafb864cb53fb3b9d67606daf58da5b8bbcc9b67c53724",
-    "v11-ui.js": "f2e8a73b7b95d924fc48f9c039cc39363caa844a05d12f80d03a6ba11dd971b8",
-    "v11-styles.css": "045f0cc1c20b0f5671f2bcb8f2b91705295275744f535024b688c9a4e0fde076",
-    "cross-media.js": "5d0a67f70e76eaeb32e972d0008171d530f1e8674787da67b8415df7a09f58a1",
-    "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10"
+    "v11-core.js": "ea2fdf62b8fa48af129efa7c8406cb972f7f5ef622f945a00fb9c5f32a5069a4",
+    "v11-ui.js": "627c169892b14a1af456e4fb47f141941cf0acdebed08681d8cc1a33568e7708",
+    "v11-styles.css": "b3a8d239296885bfe34a3bcba8ef66f9e676a766f4c2c151d17d0be71008c8e6",
+    "cross-media.js": "efe4a328411606c85d619b8dc22be29082e6855adcd0775fe0b10d99cdf2410b",
+    "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
+    "library-core.js": "24dd43a83b89127a27d05efc2d452cd22818d53aac6f8c36c1096ed24278a28f",
+    "library-sources.js": "6b814ee6b64ccdf7101a40ddf3af38cd0fad87d604c5b0c767b39e7bec692f51",
+    "library-store.js": "26d3259019818eed95bdaee3e4d5530d7af09b6e7388e4c3c126df4a8ed40631",
+    "library-books.js": "9ce0b231901bc34e97aebef4b8787edee761fc4f750cabe00beea3edc7037ae9",
+    "library-reader.js": "145868f1e13a7a6c0144fd255ae208be869fe6d09fa803e2914fc79e7f864cb2",
+    "library-explore.js": "36af20f1cea215eeb1a4051b70fba7b4ee7999b65ffd27f68c040f3133b43f24",
+    "library-studio.js": "56dd96ce6145a2d31a707d945526dfcc777e0990caaea21569da14974653b6c1"
 };
 
 const shellFiles = Object.keys(SHELL_HASHES);

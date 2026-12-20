@@ -194,6 +194,7 @@
     }
 
     function repaintMangaChapters() {
+        window.LibraryStudio?.publicationChanged();
         const nodes = document.querySelectorAll("[data-manga-publication]");
         if (!nodes.length) return;
         const entries = new Map(storedMangas().map(entry => [String(entry.id),entry]));
@@ -455,6 +456,7 @@
     }
 
     function repaintNovelVolumes(targets) {
+        window.LibraryStudio?.publicationChanged();
         for (const el of document.querySelectorAll("[data-novel-publication]")) {
             const id = el.dataset.novelPublication;
             const book = targets.get(id);
@@ -2094,7 +2096,35 @@
     function syncAnimeReferences(){syncAnime(true);renderMangaPage();return works;}
     function eventContext(work,media){return{...media,workId:work.workId,aliases:[...new Set([...work.aliases,...media.aliases])],publisher:media.publisher};}
 
-    window.CrossMediaTracker={snapshot,replaceData,applyPersistedSnapshot,hydrateForAnimeWrite,renderMangaPage,renderNovelPage,renderSearchResults,enhanceAnimeDetail,openWorkDetail,findWorkByMediaId,snapshotAnimeDeletion,markAnimeDeleted,restoreAnime,restoreAnimeDeletionSnapshot,syncAnimeReferences,mediaBadgesForAnime(anime){const work=findWorkByMediaId(anime.id,false,"anime");return work?mediaBadges(work):'<span class="v11-badge" aria-label="動畫">🎬 動畫</span>';},appendContinueReading,appendMangaReminders,mangaCalendarItems,appendMangaStatistics,eventContext};
+    // Read-only view. Do not hydrate, migrate, or persist the shelf from a library render.
+    function libraryPublications() {
+        const results = [];
+        const novels = V.novelVolumeTargets(works);
+        for (const work of works) {
+            if (work.deletedAt || work.category === "_deleted") continue;
+            for (const entry of activeMediaEntries(work)) {
+                if (entry.category === "_deleted") continue;
+                if (entry.mediaType === "manga") {
+                    const target = V.verifiedStoredMangaProvider(entry);
+                    const chapter = mangaChapterCacheEntry(entry);
+                    const schedule = projectedMangaSchedule(entry,new Date());
+                    results.push({kind:"manga",id:entry.id,source:target?.anilistId || target?.wikidataId,
+                        published:chapter?.publishedChapters,stale:chapter && Date.now() - chapter.checkedAt > chapterRefreshInterval,
+                        url:chapter && "https://mangabaka.org/series/" + chapter.mangaBakaId,
+                        schedule:{known:schedule.known && schedule.state !== "expired",dateKey:schedule.dateKey,
+                            url:schedule.publisherSource?.url}});
+                } else if (entry.mediaType === "novel" && novels.get(entry.sourceId) === entry) {
+                    const row = volumeCache[entry.sourceId];
+                    if (row?.status === "known") results.push({kind:"novel",id:entry.id,source:entry.sourceId,
+                        published:row.published,stale:Boolean(row.failed || row.nextCheck <= Date.now()),scope:row.scope,
+                        url:Number.isSafeInteger(row.revision) && row.revision > 0 ?
+                            "https://ja.wikipedia.org/wiki/Special:PermanentLink/" + row.revision : entry.sourceUrl});
+                }
+            }
+        }
+        return results;
+    }
+    window.CrossMediaTracker={libraryPublications,snapshot,replaceData,applyPersistedSnapshot,hydrateForAnimeWrite,renderMangaPage,renderNovelPage,renderSearchResults,enhanceAnimeDetail,openWorkDetail,findWorkByMediaId,snapshotAnimeDeletion,markAnimeDeleted,restoreAnime,restoreAnimeDeletionSnapshot,syncAnimeReferences,mediaBadgesForAnime(anime){const work=findWorkByMediaId(anime.id,false,"anime");return work?mediaBadges(work):'<span class="v11-badge" aria-label="動畫">🎬 動畫</span>';},appendContinueReading,appendMangaReminders,mangaCalendarItems,appendMangaStatistics,eventContext};
     // Keep derived work identities stable, without rewriting unchanged history at boot.
     if (window.__ANIME_STARTUP_STORAGE__?.persisted !== false && window.runAnimeStorageWrite) {
         void window.runAnimeStorageWrite(() => {

@@ -6301,7 +6301,7 @@
         createAniListMangaSearch, searchAniListManga, mangaCatalogTitleKey, withWikidataMangaIdentity,
         mangaTitleLocalization, withMangaTitleLocalization, lookupWikidataMangaTitles,
         mangaLocalizationTarget, lookupStoredMangaTitles, lookupStoredMangaCatalogLabels, applyStoredMangaTitles,
-        mangaChapterLookupTarget, createWikidataMangaAniListLookup, lookupWikidataMangaAniListId,
+        mangaProviderClaims, verifiedStoredMangaProvider, mangaChapterLookupTarget, createWikidataMangaAniListLookup, lookupWikidataMangaAniListId,
         createMangaChapterClient, fetchMangaChapterCount,
         deleteMangaEntry, restoreDeletedMangaEntry, isSourceFreeMangaEntry, linkSearchedMangaToManualEntry,
         mangaScheduleSnapshot, updateMangaSchedule, localCalendarDate,
