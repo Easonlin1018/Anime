@@ -743,13 +743,43 @@
         }
     }
 
+    // Views and unfinished forms stay in this document, separate from the stored library.
+    const bookView = {page:"publication",selected:"",hadItems:false};
+    const bookDrafts = new Map();
+    const draftKey = (page,selected) => JSON.stringify([page,selected]);
+    let draftEpoch = 0;
+    function clearDrafts() {
+        bookDrafts.clear();
+        draftEpoch++;
+    }
+
+    function changedControl(input) {
+        if (input.tagName === "SELECT") return input.selectedIndex !== Math.max(0,[...input.options].findIndex(option => option.defaultSelected));
+        if (input.type === "checkbox") return input.checked !== input.defaultChecked;
+        return ["INPUT","TEXTAREA"].includes(input.tagName) && input.value !== input.defaultValue;
+    }
+
+    function bookIdentity(item) {
+        if (!item) return "";
+        const {kind,workId,raw} = item;
+        const {id,createdAt,sourceProvider,sourceId,sourceUrl,anilistMangaId,wikidataMangaId,title} = raw || {};
+        return JSON.stringify([kind,workId,id,createdAt,sourceProvider,sourceId,sourceUrl,anilistMangaId,wikidataMangaId,
+            sourceProvider && sourceId ? "" : title]);
+    }
+
     function mount(root,ctx) {
         const esc = ctx.escape;
         const items = ctx.items.filter(item => item.kind === "manga" || item.kind === "novel");
         const buttons = {publication:"出版查詢", collection:"我的藏書", spending:"購書支出", bookmark:"閱讀書籤"};
-        let page = "publication", selected = items.some(item => item.key === ctx.focusKey) ? ctx.focusKey : items[0]?.key || "";
+        const hasItem = key => items.some(item => item.key === key);
+        const identityOf = key => bookIdentity(items.find(item => item.key === key));
+        const focus = hasItem(ctx.focusKey);
+        let page = focus ? "publication" : bookView.page;
+        const previousSelection = hasItem(bookView.selected) || bookView.selected === "" && bookView.hadItems;
+        let selected = focus ? ctx.focusKey : previousSelection ? bookView.selected : items[0]?.key || "";
         let month = bookDate().slice(0,7), editing = null, isbnResult = [], lookupSequence = 0, publicationSequence = 0;
         let disposed = false;
+        const epoch = draftEpoch;
         const signal = ctx.signal;
         const active = () => !disposed && !signal?.aborted && root.isConnected;
         const getItem = () => items.find(item => item.key === selected);
@@ -771,6 +801,77 @@
         const platformOptions = value => `<option value="">未記錄平台</option>${platforms.map(platform => option(platform,platform,value)).join("")}`;
         const detail = (label,content,open = false) => `<details class="lib-details"${open ? " open" : ""}><summary>${label}</summary><div class="lib-stack">${content}</div></details>`;
 
+        for (const [key,draft] of bookDrafts) {
+            if (draft.selected && (!hasItem(draft.selected) || identityOf(draft.selected) !== draft.anchor)) bookDrafts.delete(key);
+            else for (const form of draft.forms) if (form.key && (!hasItem(form.key) || identityOf(form.key) !== form.anchor)) forgetForm(key,form.type);
+        }
+
+        const currentDraftKey = () => draftKey(page,selected);
+        function formDraft(form) {
+            const {booksForm:type,booksId:id,booksKey:key,booksCatalogIsbn:catalogIsbn} = form.dataset;
+            const values = [...form.elements].filter(input => input.name).map(input =>
+                [input.name,input.type === "checkbox" ? input.checked : input.value]);
+            return {type,id,key,anchor:identityOf(key),catalogIsbn,values};
+        }
+        const matchesForm = (form,draft) => form?.dataset.booksId === draft.id && form.dataset.booksKey === draft.key;
+        const formOf = type => root.querySelector(`[data-books-form="${type}"]`);
+
+        function rememberDraft() {
+            if (epoch !== draftEpoch) return;
+            const forms = [...root.querySelectorAll("[data-books-form]")].filter(form =>
+                [...form.elements].some(changedControl) || editing?.type === form.dataset.booksForm && !editing.record.id).map(formDraft);
+            const key = currentDraftKey();
+            if (forms.length) bookDrafts.set(key,{selected,anchor:identityOf(selected),editing,forms});
+            else bookDrafts.delete(key);
+        }
+
+        function forgetForm(key,type,awaited) {
+            const draft = bookDrafts.get(key);
+            if (!draft) return;
+            draft.forms = draft.forms.filter(form => form.type !== type || awaited && JSON.stringify(form) !== JSON.stringify(awaited));
+            if (!draft.forms.length) bookDrafts.delete(key);
+            else if (draft.editing?.type === type && !draft.forms.some(form => form.type === type)) draft.editing = null;
+        }
+
+        function restoreEditor() {
+            editing = bookDrafts.get(currentDraftKey())?.editing || null;
+            if (!editing?.record.id) return;
+            const live = state()[editing.type].find(row => row.id === editing.record.id);
+            if (JSON.stringify(editing.record) !== JSON.stringify(live)) {
+                forgetForm(currentDraftKey(),editing.type);
+                editing = null;
+                ctx.toast("原本的藏書紀錄已變更。請重新開啟編輯。");
+            }
+        }
+
+        function restoreFormInputs() {
+            for (const draft of bookDrafts.get(currentDraftKey())?.forms || []) {
+                const form = formOf(draft.type);
+                if (!matchesForm(form,draft)) continue;
+                if (draft.catalogIsbn) form.dataset.booksCatalogIsbn = draft.catalogIsbn;
+                else delete form.dataset.booksCatalogIsbn;
+                for (const [name,value] of draft.values) {
+                    const input = form.elements.namedItem(name);
+                    if (!input) continue;
+                    if (input.type === "checkbox") input.checked = value;
+                    else input.value = value;
+                }
+                const details = form.closest("details");
+                if (details) details.open = true;
+                form.querySelector("[role=status]").textContent = "已保留草稿，尚未儲存。";
+            }
+        }
+
+        function goToView(nextPage,nextSelection = selected) {
+            if (page === nextPage && selected === nextSelection) return false;
+            rememberDraft();
+            page = nextPage;
+            selected = nextSelection;
+            restoreEditor();
+            render();
+            return true;
+        }
+
         function currentCatalog(stored = state()) {
             const target = publicationTargets(ctx.items,ctx.works).find(row => row.item.key === selected);
             if (!target) return null;
@@ -787,9 +888,10 @@
                 ${field("冊數","volume",initial.volume,inputAttrs)}</div>`;
         }
 
-        function copyForm(initial = {}) {
+        function copyForm(initial = {},prefilled = false) {
             const defaultAmount = initial.cents === null || initial.cents === undefined ? "" : String(initial.cents / 100);
             return `<form class="lib-form" data-books-form="copies" data-books-id="${esc(initial.id || "")}" data-books-key="${esc(initial.key ?? selected)}">
+                ${prefilled ? '<p class="lib-meta">已帶入書目，尚未儲存。核對資料後點「儲存藏書」。</p>' : ""}
                 ${bookFields(initial)}
                 <div class="lib-fields"><label>收藏格式<select name="format">${option("paper",formats.paper,initial.format || "paper")}${option("ebook",formats.ebook,initial.format)}</select></label>
                 ${field("ISBN","isbn",initial.isbn,'maxlength="36" inputmode="text"')}
@@ -799,7 +901,7 @@
                 ${field("書籍／平台網址","url",initial.url,'type="url"')}</div>
                 <p class="lib-status" role="status"></p><div class="lib-actions">
                 <button class="lib-btn lib-primary" type="submit">儲存藏書</button>
-                ${initial.id ? button("取消修改",'data-books-cancel','lib-quiet') : ""}</div></form>`;
+                ${button(initial.id ? "取消修改" : "取消",'data-books-cancel','lib-quiet')}</div></form>`;
         }
 
         function bookmarkForm(initial = {}) {
@@ -810,7 +912,7 @@
                 <label>電子平台<select name="platform">${platformOptions(initial.platform)}</select></label>${field("閱讀連結","url",initial.url,'type="url"')}</div>
                 <label>書籤筆記<textarea name="note" maxlength="600">${esc(initial.note || "")}</textarea></label>
                 <p class="lib-status" role="status"></p><div class="lib-actions"><button class="lib-btn lib-primary" type="submit">儲存書籤</button>
-                ${initial.id ? button("取消修改",'data-books-cancel','lib-quiet') : ""}</div></form>`;
+                ${button(initial.id ? "取消修改" : "取消",'data-books-cancel','lib-quiet')}</div></form>`;
         }
 
         function watchForm(initial = {}) {
@@ -874,7 +976,7 @@
             for (const row of rows) {
                 if (row.date <= today && row.volume > (latest.get(row.edition) || 0)) latest.set(row.edition,row.volume);
             }
-            const action = row => catalog.verified ? button("加入藏書",`data-books-use-publication="${row.isbn}" data-books-region="${region}"`,'lib-small') : "";
+            const action = row => catalog.verified ? button("填入藏書",`data-books-use-publication="${row.isbn}" data-books-region="${region}"`,'lib-small') : "";
             const dateAndISBN = (row,label) => `${label} <time datetime="${row.date}">${row.date}</time>・<span class="lib-book-isbn">ISBN ${row.isbn}</span>`;
             const lead = [...latest].map(([edition,volume]) => {
                 const variants = rows.filter(row => row.edition === edition && row.volume === volume && row.date <= today);
@@ -958,9 +1060,10 @@
                 <div class="lib-fields"><label>版本地區<select name="region">${selection(range.region || "TW")}</select></label>
                 ${field("版別","edition",range.edition || "一般版",'maxlength="100" required')}
                 ${field("從第 1 冊追蹤至","through",range.through,`${inputAttrs} required`)}</div><p class="lib-status" role="status"></p>
-                <div class="lib-actions"><button class="lib-btn lib-primary" type="submit">儲存集數目標</button>${range.id ? button("取消修改",'data-books-cancel','lib-quiet') : ""}</div></form>`;
+                <div class="lib-actions"><button class="lib-btn lib-primary" type="submit">儲存集數目標</button>${button(range.id ? "取消修改" : "取消",'data-books-cancel','lib-quiet')}</div></form>`;
+            const copy = editing?.type === "copies" ? editing : null;
             return `<section class="lib-section"><header class="lib-head"><h3>我的藏書</h3><span class="lib-counter">${rows.length} 筆</span></header>
-                ${detail(editing?.type === "copies" ? "編輯藏書" : "新增實體書或電子書",copyForm(editing?.type === "copies" ? editing.record : {}),editing?.type === "copies")}
+                ${detail(copy?.record.id ? "編輯藏書" : copy?.prefilled ? "確認帶入的藏書資料" : "新增實體書或電子書",copyForm(copy?.record,copy?.prefilled),Boolean(copy))}
                 ${rows.length ? `<div class="lib-grid">${rows.map(row => `<article class="lib-card"><div class="lib-row"><div class="lib-grow">
                     <h4>${esc(title(row))}</h4><p>${bookLabel(row)}・${formats[row.format]}</p><p class="lib-meta">${row.isbn ? `ISBN ${row.isbn}` : ""}
                     ${row.platform ? `・${esc(row.platform)}` : ""}${row.url ? `・${link("開啟書籍",row.url)}` : ""}</p></div></div>${recordActions("copies",row)}</article>`).join("")}</div>` : '<p class="lib-empty">還沒有記錄藏書。</p>'}
@@ -992,6 +1095,7 @@
 
         function render() {
             if (!active()) return;
+            Object.assign(bookView,{page,selected,hadItems:items.length > 0});
             const stored = state();
             root.innerHTML = `<nav class="lib-switch" aria-label="藏書工具">${Object.entries(buttons).map(([key,label]) =>
                 button(label,`data-books-page="${key}" aria-pressed="${page === key}"`)).join("")}</nav>
@@ -999,6 +1103,7 @@
                     ${option("","其他書籍／直接輸入",selected)}${items.map(item => option(item.key,item.title,selected)).join("")}</select></label></div>`}
                 ${page === "publication" ? publicationPage(stored) : page === "collection" ? collectionPage(stored)
                     : page === "spending" ? spendingPage(stored) : bookmarkPage(stored)}`;
+            restoreFormInputs();
         }
 
         async function refreshVisible(explicit = false) {
@@ -1033,11 +1138,7 @@
 
         function hasWatchDraftChanges() {
             const form = root.querySelector('[data-books-form="watches"]');
-            const dirty = [...(form?.elements || [])].some(input => {
-                if (input.tagName === "SELECT") return input.selectedIndex !== Math.max(0,[...input.options].findIndex(option => option.defaultSelected));
-                if (input.type === "checkbox") return input.checked !== input.defaultChecked;
-                return input.tagName === "INPUT" && input.value !== input.defaultValue;
-            });
+            const dirty = [...(form?.elements || [])].some(changedControl);
             if (dirty) {
                 form.querySelector("[role=status]").textContent = "已保留提醒草稿。請先儲存或取消，再帶入其他資料。";
                 focusWatchDraft();
@@ -1049,14 +1150,36 @@
             const catalog = currentCatalog();
             const row = catalog?.verified && datedVolumes(catalog,region).find(row => row.isbn === isbn);
             if (!row || !getItem() || hasWatchDraftChanges()) return;
-            editing = {type:"copies",record:{key:selected,title:selectedTitle(),...row,
-                format:row.format === "ebook" ? "ebook" : "paper",url:`https://zh.wikipedia.org/w/index.php?oldid=${catalog.revision}`}};
-            page = "collection";
+            prefillCopy({key:selected,title:selectedTitle(),...row,
+                format:row.format === "ebook" ? "ebook" : "paper",url:`https://zh.wikipedia.org/w/index.php?oldid=${catalog.revision}`});
+        }
+
+        function focusForm(type,message) {
+            const form = formOf(type);
+            if (!form) return;
+            if (message) form.querySelector("[role=status]").textContent = message;
+            const details = form.closest("details");
+            if (details) {
+                details.open = true;
+                details.querySelector("summary")?.focus();
+            }
+        }
+
+        function prefillCopy(record) {
+            goToView("collection");
+            const pending = bookDrafts.get(currentDraftKey())?.forms.find(form => form.type === "copies" || form.type === editing?.type);
+            if (pending) {
+                focusForm(pending.type,"已保留原本的草稿。可先儲存或取消，再填入書目。");
+                return;
+            }
+            editing = {type:"copies",record,prefilled:true};
             render();
+            focusForm("copies");
         }
 
         function editWatchDraft(record) {
             if (hasWatchDraftChanges()) return;
+            forgetForm(currentDraftKey(),"watches");
             editing = {type:"watches",record:{key:selected,title:selectedTitle(),region:"TW",...record}};
             render();
             focusWatchDraft();
@@ -1113,6 +1236,7 @@
             const status = form.querySelector("[role=status]");
             const id = form.dataset.booksId || host.crypto.randomUUID();
             const values = Object.fromEntries(data);
+            const view = currentDraftKey(), submitted = formDraft(form);
             const controls = [...form.elements];
             const initial = editing?.type === list && editing.record.id === id ? editing.record : null;
             const numberOrNull = value => value ? Number(value) : null;
@@ -1135,8 +1259,14 @@
                         : list === "ranges" ? normalizeRange({...base,through:Number(values.through)})
                             : normalizeBookmark({...base,position:values.position,location:values.location,note:values.note,
                                 platform:values.platform,url:values.url});
+                rememberDraft();
                 controls.forEach(control => control.disabled = true);
                 await mutate(ctx,stored => {
+                    if (epoch !== draftEpoch) throw Error("書房已還原。請重新開啟藏書再試。");
+                    if (submitted.key && ctx.isCurrent?.() === false &&
+                        bookIdentity(ctx.currentBookItem?.(submitted.key)) !== submitted.anchor) {
+                        throw Error("這筆書架作品已變更。已保留草稿，請離開書房後重新核對。");
+                    }
                     const previous = stored[list].find(item => item.id === id);
                     if (initial && JSON.stringify(initial) !== JSON.stringify(previous)) throw Error("這筆紀錄已變更，請重新開啟再試。");
                     const duplicate = !initial && list === "copies" && row.isbn && stored.copies.some(copy =>
@@ -1144,8 +1274,10 @@
                     if (duplicate) throw Error("相同 ISBN、版別與購買日期已有紀錄。");
                     return {...stored,[list]:previous ? stored[list].map(item => item.id === id ? row : item) : [...stored[list],row]};
                 });
-                if (!active()) return;
-                editing = null;
+                if (active() && form.isConnected) rememberDraft();
+                if (epoch === draftEpoch) forgetForm(view,list,submitted);
+                if (!active() || !form.isConnected) return;
+                if (editing?.type === list) editing = null;
                 render();
                 ctx.toast("已儲存。");
             } catch (error) {
@@ -1162,7 +1294,15 @@
                     if (JSON.stringify(fresh) !== JSON.stringify(row)) throw Error("這筆紀錄已變更，請重新確認。");
                     return {...stored,[list]:stored[list].filter(item => item.id !== id)};
                 });
-                if (active()) { editing = null; render(); ctx.toast("已刪除紀錄。"); }
+                if (active()) {
+                    rememberDraft();
+                    if (editing?.type === list && editing.record.id === id) {
+                        forgetForm(currentDraftKey(),list);
+                        editing = null;
+                    }
+                    render();
+                    ctx.toast("已刪除紀錄。");
+                }
             } catch (error) { if (active()) ctx.toast(error.message || "刪除未完成。"); }
         }
 
@@ -1171,9 +1311,7 @@
             if (!target) return;
             const data = target.dataset;
             if (data.booksPage) {
-                page = data.booksPage;
-                editing = null;
-                render();
+                if (!goToView(data.booksPage)) return;
                 root.querySelector(`[data-books-page="${page}"]`)?.focus();
                 void refreshVisible();
             } else if (data.booksRefresh !== undefined) {
@@ -1191,20 +1329,30 @@
                 const record = isbnResult[Number(data.booksUseIsbn)];
                 if (!record || hasWatchDraftChanges()) return;
                 const item = record.source === "wikipedia" && record.qid && publicationTargets(ctx.items,ctx.works).find(row => row.qid === record.qid)?.item;
-                editing = {type:"copies",record:{...record,title:record.title || item?.title || "",key:item?.key || "",
-                    format:record.format === "ebook" ? "ebook" : "paper"}};
-                page = "collection";
-                render();
+                prefillCopy({...record,title:record.title || item?.title || "",key:item?.key || "",
+                    format:record.format === "ebook" ? "ebook" : "paper"});
             } else if (data.booksEdit) {
                 const record = state()[data.booksEdit]?.find(row => row.id === data.booksId);
                 if (!record) return;
+                rememberDraft();
+                const pending = bookDrafts.get(currentDraftKey())?.forms.find(form =>
+                    form.type === data.booksEdit || form.type === editing?.type);
+                if (pending) {
+                    const sameRecord = pending.type === data.booksEdit && pending.id === record.id;
+                    focusForm(pending.type,sameRecord ? "" : "已保留原本的草稿。請先儲存或取消，再編輯另一筆紀錄。");
+                    return;
+                }
                 editing = {type:data.booksEdit,record};
                 render();
                 root.querySelector(`[data-books-form="${data.booksEdit}"] input`)?.focus();
             } else if (data.booksRemove) {
                 void removeRecord(data.booksRemove,data.booksId);
             } else if (data.booksCancel !== undefined) {
-                editing = null;
+                const type = target.closest("[data-books-form]")?.dataset.booksForm;
+                if (!type) return;
+                rememberDraft();
+                forgetForm(currentDraftKey(),type);
+                if (editing?.type === type) editing = null;
                 render();
             }
         }
@@ -1212,9 +1360,7 @@
         async function onChange(event) {
             const input = event.target, data = input.dataset;
             if (data.booksItem !== undefined) {
-                selected = input.value;
-                editing = null;
-                render();
+                if (!goToView(page,input.value)) return;
                 root.querySelector("[data-books-item]")?.focus();
                 void refreshVisible();
             } else if (data.booksMonth !== undefined) {
@@ -1255,9 +1401,11 @@
         root.addEventListener("click",onClick);
         root.addEventListener("change",onChange);
         root.addEventListener("submit",onSubmit);
+        restoreEditor();
         render();
         void refreshVisible();
         return () => {
+            rememberDraft();
             disposed = true;
             root.removeEventListener("click",onClick);
             root.removeEventListener("change",onChange);
@@ -1265,6 +1413,6 @@
         };
     }
 
-    return {mount,normalize,withoutCatalog,updates,publicationSummaries,readTrustedPublicCatalog,refresh,isbn13,monthlySpending,missingVolumes,decodeScanline,decodeBookPhoto,scanPhoto,
+    return {mount,clearDrafts,normalize,withoutCatalog,updates,publicationSummaries,readTrustedPublicCatalog,refresh,isbn13,monthlySpending,missingVolumes,decodeScanline,decodeBookPhoto,scanPhoto,
         preciseBookDate,publicationTable,parsePublicationResponse,parseNDL,lookupISBN};
 });
