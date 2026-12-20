@@ -203,7 +203,7 @@ test("a partial library archive cannot replace the shelf and a valid restore can
     expect(await stored(page)).toEqual(before);
 });
 
-test("a verified novel and its Taiwan edition appear in the anime center, including after offline reopen",async({page,context})=>{
+function novelShelf() {
     const seed=shelf();
     const link=seed[0][0].relations[0];
     Object.assign(link.node,{format:"NOVEL",title:{native:"銀灯旅記"}});
@@ -214,6 +214,11 @@ test("a verified novel and its Taiwan edition appear in the anime center, includ
     expect(added.status).toBe("added");
     Object.assign(added.entry,{currentVolume:2,title:"自訂書名不變",titleManuallyEdited:true,notes:"未公開"});
     seed[1]=added.works;
+    return {seed,link};
+}
+
+test("a verified novel and its Taiwan edition appear in the anime center, including after offline reopen",async({page,context})=>{
+    const {seed,link}=novelShelf();
     await context.addInitScript(({responses,pub,sourceId})=>{
         if (location.pathname!=="/Anime/") return;
         const native=window.fetch.bind(window);
@@ -249,4 +254,52 @@ test("a verified novel and its Taiwan edition appear in the anime center, includ
         await expect(associated).not.toContainText("未公開");
         expect(await stored(page)).toEqual(before);
     }
+});
+
+test("a withdrawn original stays withdrawn when an older tab finishes later, even offline",async({page,context})=>{
+    const {seed,link}=novelShelf();
+    const qid=publication.qid, sourceId=String(link.node.id);
+    const lookup=async (p,older)=>p.addInitScript(({qid,sourceId,older})=>{
+        if (location.pathname!=="/Anime/") return;
+        const native=window.fetch.bind(window);
+        window.fetch=async (uri,opts)=>{
+            const url=new URL(uri instanceof Request ? uri.url : uri,location.href);
+            if (url.hostname!=="www.wikidata.org" || url.searchParams.get("props")!=="sitelinks|claims" ||
+                url.searchParams.get("ids")!==qid) return native(uri,opts);
+            if (!navigator.onLine) throw Error("offline");
+            const claim=value=>({rank:"normal",mainsnak:{snaktype:"value",datavalue:{value}}});
+            const claims={P31:[claim({id:"Q104213567"})],P495:[claim({id:"Q17"})],P407:[claim({id:"Q5287"})]};
+            if (older) {
+                claims.P8731=[claim(sourceId)];
+                await new Promise(resolve=>{window.finishOldLookup=resolve;});
+            }
+            return Response.json({entities:{[qid]:{id:qid,type:"item",claims}}});
+        };
+    },{qid,sourceId,older});
+    const read=p=>p.evaluate(async id=>(await animeStorageVault.get(LibraryStore.CACHE))?.sources?.find(row=>row[0]===id)?.[1],qid);
+    await lookup(page,true);
+    const release=await boot(page,context,seed);
+    const before=await stored(page);
+    await page.waitForFunction(()=>typeof window.finishOldLookup==="function");
+    const newer=await context.newPage();
+    await lookup(newer,false);
+    await newer.goto("/Anime/");
+    await appReady(newer,release);
+    if (!await studio(newer).isVisible()) await entry(newer).click();
+    await expect.poll(async()=>(await read(newer))?.row).toBeNull();
+    const withdrawal=await read(newer);
+    await page.evaluate(()=>window.finishOldLookup());
+    await expect(studio(page).locator("[data-refresh-state]")).toContainText("已核對");
+    expect(await read(page)).toEqual(withdrawal);
+    await context.setOffline(true);
+    await page.reload({waitUntil:"domcontentloaded"});
+    await appReady(page,release);
+    if (!await studio(page).isVisible()) await entry(page).click();
+    await tab(page,"works").click();
+    await studio(page).locator("[data-library-search]").fill(title);
+    await hub(page,"center").click();
+    const associated=studio(page).locator("[data-center-group]");
+    await expect(associated).toBeVisible();
+    await expect(associated).not.toContainText("自訂書名不變");
+    expect(await stored(page)).toEqual(before);
 });

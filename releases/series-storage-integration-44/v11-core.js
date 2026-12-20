@@ -3184,7 +3184,7 @@
     // A publication reference can support a read-only cross-media view. Never alter ownership.
     function verifiedLibraryBookReference(proof) {
         const id = mangaWikidataId(proof?.id);
-        if (!id || id !== proof.id || normalizeAniListMediaId(proof.reference) !== proof.reference ||
+        if (!id || id !== proof.id || proof.scope !== "whole" || normalizeAniListMediaId(proof.reference) !== proof.reference ||
             !proof.reference || !Array.isArray(proof.classes) || !proof.classes.every(mangaWikidataId)) return null;
         const manga = proof.classes.some(type => wikidataMangaTypes.has(type));
         const incompatible = proof.classes.some(type => wikidataAnimeTypes.has(type) ||

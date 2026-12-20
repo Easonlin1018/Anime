@@ -588,6 +588,8 @@
     }
 
     async function fetchCatalog(targets,signal) {
+        // Across tabs the response that arrives last is not necessarily the latest lookup.
+        const startedAt = Date.now();
         const wiki = await (await sourceRequest("https://www.wikidata.org/w/api.php",{
             action:"wbgetentities",format:"json",formatversion:2,origin:"*",props:"sitelinks|claims",sitefilter:"zhwiki",ids:targets.map(row => row.qid).join("|")
         },signal)).json();
@@ -596,10 +598,10 @@
         let failed = false, checked = 0;
         const markChecked = qid => { alreadyChecked.set(qid,Date.now()); checked++; };
         for (const target of targets) {
+            if (signal?.aborted) break;
             const entity = wiki?.entities?.[target.qid];
-            if (entity?.id === target.qid) {
-                try { host.LibraryStudio?.observeBookSource?.(entity); } catch {}
-            }
+            if (entity?.id !== target.qid) { failed = true; continue; }
+            try { await host.LibraryStudio?.observeBookSource?.(entity,startedAt); } catch {}
             const page = entity?.id === target.qid && entity.sitelinks?.zhwiki?.title;
             if (typeof page !== "string" || !page || page.includes(":")) { markChecked(target.qid); continue; }
             try {

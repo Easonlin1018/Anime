@@ -761,13 +761,17 @@
         catch { /* Corrupt or missing optional information must not break startup. */ }
     }
 
-    function observeBookSource(entity, at=Date.now()) {
-        if (!entity || typeof entity.id!=="string" || !/^Q[1-9]\d*$/u.test(entity.id) ||
-            !entity.claims || typeof entity.claims!=="object") return;
-        const row=S.bookReference(entity);
-        if (row || sourceMap.has(entity.id)) {
-            void storeCache({sources:[[entity.id,{at,row}]]}).then(repaintCenter).catch(()=>{});
-        }
+    async function observeBookSource(entity, at=Date.now()) {
+        if (typeof entity?.id!=="string" || !/^Q[1-9]\d*$/u.test(entity.id)) return;
+        // A missing item or a complete response with no usable link is a withdrawal. A
+        // truncated response without the requested claims is not a reason to discard proof.
+        const missing=entity.missing===true || entity.missing==="";
+        if (!missing && (entity.type!=="item" || !entity.claims ||
+            typeof entity.claims!=="object" || Array.isArray(entity.claims))) return;
+        const row=missing ? null : S.bookReference(entity);
+        // A different tab may have inserted the positive result since this tab loaded.
+        await storeCache({sources:[[entity.id,{at,row}]]});
+        repaintCenter();
     }
 
     async function checkSources(force,signal) {

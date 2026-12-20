@@ -158,9 +158,13 @@
         const claims=prop=>array(entity.claims[prop]).filter(x=>x?.rank!=="deprecated");
         const value=claim=>claim?.mainsnak?.snaktype==="value" ? claim.mainsnak.datavalue?.value : null;
         const items=prop=>[...new Set(claims(prop).map(c=>value(c)?.id || ""))];
-        const refs=[...new Set(claims("P8731").map(value))];
+        // A scoped identifier (for example P518, applies to part) cannot identify
+        // the whole work. Do not discard qualifiers while compacting public proof.
+        const ids=claims("P8731");
+        if (ids.some(x=>Object.keys(x?.qualifiers || {}).length || x?.["qualifiers-order"]?.length)) return null;
+        const refs=[...new Set(ids.map(value))];
         if (refs.length!==1 || !positive(refs[0]) || claims("P8729").length) return null;
-        const proof={id:entity.id,reference:refs[0],classes:items("P31"),countries:items("P495"),languages:items("P407")};
+        const proof={id:entity.id,scope:"whole",reference:refs[0],classes:items("P31"),countries:items("P495"),languages:items("P407")};
         if (!V.verifiedLibraryBookReference(proof)) return null;
         return proof;
     }

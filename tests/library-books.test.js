@@ -248,7 +248,7 @@ test("publication refresh distinguishes full or partial provider outages from em
                 assert.equal(url.searchParams.get("props"),"sitelinks|claims");
                 if (mode === "full-outage") return new Response(null,{status:503});
                 if (mode === "unavailable-json") return Response.json({error:{code:"maxlag"}});
-                return Response.json({entities:{[first]:{id:first,sitelinks:{zhwiki:{title:"實驗漫畫"}}},[second]:{id:first,sitelinks:{}}}});
+                return Response.json({entities:{[first]:{id:first,sitelinks:{zhwiki:{title:"實驗漫畫"}}},[second]:{id:mode==="partial-outage" ? first : second,sitelinks:{}}}});
             }
             wikiCalls++;
             return mode === "partial-outage" ? new Response(null,{status:503}) : Response.json({error:{code:"missingtitle"}});
@@ -259,12 +259,13 @@ test("publication refresh distinguishes full or partial provider outages from em
     mode = "unavailable-json";
     assert.deepEqual(await Books.refresh(context),{changed:false,failed:true,checked:0});
     mode = "partial-outage";
-    assert.deepEqual(await Books.refresh(context),{changed:false,failed:true,checked:1});
+    // A mismatched entity ID is neither a verified empty result nor a successful check.
+    assert.deepEqual(await Books.refresh(context),{changed:false,failed:true,checked:0});
     assert.equal(wikiCalls,1);
     mode = "missing";
-    assert.deepEqual(await Books.refresh(context),{changed:false,failed:false,checked:1});
+    assert.deepEqual(await Books.refresh(context),{changed:false,failed:false,checked:2});
     assert.equal(wikiCalls,2); // A failed result must not have started the success throttle.
-    assert.deepEqual(observed,[first,first]);
+    assert.deepEqual(observed,[first,first,second]);
     const abort = new AbortController(); abort.abort();
     assert.deepEqual(await Books.refresh({...context,signal:abort.signal}),{changed:false,failed:false,checked:0});
 });

@@ -189,12 +189,23 @@ test("Wikidata 的輕小說識別需和改編關係及媒體類型相符，不�
         const projection = (row,extra=[],at=now) => C.buildItems({anime:input,works:[...works,...extra],sources:new Map([[wiki,{at,row}]])},now);
         const proof=S.bookReference(entity);
         assert.deepEqual(kinds(projection(proof)),["anime","novel"]);
+        assert.deepEqual(kinds(projection({...proof,scope:undefined})),["anime"]);
+        const withdrawal=S.mergePublicCache(null,{sources:[[wiki,{at:now-20,row:null}]]},now);
+        for (const at of [now-1000,now-20]) {
+            const late=S.mergePublicCache(withdrawal,{sources:[[wiki,{at,row:proof}]]},now);
+            assert.deepEqual(late.sources,[[wiki,{at:now-20,row:null}]]);
+        }
+        assert.deepEqual(S.mergePublicCache(withdrawal,{sources:[[wiki,{at:now,row:proof}]]},now).sources,
+            [[wiki,{at:now,row:proof}]]);
         assert.deepEqual(kinds(projection(null)),["anime"]);
         assert.deepEqual(kinds(projection(proof,[],now-8*86400000)),["anime"]);
         assert.deepEqual(kinds(projection(proof,[{workId:"old",deletedAt:today,mediaEntries:[{...item,id:"prior"}]}])),["anime"]);
         assert.deepEqual(kinds(projection({...proof,reference:String(n+12)})),["anime"]);
         assert.deepEqual(kinds(projection({...proof,classes:["Q21198342"]})),["anime"]);
         for (const change of [{P31:[claim({id:"Q63952888"})]},{P407:[claim({id:"Q9999"})]},{P8729:[claim(String(n))]},
+            {P8731:[{...claim(mid),qualifiers:{P518:[claim({id:"Q123"})]}}]},
+            {P8731:[{...claim(mid),"qualifiers-order":["P518"]}]},
+            {P8731:[claim(mid),{mainsnak:{snaktype:"novalue"}}]},
             {P8731:[claim(mid),claim("22")]},{P8731:[{...claim(mid),rank:"deprecated"}]}]) {
             assert.equal(S.bookReference({...entity,claims:{...entity.claims,...change}}),null);
         }
