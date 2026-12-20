@@ -91,6 +91,37 @@ test("first library visit supports Back, Forward, direct search and compact mobi
     await expect(page.locator("#search-input")).toBeFocused();
 });
 
+test("enlarged text keeps all update filters reachable inside the library",async({page,context})=>{
+    await page.setViewportSize({width:320,height:568});
+    await boot(page,context);
+    const group = studio(page).getByRole("group",{name:"更新篩選"});
+    const filters = group.getByRole("button");
+    await expect(filters).toHaveCount(5);
+    for (const [width,height,scale] of [[320,568,125],[320,568,200],[390,844,150],[620,380,200],[844,390,200]]) {
+        await page.setViewportSize({width,height});
+        await page.evaluate(percent=>document.documentElement.style.setProperty("font-size",percent+"%","important"),scale);
+        const bounds = await group.evaluate(el=>{
+            const rect = el.getBoundingClientRect();
+            return [...el.querySelectorAll("button")].map(b=>{
+                const r = b.getBoundingClientRect();
+                return {
+                    name:b.textContent, width:r.width, height:r.height,
+                    overflow:Math.max(rect.left-r.left,r.right-rect.right,b.scrollWidth-b.clientWidth,b.scrollHeight-b.clientHeight)
+                };
+            });
+        });
+        for (const b of bounds) {
+            const which = width+"px at "+scale+"% "+b.name;
+            expect(b.overflow,which).toBeLessThanOrEqual(1);
+            expect(Math.min(b.width,b.height),which).toBeGreaterThanOrEqual(44);
+        }
+        await hub(page,"filter","read").click();
+        await expect(hub(page,"filter","read")).toHaveAttribute("aria-pressed","true");
+        await hub(page,"filter","new").press("Enter");
+        await expect(hub(page,"filter","new")).toHaveAttribute("aria-pressed","true");
+    }
+});
+
 test("verified sequel, source ranges, duration and manual links survive offline without changing the shelf",async({page,context})=>{
     const release = await boot(page,context,shelf());
     const panel = studio(page);
