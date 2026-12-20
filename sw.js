@@ -12,11 +12,11 @@ const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
-    "index.html": "9d78181e8f6c7e21d94c14c72831bb72911a85e8815518c4e6d25ae9670fee13",
+    "index.html": "b4c3332ea2d3b5aff83382f0bd72866c2f66cab54883947365910b92a365c4d6",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "d3fdb961370d7c05904450dab775846219307947819daea439b5e8eaa43330e4",
     "v11-ui.js": "56d5994ff8896ee97d2b5281effc695d2322857e81c4ece1e433683244ba112c",
-    "v11-styles.css": "ae93f1539e8f530de306af48943ed2552a8e01aa609d9f052dbd3f71cc87f18e",
+    "v11-styles.css": "0b3ef5f22152d4a35ec565435e2c2996bf825a65b02d839552f1e58e4a8aec87",
     "cross-media.js": "efe4a328411606c85d619b8dc22be29082e6855adcd0775fe0b10d99cdf2410b",
     "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
     "library-core.js": "ecebbae5d0554b6ba7e4b449b9f30d27bc2b34805b35a7ae684ba29f5bbe3c4c",
@@ -25,7 +25,7 @@ const SHELL_HASHES = {
     "library-books.js": "3c3eb62add8113c8c29fe94b265686c5f8298501335279547d5d731fe9e51af0",
     "library-reader.js": "90e6a716ebd972acf1f6ea2c861dbc9bf64feb488606a913dedd1547af3684f4",
     "library-explore.js": "61e4daece05fda5610c08539048d78dc32fc2ae5d72894c943fd4aabfb6d0556",
-    "library-studio.js": "fe8415c3d5fe59f2ad921d8cd16e293e1503ee2dd64ca1cf6e9d5432d679c454"
+    "library-studio.js": "c465d866901df9ea831d1af8ca87dabb4c223c8fa8aa5421cf53057cb9ff5721"
 };
 
 const shellFiles = Object.keys(SHELL_HASHES);

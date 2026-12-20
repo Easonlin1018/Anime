@@ -522,7 +522,7 @@
                 ${link(guide.url,"MangaBaka")} ${link("https://mangabaka.org/about/data-license","來源授權")}</div>`;
             const ranges = guide.ranges.map(r=>{
                 const unit = r.unit === "chapter" ? "話" : "卷";
-                const next = r.next ? "可從第 "+r.next+" "+unit+" 接續" : r.final ? "原作已到末尾" : "後續篇章尚未確認";
+                const next = r.next ? "可從第 "+r.next+" "+unit+"接續" : r.final ? "原作已到末尾" : "後續篇章尚未確認";
                 return `<div class="lib-range"><p>${r.season?"第 "+r.season+" 季":"來源未分季"} · 第 ${r.start}–${r.end} ${unit}</p>
                     ${film || conflict ? "" : `<strong>${next}</strong>`}</div>`;
             }).join("");
