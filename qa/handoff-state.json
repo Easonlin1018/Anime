@@ -60,7 +60,7 @@
       "Sentinel rechecked both earlier consistency issues and the incorrect-email reload case on the bundled SDK. Passed 8 cases in Chromium and 8 in mobile WebKit plus 22 focused browser checks. No binding or transfer before consent. One approved first backup retained the original progress, notes and history."
     ],
     "pendingIssues": [
-      "Native simulator evidence for this product pending. No physical iPhone or live mailbox test."
+      "No physical iPhone or live email test. Production website and email templates pending owner approval."
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -751,9 +751,144 @@
     "sha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
     "baseSha": "b6cbdc71ede39512f4e716f0dd63f3e1860cf01b",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/50",
-    "status": "draft-simulators-pending",
+    "status": "draft-acceptance-passed",
     "scope": "Mobile sync discovery, recovery and in-app email code entry, preserving existing browser login links, data format and first-sync authorization.",
     "verification": {
+      "iosHomeScreen": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "previewRevision": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "productBytesEqual": true,
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "standaloneEmail": {
+          "status": "passed",
+          "actor": "XCTest native input and trusted taps",
+          "provider": "local sign-in and cloud fixture, no live email",
+          "originalProgressKept": true,
+          "readOrWriteAtLogin": 0,
+          "systemDialog": "accepted",
+          "reads": 1,
+          "writes": 1,
+          "revision": 1,
+          "firstSyncWritesBeforeConsent": 0,
+          "ownerAndDirectionChecked": true,
+          "installedPath": "/Anime/index.html"
+        },
+        "safariSyncTap": {
+          "status": "passed",
+          "device": "iPhone Simulator",
+          "method": "XCTest native tap",
+          "trusted": 1,
+          "reads": 1,
+          "writes": 0,
+          "bound": false,
+          "systemDialog": "cancelled",
+          "retryEnabled": true
+        },
+        "installed": true,
+        "standalone": true,
+        "offlineReopen": true,
+        "syncEntry": "passed",
+        "originStopped": true,
+        "device": "iPhone 17",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942/artifacts/17371106890",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942",
+        "attempt": 1
+      },
+      "iosSafari": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "previewRevision": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "productBytesEqual": true,
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "device": "iPhone 17",
+        "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-2",
+        "xcode": "Xcode 26.3\nBuild version 17C529",
+        "arch": "arm64",
+        "passed": 11,
+        "total": 11,
+        "syncEntry": {
+          "unexpected": 0,
+          "reads": 1,
+          "confirmations": 1,
+          "taps": 1,
+          "trusted": 0,
+          "account": "isolated SDK replay",
+          "unconfiguredVisible": true,
+          "inFlightVisible": true,
+          "unchanged": true,
+          "unbound": true
+        },
+        "button": {
+          "selector": "[data-sync=\"sync\"]",
+          "method": "DOM click",
+          "reason": "no WebDriver click reached control after three attempts",
+          "blocked": []
+        },
+        "screenshots": [
+          "simctl",
+          "simctl"
+        ],
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636437968/artifacts/17370169407",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50636437968/attempts/2",
+        "attempt": 2,
+        "interactionScope": "The WebDriver control used a DOM click. The separate XCTest Safari tap in the Home Screen suite supplies the trusted interaction and cancellation evidence."
+      },
+      "browser": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636438053/artifacts/17371305622",
+        "passed": 468,
+        "total": 468,
+        "environment": "Linux Chromium desktop/touch, Firefox, mobile WebKit",
+        "flaky": 0,
+        "skipped": 0
+      },
+      "webCloud": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636438053/artifacts/17371305622",
+        "sha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50636438053",
+        "productBytesEqual": true,
+        "quotaRecovered": true,
+        "settingsTests": 10,
+        "attempt": 1
+      },
+      "serviceWorkerUpgrade": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636438053/artifacts/17371305622",
+        "version": "159.0.4402.72",
+        "engine": "edge",
+        "passed": 48,
+        "total": 48
+      },
+      "node": {
+        "status": "passed",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636438053/artifacts/17369399170",
+        "passed": 760,
+        "total": 760,
+        "environment": "v24.22.3 GitHub Actions",
+        "previewRoutes": 265
+      },
       "sync": {
         "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
         "status": "passed",
@@ -761,12 +896,29 @@
         "total": 124,
         "environment": "Local Chromium desktop/touch, mobile WebKit, Firefox. 48 email and restart tests plus 76 synchronization tests. Bundled SDK with local-only backend.",
         "command": "npm run test:web -- home-email-login.spec.cjs cloud-sync-safety.spec.cjs"
+      },
+      "installedUpgrade": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "scope": "Isolated local WebKit and Chromium contexts with intercepted email and a temporary database. No live messages, real collection or device.",
+        "passed": 6,
+        "total": 6,
+        "observations": [
+          "With the v43 installed start URL, a link in a separate Chromium profile signed in only that external profile. The original app and data survived the service worker upgrade to v45 without a sign-in or transfer. Verification in the original app, cancellation and one confirmed upload passed.",
+          "Pre-existing login and library binding survived a signed-in upgrade. A new in-app email login also passed. Only completed test titles appeared in the read-only inbox. Rechecking produced no duplicates."
+        ]
+      },
+      "mailPreview": {
+        "status": "passed",
+        "count": 16,
+        "scope": "Two local HTML templates, sample content, mobile WebKit and Chromium, widths 320 and 390, two font scales. No delivery or provider change.",
+        "liveDelivery": "not-tested"
       }
     },
     "pendingAcceptance": [
-      "Web regression and iPhone Simulator Safari and Home Screen on this exact product.",
-      "Release and email template approval.",
-      "Real first sync from the original iPhone and confirmation in the linked site."
+      "Owner approval for the two email templates and the Pages update through PR #50.",
+      "Live email delivery and the owner's first synchronization from their original iPhone Home Screen app. Verify the linked inbox after that upload."
     ],
     "releaseApproval": {
       "status": "requested",
@@ -836,6 +988,84 @@
       "continuedBy": "01a24b97-153e-7322-acae-f1d798c92423",
       "priorRole": "independent_review",
       "task": "Review preservation of data, identity consistency and in-app email verification after initial findings."
+    },
+    "additionalAttempts": [
+      {
+        "phase": "unpatched mobile test",
+        "productSha": "805770482def732e7702cc89d3b4eeb906b45e39",
+        "checkoutSha": "8e68130d1eb6a143b71d6a8bd064d799521a5486",
+        "home": 50634682470,
+        "reason": "Native iPhone opened the installed app and tapped send. The isolated mail service rejected /Anime/index.html because it expected /Anime/. No OTP or transfer evidence for this tool revision."
+      },
+      {
+        "phase": "candidate before simulator fixture repair",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "d3c62ae5fe9b1596c5c5d604b0e695fdb10e3557",
+        "home": 50635516454,
+        "safari": 50635516435,
+        "web": 50635516487,
+        "reason": "Same native mail fixture rejection after a verified standalone launch. The separate v7 share sheet remained empty. Safari failed before the driver became ready, browser acceptance superseded and cancelled. None counted."
+      },
+      {
+        "phase": "simulator retry",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "safari": 50636437968,
+        "attempt": 1,
+        "reason": "Simulator launch and termination timed out. Apple WebDriver could not start a session before running the product. Only the affected candidate job was requeued."
+      }
+    ],
+    "acceptanceCheckout": {
+      "sha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+      "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+      "changedFiles": [
+        "HANDOFF.md",
+        "qa/handoff-state.json",
+        "tests/ios-pwa/HomeScreenTests.swift",
+        "tests/ios-pwa/email-probe.cjs",
+        "tests/ios-pwa/standalone-email.cjs"
+      ],
+      "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+      "proof": "Only the test and handoff files listed here differ. Both iPhone reports served the candidate worktree and recorded the exact root HTML with zero preparation requests. Native assertions require the installed entry, no transfer at login, direction and owner before native approval, one confirmed save and offline recovery."
+    },
+    "nativeEvidenceReview": [
+      {
+        "role": "independent_review",
+        "sessionId": "01a24b97-153e-7322-acae-f1d798c92423",
+        "status": "passed",
+        "report": "Anime-Sentinel-cf33a6c-native-proof.md",
+        "verification": "Verified product SHA and root digest for both iPhone artifacts and checked the local mail transport and native steps. No library requests at sign-in, first approval before the single accepted save, progress and notes preserved offline. Distinct native Safari tap and cancellation, no binding or writes.",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942/artifacts/17371106890",
+        "reviewedAt": "2026-12-20T14:39:36.225Z"
+      },
+      {
+        "role": "user_experience",
+        "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+        "status": "passed",
+        "report": "Anime-Scout-cf33a6c-native-proof.md",
+        "verification": "Inspected native iPhone screenshots 06a through 06e and 09 through 12 and logs. Sign-in, code and first approval fit. The cancel screen shows the enabled control. Tapping retry itself was covered separately on local WebKit.",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942/artifacts/17371106890",
+        "reviewedAt": "2026-12-20T14:38:19.421Z"
+      }
+    ],
+    "historicalHomeScreenReference": {
+      "status": "passed",
+      "url": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942/job/156249362618",
+      "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942/artifacts/17370741791",
+      "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+      "productSha": "6a102a42fb0a4194acba6a6fec389c6490dd86fc",
+      "attempt": 1,
+      "scope": "Separate v7 loopback regression. Native launch, installed app and offline opening logged as verified. No email sign-in test on this historical release."
+    },
+    "simulatorTestReview": {
+      "role": "ios_simulator",
+      "sessionId": "01a24a60-e1bb-71b0-a872-4cd4be398902",
+      "summary": "Confirmed original native typing and the first send failure. Hardened the simulated first-save approval, exact installed callback and numeric keyboard operation."
+    },
+    "testOnlyFollowup": {
+      "coveredCheckout": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+      "observation": "Screenshot 06e repeated a test-only success annotation after a UI redraw. The isolated transport accepted exactly one save. This annotation never appears in the production UI.",
+      "retest": "Move observer disconnection before asynchronous checks. Mobile WebKit and Chromium on both /Anime/ and /Anime/index.html showed one sign-in annotation, one sync annotation, one read and one save. Native follow-up results are tracked on PR #50."
     }
   },
   "openDefects": [
@@ -965,7 +1195,16 @@
     "latestVerifiedIsolatedRelease": "series-storage-integration-12",
     "physicalIPhoneSafari": "not-tested-for-v45",
     "physicalIPhoneHomeScreen": "not-tested-for-v45",
-    "productionReleaseApproved": false
+    "productionReleaseApproved": false,
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/50636437968/attempts/2",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942",
+    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942/artifacts/17371106890",
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/50636438053",
+    "latestVerifiedWebSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+    "latestVerifiedWebResult": "760 Node, 468 browser, 48 Edge upgrade cases, cover, quota and settings passed.",
+    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50636437968/artifacts/17370169407",
+    "latestVerifiedWebCheckoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+    "simulatorSafariNativeTapEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942/artifacts/17371106890"
   },
   "historicalEvidence": {
     "v9": {

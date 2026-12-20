@@ -58,17 +58,22 @@ function standaloneEmailFlow(installProbe) {
             if (!signedIn && status.textContent.startsWith("已登入") && probe.taps.join() === "login,code" &&
                 !probe.reads && !probe.writes && hasProgress(localRows()) &&
                 !await window.animeStorageVault.get("sync:local-library-v1")) {
+                if (signedIn || probe.reads || probe.writes || probe.unexpected) return;
                 signedIn = true;
                 addProof("QA email: verified in app, 0 library requests");
+                return;
             }
             if (!signedIn || !status.textContent.startsWith("同步完成") || probe.taps.join() !== "login,code,sync" ||
                 probe.reads !== 1 || probe.writes !== 1 || accepted !== 1 || !hasProgress(localRows()) ||
                 !hasProgress(probe.remote?.payload[core.STORAGE_KEY])) return;
+            // Finishing the sync also redraws the controls. Stop observing
+            // before awaiting storage so the redraw cannot emit a second receipt.
+            observer.disconnect();
             const bound = await window.animeStorageVault.get("sync:local-library-v1");
             const revision = await window.animeStorageVault.get("sync:revision-v1:" + bound?.origin + ":" + bound?.userId);
             if (bound?.origin !== window.ANIME_SYNC_CONFIG.supabaseUrl ||
-                bound?.userId !== probe.userId || revision?.revision !== 1) return;
-            observer.disconnect();
+                bound?.userId !== probe.userId || revision?.revision !== 1 ||
+                probe.unexpected || probe.reads !== 1 || probe.writes !== 1) return;
             localStorage.setItem(marker,"1");
             addProof("QA email: 3 trusted taps, confirmed, 1 read, 1 save");
         });
