@@ -152,6 +152,53 @@
         return {...evidence,ranges};
     }
 
+    // Each lookup only commits the keys it requested. A missing result is retained as a timed
+    // negative response so a slower tab cannot restore a withdrawn guide or sequel.
+    function mergePublicCache(stored, changes = {}, now = Date.now()) {
+        const validSeries = (id,entry) => {
+            if (!positive(id) || typeof entry.stamp !== "string" || entry.stamp.length>4000 || typeof entry.failed !== "boolean") return false;
+            const row=entry.row;
+            if (row===null) return true;
+            return row?.id===id && positive(row.kitsu) && row.stamp===entry.stamp &&
+                (row.duration===null || Number.isInteger(row.duration) && row.duration>0 && row.duration<=1440) &&
+                Array.isArray(row.tags) && row.tags.every(slug) && Array.isArray(row.sequels) && row.sequels.every(next=>
+                    positive(next?.id) && next.id!==id && positive(next.kitsu) && simple(next.title) && next.source==="Kitsu" &&
+                    next.url==="https://kitsu.app/anime/"+next.kitsu && (!next.date || C.monthDay(next.date)));
+        };
+        const validGuide = (key,entry) => {
+            const row=entry.row;
+            if (typeof key!=="string" || key.length>3000) return false;
+            if (row===null) return true;
+            if (!positive(row?.id) || !C.monthDay(row.checked) || !/^https:\/\/mangabaka\.org\/series\/[1-9]\d*$/u.test(row.url) ||
+                !["novel","manga"].includes(row.kind) || !Array.isArray(row.ranges) || row.ranges.length>12) return false;
+            try {
+                const [format,id,label]=JSON.parse(key);
+                if (format!==row.kind.toUpperCase() || row.id!==id || typeof label!=="string") return false;
+            } catch { return false; }
+            return row.ranges.every((r,i,all)=>r && ["chapter","volume"].includes(r.unit) &&
+                Number.isInteger(r.start) && r.start===(i ? all[i-1].end+1 : 1) && Number.isInteger(r.end) && r.end>=r.start &&
+                (r.season===i+1 || !r.season && all.length===1 && r.season===0) && typeof r.final==="boolean" &&
+                (r.next===null || !r.final && r.next===r.end+1));
+        };
+        const merge = (name,limit,valid) => {
+            const table=new Map();
+            function apply(row,persisted) {
+                if (!Array.isArray(row) || row.length!==2) return;
+                const [key,incoming]=row;
+                if (!Number.isSafeInteger(incoming?.at) || incoming.at<1 || incoming.at>now || !valid(key,incoming)) return;
+                const prior=table.get(key);
+                if (prior && (prior.at>incoming.at || prior.at===incoming.at && (!prior.row || incoming.row || incoming.failed))) return;
+                const value=!persisted && incoming.failed ?
+                    {...incoming,row:prior?.stamp===incoming.stamp ? prior.row : null} : incoming;
+                table.set(key,value);
+            }
+            for (const row of array(stored?.[name])) apply(row,true);
+            for (const row of array(changes?.[name])) apply(row,false);
+            return [...table].sort((a,b)=>a[1].at-b[1].at).slice(-limit);
+        };
+        return {entries:merge("entries",700,validSeries),guides:merge("guides",240,validGuide)};
+    }
+
     function createClient(fetcher = (...args)=>globalThis.fetch(...args)) {
         let retryAt = 0;
         async function request(url,signal) {
@@ -184,6 +231,7 @@
             if (valid.length === 0) return new Map();
             const ids = valid.map(x=>x.id).join(",");
             const data = await request(kitsu+"/mappings?filter[externalSite]=anilist/anime&filter[externalId]="+ids+"&include=item",signal);
+            if (!Array.isArray(data?.data) || data.links?.next || data.errors?.length) throw Error("續作來源資料不完整。");
             return mappedAnime(data,valid);
         }
 
@@ -210,10 +258,12 @@
 
         async function guide(target,signal) {
             if (!positive(target?.id) || !["MANGA","NOVEL"].includes(target.format)) return null;
-            return parseCoverage(await request(proxy+target.id,signal),target);
+            const payload=await request(proxy+target.id,signal);
+            if (payload?.status!==200 || !Array.isArray(payload?.data?.series)) throw Error("原作來源資料不完整。");
+            return parseCoverage(payload,target);
         }
         return {mappings,lookup,more,guide};
     }
 
-    return {createClient,stamp,providerMatch,mappedAnime,detailsFor,recommendations,parseCoverage};
+    return {createClient,mergePublicCache,stamp,providerMatch,mappedAnime,detailsFor,recommendations,parseCoverage};
 });

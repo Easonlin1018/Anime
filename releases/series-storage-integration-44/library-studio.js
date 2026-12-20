@@ -409,15 +409,14 @@
         const output = [];
         for (const entry of editions.slice(0,4)) {
             const key = guideKey(entry);
-            let guide = guideCache.get(key), failed = false;
-            if (available() && data().enabled && (!guide || guide.checked !== C.localDay(Date.now()))) {
+            const previous = guideCache.get(key), at=Date.now();
+            let guide = previous?.row, failed = false;
+            if (available() && data().enabled && (!previous || C.localDay(previous.at)!==C.localDay(at))) {
                 try {
                     const found = await client.guide(entry,panel.signal);
                     if (!visiblePanel(panel)) return;
-                    guide = found;
-                    if (found) guideCache.set(key,found);
-                    else guideCache.delete(key);
-                    void storeCache();
+                    await storeCache({guides:[[key,{at,row:found}]]});
+                    guide = guideCache.get(key)?.row;
                 } catch { failed = true; }
             }
             if (!visiblePanel(panel)) return;
@@ -661,29 +660,28 @@
         if (visiblePanel(panel)) draw();
     }
 
-    async function storeCache() {
-        const content = {entries:[...cache].slice(-700),guides:[...guideCache].slice(-240)};
-        try { await vault.put(cacheName,content); }
-        catch { /* Discardable source data must never block recording progress. */ }
+    let cacheTicket=0,appliedCache=0;
+    function presentCache(content,ticket) {
+        if (ticket<appliedCache) return;
+        appliedCache=ticket;
+        cache=new Map(content.entries);
+        guideCache=new Map(content.guides);
+    }
+    async function storeCache(changes) {
+        const ticket=++cacheTicket;
+        try {
+            const content=await vault.update(cacheName,prior=>S.mergePublicCache(prior,changes));
+            presentCache(content,ticket);
+        } catch {
+            // A quota failure may limit offline lookup. It must never block progress or other writes.
+            const memory={entries:[...cache],guides:[...guideCache]};
+            presentCache(S.mergePublicCache(memory,changes),ticket);
+        }
     }
     async function loadCache() {
-        try {
-            const content = await vault.get(cacheName);
-            const clean = new Map();
-            for (const [id,entry] of content?.entries || []) {
-                if (!C.validNumberId(id) || !Number.isFinite(entry?.at) || entry.at > Date.now()) continue;
-                if (entry.row && (entry.row.id!==id || !Array.isArray(entry.row.tags) || !Array.isArray(entry.row.sequels))) continue;
-                clean.set(id,entry);
-            }
-            const guides = new Map();
-            for (const [key,row] of content?.guides || []) {
-                if (typeof key === "string" && Array.isArray(row?.ranges) && C.monthDay(row.checked) &&
-                    /^https:\/\/mangabaka\.org\/series\/[1-9]\d*$/u.test(row.url) &&
-                    row.ranges.every(x=>Number.isInteger(x.start) && Number.isInteger(x.end) &&
-                        Number.isInteger(x.season) && (x.next === null || x.next === x.end+1))) guides.set(key,row);
-            }
-            cache = clean; guideCache = guides;
-        } catch { /* An invalid source cache can be replaced by the next successful lookup. */ }
+        const ticket=++cacheTicket;
+        try { presentCache(S.mergePublicCache(await vault.get(cacheName)),ticket); }
+        catch { /* Corrupt or missing optional information must not break startup. */ }
     }
 
     async function checkSources(force,signal) {
@@ -702,11 +700,9 @@
         if (!(active && mode.tab==="explore")) secondary.push(modules.explore.refresh(ctx("explore",view,backgroundSignal)));
         const extra = Promise.allSettled(secondary);
         let checked = 0, failed = 0, unknown = 0;
-        const mark = (item,result,problem) => {
-            const old = cache.get(item.id);
-            const available = result || (problem && old?.stamp === S.stamp(item) ? old.row : null);
-            cache.delete(item.id);
-            cache.set(item.id,{stamp:S.stamp(item),at:now,failed:problem,row:available});
+        const changes = [];
+        const mark = (item,row,failed) => {
+            changes.push([item.id,{stamp:S.stamp(item),at:now,failed,row}]);
         };
         if (due.length) {
             let mapped;
@@ -727,7 +723,7 @@
                     failed++;mark(item,null,true);
                 }
             }
-            await storeCache();
+            if (changes.length) await storeCache({entries:changes});
         }
         const results = await extra;
         if (signal.aborted) return;

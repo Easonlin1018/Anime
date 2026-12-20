@@ -137,3 +137,38 @@ test("Kitsu 使用原始資料核對作品，排除重複對應和不一致年�
     await assert.rejects(client.more("drama",new Set()),/限制查詢/u);
     assert.equal(requests,1);
 });
+
+test("不同分頁的增量更新不會用過期內容復活已撤下的續作和接續指南",()=>{
+    const {aid,build,coverage,mid,anime} = fixture();
+    const entry=build().find(x=>x.kind==="anime"),stamp=S.stamp(entry);
+    const sequel={id:"91999",kitsu:"499",title:"空の岸",format:"TV",date:"",source:"Kitsu",url:"https://kitsu.app/anime/499"};
+    const live={stamp,at:now-3000,failed:false,row:{id:aid,kitsu:"398",stamp,tags:["fantasy"],duration:24,sequels:[sequel]}};
+    const key=JSON.stringify(["MANGA",mid,anime.anilistTitles.native]);
+    const guide={row:coverage({}),at:now-2000};
+    const first=S.mergePublicCache(undefined,{entries:[[aid,live]]},now);
+    const cancelled={...live,row:null,at:now-1500};
+    const second=S.mergePublicCache(first,{entries:[[aid,cancelled]]},now);
+    const unrelated=S.mergePublicCache(second,{guides:[[key,guide]]},now);
+    assert.deepEqual(unrelated.entries,[[aid,cancelled]]);
+    assert.deepEqual(unrelated.guides,[[key,guide]]);
+    const absent={at:now-500,row:null};
+    const removed=S.mergePublicCache(unrelated,{guides:[[key,absent]]},now);
+    const delayed=S.mergePublicCache(removed,{entries:[[aid,live]],guides:[[key,guide]]},now);
+    assert.deepEqual(delayed,removed);
+    const offline={at:now,failed:true,stamp,row:null};
+    assert.deepEqual(S.mergePublicCache(delayed,{entries:[[aid,offline]]},now).entries[0][1].row,null);
+    assert.deepEqual(S.mergePublicCache(first,{entries:[[aid,offline]]},now).entries[0][1].row,live.row);
+    assert.equal(first.entries[0][1].row.sequels.length,1);
+    for (const corrupt of [
+        {...live,row:{...live.row,id:"11"}},{...live,at:now+1},
+        {...live,row:{...live.row,sequels:[{...sequel,url:"https://unrelated.invalid/"}]}}
+    ]) assert.deepEqual(S.mergePublicCache({entries:[[aid,corrupt]]},{},now).entries,[]);
+    assert.deepEqual(S.mergePublicCache({guides:[[key,{...guide,row:{...guide.row,id:"11"}}]]},{},now).guides,[]);
+});
+
+test("連線成功但資料缺漏與服務回傳的空結果要分開",async()=>{
+    const {build,mid}=fixture(),item=build().find(x=>x.kind==="anime");
+    const client=S.createClient(async()=>new Response(JSON.stringify({errors:[{}]})));
+    await assert.rejects(client.mappings([item]),/不完整/u);
+    await assert.rejects(client.guide({id:mid,format:"MANGA"}),/不完整/u);
+});
