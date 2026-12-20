@@ -36,6 +36,13 @@ config.body += `
     else addMarker();
 })();\n`;
 
+const acceptSync = identity.target === "candidate" && Number(preview.release.split("-").at(-1)) >= 45;
+if (acceptSync) {
+    const { installEmailProbe } = require("./email-probe.cjs");
+    const { standaloneEmailFlow } = require("./standalone-email.cjs");
+    config.body += ";(" + standaloneEmailFlow.toString() + ")(" + installEmailProbe.toString() + ");\n";
+}
+
 const app = createServer((request,response) => {
     const url = new URL(request.url,"http://" + host);
     observeProductionEntry(productionEntry,request,url);
@@ -66,7 +73,7 @@ control.listen(43278,host);
 
 // Keep the browser tap test on a separate origin. Its local test login
 // cannot reach the installed app, including during its offline relaunch.
-if (identity.target === "candidate" && Number(preview.release.split("-").at(-1)) >= 45) {
+if (acceptSync) {
     const { installSyncProbe } = require("./sync-probe.cjs");
     const isolated = { ...preview, files:{ ...preview.files,
         "/Anime/sync-config.js":{ ...config, body:config.body + ";(" + installSyncProbe.toString() + ")(true);\n" }
