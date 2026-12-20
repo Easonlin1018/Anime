@@ -50,11 +50,12 @@ const predecessors = new Map([
     ["series-storage-integration-38","b945976f281e2bae081f7762cdb0a96affed6a48"],
     ["series-storage-integration-39","45007c1ae35ad7d1144c82fe328f05f27f47cda4"],
     ["series-storage-integration-41","72480d18946acd11e614beabd860879a75994dfc"],
-    ["series-storage-integration-42","9b418aef47e6abc6befbeb01a92bac3a9532df2b"]
+    ["series-storage-integration-42","9b418aef47e6abc6befbeb01a92bac3a9532df2b"],
+    ["series-storage-integration-43","b6cbdc71ede39512f4e716f0dd63f3e1860cf01b"]
 ]);
 const old = "currently-watching-1";
 const legacyCache = "anime-tracker-v11-" + old;
-const version = "series-storage-integration-43";
+const version = "series-storage-integration-45";
 const release = "releases/" + version + "/";
 const currentCache = "anime-tracker-v11-" + version;
 const area = "/Anime/";
@@ -70,7 +71,9 @@ const root = Object.fromEntries(rootFiles.map(file => [file,fs.readFileSync(path
 const legacyRoot = Object.fromEntries(rootFiles.map(file => [file,legacySource(file)]));
 const immutable = Object.fromEntries(releaseFiles.map(file => [file,Buffer.from(
     fs.readFileSync(path.join(repo,release,file),"utf8").replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n"))]));
-const previousAssets = Object.fromEntries([...predecessors].flatMap(([version,sha]) => releaseFiles.map(file => {
+// Read the manifest for each predecessor. New vendor files must not appear in old shells.
+const filesAt = version => Object.keys(JSON.parse(previousWorkers.get(version).toString("utf8").match(/^const SHELL_HASHES = (\{[\s\S]*?^\});/m)[1]));
+const previousAssets = Object.fromEntries([...predecessors].flatMap(([version,sha]) => filesAt(version).map(file => {
     const name = "releases/" + version + "/" + file;
     const oldBytes = sourceAt(sha,name);
     assert.deepEqual(fs.readFileSync(path.join(repo,name)).toString("utf8").replace(/\r\n/g,"\n"),oldBytes.toString("utf8"));
