@@ -1,0 +1,2 @@
+# Preserve the original UMD bytes used by the shell and script integrity checks.
+releases/series-storage-integration-45/vendor/supabase-2.120.1.js -text whitespace=-blank-at-eol
