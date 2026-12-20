@@ -118,7 +118,7 @@ function renderedTitleAudit(list) {
 
 const normalized = V.normalizeImportedBackup(originalBackup);
 const beforeList = normalized.anime_list_v8_8;
-const beforeWorks = normalized.works;
+const beforeWorks = normalized.works || [];
 const state = {
     works:beforeWorks,
     watchHistory:normalized.watchHistory,
@@ -167,7 +167,7 @@ const checks = [
     ["anime count", migrated.list.length === 136],
     ["active count", active.length === 128],
     ["tombstone count", tombstones.length === 8],
-    ["watch history count", normalized.watchHistory.length === 67],
+    ["watch history count", (normalized.watchHistory || []).length === 67],
     ["identity recovered", migrated.list.every(item => V.getAnimeAniListIdentity(item))],
     ["external duplicates", explicitDuplicateCount(migrated.list) === 0],
     ["local ID collisions", localCollisionCount(migrated.list) === 0],
@@ -189,7 +189,7 @@ const report = {
     pass:checks.filter(([, ok]) => ok).length,
     total:checks.length,
     anime:{ before:beforeList.length, after:migrated.list.length, active:active.length, tombstones:tombstones.length },
-    watchHistory:normalized.watchHistory.length,
+    watchHistory:(normalized.watchHistory || []).length,
     identityRecovered:`${migrated.list.filter(item => V.getAnimeAniListIdentity(item)).length}/${migrated.list.length}`,
     externalDuplicates:explicitDuplicateCount(migrated.list),
     localIdCollisions:localCollisionCount(migrated.list),

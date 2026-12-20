@@ -259,7 +259,7 @@ function runProductionBackupAudit(backupPath) {
     const reconciled = V.reconcileExistingAnimeDuplicates(recovery.list, state);
     const migrated = pageApi.migrateExistingAnimeRecords(reconciled.list, new Date("2026-08-12T00:00:00.000Z"));
     const after = migrated.list;
-    const animeEntries = normalized.works.flatMap(work => work.mediaEntries || []).filter(item => item.mediaType === "anime");
+    const animeEntries = (normalized.works || []).flatMap(work => work.mediaEntries || []).filter(item => item.mediaType === "anime");
     const active = list => list.filter(item => !item.deletedAt);
     const tombstones = list => list.filter(item => item.deletedAt);
 
@@ -308,8 +308,8 @@ function runProductionBackupAudit(backupPath) {
         ambiguous:recovery.skipped.length,
         externalDuplicates:countDuplicates(after.map(V.getAnimeAniListIdentity)),
         localIdCollisions:countDuplicates(after.map(item => item.id)),
-        watchHistoryBefore:normalized.watchHistory.length,
-        watchHistoryAfter:normalized.watchHistory.length,
+        watchHistoryBefore:(normalized.watchHistory || []).length,
+        watchHistoryAfter:(normalized.watchHistory || []).length,
         danglingWatchHistory:normalized.watchHistory.filter(record => !ids.has(String(record.animeId))).length,
         activeMetadataIds:V.collectActiveAnimeAniListIds(after).length,
         secondPassChanges:second.recoveredCount

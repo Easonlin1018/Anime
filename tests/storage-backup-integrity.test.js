@@ -20,7 +20,7 @@ test("backup verification counts IDs, tombstones, history and works without chan
     const result = V.verifyAnimeBackup(raw);
     assert.equal(result.valid, true);
     assert.deepEqual(result.preview, {
-        format:"完整備份", schemaVersion:11, exportedAt:time, animeCount:3,
+        format:"部分備份", schemaVersion:11, exportedAt:time, animeCount:3,
         distinctIdCount:1, missingIdCount:1, duplicateIdCount:1, tombstoneCount:1,
         hasWorks:true, hasWatchHistory:true, workCount:1, mangaCount:0, mangaHistoryCount:0,
         overrideCount:0, historyCount:1, requiresEmptyConfirmation:false
@@ -257,4 +257,66 @@ test("series projection leaves four insufficient provider claims unconfirmed wit
     assert.deepEqual(loaded.watchHistory,history);
     assert.deepEqual(loaded,preProjection);
     assert.deepEqual(backup,original);
+});
+
+test("a missing export section is never interpreted as an explicit reset, including after preview", () => {
+    const read = {id:"reading-keep",workId:"w1",deltaChapters:3,timestamp:time};
+    const current = {animeList:[oldAnime],watchHistory:[oldEvent],mangaReadHistory:[read],
+        eventOverrides:{first:{venue:"場館"}},eventAnimeOverrides:{second:["a"]},
+        preferences:{showDetails:true},settings:{filters:{year:"2026"}},reminders:{one:true}};
+    const archive = V.createBackup({animeList:[oldAnime]});
+    const replacements = {watchHistory:"watchHistory",[V.MANGA_HISTORY_KEY]:"mangaReadHistory",
+        eventOverrides:"eventOverrides",eventAnimeOverrides:"eventAnimeOverrides",preferences:"preferences",
+        settings:"settings",reminders:"reminders"};
+    const snapshot = structuredClone(current);
+    for (const [key,target] of Object.entries(replacements)) {
+        const damaged = structuredClone(archive);
+        delete damaged[key];
+        const inspected = V.validateBackup(JSON.stringify(damaged));
+        assert.equal(inspected.valid,true,key);
+        for (const file of [damaged,inspected.normalized,JSON.stringify(inspected.normalized)]) {
+            const replaced = V.importBackup(current,file,"replace");
+            assert.deepEqual(replaced[target],current[target],key);
+        }
+        assert.equal(inspected.preview.format,"部分備份",key);
+        assert.ok(inspected.missing.length > 0);
+        assert.deepEqual(V.verifyAnimeBackup(damaged).missing,inspected.missing);
+        assert.deepEqual(V.importBackup(current,damaged,"merge")[target],current[target],key);
+        const reset = V.importBackup(current,archive,"replace");
+        assert.deepEqual(reset[target],archive[key],key);
+    }
+    assert.deepEqual(V.validateBackup(archive).missing,[]);
+    assert.equal(V.validateBackup(archive).preview.format,"完整備份");
+    assert.deepEqual(current,snapshot);
+});
+
+test("legacy anime-only replacement retains the book library and never revives a removed anime", () => {
+    const linked = {...oldAnime,mediaType:"anime"};
+    const authored = {workId:"kept",title:"自己的書名",titleManuallyEdited:true,
+        mediaEntries:[linked,{id:"volume",title:"漫畫",mediaType:"manga",notes:"手寫",relationLocked:true},
+            {id:"novel",title:"小說",mediaType:"novel",currentVolume:2}]};
+    const current = {animeList:[oldAnime],works:[authored],watchHistory:[oldEvent]};
+    const fresh = {...oldAnime,id:10082,title:"另一部"};
+    for (const file of [[fresh],{[V.STORAGE_KEY]:JSON.stringify([fresh])}]) {
+        const result = V.importBackup(current,V.validateBackup(file).normalized,"replace");
+        const book = result.works.find(item=>item.workId === "kept");
+        assert.deepEqual(result.animeList.map(item=>item.id),[fresh.id]);
+        assert.equal(book.title,"自己的書名");
+        assert.deepEqual(book.mediaEntries.map(entry=>entry.id),["volume","novel"]);
+        assert.equal(book.mediaEntries[0].relationLocked,true);
+        assert.equal(book.mediaEntries[0].notes,"手寫");
+        assert.equal(book.mediaEntries[1].currentVolume,2);
+        assert.deepEqual(result.watchHistory,[oldEvent]);
+    }
+});
+
+test("wrong types in protected object sections cannot be downgraded into an empty reset", () => {
+    const file = V.createBackup({animeList:[oldAnime]});
+    for (const field of ["eventOverrides","eventAnimeOverrides","settings","preferences","reminders"]) {
+        for (const bad of [null,false,"wrong",[]]) {
+            const damaged = {...file,[field]:bad};
+            assert.equal(V.validateBackup(damaged).valid,false,field);
+            assert.throws(()=>V.importBackup({animeList:[]},damaged,"replace"));
+        }
+    }
 });

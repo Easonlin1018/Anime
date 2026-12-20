@@ -4903,27 +4903,24 @@
         return value;
     }
 
+    // The exporter always writes these independent sections. Older or damaged files
+    // may omit some, which is distinct from an explicit [] or {} in a full backup.
+    const backupSections = {
+        watchHistory:"觀看紀錄", [MANGA_HISTORY_KEY]:"漫畫閱讀紀錄", works:"作品關聯",
+        eventOverrides:"活動修正", eventAnimeOverrides:"活動配對", settings:"設定",
+        reminders:"提醒", preferences:"偏好"
+    };
+    const missingSections = data => Object.entries(backupSections)
+        .filter(([field]) => !Object.hasOwn(data,field)).map(([,label]) => label);
+
     function normalizeImportedBackup(input) {
         const value = readBackupJson(input);
         if (Array.isArray(value)) {
             rejectRestoreArchive(value);
-            return {
-                schemaVersion: 8,
-                exportedAt: null,
-                [STORAGE_KEY]: value,
-                works: [],
-                mediaEntries: [],
-                [MANGA_HISTORY_KEY]: [],
-                eventOverrides: {},
-                eventAnimeOverrides:{},
-                settings: {},
-                watchHistory: [],
-                reminders: {},
-                backupFormat: "舊版純陣列"
-            };
+            return { schemaVersion:8, exportedAt:null, [STORAGE_KEY]:value, backupFormat:"舊版純陣列" };
         }
-        if (!value || typeof value !== "object") throw new Error("備份內容必須是 JSON 物件或陣列");
-        if (!Object.prototype.hasOwnProperty.call(value, STORAGE_KEY)) throw new Error(`缺少 ${STORAGE_KEY} 陣列`);
+        if (!isBackupRecord(value)) throw new Error("備份內容必須是 JSON 物件或陣列");
+        if (!hasBackupField(value,STORAGE_KEY)) throw new Error(`缺少 ${STORAGE_KEY} 陣列`);
         let anime = value[STORAGE_KEY];
         if (typeof anime === "string") {
             try { anime = JSON.parse(anime); }
@@ -4931,32 +4928,30 @@
         }
         if (!Array.isArray(anime)) throw new Error(`${STORAGE_KEY} 必須是陣列或合法的陣列 JSON 字串`);
         rejectRestoreArchive(anime);
-        let works = Array.isArray(value.works) ? value.works : [];
-        if (!works.length && Array.isArray(value.mediaEntries)) {
-            const grouped = new Map();
-            value.mediaEntries.forEach(entry => {
-                const workId = String(entry?.workId || ""); if (!workId) return;
-                if (!grouped.has(workId)) grouped.set(workId, { workId, title:entry.title, aliases:entry.aliases, mediaEntries:[] });
-                grouped.get(workId).mediaEntries.push(entry);
-            });
-            works = [...grouped.values()];
+        const backup = { ...value, schemaVersion:value.schemaVersion ?? 8, exportedAt:value.exportedAt || null,
+            [STORAGE_KEY]:anime };
+        if (!hasBackupField(value,"watchHistory") && hasBackupField(value,HISTORY_KEY)) {
+            backup.watchHistory = value[HISTORY_KEY];
         }
-        return {
-            ...value,
-            schemaVersion: value.schemaVersion ?? 8,
-            exportedAt: value.exportedAt || null,
-            [STORAGE_KEY]: anime,
-            works,
-            mediaEntries:Array.isArray(value.mediaEntries) ? value.mediaEntries : [],
-            [MANGA_HISTORY_KEY]:Array.isArray(value[MANGA_HISTORY_KEY]) ? value[MANGA_HISTORY_KEY] : [],
-            eventOverrides: value.eventOverrides && typeof value.eventOverrides === "object" && !Array.isArray(value.eventOverrides) ? value.eventOverrides : {},
-            eventAnimeOverrides:value.eventAnimeOverrides && typeof value.eventAnimeOverrides === "object" && !Array.isArray(value.eventAnimeOverrides) ? value.eventAnimeOverrides : {},
-            settings: value.settings && typeof value.settings === "object" && !Array.isArray(value.settings) ? value.settings : {},
-            watchHistory: Array.isArray(value.watchHistory) ? value.watchHistory : [],
-            reminders: value.reminders && typeof value.reminders === "object" ? value.reminders : {},
-            preferences: isBackupRecord(value.preferences) ? value.preferences : undefined,
-            backupFormat: "完整備份"
-        };
+        for (const field of ["eventOverrides","eventAnimeOverrides","settings","preferences","reminders"]) {
+            if (hasBackupField(value,field) && !isBackupRecord(value[field])) {
+                throw new Error(`備份中的${backupSections[field]}格式有誤。`);
+            }
+        }
+        backup.backupFormat = missingSections(backup).length ? "部分備份" : "完整備份";
+        return backup;
+    }
+
+    function importedWorks(value) {
+        const works = arrayOf(value.works);
+        if (works.length || !Array.isArray(value.mediaEntries)) return works;
+        const grouped = new Map();
+        value.mediaEntries.forEach(entry => {
+            const workId = String(entry?.workId || ""); if (!workId) return;
+            if (!grouped.has(workId)) grouped.set(workId, { workId, title:entry.title, aliases:entry.aliases, mediaEntries:[] });
+            grouped.get(workId).mediaEntries.push(entry);
+        });
+        return [...grouped.values()];
     }
 
     const isBackupRecord = value => Boolean(value && typeof value === "object" && !Array.isArray(value));
@@ -4991,12 +4986,12 @@
         const normalized = normalizeImportedBackup(value);
         const records = normalized[STORAGE_KEY];
         checkRecords(STORAGE_KEY, records);
-        const hasWatchHistory = wrapped && (hasBackupField(value, "watchHistory") || hasBackupField(value, HISTORY_KEY));
-        if (hasWatchHistory && !hasBackupField(value, "watchHistory")) normalized.watchHistory = value[HISTORY_KEY];
-        const mediaEntries = normalized.works.flatMap(work => arrayOf(work.mediaEntries));
+        const hasWatchHistory = hasBackupField(normalized, "watchHistory");
+        const works = importedWorks(normalized);
+        const mediaEntries = works.flatMap(work => arrayOf(work.mediaEntries));
         const ids = records.map(record => backupId(record.id)).filter(Boolean);
         const distinctIdCount = new Set(ids).size;
-        return { normalized, preview:{
+        return { normalized, missing:missingSections(normalized), preview:{
             format:normalized.backupFormat,
             schemaVersion:normalized.schemaVersion,
             exportedAt:normalized.exportedAt,
@@ -5007,12 +5002,12 @@
             tombstoneCount:records.filter(record => record.deletedAt || record.category === "_deleted").length,
             hasWorks:wrapped && hasBackupField(value, "works"),
             hasWatchHistory,
-            workCount:normalized.works.length,
+            workCount:works.length,
             mangaCount:mediaEntries.filter(entry => entry.mediaType === "manga").length,
-            mangaHistoryCount:normalized[MANGA_HISTORY_KEY].length,
-            overrideCount:Object.keys(normalized.eventOverrides).length,
-            historyCount:normalized.watchHistory.length,
-            requiresEmptyConfirmation:records.length === 0 && normalized.works.length === 0
+            mangaHistoryCount:arrayOf(normalized[MANGA_HISTORY_KEY]).length,
+            overrideCount:Object.keys(normalized.eventOverrides || {}).length,
+            historyCount:arrayOf(normalized.watchHistory).length,
+            requiresEmptyConfirmation:records.length === 0 && works.length === 0
         } };
     }
 
@@ -5022,7 +5017,7 @@
     }
 
     function verifyAnimeBackup(value) {
-        try { return { valid:true, preview:inspectAnimeBackup(value).preview }; }
+        try { const { preview, missing } = inspectAnimeBackup(value); return { valid:true, preview, missing }; }
         catch (error) { return { valid:false, error:error.message }; }
     }
 
@@ -5375,7 +5370,9 @@
     }
 
     function importBackup(current, backup, mode = "merge") {
-        const { normalized: source } = inspectAnimeBackup(backup);
+        const { normalized: supplied } = inspectAnimeBackup(backup);
+        const replaces = field => mode === "replace" && hasBackupField(supplied,field);
+        const source = { ...supplied, works:importedWorks(supplied), mediaEntries:arrayOf(supplied.mediaEntries) };
         const incomingRecovery = recoverLegacyAnimeIdentities(source[STORAGE_KEY], source, source.exportedAt || new Date().toISOString());
         const currentRecovery = recoverLegacyAnimeIdentities(current.animeList, current, new Date().toISOString());
         // Recovery can supply corroborated identity, but does not synthesize an updatedAt.
@@ -5389,16 +5386,27 @@
         const unrepresented = new Set(incoming.map(item => String(item.id)).filter(id => !represented.has(id)));
         const incomingIds = new Set(incoming.map(item => String(item.id)));
         const recoveredCount = incomingRecovery.recovered.filter(item => incomingIds.has(String(item.localId))).length;
+        // Replacing a legacy anime list must not discard the user's books. Retain
+        // their owners, dropping only stale anime projections absent from that list.
+        let retainedWorks = current.works;
+        if (mode === "replace" && !replaces("works")) {
+            retainedWorks = arrayOf(current.works).flatMap(work => {
+                const entries = arrayOf(work.mediaEntries);
+                const kept = entries.filter(entry => entry.mediaType !== "anime" || incomingIds.has(String(entry.id)));
+                return kept.length || !entries.length ? [{ ...work, mediaEntries:kept }] : [];
+            });
+        }
+        const objectSection = field => replaces(field) ? normalized[field] : { ...current[field], ...normalized[field] };
         const result = {
             animeList: mode === "replace" ? incoming : mergeById(currentAnime, incoming),
-            works:mode === "replace" ? incomingWorks : mergeWorks(current.works, incomingWorks),
-            mangaReadHistory:mode === "replace" ? normalized[MANGA_HISTORY_KEY] : mergeImportedHistory(current.mangaReadHistory, normalized[MANGA_HISTORY_KEY]),
-            eventOverrides: mode === "replace" ? normalized.eventOverrides : { ...(current.eventOverrides || {}), ...normalized.eventOverrides },
-            eventAnimeOverrides:mode === "replace" ? normalized.eventAnimeOverrides : { ...(current.eventAnimeOverrides || {}), ...normalized.eventAnimeOverrides },
-            settings: mode === "replace" ? normalized.settings : { ...(current.settings || {}), ...normalized.settings },
-            watchHistory: mode === "replace" ? normalized.watchHistory : mergeImportedHistory(current.watchHistory, normalized.watchHistory),
-            reminders: { ...(mode === "replace" ? {} : current.reminders), ...normalized.reminders },
-            preferences: { ...(mode === "replace" && normalized.preferences ? {} : current.preferences), ...normalized.preferences },
+            works:replaces("works") ? incomingWorks : mergeWorks(retainedWorks, incomingWorks),
+            mangaReadHistory:replaces(MANGA_HISTORY_KEY) ? normalized[MANGA_HISTORY_KEY] : mergeImportedHistory(current.mangaReadHistory, normalized[MANGA_HISTORY_KEY]),
+            eventOverrides:objectSection("eventOverrides"),
+            eventAnimeOverrides:objectSection("eventAnimeOverrides"),
+            settings:objectSection("settings"),
+            watchHistory:replaces("watchHistory") ? normalized.watchHistory : mergeImportedHistory(current.watchHistory, normalized.watchHistory),
+            reminders:objectSection("reminders"),
+            preferences:objectSection("preferences"),
             importedAnimeCount: incoming.length,
             skippedTombstoneImportCount: identified[STORAGE_KEY].length - normalized[STORAGE_KEY].length,
             importedWorkCount:incomingWorks.length + unrepresented.size,

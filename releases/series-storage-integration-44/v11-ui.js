@@ -2065,18 +2065,61 @@ window.animeUiReady = (async function () {
             showToast("原始資料暫時無法安全讀取，備份尚未匯出。原有資料仍保留。", 7000);
         }
     }
-    function readImport(event){const file=event.target.files[0];event.target.value="";if(!file)return;if(file.size>10*1024*1024)return showToast("匯入檔案不可超過 10 MB");const reader=new FileReader();reader.onload=()=>{try{const validation=V.validateBackup(reader.result);if(!validation.valid)throw Error(validation.error);pendingImport=validation.normalized;const p=validation.preview;document.getElementById("v11-import-preview").textContent=`備份格式：${p.format}｜版本：${p.schemaVersion}｜匯出：${p.exportedAt||"未知"}｜動畫：${p.animeCount} 部｜作品主體：${p.workCount}｜漫畫：${p.mangaCount}｜活動修正：${p.overrideCount}｜觀看紀錄：${p.historyCount}｜漫畫閱讀紀錄：${p.mangaHistoryCount}${p.requiresEmptyConfirmation?"｜⚠️ 備份內沒有任何作品，套用前會再次確認":""}`;document.getElementById("v11-import-modal").hidden=false}catch(error){pendingImport=null;showToast(`匯入失敗：${escapeHtml(error.message)}`)}};reader.onerror=()=>{pendingImport=null;showToast("匯入失敗：無法讀取檔案")};reader.readAsText(file);}
-    function applyImport(mode){
-        const backup = pendingImport;
-        if (!backup) return;
-        const totalWorks = backup.works.length || backup[V.STORAGE_KEY].length;
-        if (totalWorks === 0 && !confirm("此備份包含 0 部作品。確定仍要繼續匯入？")) return;
-        if (mode === "replace" && !confirm("完全覆蓋會取代目前資料。系統會先建立還原點，確定繼續？")) return;
+    let importRead = 0;
+    async function readImport(event) {
+        const file = event.target.files[0];
+        event.target.value = "";
+        if (!file) return;
+        const request = ++importRead;
+        const modal = document.getElementById("v11-import-modal");
+        modal.hidden = true;
+        pendingImport = null;
+        if (file.size > 10*1024*1024) return showToast("匯入檔案不可超過 10 MB");
+        try {
+            const content = await file.text();
+            if (request !== importRead) return;
+            const validation = V.validateBackup(content);
+            if (!validation.valid) throw Error(validation.error);
+            const { preview:p, missing } = validation;
+            const summary = [
+                `備份格式：${p.format}`, `版本：${p.schemaVersion}`, `匯出：${p.exportedAt || "未知"}`,
+                `動畫：${p.animeCount} 部`, `作品主體：${p.workCount}`, `漫畫：${p.mangaCount}`
+            ];
+            for (const [label,count] of [["活動修正",p.overrideCount],["觀看紀錄",p.historyCount],["漫畫閱讀紀錄",p.mangaHistoryCount]]) {
+                if (!missing.includes(label)) summary.push(`${label}：${count}`);
+            }
+            if (p.requiresEmptyConfirmation) summary.push("備份內沒有任何作品，套用前會再次確認");
+            const panel = document.getElementById("v11-import-preview");
+            panel.textContent = summary.join("｜");
+            if (missing.length) {
+                const warning = document.createElement("p");
+                warning.textContent = `未包含${missing.join("、")}。這些資料會保留在本機。`;
+                panel.append(warning);
+            }
+            modal.querySelector('[data-import-mode="replace"]').textContent = missing.length ? "只覆蓋檔內資料" : "完全覆蓋";
+            pendingImport = validation;
+            modal.hidden = false;
+        } catch (error) {
+            if (request === importRead) showToast(`匯入失敗：${escapeHtml(error.message)}`);
+        }
+    }
+    function applyImport(mode) {
+        const selection = pendingImport;
+        if (!selection) return;
+        const { normalized:backup, preview, missing } = selection;
+        if (preview.requiresEmptyConfirmation && !confirm("此備份包含 0 部作品。確定仍要繼續匯入？")) return;
+        const impact = missing.length
+            ? "會取代動畫清單及檔內提供的其他資料。未包含的資料會保留。"
+            : "完全覆蓋會取代目前資料，檔內的空清單也會套用。";
+        if (mode === "replace" && !confirm(impact + "系統會先建立還原點，確定繼續？")) return;
         return runDurableChange(async commit => {
+            if (pendingImport !== selection) throw Error("匯入檔案已變更，請重新確認。");
             const { result, id } = await applyLocalBackup(backup, mode, "匯入前自動還原點", commit);
             state.lastImportRestore = id;
-            pendingImport = null;
-            closeV11Modals();
+            if (pendingImport === selection) {
+                pendingImport = null;
+                closeV11Modals();
+            }
             showToast(`匯入完成：已處理 ${result.importedAnimeCount} 部動畫、${result.importedWorkCount} 個作品主體`);
         });
     }
@@ -2296,6 +2339,7 @@ window.animeUiReady = (async function () {
             output.textContent = [
                 `檔案可讀，共 ${p.animeCount} 筆動畫、${p.distinctIdCount} 個不同 ID、${p.tombstoneCount} 筆已刪除紀錄。`,
                 `缺少 ID ${p.missingIdCount} 筆，重複 ID ${p.duplicateIdCount} 筆。`,
+                result.missing.length ? `部分備份，未包含${result.missing.join("、")}。匯入時會保留本機的這些資料。` : "備份區段齊全。",
                 p.hasWatchHistory ? `觀看歷史 ${p.historyCount} 筆。` : "備份未包含觀看歷史欄位。",
                 p.hasWorks ? `作品關聯 ${p.workCount} 筆。` : "備份未包含作品關聯欄位。",
                 p.exportedAt ? `匯出時間 ${p.exportedAt}。` : "備份未提供匯出時間。",
@@ -2387,7 +2431,7 @@ window.animeUiReady = (async function () {
 
     function readCloudBackup(payload) {
         const checked = V.validateBackup(payload);
-        if (!checked.valid) throw Error("雲端備份格式無法核對。");
+        if (!checked.valid || checked.missing.length) throw Error("雲端備份格式無法核對。");
         const value = checked.normalized;
         V.requireCloudSyncIdentities(value);
         return { animeList:value[V.STORAGE_KEY], works:value.works, mangaReadHistory:value[V.MANGA_HISTORY_KEY],
