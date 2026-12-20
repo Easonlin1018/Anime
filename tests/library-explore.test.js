@@ -86,6 +86,41 @@ test("Wikidata uses format and origin evidence for media and real geographic coo
     }
 });
 
+test("same-title results preserve different source identities, descriptions, and map coordinates", async () => {
+    const coords = (latitude, longitude) => ({
+        P625: [statement({ latitude, longitude, globe: "http://www.wikidata.org/entity/Q2" })]
+    });
+    const entities = {
+        Q100: wiki("Q100", "同名網漫", { P31: claimIds("Q7978994"), P495: claimIds("Q884") }),
+        Q101: { ...wiki("Q101", "同名地點", coords(25.04, 121.56)), descriptions: { "zh-tw": { value: "第一個行政區" } } },
+        Q102: { ...wiki("Q102", "同名地點", coords(35.73, 139.92)), descriptions: { "ja": { value: "第二個行政區" } } }
+    };
+    const fetch = async url => {
+        const endpoint = new URL(url);
+        if (endpoint.hostname === "api.bgm.tv") return response({ data: [
+            { id: 100, name: "同名網漫", type: 1, tags: [{ name: "韓國網漫" }] }
+        ] });
+        return endpoint.searchParams.get("action") === "wbsearchentities" ?
+            response({ search: ["Q100", "Q101", "Q101", "Q102"].map(id => ({ id })) }) : response({ entities });
+    };
+    const media = (await Explore.search("webtoon", "同名網漫", { fetch })).results;
+    assert.deepEqual(media.map(row => [row.source.provider, row.source.id]), [
+        ["bangumi-subject", "100"], ["wikidata", "Q100"]
+    ]);
+    const archive = state(...media.map((row, index) => record("saved-" + index, "webtoon", {
+        source: row.source, title: index === 0 ? "自訂收藏名稱" : row.source.title
+    })));
+    assert.deepEqual(Explore.normalize(JSON.parse(JSON.stringify(archive))).entries.map(row => row.source),
+        media.map(row => row.source));
+
+    const places = (await Explore.search("place", "同名地點", { fetch })).results;
+    assert.deepEqual(places.map(row => [row.source.id, row.detail, row.coordinate]), [
+        ["Q101", "第一個行政區", { lat: 25.04, lon: 121.56 }],
+        ["Q102", "第二個行政區", { lat: 35.73, lon: 139.92 }]
+    ]);
+    assert.equal(new URL(Explore.mapUrl(places[1].coordinate)).searchParams.get("marker"), "35.73,139.92");
+});
+
 test("Bangumi distinguishes game formats and staff identities, and transport failure stays distinct", async () => {
     const fetch = async (url, options) => {
         const endpoint = new URL(url);
@@ -202,6 +237,35 @@ test("a partial voice-source outage preserves successful staff credits and repor
     }, { manual: true, id: "actor", now: stamp });
     assert.deepEqual(info, { checked: 1, failed: 1, added: 1 });
     assert.equal(current.entries[0].credits[0].title, "動畫");
+});
+
+test("the follow panel pages through all saved source works without changing the archive", () => {
+    const credits = Array.from({ length: 623 }, (_, index) => ({
+        id: String(index + 1001), title: "來源作品 " + (index + 1), role: "配音", seen: "2026-12-20"
+    }));
+    const archive = Explore.normalize(state(record("voice", "voice", {
+        source: source("bangumi-person", "12"), credits
+    })));
+    const listeners = new Map();
+    const root = {
+        innerHTML: "", contains: () => true, querySelector: () => null, querySelectorAll: () => [],
+        addEventListener: (event, listener) => listeners.set(event, listener),
+        removeEventListener: event => listeners.delete(event)
+    };
+    const cleanup = Explore.mount(root, { state: archive });
+    const click = (exploreAction, exploreValue) => listeners.get("click")({
+        target: { closest: () => ({ dataset: { exploreAction, exploreValue } }) }
+    });
+    const shown = () => [...root.innerHTML.matchAll(/https:\/\/bgm\.tv\/subject\/(\d+)/gu)].map(match => match[1]);
+    click("kind", "voice");
+    assert.deepEqual(shown(), credits.slice(0, 20).map(credit => credit.id));
+    click("credits-next", "voice");
+    assert.deepEqual(shown(), credits.slice(20, 40).map(credit => credit.id));
+    for (let page = 2; page < 32; page++) click("credits-next", "voice");
+    assert.deepEqual(shown(), credits.slice(620).map(credit => credit.id));
+    assert.match(root.innerHTML, /623 筆作品 · 第 32／32 頁/u);
+    assert.deepEqual(archive.entries[0].credits, credits);
+    cleanup();
 });
 
 test("reminders retain stable IDs, ignore received dates as deadlines, and map requests are explicitly formed", () => {

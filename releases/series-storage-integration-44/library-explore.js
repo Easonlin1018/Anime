@@ -108,6 +108,14 @@
         return "https://bgm.tv/" + (source.provider === "bangumi-person" ? "person/" : "subject/") + source.id;
     }
 
+    function sourceName(source) {
+        return source.provider === "wikidata" ? "Wikidata · " + source.id : "Bangumi · #" + source.id;
+    }
+
+    function sourceKey(source) {
+        return source.provider + ":" + source.id;
+    }
+
     function creditRecord(raw) {
         if (!object(raw) || typeof raw.id !== "string" || !/^[1-9][0-9]{0,11}$/u.test(raw.id)) invalid();
         const title = string(raw.title, 200);
@@ -369,7 +377,7 @@
         const unavailable = [];
         for (const [index, result] of settled.entries()) {
             if (result.status === "fulfilled") {
-                for (const row of result.value) map.set(row.source.provider + ":" + row.source.id, row);
+                for (const row of result.value) map.set(sourceKey(row.source), row);
             } else unavailable.push(providers[index][0]);
         }
         return { results: [...map.values()].slice(0, 16), unavailable };
@@ -484,6 +492,67 @@
         return url ? `<a class="lib-link" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>` : "";
     }
 
+    function mapFrame(title, point) {
+        return `<iframe title="${escape(title)}地圖" width="100%" height="260" referrerpolicy="no-referrer"
+            sandbox="allow-scripts allow-same-origin" src="${escape(mapUrl(point))}"></iframe>`;
+    }
+
+    function matchesText(query, ...values) {
+        if (!query) return true;
+        const folded = value => traditional(value || "").normalize("NFKC").toLocaleLowerCase("zh-TW");
+        const searchable = values.map(folded).join(" ");
+        return folded(query).split(/\s+/u).every(term => searchable.includes(term));
+    }
+
+    function creditPage(credits, query, requestedPage) {
+        const pageSize = 20;
+        const matching = credits.filter(credit => matchesText(query, credit.title, credit.role, credit.id))
+            .sort((a, b) => b.seen.localeCompare(a.seen));
+        const pages = Math.max(1, Math.ceil(matching.length / pageSize));
+        const page = Math.max(1, Math.min(pages, requestedPage));
+        return { total: matching.length, page, pages, credits: matching.slice((page - 1) * pageSize, page * pageSize) };
+    }
+
+    function creditPanel(row, view) {
+        const { query, page: requestedPage } = view.creditSearch.get(row.id) || { query: "", page: 1 };
+        const { total, page, pages, credits } = creditPage(row.credits, query, requestedPage);
+        return `<details class="lib-details" data-explore-credits="${escape(row.id)}"${view.openCredits.has(row.id) ? " open" : ""}>
+            <summary>來源作品${row.credits.length ? " · " + row.credits.length : ""}</summary>
+            <div class="lib-stack">
+                <p class="lib-meta">${row.checkedAt ? "核對於 " + localDate(row.checkedAt) + " · 涵蓋 Bangumi 所列作品" : "首次核對後，這裡會顯示 Bangumi 收錄的作品。"}</p>
+                ${row.credits.length ? `<form class="lib-form" data-explore-form="credits" data-explore-value="${escape(row.id)}">
+                    <label for="library-explore-credits-${escape(row.id)}">搜尋來源作品</label>
+                    <div class="lib-search"><input id="library-explore-credits-${escape(row.id)}" name="query" type="search" maxlength="160" autocomplete="off"
+                        value="${escape(query)}" placeholder="名稱、職務或 Bangumi 編號"><button type="submit">搜尋作品</button></div>
+                </form>
+                <p role="status" class="lib-meta">${total ? `${total} 筆作品 · 第 ${page}／${pages} 頁` : "找不到相符的作品。"}</p>` : ""}
+                ${credits.map(credit => `<div class="lib-row"><div class="lib-grow">${link(credit.title, "https://bgm.tv/subject/" + credit.id)}
+                    <p class="lib-meta">${escape(credit.role)} · ${credit.seen} 首次查見</p></div></div>`).join("")}
+                ${pages > 1 ? `<div class="lib-actions" role="group" aria-label="來源作品分頁">
+                    ${page > 1 ? button("上一頁", "credits-prev", row.id) : ""}
+                    ${page < pages ? button("下一頁", "credits-next", row.id) : ""}
+                </div>` : ""}
+            </div>
+        </details>`;
+    }
+
+    function suggestionCard(row, index, kind, saved, openMap) {
+        const point = row.coordinate;
+        const position = point ? `緯度 ${point.lat.toFixed(5)}，經度 ${point.lon.toFixed(5)}` : "";
+        return `<article class="lib-card">
+            <div class="lib-row"><div class="lib-grow"><h4>${escape(row.source.title)}</h4></div>
+                ${saved ? '<span class="lib-tag">已收藏</span>' : ""}</div>
+            <p class="lib-meta">來源 ${link(sourceName(row.source), sourceUrl(row.source))}</p>
+            ${saved && saved.title !== row.source.title ? `<p class="lib-meta">收藏名稱 ${escape(saved.title)}</p>` : ""}
+            ${row.detail ? `<p class="lib-meta">${escape(row.detail)}</p>` : ""}
+            ${point ? `<p class="lib-meta">${position}</p>
+                <p class="lib-meta">預覽地圖會把這個地標的座標傳給 OpenStreetMap。</p>` : ""}
+            <div class="lib-actions">${point ? button(openMap ? "收起預覽" : "預覽地圖", "preview", index) : ""}
+                ${button(saved ? "編輯已收藏" : isFollow(kind) ? "選擇追蹤" : "帶入資料", "result", index, "lib-primary")}</div>
+            ${openMap && point ? mapFrame(row.source.title, point) : ""}
+        </article>`;
+    }
+
     function option(value, label, current) {
         return `<option value="${escape(value)}"${value === current ? " selected" : ""}>${escape(label)}</option>`;
     }
@@ -515,7 +584,8 @@
                 ${field("title", "名稱", row.title, "text", 'required maxlength="200"')}
                 <label>狀態<select name="status" aria-label="狀態">${Object.entries(kind.statuses).map(([key, name]) => option(key, name, row.status)).join("")}</select></label>
             </div>
-            ${row.source ? `<p class="lib-meta">公開來源 ${link(row.source.title, sourceUrl(row.source))}</p>` : ""}
+            ${row.source ? `<p class="lib-meta">公開來源 ${link(sourceName(row.source), sourceUrl(row.source))}
+                ${row.source.title === row.title ? "" : escape(row.source.title)}</p>` : ""}
             ${fieldValues ? `<div class="lib-fields">${fieldValues}</div>` : ""}
             ${money}${point}
             ${field("url", ["webtoon", "webnovel"].includes(row.kind) ? "閱讀網址" : "參考網址", row.url, "url", 'maxlength="2000" placeholder="https://"')}
@@ -548,19 +618,12 @@
                 ${row.key ? `<p class="lib-meta">關聯作品 ${escape(related?.title || "原有作品已離架")}</p>` : ""}
             </div><span class="lib-tag">${escape(kind.statuses[row.status])}</span></div>
             ${row.notes ? `<p class="lib-meta">${escape(row.notes)}</p>` : ""}
-            ${row.source || row.url ? `<div class="lib-actions">${link(["webtoon", "webnovel"].includes(row.kind) ? "開始閱讀" : "參考連結", safeUrl(row.url))}${link(row.source?.provider === "wikidata" ? "Wikidata 來源" : "Bangumi 來源", sourceUrl(row.source))}</div>` : ""}
-            ${follows && row.source ? `<details class="lib-details"><summary>來源作品${row.credits.length ? " · " + row.credits.length : ""}</summary>
-                <div class="lib-stack">
-                    <p class="lib-meta">${row.checkedAt ? "核對於 " + localDate(row.checkedAt) + " · 涵蓋 Bangumi 所列作品" : "首次核對後，這裡會顯示 Bangumi 收錄的作品。"}</p>
-                    ${row.credits.length ? row.credits.slice().sort((a, b) => b.seen.localeCompare(a.seen)).slice(0, 20).map(credit =>
-                        `<div class="lib-row"><div class="lib-grow">${link(credit.title, "https://bgm.tv/subject/" + credit.id)}<p class="lib-meta">${escape(credit.role)} · ${credit.seen} 首次查見</p></div></div>`).join("") : ""}
-                    ${row.credits.length > 20 ? `<p class="lib-meta">顯示最近查見的 20 部。${link("前往來源瀏覽更多作品", sourceUrl(row.source))}</p>` : ""}
-                </div>
-            </details>` : ""}
+            ${row.source || row.url ? `<div class="lib-actions">${link(["webtoon", "webnovel"].includes(row.kind) ? "開始閱讀" : "參考連結", safeUrl(row.url))}
+                ${row.source ? link(sourceName(row.source), sourceUrl(row.source)) : ""}</div>` : ""}
+            ${follows && row.source ? creditPanel(row, view) : ""}
             ${follows && !row.source ? '<p class="lib-meta">自訂追蹤。從公開搜尋選擇正式條目可啟用作品檢查。</p>' : ""}
             ${row.coordinate ? `<p class="lib-meta">顯示地圖會把這個地標的座標傳給 OpenStreetMap。</p>
-                ${showMap ? `<iframe title="${escape(row.title)}地圖" width="100%" height="260" referrerpolicy="no-referrer"
-                    sandbox="allow-scripts allow-same-origin" src="${escape(mapUrl(row.coordinate))}"></iframe>` : ""}
+                ${showMap ? mapFrame(row.title, row.coordinate) : ""}
             ` : ""}
             <div class="lib-actions">
                 ${view.removing === row.id ? `<span class="lib-meta">確定移除這筆探索紀錄？</span>${button("確認移除", "confirm-remove", row.id, "lib-danger")}${button("保留", "keep", "", "lib-quiet")}` :
@@ -586,26 +649,26 @@
         let draft = keptDraft;
         let newDraft = Boolean(draft?.isNew);
         if (draft) { selected = draft.row.kind; draft = draft.row; }
-        const view = { removing: null, mapId: null };
+        const view = { removing: null, mapId: null, preview: null, savedQuery: "", creditSearch: new Map(), openCredits: new Set() };
 
         function state() { return normalize(ctx.state); }
 
         function render() {
             if (!alive) return;
+            view.openCredits = new Set(Array.from(root.querySelectorAll("[data-explore-credits][open]"), details => details.dataset.exploreCredits));
             let entries;
             try { entries = state().entries; }
             catch (error) { root.innerHTML = `<p role="alert" class="lib-alert">${escape(error.message)}</p>`; return; }
             const group = GROUPS.find(item => item.kinds.includes(selected));
             const kind = KINDS[selected];
             const displayed = entries.filter(row => row.kind === selected);
+            const bySource = new Map(displayed.filter(row => row.source).map(row => [sourceKey(row.source), row]));
+            const saved = displayed.filter(row => matchesText(view.savedQuery, row.title, row.source?.title, row.source?.id,
+                row.source && sourceName(row.source)));
             const groups = GROUPS.map(item => `<button type="button" data-explore-action="kind" data-explore-value="${item.kinds[0]}" aria-pressed="${item === group}">${item.label}</button>`).join("");
             const chips = group.kinds.map(key => `<button type="button" class="lib-chip" data-explore-action="kind" data-explore-value="${key}" aria-pressed="${selected === key}">${KINDS[key].label}</button>`).join("");
-            const results = resultRows.map((row, index) => `<article class="lib-card">
-                <h4>${escape(row.source.title)}</h4>
-                ${row.detail ? `<p class="lib-meta">${escape(row.detail)}</p>` : ""}
-                <div class="lib-actions">${link(row.source.provider === "wikidata" ? "查看 Wikidata 條目" : "查看 Bangumi 條目", sourceUrl(row.source))}
-                    ${button(isFollow(selected) ? "選擇追蹤" : "帶入資料", "result", index, "lib-primary")}</div>
-            </article>`).join("");
+            const results = resultRows.map((row, index) =>
+                suggestionCard(row, index, selected, bySource.get(sourceKey(row.source)), view.preview === index)).join("");
             root.innerHTML = `<section class="lib-section lib-stack" aria-label="探索">
                 <nav class="lib-switch" aria-label="探索分類">${groups}</nav>
                 <div class="lib-chips" role="group" aria-label="${group.label}的項目">${chips}</div>
@@ -621,8 +684,15 @@
                     ${status ? `<p role="status" class="lib-status">${escape(status)}</p>` : ""}
                     ${searched && results ? `<div class="lib-grid" aria-label="搜尋結果">${results}</div>` : ""}
                 `}
-                ${displayed.length ? `<div class="lib-list" aria-label="已保存的${kind.label}">${displayed.map(row => entryCard(row, shelves, view)).join("")}</div>` :
-                    `<p class="lib-empty">尚未保存${kind.label}。</p>`}
+                ${displayed.length ? `<section class="lib-stack" aria-label="已保存的${kind.label}">
+                    ${draft ? "" : `<form class="lib-form" data-explore-form="saved">
+                        <label for="library-explore-saved">搜尋已收藏的${kind.label}</label>
+                        <div class="lib-search"><input id="library-explore-saved" name="query" type="search" maxlength="160" autocomplete="off"
+                            value="${escape(view.savedQuery)}" placeholder="收藏名稱或來源"><button type="submit">篩選收藏</button></div>
+                    </form>`}
+                    ${saved.length ? `<div class="lib-list">${saved.map(row => entryCard(row, shelves, view)).join("")}</div>` :
+                        '<p role="status" class="lib-status">這個分類沒有相符的收藏。</p>'}
+                </section>` : `<p class="lib-empty">尚未保存${kind.label}。</p>`}
             </section>`;
         }
 
@@ -634,6 +704,7 @@
             query = "";
             resultRows = [];
             status = "";
+            view.preview = null;
         }
 
         function clearDraft() {
@@ -646,6 +717,7 @@
             newDraft = isNew;
             keptDraft = { row, isNew };
             view.mapId = null;
+            view.preview = null;
             view.removing = null;
             render();
             root.querySelector('[name="title"]')?.focus();
@@ -657,6 +729,8 @@
             searchController = controller;
             query = term.trim();
             resultRows = [];
+            view.preview = null;
+            view.mapId = null;
             searched = false;
             searchBusy = true;
             status = "正在查詢公開資料…";
@@ -717,10 +791,20 @@
             if (!form || !root.contains(form)) return;
             event.preventDefault();
             if (busy) return;
-            if (form.dataset.exploreForm === "search") {
+            const { exploreForm: type, exploreValue: value } = form.dataset;
+            if (type === "entry") {
+                if (draft) void saveDraft(form);
+            } else if (type === "search") {
                 const term = clean(new FormData(form).get("query"), 160);
                 if (term) void runSearch(term);
-            } else if (draft) void saveDraft(form);
+            } else {
+                const term = clean(new FormData(form).get("query"), 160);
+                if (type === "credits") view.creditSearch.set(value, { query: term, page: 1 });
+                if (type === "saved") view.savedQuery = term;
+                render();
+                const fieldId = type === "credits" ? "#library-explore-credits-" + value : "#library-explore-saved";
+                root.querySelector(fieldId)?.focus();
+            }
         }
 
         function input(event) {
@@ -769,6 +853,7 @@
                 resetSearch();
                 selected = value;
                 view.mapId = null;
+                view.savedQuery = "";
                 view.removing = null;
                 render();
                 root.querySelector(`[data-explore-action="kind"][data-explore-value="${value}"]`)?.focus();
@@ -779,11 +864,18 @@
                 const candidate = resultRows[Number(value)];
                 if (!candidate) return;
                 const { source } = candidate;
-                const existing = state().entries.find(row => row.kind === selected && row.source?.provider === source.provider && row.source.id === source.id);
+                const existing = state().entries.find(row => row.kind === selected && row.source && sourceKey(row.source) === sourceKey(source));
                 openDraft(existing || normalizeEntry({
                     id: id(), kind: selected, title: source.title, source, url: candidate.url,
                     platform: candidate.platform, coordinate: candidate.coordinate
                 }), !existing);
+            } else if (action === "preview") {
+                const index = Number(value);
+                if (!resultRows[index]?.coordinate) return;
+                view.preview = view.preview === index ? null : index;
+                view.mapId = null;
+                render();
+                root.querySelector(`[data-explore-action="preview"][data-explore-value="${index}"]`)?.focus();
             } else if (action === "edit") {
                 const row = state().entries.find(item => item.id === value);
                 if (!row) return;
@@ -796,7 +888,15 @@
             } else if (action === "map") {
                 if (draft) { ctx.toast?.("請先儲存或取消目前的編輯。"); return; }
                 view.mapId = view.mapId === value ? null : value;
+                view.preview = null;
                 render();
+                root.querySelector(`[data-explore-action="map"][data-explore-value="${value}"]`)?.focus();
+            } else if (action === "credits-prev" || action === "credits-next") {
+                const page = view.creditSearch.get(value) || { query: "", page: 1 };
+                view.creditSearch.set(value, { query: page.query, page: page.page + (action === "credits-prev" ? -1 : 1) });
+                render();
+                const panel = root.querySelector(`[data-explore-credits="${value}"]`);
+                (panel?.querySelector(`[data-explore-action="${action}"]`) || panel?.querySelector("summary"))?.focus();
             } else if (action === "remove" || action === "keep") {
                 if (draft) { ctx.toast?.("請先儲存或取消目前的編輯。"); return; }
                 view.removing = action === "remove" ? value : null;
