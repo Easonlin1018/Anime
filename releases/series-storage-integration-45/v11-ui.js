@@ -522,6 +522,8 @@ window.animeUiReady = (async function () {
         const pages = document.createElement("div");
         pages.innerHTML = currentlyWatchingPage() + reminderPage() + calendarPage() + statsPage() + dataPage() + syncPage();
         container.append(...pages.children);
+        const animeSettings = document.getElementById("settings-section");
+        if (animeSettings) document.getElementById("v11-install").after(animeSettings);
         nav.insertAdjacentHTML("afterend", starterGuidePanel());
         starterGuideElement = document.getElementById("starter-guide-panel");
         document.body.insertAdjacentHTML("beforeend", detailModal() + importModal() + starterGuide() + '<div id="v11-offline" class="v11-offline" role="status">目前離線</div>');
@@ -615,7 +617,7 @@ window.animeUiReady = (async function () {
         return `<section class="section v11-page" data-v11-page-group="sync" hidden>
             <h2 class="section-title workspace-section-title">設定／同步</h2>
             <section id="v11-sync-controls" aria-labelledby="v11-sync-title">
-                <h3 id="v11-sync-title">雲端同步</h3>
+                <h3 id="v11-sync-title">雲端同步<span id="v11-sync-account" hidden></span></h3>
                 <div id="v11-sync-status" role="status" aria-atomic="true">正在檢查同步設定…</div>
                 <div id="v11-sync-signed" hidden>
                     <button data-sync="sync" aria-describedby="v11-sync-status" type="button">立即同步</button>
@@ -1140,7 +1142,13 @@ window.animeUiReady = (async function () {
         const portable = event.target.closest("[data-restore-archive-id], [data-export-restore-archive]");
         if (portable) void exportRestorePointArchive(portable.dataset.restoreArchiveId);
         const archived = event.target.closest("[data-archive-download]"); if (archived) void downloadStorageArchive(archived.dataset.archiveDownload);
-        const sync = event.target.closest("[data-sync]"); if (sync) handleSync(sync.dataset.sync);
+        const sync = event.target.closest("[data-sync]");
+        if (sync) {
+            if (document.getElementById("v11-sync-status").getBoundingClientRect().top < document.querySelector(".v11-nav").getBoundingClientRect().bottom) {
+                restorePagePosition("sync","v11-sync-controls");
+            }
+            handleSync(sync.dataset.sync);
+        }
     }
     async function restoreSavedAnimeCovers(button) {
         if (button.disabled || typeof window.recoverAnimeCovers !== "function") return;
@@ -2386,13 +2394,52 @@ window.animeUiReady = (async function () {
         return data.user;
     }
 
+    // A delayed sign-out must never complete against a newly signed-in session.
+    // Keep the SDK operation exclusive until it settles, even after a UI timeout.
+    let activeAuthChange = null;
+    async function syncFetch(input, options) {
+        const change = activeAuthChange;
+        const path = new URL(input.url || input,location.href).pathname;
+        if (!change || !/\/auth\/v1\/(otp|logout)$/.test(path)) return fetch(input,options);
+        const signal = change.controller.signal;
+        const response = await fetch(input,{...options,signal});
+        // A transport may ignore abort and deliver a late response to the SDK.
+        if (signal.aborted) throw new DOMException("Auth request cancelled","AbortError");
+        return response;
+    }
+
+    async function submitAuthChange(action, send) {
+        const change = {controller:new AbortController(), timedOut:false};
+        activeAuthChange = change;
+        const timer = setTimeout(() => {
+            change.timedOut = true;
+            change.controller.abort();
+            waitForManualSyncAfterLogin = true;
+            if (action === "logout") syncAccount = null;
+            renderSyncStatus(action === "login"
+                ? "寄信回覆逾時，登入信可能已寄出。請先查看信箱，再核對登入。"
+                : "登出回覆逾時，尚未確認是否登出。請重新核對登入。");
+        },syncTimeoutMs);
+        try {
+            const {error} = await send();
+            if (error) throw error;
+            return !change.timedOut;
+        } catch (error) {
+            if (!change.timedOut) throw error;
+            return false;
+        } finally {
+            clearTimeout(timer);
+            activeAuthChange = null;
+        }
+    }
+
     function getSyncClient() {
         const config = window.ANIME_SYNC_CONFIG;
         const endpoint = new URL(config.supabaseUrl);
         if (syncClient?.origin !== endpoint.origin) {
             // Keep the Supabase SDK’s default key so previously signed-in browsers still work.
             const storageKey = syncAuthStorageKey(endpoint);
-            syncClient = {origin:endpoint.origin,client:window.supabase.createClient(config.supabaseUrl,config.anonKey,{auth:{storageKey}})};
+            syncClient = {origin:endpoint.origin,client:window.supabase.createClient(config.supabaseUrl,config.anonKey,{auth:{storageKey},global:{fetch:syncFetch}})};
         }
         return syncClient;
     }
@@ -2457,15 +2504,17 @@ window.animeUiReady = (async function () {
             const signed = Boolean(syncAccount);
             const busy = Boolean(syncAction);
             const verifying = syncAction === "verify";
-            const title = document.getElementById("v11-sync-title");
-            title.textContent = "雲端同步";
-            if (signed && syncAccount.email) title.textContent += " · " + syncAccount.email.replace(/^(.).*@/u,"$1•••@");
-            document.getElementById("v11-sync-signin").hidden = !configured || signed || verifying;
-            document.getElementById("v11-sync-signed").hidden = !configured || !signed;
+            const recovery = Boolean(activeAuthChange?.timedOut);
+            const account = document.getElementById("v11-sync-account");
+            account.hidden = !syncAccount?.email;
+            account.textContent = syncAccount?.email ? " · " + syncAccount.email.replace(/^(.).*@/u,"$1•••@") : "";
+            document.getElementById("v11-sync-signin").hidden = !configured || signed || verifying || recovery;
+            document.getElementById("v11-sync-signed").hidden = !configured || !signed || recovery;
             const verifyButton = controls.querySelector('[data-sync="verify"]');
-            verifyButton.hidden = !configured || signed || verifying;
+            verifyButton.hidden = !configured || signed || verifying || recovery;
             const reload = controls.querySelector("[data-sync-reload]");
-            reload.hidden = configured || !(hasSyncEndpoint() || window.animeSyncConfigUnavailable);
+            reload.hidden = !recovery && (configured || !(hasSyncEndpoint() || window.animeSyncConfigUnavailable));
+            reload.textContent = recovery ? "重新載入並核對登入" : "重新載入同步工具";
             reload.disabled = !navigator.onLine;
             controls.querySelector('[data-sync="sync"]').textContent = syncAction === "sync" ? "同步中…" : "立即同步";
             controls.querySelector('[data-sync="login"]').textContent = syncAction === "login" ? "寄送中…" : "寄送登入連結";
@@ -2717,14 +2766,14 @@ window.animeUiReady = (async function () {
                 const redirect = new URL(location.href);
                 redirect.search = "";
                 redirect.hash = "";
-                const {error} = await client.auth.signInWithOtp({email,options:{emailRedirectTo:redirect.href}});
-                if (error) throw error;
+                const sent = await submitAuthChange("login",() =>
+                    client.auth.signInWithOtp({email,options:{emailRedirectTo:redirect.href}}));
+                if (!sent) return;
                 return renderSyncStatus("登入連結已寄出。請在原瀏覽器開啟登入信。");
             }
             if (action === "logout") {
                 renderSyncStatus("正在登出…");
-                const {error} = await client.auth.signOut();
-                if (error) throw error;
+                if (!await submitAuthChange("logout",() => client.auth.signOut())) return;
                 syncAccount = null;
                 return renderSyncStatus("已登出。收藏仍在這台裝置。");
             }
@@ -2786,6 +2835,7 @@ window.animeUiReady = (async function () {
         if (!hasSyncEndpoint() || event.key !== syncAuthStorageKey(new URL(window.ANIME_SYNC_CONFIG.supabaseUrl))) return;
         // Another tab may have completed the email link, or signed out.
         if (event.newValue && !syncAccount) waitForManualSyncAfterLogin = true;
+        if (syncAction === "logout") activeAuthChange?.controller.abort();
         if (syncAction) queuedLoginCheck = true;
         else void showSyncLoginStatus();
     });

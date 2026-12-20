@@ -510,13 +510,18 @@ test("a later legacy cloud download preserves the already generated local Work I
 
 test("Data Management opens a working mobile sync panel with immediate feedback above the action",async ({browser})=>{
     const server={record:null,reads:0,writes:0};
-    const device=await openDevice(browser,server,seed,{viaData:true,viewport:{width:320,height:500}});
+    const identity={...account,email:"reader@a-long-mobile-testing-domain-for-the-sync-controls.example.invalid"};
+    const device=await openDevice(browser,server,seed,{identity,viaData:true,viewport:{width:320,height:500}});
     const {page}=device;
     try {
         const button=page.getByRole("button",{name:"立即同步",exact:true});
         const status=page.locator("#v11-sync-status");
         await expect(status).toContainText("已登入");
         await expect(page.locator("#v11-sync-email")).toBeHidden();
+        await expect(page.locator("#v11-sync-account")).toContainText("r•••@");
+        await expect(page.locator("#v11-sync-title")).not.toContainText("reader@");
+        expect(await page.evaluate(()=>document.getElementById("settings-section").getBoundingClientRect().top >
+            document.getElementById("v11-sync-controls").getBoundingClientRect().bottom)).toBe(true);
         expect([server.reads,server.writes]).toEqual([0,0]);
         const visible=async()=>{
             const [nav,notice,action]=await Promise.all([page.locator(".v11-nav").boundingBox(),status.boundingBox(),
@@ -611,13 +616,90 @@ test("the integrity-checked local sync client survives a cold offline launch and
         expect(await page.evaluate(()=>typeof window.supabase.createClient)).toBe("function");
         await expect(page.locator('script[src*="/vendor/supabase-"][integrity]')).toHaveCount(1);
         await expect(page.locator('script[src*="cdn.jsdelivr.net/npm/@supabase"]')).toHaveCount(0);
-        await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+        // Use the same executed-script and cache proof as Home Screen acceptance.
+        const checkShell=async()=>{
+            await page.waitForFunction(()=>!!navigator.serviceWorker.controller && !!window.animeUiReady);
+            await page.evaluate(()=>window.animeUiReady);
+            const proof=await page.evaluate(()=>window.AnimeLiveCategoryAudit.version());
+            expect(proof.assets.filter(a=>a.status!=="verified").map(a=>a.file)).toEqual([]);
+            expect(proof.verified).toBe(true);
+        };
+        await checkShell();
         await context.setOffline(true);
         await page.reload({waitUntil:"domcontentloaded"});
         await expect(page.locator("#v11-sync-status")).toContainText("離線");
+        await checkShell();
         expect(await page.evaluate(()=>typeof window.supabase.createClient)).toBe("function");
         await context.setOffline(false);
         await expect(page.locator("#v11-sync-status")).toContainText("尚未登入");
         await expect(page.getByRole("button",{name:"寄送登入連結"})).toBeEnabled();
     } finally {await context.close();}
+});
+
+for (const action of ["login","logout"]) test("stalled auth can safely recover without replay or late sign-out: "+action,async({browser})=>{
+    // Exercise the same bundled SDK as the application. No real email or remote writes.
+    const context=await browser.newContext({viewport:{width:320,height:500},hasTouch:true});
+    const requests=[];
+    const key="sb-sync-test-auth-token";
+    try {
+        const page=await context.newPage();
+        await page.exposeFunction("recordAuthPath",path=>requests.push(path));
+        await page.addInitScript(({action,project,key,account,rows,storageKey})=>{
+            window.ANIME_SYNC_CONFIG={supabaseUrl:project,anonKey:"test-only"};
+            const localAccount=user=>JSON.stringify({access_token:"test-only",refresh_token:"fixture",
+                expires_at:Math.floor(Date.now()/1000)+3600,token_type:"bearer",user});
+            if (localStorage.getItem(storageKey)===null) {
+                localStorage.setItem(storageKey,JSON.stringify(rows));
+                if(action==="logout")localStorage.setItem(key,localAccount(account));
+            }
+            window.testOtherAccount=user=>{
+                const value=localAccount(user);
+                localStorage.setItem(key,value);
+                window.dispatchEvent(new StorageEvent("storage",{key,newValue:value}));
+            };
+            const original=window.fetch.bind(window);
+            window.fetch=async(input,options)=>{
+                const url=new URL(input.url||input,location.href);
+                if (url.origin!==project) return original(input,options);
+                await window.recordAuthPath(url.pathname);
+                if(url.pathname==="/auth/v1/user")return Response.json(JSON.parse(localStorage.getItem(key)).user);
+                if(url.pathname!=="/auth/v1/"+(action==="login"?"otp":"logout")) throw Error("Unexpected cloud call");
+                // A transport which ignores abort must not release a late /logout success into the SDK.
+                window.testAuthSignal=options.signal;
+                await new Promise(resolve=>window.releaseStalledAuth=resolve);
+                return Response.json({});
+            };
+        },{action,project,key,account,rows:seed,storageKey:V.STORAGE_KEY});
+        await page.goto("/Anime/#v11-sync-controls");
+        const status=page.locator("#v11-sync-status");
+        await expect(status).toContainText(action==="login"?"尚未登入":"已登入");
+        const before=await page.evaluate(k=>localStorage.getItem(k),V.STORAGE_KEY);
+        if(action==="login")await page.locator("#v11-sync-email").fill("local@example.invalid");
+        await page.clock.install();
+        const button=page.locator('[data-sync="'+action+'"]');
+        await button.tap();
+        await expect(button).toBeDisabled();
+        await page.waitForFunction(()=>!!window.releaseStalledAuth);
+        await button.evaluate(el=>el.click());
+        await page.clock.fastForward(16000);
+        await expect(status).toContainText(action==="login"?"登入信可能已寄出":"尚未確認是否登出");
+        expect(await page.evaluate(()=>window.testAuthSignal.aborted)).toBe(true);
+        const recover=page.getByRole("button",{name:"重新載入並核對登入"});
+        await expect(recover).toBeEnabled();
+        await expect(recover).toBeInViewport();
+        await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+        if(action==="login"){
+            await recover.tap();
+            await expect(status).toContainText("尚未登入");
+            await expect(page.getByRole("button",{name:"寄送登入連結"})).toBeEnabled();
+        } else {
+            await page.evaluate(user=>window.testOtherAccount(user),otherAccount);
+            await page.evaluate(()=>window.releaseStalledAuth());
+            await expect(status).toContainText("已登入");
+            expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k))?.user.id,key)).toBe(otherAccount.id);
+        }
+        expect(requests.filter(p=>p!=="/auth/v1/user")).toEqual([action==="login"?"/auth/v1/otp":"/auth/v1/logout"]);
+        expect(await page.evaluate(k=>localStorage.getItem(k),V.STORAGE_KEY)).toEqual(before);
+        expect(await page.evaluate(k=>window.animeStorageVault.get(k),bindingKey)).toBeUndefined();
+    } finally { await context.close(); }
 });

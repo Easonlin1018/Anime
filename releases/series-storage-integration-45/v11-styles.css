@@ -1662,6 +1662,14 @@ html[data-has-appearance-photo] .appearance-choice[data-preview-theme="photo"] .
 }
 #v11-sync-controls [hidden] { display: none !important; }
 #v11-sync-controls h3 { margin: 0; font-size: 1rem; line-height: 1.45; }
+#v11-sync-title { display: flex; align-items: baseline; gap: .35em; }
+#v11-sync-account { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; font-weight: 500; }
+#settings-section:not([hidden]) {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    background: transparent; border: 0; box-shadow: none; padding: 0; margin: 8px 0 0;
+}
+#settings-section .section-title { margin: 0 auto 0 0; border: 0; padding: 0; font-size: 1rem; }
+#settings-section .btn-scan { width: auto; min-height: 44px; margin: 0; }
 #v11-sync-status {
     font-size: .925rem;
     margin: 6px 0 0;
