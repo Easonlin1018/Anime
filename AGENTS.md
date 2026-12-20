@@ -21,6 +21,9 @@
 - Scout 以唯讀檢查基準與候選，從第一次使用和既有收藏的角度，以合成資料實際操作並報告完成情形、步數和卡點。涉及入口、導航、表單、資訊層級或操作流程時安排重測。角色設定為 [.codex/agents/scout.toml](.codex/agents/scout.toml)，Registry 鍵為 `user_experience`。
 - 先核對 `qa/handoff-state.json` 的 `visualDesign`、`userExperience`，與即時 Agent 清單、Registry 的真實工作階段 UUID，優先續接。確定無法恢復原工作階段後，交接角色設定、候選 SHA、已驗證的操作、截圖和未解問題再更換。將兩者的最新候選、實際 UUID、結果與證據寫入交接檔。
 
+- 依 [Scout 與 Palette 使用者走查](qa/UX-REVIEW.md) 執行。主控先交付相同版本、使用者目標和測試條件。Scout 按可見入口完成任務、量操作成本並走錯誤復原。Palette 先獨立從第一眼走到結果，檢查能否看懂、找到、放心操作和退回，再提視覺方案。不得只看測試總數、元素存在、全頁截圖或無溢位就簽通過。
+- 各自交第一份觀察後再交換關鍵反例。主控核實差異並分派修復，實作者不得替自己簽核。記錄實際產品 SHA、兩個工作階段、操作證據、未測範圍及重測結果。新情境或反例可重開同 SHA 的相關結論，保留原通過範圍。相同證據不重跑無關測試。
+
 ## 程式與資料
 
 - Web 是靜態站。`sw.js` 選擇 `releases/` 下的不可變 shell，核心資料與分組在該版本的 `v11-core.js`，畫面和操作在 `index.html`、`v11-ui.js`、`cross-media.js`。同步及查詢是可選的網路功能。
