@@ -1,5 +1,7 @@
 # 我的書房獨立審查與交付紀錄
 
+> 這頁保存先前產品 `2c07988` 的證據。後續的使用者走查、退件、資料競態與修復由[本次使用者驗收紀錄](LIBRARY-V44-UX.md)接續。請以[交接索引](handoff-state.json)核對目前候選。
+
 2026-12-20 · [PR #49](https://github.com/Easonlin1018/Anime/pull/49) · [功能與操作](LIBRARY-V44.md) · [交接索引](handoff-state.json)
 
 本輪[候選](https://github.com/Easonlin1018/Anime/commit/2c079880e57f3665883bdfb3054f9137a13ba95e)為 `2c079880e57f3665883bdfb3054f9137a13ba95e`，保留草稿。基準指向 `751bec0d43ff2916edea3d602514f294d821ee5e`。[正式站](https://easonlin1018.github.io/Anime/) 保持 v43，評分系統 PR #45 維持原狀。下列數字分開計算，不將前一版的通過數累加到本次結果。
