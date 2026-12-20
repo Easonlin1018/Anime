@@ -179,7 +179,19 @@ test("the small-screen share result shows success and the PNG actions before the
     await openReader(page,"分享圖片");
     const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
     const activate = locator => touch ? locator.tap() : locator.click();
-    await activate(page.getByRole("button",{name:"製作年度回顧"}));
+    const name=page.getByLabel("分享暱稱");
+    const create=page.getByRole("button",{name:"製作年度回顧"});
+    for (const [invalid,hint] of [["  ","請先填寫分享暱稱。"],["字".repeat(33),"分享暱稱最多 32 個字。"]]) {
+        await name.fill(invalid);
+        await activate(create);
+        await expect(name).toBeFocused();
+        await expect(name).toHaveAttribute("aria-invalid","true");
+        await expect(page.getByText(hint)).toBeInViewport({ratio:1});
+        await expect(page.getByRole("link",{name:"下載 PNG"})).toHaveCount(0);
+    }
+    await name.fill("樹下讀者");
+    await expect(name).not.toHaveAttribute("aria-invalid","true");
+    await activate(create);
 
     const status = page.getByText("圖片已建立。",{exact:true});
     const download = page.getByRole("link",{name:"下載 PNG"});

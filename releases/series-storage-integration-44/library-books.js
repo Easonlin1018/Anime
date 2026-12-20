@@ -401,11 +401,11 @@
     let pendingRefresh;
     let writing = Promise.resolve();
 
-    function mutate(ctx,change) {
+    function mutate(ctx,change,validateBinding) {
         const operation = writing.then(async () => {
             ctx.signal?.throwIfAborted();
             const live = normalize(ctx.state);
-            await ctx.save(normalize(change(live)));
+            await ctx.save(normalize(change(live)),validateBinding);
         });
         writing = operation.catch(() => {});
         return operation;
@@ -1261,19 +1261,21 @@
                                 platform:values.platform,url:values.url});
                 rememberDraft();
                 controls.forEach(control => control.disabled = true);
-                await mutate(ctx,stored => {
+                const validateBinding = () => {
                     if (epoch !== draftEpoch) throw Error("書房已還原。請重新開啟藏書再試。");
-                    if (submitted.key && ctx.isCurrent?.() === false &&
-                        bookIdentity(ctx.currentBookItem?.(submitted.key)) !== submitted.anchor) {
+                    if (submitted.key && bookIdentity(ctx.currentBookItem?.(submitted.key)) !== submitted.anchor) {
                         throw Error("這筆書架作品已變更。已保留草稿，請離開書房後重新核對。");
                     }
+                };
+                await mutate(ctx,stored => {
+                    validateBinding();
                     const previous = stored[list].find(item => item.id === id);
                     if (initial && JSON.stringify(initial) !== JSON.stringify(previous)) throw Error("這筆紀錄已變更，請重新開啟再試。");
                     const duplicate = !initial && list === "copies" && row.isbn && stored.copies.some(copy =>
                         copy.isbn === row.isbn && sameEdition(copy,row) && copy.format === row.format && copy.purchasedOn === row.purchasedOn);
                     if (duplicate) throw Error("相同 ISBN、版別與購買日期已有紀錄。");
                     return {...stored,[list]:previous ? stored[list].map(item => item.id === id ? row : item) : [...stored[list],row]};
-                });
+                },submitted.key ? validateBinding : undefined);
                 if (active() && form.isConnected) rememberDraft();
                 if (epoch === draftEpoch) forgetForm(view,list,submitted);
                 if (!active() || !form.isConnected) return;

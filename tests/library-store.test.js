@@ -209,3 +209,33 @@ test("儲存空間不足、復原保護、取消、底層損壞均保留前一�
     assert.deepEqual(disk.value,damaged);
     assert.equal(disk.writes,2);
 });
+
+test("等值還原與復原會跨分頁清除草稿，普通更新、寫入失敗和舊資料載入不清除",async()=>{
+    const disk=vault(), events=[], local=[];
+    const a=Store.create(disk,modules,{onReplacement:r=>events.push(r)});
+    const b=Store.create(disk,modules,{onReplacement:r=>local.push(r)});
+    await b.load();
+    await b.save("hub",withItem(b));
+    delete disk.value.replacedAt;
+    await a.load();
+    const file=a.backup();
+    await b.save("hub",b.state("hub"));
+    await a.load();
+    disk.quota=true;
+    await assert.rejects(b.restore(b.preview(file)),{name:"QuotaExceededError"});
+    disk.quota=false;
+    await a.load();
+    assert.deepEqual([events,local],[[],[]]);
+    await b.restore(b.preview(file));
+    await b.save("reader",b.state("reader"));
+    await a.load();
+    await a.load();
+    assert.deepEqual([events,local],[[3],[3]]);
+    await b.undo();
+    await a.load();
+    assert.deepEqual([events,local],[[3,5],[3,5]]);
+    assert.deepEqual(Object.keys(a.backup()).sort(),["data","exportedAt","schema"]);
+    assert.deepEqual(a.backup().data,file.data);
+    disk.value.replacedAt=6;
+    await assert.rejects(a.load(),/完整/);
+});

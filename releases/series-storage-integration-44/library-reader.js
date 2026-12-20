@@ -487,19 +487,41 @@
             const id = previous?.id || view.crypto.randomUUID();
             return { id, name:display, revision:revision((previous?.revision || 0) + Number(nextRevision),0) };
         }
+        let checkNickname;
         function nameField(onChange) {
             const label = el("label","","分享暱稱");
             const input = el("input");
             input.value = draftName;
             input.maxLength = 64;
             input.required = true;
+            input.placeholder = "必填，最多 32 個字";
+            const issue = el("span","lib-alert");
+            issue.id = "lib-share-name-error";
+            issue.hidden = true;
+            issue.setAttribute("role","alert");
+            checkNickname = () => {
+                try { displayText(input.value,32); return true; }
+                catch {
+                    issue.textContent = !input.value.trim() ? "請先填寫分享暱稱。" :
+                        [...input.value.trim()].length > 32 ? "分享暱稱最多 32 個字。" : "請移除暱稱中的特殊控制字元。";
+                    issue.hidden = false;
+                    input.setAttribute("aria-invalid","true");
+                    input.setAttribute("aria-describedby",issue.id);
+                    input.focus({preventScroll:true});
+                    label.scrollIntoView({block:"center",behavior:"instant"});
+                    return false;
+                }
+            };
             input.addEventListener("input",() => {
+                issue.hidden = true;
+                input.removeAttribute("aria-invalid");
+                input.removeAttribute("aria-describedby");
                 draftName = input.value;
                 outputText = "";
                 consentVersion++;
                 onChange?.();
             });
-            label.append(input);
+            label.append(input,issue);
             return label;
         }
         function yearField(recap) {
@@ -599,6 +621,7 @@
             form.append(fields,actions);
             block.append(form,result,image);
             const storedName = button("儲存暱稱",() => run(storedName,announce,async () => {
+                if (!checkNickname()) return;
                 await save({ ...state,profile:profile(draftName) });
                 announce("暱稱已儲存。");
             }));
@@ -613,6 +636,7 @@
             };
             function previewButton(title,type) {
                 const trigger = button(title,() => run(trigger,announce,async () => {
+                    if (!checkNickname()) return;
                     const requestedName = draftName, requestedYear = year;
                     clearPreview();
                     const blob = await generate(type);
@@ -751,6 +775,7 @@
             }
             const create = button("建立好友書單",() => run(create,announce,async () => {
                 if (!selected.size) throw Error("請先勾選想分享的作品。");
+                if (!checkNickname()) return;
                 const nextProfile = profile(draftName,true);
                 const packet = createExchange(nextProfile,choices,selected,ratings);
                 const version = consentVersion;

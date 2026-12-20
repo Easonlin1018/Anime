@@ -30,7 +30,14 @@
     const recovery = () => Boolean(window.__ANIME_STARTUP_STORAGE__?.recoveryPending);
     const vault = window.animeStorageVault;
     const client = S.createClient();
-    const db = window.LibraryStore.create(vault,modules,{writable:()=>!recovery(),onChange:revision=>broadcast?.postMessage(revision)});
+    let clearedAt = 0;
+    function clearReplacedDrafts(revision) {
+        if (!Number.isSafeInteger(revision) || revision <= clearedAt) return;
+        clearedAt = revision;
+        modules.books.clearDrafts();
+    }
+    const db = window.LibraryStore.create(vault,modules,{writable:()=>!recovery(),
+        onChange:revision=>broadcast?.postMessage(revision),onReplacement:clearReplacedDrafts});
     let broadcast;
     try { broadcast = new BroadcastChannel(window.LibraryStore.KEY); } catch { /* IDB still guards writes across tabs. */ }
     const mode = {tab:"feed",filter:"new",works:"library",selection:"",focusKey:"",search:"",kind:"all",budget:0,pick:"",count:10};
@@ -90,9 +97,13 @@
             currentBookItem:key=>name==="books" && !controller.signal.aborted ? snapshot().items.find(row=>row.key===key) : undefined,
             get state() { return db.state(name); },
             get autoEnabled() { return data().enabled; },
-            async save(next) {
+            async save(next,validateBinding) {
                 if (stale) throw Error("其他分頁已更新資料，請重開書房再試。");
-                try { return await db.save(name,next,controller.signal); }
+                try {
+                    const write = () => db.save(name,next,controller.signal,validateBinding);
+                    // A main-shelf restore must not rebind a key while a linked form is committing.
+                    return await (validateBinding ? window.withAnimeDurableStorageWrite(write) : write());
+                }
                 catch (error) {
                     if (V.isStorageQuotaError(error)) throw Error("本機空間不足，這次未儲存。請保留內容並清出空間。");
                     throw error;
@@ -819,9 +830,8 @@
             backgroundSignal = new AbortController();
             if (action === "restore") await db.restore(importPreview);
             else await db.undo();
-            modules.books.clearDrafts();
-            // A successful full replacement also invalidates drafts held by other open tabs.
-            try { broadcast?.postMessage("reset-book-drafts"); } catch { /* Already committed. */ }
+            // The persistent marker covers missed notices. Ignore delayed, already handled notices.
+            try { broadcast?.postMessage({replacedAt:db.revision}); } catch { /* Already committed. */ }
             toast("書房已還原。");
         } else return;
         if (visiblePanel(panel)) draw();
@@ -1068,8 +1078,8 @@
         }
     }
     if (broadcast) broadcast.onmessage=event=>{
-        if (event.data==="reset-book-drafts") {
-            modules.books.clearDrafts();
+        if (Number.isSafeInteger(event.data?.replacedAt)) {
+            clearReplacedDrafts(event.data.replacedAt);
             return;
         }
         if (event.data==="public-book-check") {
@@ -1092,7 +1102,8 @@
             draw({scroll:!Number.isFinite(y)});
             const token=drawToken;
             if (Number.isFinite(y)) requestAnimationFrame(()=>{
-                if (!active || drawToken!==token || history.state?.libraryView?.y!==y) return;
+                // An immediate search or tap takes priority over restoring the old card's focus.
+                if (!active || drawToken!==token || history.state?.libraryView?.y!==y || pane.contains(document.activeElement)) return;
                 window.scrollTo({top:y,behavior:"instant"});
                 if (returnKey) focusListItem(returnKey);
             });

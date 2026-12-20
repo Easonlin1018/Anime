@@ -30,7 +30,7 @@
             && keys.every(key => Object.hasOwn(expected,key) && sameBackupJSON(actual[key],expected[key]));
     }
 
-    function create(vault,modules,{writable = () => true,onChange = () => {}} = {}) {
+    function create(vault,modules,{writable = () => true,onChange = () => {},onReplacement = () => {}} = {}) {
         let current = null, opening, queue = Promise.resolve();
         // Initial empty sections are constructed locally. Never supply missing keys for backups or stored rows.
         const fields = Object.fromEntries(sections.map(name=>[name,Object.keys(modules[name].normalize({}))]));
@@ -59,11 +59,14 @@
             return withoutPublicCatalog(canonical);
         }
 
-        const empty = () => ({revision:0,data:Object.fromEntries(sections.map(k => [k,modules[k].normalize({})]))});
+        const empty = () => ({revision:0,replacedAt:0,data:Object.fromEntries(sections.map(k => [k,modules[k].normalize({})]))});
         function read(record) {
             if (record === undefined) return empty();
             if (record?.schema !== SCHEMA || !Number.isSafeInteger(record.revision) || record.revision < 1) error();
-            const state = {schema:SCHEMA,revision:record.revision,data:normalize(record.data)};
+            // This marker belongs to the local vault only. Identical data can still be a full restore.
+            const replacedAt = record.replacedAt === undefined ? 0 : record.replacedAt;
+            if (!Number.isSafeInteger(replacedAt) || replacedAt < 0 || replacedAt > record.revision) error();
+            const state = {schema:SCHEMA,revision:record.revision,replacedAt,data:normalize(record.data)};
             if (record.previous !== undefined) {
                 const {data,savedAt} = record.previous ?? {};
                 if (typeof savedAt !== "string" || !Number.isFinite(Date.parse(savedAt))) error();
@@ -71,10 +74,15 @@
             }
             return state;
         }
+        function adopt(next) {
+            const previous = current;
+            current = next;
+            if (previous && next.replacedAt > (previous.replacedAt || 0)) onReplacement(next.replacedAt);
+        }
         async function load() {
             if (!opening) opening = (async () => {
                 const next = read(await vault.get(KEY));
-                if (!current || current.revision < next.revision) current = next;
+                if (!current || current.revision < next.revision) adopt(next);
                 if (next.revision === current.revision && !same(next.data,current.data)) conflict();
                 if (next.revision < current.revision) conflict();
             })().finally(()=> { opening = null; });
@@ -91,12 +99,12 @@
                 const result = await vault.update(KEY,stored => {
                     if (!writable()) throw Error("資料保護中，暫停寫入。");
                     const live = read(stored);
-                    if (!current || live.revision !== current.revision || !same(live.data,current.data)) conflict();
+                    if (!current || live.revision !== current.revision || live.replacedAt !== current.replacedAt || !same(live.data,current.data)) conflict();
                     const next = job(live);
                     if (!Number.isSafeInteger(live.revision + 1)) error();
                     return {...next,schema:SCHEMA,revision:live.revision+1};
                 });
-                current = result;
+                adopt(result);
                 try { onChange(current.revision); } catch { /* The write is already committed. */ }
                 return current.revision;
             };
@@ -104,14 +112,16 @@
             queue = done.catch(()=>{});
             return done;
         }
-        async function save(section,value,signal) {
+        async function save(section,value,signal,validateBinding) {
+            const replacedAt = current?.replacedAt || 0;
             const prior = state(section);
             if (!isRecord(value) || Object.keys(value).length !== fields[section].length ||
                 fields[section].some(key=>!Object.hasOwn(value,key) || value[key] === undefined)) error();
             const next = modules[section].normalize(copy(value));
             return commit(live => {
                 signal?.throwIfAborted();
-                if (!same(prior,live.data[section])) conflict();
+                if (replacedAt !== (live.replacedAt || 0) || !same(prior,live.data[section])) conflict();
+                validateBinding?.();
                 const data = {...live.data,[section]:next};
                 checkSize(data);
                 return {...live,data};
@@ -137,14 +147,14 @@
             const data = validateBackupData(input);
             return commit(live => {
                 if (revision !== live.revision) conflict();
-                return {data,previous:{savedAt:new Date().toISOString(),data:live.data}};
+                return {data,replacedAt:live.revision+1,previous:{savedAt:new Date().toISOString(),data:live.data}};
             });
         }
         function undo() {
             const revision = current?.revision;
             return commit(live => {
                 if (!live.previous || revision !== live.revision) conflict();
-                return {data:live.previous.data,previous:{savedAt:new Date().toISOString(),data:live.data}};
+                return {data:live.previous.data,replacedAt:live.revision+1,previous:{savedAt:new Date().toISOString(),data:live.data}};
             });
         }
         return {load,save,state,preview,backup,restore,undo,
