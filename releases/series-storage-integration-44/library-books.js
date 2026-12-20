@@ -121,11 +121,25 @@
         "tongli.com.tw":/\/(?:BooksDetail|WebPages\/BookDetail|news)[^/]*(?:\/[^/]+)?/iu,
         "chonghong.com.tw":/\/(?:product|products|news|book)\/[^/]+/iu,
         "sharp-point.com.tw":/\/(?:product|products|news|book)\/[^/]+/iu,
+        "ching-win.com.tw":/^\/(?:product-detail|about-news-detail)\/\d+\/?$/u,
+        "spp.com.tw":/^\/(?:v2\/official\/)?salepage\/index\/\d+\/?$/iu,
         "kadokawa.co.jp":/^\/product\/[^/]+/u,
         "dengekibunko.jp":/^\/product\/[^/]+\/.+/u,
         "herobunko.com":/^\/(?:books|news)\/[^/]+/u,
         "tobooks.jp":/^\/contents\/\d+\/?$/u
     };
+
+    const publisherSites = [
+        {name:"台灣角川",labels:["台灣角川","臺灣角川"],section:"最新預購",url:"https://www.kadokawa.com.tw/categories/%E7%89%B9%E8%A3%9D%E7%89%88%E9%99%90%E5%AE%9A%E7%89%88-3"},
+        {name:"東立",labels:["東立","東立出版","東立出版社"],section:"預定出書",url:"https://www.tongli.com.tw/Search1.aspx?Page=1"},
+        {name:"青文",labels:["青文","青文出版","青文出版社"],section:"青文報",url:"https://www.ching-win.com.tw/aohuminews/"},
+        {name:"尖端",labels:["尖端","尖端出版","尖端出版社"],section:"最新商品",url:"https://www.spp.com.tw/v2/Official/NewestSalePage/41817"}
+    ];
+
+    function publisherSite(name) {
+        const label = name.normalize("NFKC").replace(/\s+/gu,"").replace(/(?:股份有限公司|有限公司)$/u,"");
+        return publisherSites.find(site => site.labels.includes(label));
+    }
 
     function publisherEvidence(value, region) {
         try {
@@ -207,6 +221,46 @@
         return [...new Set(expected)].filter(volume => Number.isSafeInteger(volume) && volume > 0 && !owned.has(volume)).sort((a,b) => a - b);
     }
 
+    function trustedCatalog(target,nowMs = Date.now()) {
+        const catalog = verifiedPublicCatalog.get(target.qid);
+        return catalog?.kind === target.kind && catalog.checkedAt <= nowMs ? catalog : null;
+    }
+
+    function datedVolumes(catalog,region) {
+        const counts = new Map();
+        const rows = catalog.rows.filter(row => row.region === region && row.isbn);
+        for (const row of rows) counts.set(row.isbn,(counts.get(row.isbn) || 0) + 1);
+        return rows.filter(row => row.volume && counts.get(row.isbn) === 1);
+    }
+
+    function publicationSummaries(items,works,nowMs = Date.now()) {
+        const today = bookDate(nowMs);
+        const summaries = [];
+        for (const target of publicationTargets(items,works)) {
+            const catalog = trustedCatalog(target,nowMs);
+            if (!catalog) continue;
+            const url = `https://zh.wikipedia.org/w/index.php?oldid=${catalog.revision}`;
+            const stale = nowMs - catalog.checkedAt > newsLifetime;
+            for (const region of Object.keys(regions)) {
+                const latest = new Map();
+                for (const row of datedVolumes(catalog,region)) {
+                    if (row.date > today) continue;
+                    const prior = latest.get(row.edition);
+                    if (!prior || row.date > prior.date || (row.date === prior.date && row.volume > prior.volume)) latest.set(row.edition,row);
+                }
+                for (const {edition,volume,date} of latest.values()) summaries.push({key:target.item.key,region,edition,volume,date,url,stale});
+            }
+        }
+        return summaries;
+    }
+
+    function upcomingTaiwanVolumes(catalog,nowMs = Date.now()) {
+        if (!catalog?.verified || catalog.checkedAt > nowMs || nowMs - catalog.checkedAt > newsLifetime) return [];
+        const today = bookDate(nowMs), end = bookDate(nowMs + 90 * catalogLifetime);
+        return datedVolumes(catalog,"TW").filter(row => row.date >= today && row.date <= end)
+            .sort((a,b) => a.date.localeCompare(b.date) || a.volume - b.volume);
+    }
+
     function updates(state,items,nowMs = Date.now(),works) {
         const stored = normalize(state);
         const active = items.filter(item => !deletedBook(item.raw));
@@ -215,7 +269,7 @@
         const titles = new Map(active.filter(item => keys.get(item.key) === 1).map(item => [item.key,item.title]));
         const since = bookDate(nowMs - 7 * 86400000);
         const watches = stored.watches.filter(row => row.date >= since && row.source === "publisher" && (!row.key || titles.has(row.key))).map(row => {
-            const activity = row.event === "preorder" ? "預購" : "發售";
+            const activity = row.event === "preorder" ? "預購開始" : "發售";
             const title = titles.get(row.key) || row.title;
             return { id:"books:" + row.id,title,text:`${regions[row.region]}・${row.edition}${row.volume ? `・第 ${row.volume} 冊` : ""}・${activity}提醒（${sources[row.source]}）`,
                 date:row.date,...(titles.has(row.key) ? {key:row.key} : {}),...(row.url ? {url:row.url} : {}) };
@@ -223,13 +277,11 @@
         const today = bookDate(nowMs), recent = bookDate(nowMs - 30 * catalogLifetime), upcoming = bookDate(nowMs + 90 * catalogLifetime);
         const automatic = [];
         for (const target of publicationTargets(items,works)) {
-            const catalog = verifiedPublicCatalog.get(target.qid);
-            if (!catalog || catalog.kind !== target.kind || catalog.checkedAt > nowMs || nowMs - catalog.checkedAt > newsLifetime) continue;
+            const catalog = trustedCatalog(target,nowMs);
+            if (!catalog || nowMs - catalog.checkedAt > newsLifetime) continue;
             const editions = new Map();
-            const counts = new Map();
-            for (const row of catalog.rows) if (row.region === "TW") counts.set(row.isbn,(counts.get(row.isbn) || 0) + 1);
-            for (const row of catalog.rows) {
-                if (row.region !== "TW" || !row.isbn || counts.get(row.isbn) !== 1 || row.date < recent || row.date > upcoming) continue;
+            for (const row of datedVolumes(catalog,"TW")) {
+                if (row.date < recent || row.date > upcoming) continue;
                 const future = row.date > today;
                 const key = JSON.stringify([row.edition,row.format,future]);
                 const old = editions.get(key);
@@ -537,7 +589,7 @@
 
     async function fetchCatalog(targets,signal) {
         const wiki = await (await sourceRequest("https://www.wikidata.org/w/api.php",{
-            action:"wbgetentities",format:"json",formatversion:2,origin:"*",props:"sitelinks",sitefilter:"zhwiki",ids:targets.map(row => row.qid).join("|")
+            action:"wbgetentities",format:"json",formatversion:2,origin:"*",props:"sitelinks|claims",sitefilter:"zhwiki",ids:targets.map(row => row.qid).join("|")
         },signal)).json();
         if (wiki?.error || !isRecord(wiki?.entities)) throw Error("出版來源暫時無法查詢。");
         const records = [];
@@ -545,6 +597,9 @@
         const markChecked = qid => { alreadyChecked.set(qid,Date.now()); checked++; };
         for (const target of targets) {
             const entity = wiki?.entities?.[target.qid];
+            if (entity?.id === target.qid) {
+                try { host.LibraryStudio?.observeBookSource?.(entity); } catch {}
+            }
             const page = entity?.id === target.qid && entity.sitelinks?.zhwiki?.title;
             if (typeof page !== "string" || !page || page.includes(":")) { markChecked(target.qid); continue; }
             try {
@@ -744,15 +799,17 @@
         }
 
         function watchForm(initial = {}) {
-            return `<form class="lib-form" data-books-form="watches" data-books-id="${esc(initial.id || "")}" data-books-key="${esc(initial.key ?? selected)}">
+            return `<form class="lib-form" data-books-form="watches" data-books-id="${esc(initial.id || "")}" data-books-key="${esc(initial.key ?? selected)}"${initial.isbn ? ` data-books-catalog-isbn="${initial.isbn}"` : ""}>
+                ${initial.isbn ? `<p class="lib-meta">已填入書目出版日，ISBN ${initial.isbn}。若要追蹤預購開始，請改選提醒項目，再依出版社公告填日期。</p>` : ""}
                 ${bookFields(initial)}<div class="lib-fields"><label>提醒項目<select name="event">
                 ${option("release","發售",initial.event || "release")}${option("preorder","預購開始",initial.event)}</select></label>
                 ${field("日期","date",initial.date,'type="date" required')}
                 ${field("出版社","publisher",initial.publisher,'maxlength="100"')}
                 ${field("來源網址","url",initial.url,'type="url"')}</div>
+                <p class="lib-meta">預購開始請填開放預購日。預購截止與發售日請另外核對官網同一冊、同一版別的公告。</p>
                 <label class="lib-check"><input type="checkbox" name="official"${initial.source === "publisher" ? " checked" : ""}><span>我已核對出版社公告上的版別和日期，加入新動態</span></label>
                 <p class="lib-status" role="status"></p><div class="lib-actions"><button class="lib-btn lib-primary" type="submit">儲存提醒</button>
-                ${initial.id ? button("取消修改",'data-books-cancel','lib-quiet') : ""}</div></form>`;
+                ${initial.id || initial.isbn || initial.event === "preorder" ? button("取消",'data-books-cancel','lib-quiet') : ""}</div></form>`;
         }
 
         const bookLabel = row => `${regions[row.region]}・${esc(row.edition)}${row.volume ? `・第 ${row.volume} 冊` : ""}`;
@@ -763,26 +820,52 @@
         function watchRows(stored) {
             const rows = [...stored.watches].sort((a,b) => a.date.localeCompare(b.date));
             return rows.length ? `<div class="lib-grid">${rows.map(row => `<article class="lib-card"><div class="lib-row"><div class="lib-grow"><h4>${esc(title(row))}</h4>
-                <p>${bookLabel(row)}</p><p><time datetime="${row.date}">${row.date}</time> ${row.event === "preorder" ? "預購" : "發售"}</p>
+                <p>${bookLabel(row)}</p><p><time datetime="${row.date}">${row.date}</time> ${row.event === "preorder" ? "預購開始" : "發售"}</p>
                 <p class="lib-meta">${sources[row.source]}${row.publisher ? `・${esc(row.publisher)}` : ""}${row.url ? `・${link("來源",row.url)}` : ""}</p></div></div>
                 ${recordActions("watches",row)}</article>`).join("")}</div>` : '<p class="lib-empty">尚未追蹤發售或預購。</p>';
+        }
+
+        function publisherDiscovery(catalog) {
+            const nearby = upcomingTaiwanVolumes(catalog);
+            const nextByEdition = new Map();
+            for (const row of nearby) {
+                const key = JSON.stringify([row.edition,row.format]);
+                if (!nextByEdition.has(key)) nextByEdition.set(key,row);
+            }
+            const matched = knownPublisherSites(catalog);
+            const siteLinks = sites => `<div class="lib-actions">${[...sites].map(site => link(`${site.name}・${site.section}`,site.url)).join("")}</div>`;
+            const otherSites = publisherSites.filter(site => !matched.has(site));
+            const volumes = [...nextByEdition.values()].map(row => `<div class="lib-row"><div class="lib-grow"><strong>${bookLabel(row)}・${formats[row.format]}</strong>
+                <p class="lib-meta">書目預定出版 <time datetime="${row.date}">${row.date}</time>・ISBN ${row.isbn}</p></div>
+                ${button("追蹤發售",`data-books-watch-publication="${row.isbn}"`,'lib-small')}</div>`).join("");
+            return `<article class="lib-card lib-stack"><h4>出版社新書與預購</h4>
+                ${volumes || '<p class="lib-meta">目前沒有近期可核對的台版出版日期。</p>'}
+                ${matched.size ? siteLinks(matched) : ""}
+                ${otherSites.length ? detail(matched.size ? "其他出版社" : "查出版社公告",siteLinks(otherSites)) : ""}
+                <p class="lib-meta">出版日來自書目。開啟出版社公告可核對預購開始、截止和實際發售。</p>
+                <div class="lib-actions">${button("新增預購提醒",'data-books-new-preorder','lib-small')}</div></article>`;
+        }
+
+        function knownPublisherSites(catalog) {
+            return new Set(catalog?.verified ? datedVolumes(catalog,"TW").map(row => publisherSite(row.publisher)).filter(Boolean) : []);
         }
 
         function publicationResults() {
             const stored = state(), catalog = currentCatalog(stored), item = getItem(), target = publicationTarget(item);
             const knownJapanese = item?.kind === "novel" && Number.isSafeInteger(item.published) && item.published > 0 ? item.published : null;
             if (!catalog) {
-                if (!item) return '<p class="lib-empty">可先選擇書架作品，或使用 ISBN 查詢。</p>';
+                if (!item) return `<p class="lib-empty">可先選擇書架作品，或使用 ISBN 查詢。</p>${publisherDiscovery(null)}`;
                 const eligible = target && publicationTargets(ctx.items,ctx.works).some(row => row.item.key === selected);
                 const present = eligible ? "尚無可核對的台版與日版書目，查不到的卷數會留空。"
                     : target ? "此作品的來源紀錄有重複或衝突，尚未核對出版書目。" : "此作品缺少可核對的來源身分。";
-                return `${knownJapanese ? `<article class="lib-card"><h4>日本版</h4><p>輕小說書架來源已出 ${knownJapanese} 冊</p></article>` : ""}
+                return `${publisherDiscovery(null)}${knownJapanese ? `<article class="lib-card"><h4>日本版</h4><p>輕小說書架來源已出 ${knownJapanese} 冊</p></article>` : ""}
                     <p class="lib-empty">${present}</p>${queryLinks(item.title)}`;
             }
             const sourceUrl = `https://zh.wikipedia.org/w/index.php?oldid=${catalog.revision}`;
             const today = bookDate();
             const provenance = catalog.verified ? `・核對於 ${bookDate(catalog.checkedAt)}${Date.now() - catalog.checkedAt > newsLifetime ? "・資料較舊" : ""}` : "・待重新核對的快取";
-            return `<p class="lib-meta">${link("中文維基百科固定修訂",sourceUrl)}${provenance}</p>
+            const upcoming = new Set(upcomingTaiwanVolumes(catalog).map(row => row.isbn));
+            return `<p class="lib-meta">${link("中文維基百科固定修訂",sourceUrl)}${provenance}</p>${publisherDiscovery(catalog)}
                 <div class="lib-grid">${Object.entries(regions).map(([region,label]) => {
                     const bookRows = catalog.rows.filter(row => row.region === region);
                     const newest = new Map();
@@ -793,7 +876,8 @@
                         || (region === "JP" && knownJapanese ? `<p>輕小說書架來源已出 ${knownJapanese} 冊</p>` : "");
                     const entries = bookRows.map(row => `<div class="lib-row"><div class="lib-grow"><strong>第 ${row.volume} 冊</strong>・${esc(row.edition)}・${formats[row.format]}
                         <p class="lib-meta">${row.date > today ? "書目預定 " : "書目發售 "}${row.date}・ISBN ${row.isbn}</p></div>
-                        ${catalog.verified ? button("加入藏書",`data-books-use-publication="${row.isbn}"`,'lib-small') : ""}</div>`).join("");
+                        <div class="lib-actions">${catalog.verified ? button("加入藏書",`data-books-use-publication="${row.isbn}"`,'lib-small') : ""}
+                        ${region === "TW" && upcoming.has(row.isbn) ? button("追蹤發售",`data-books-watch-publication="${row.isbn}"`,'lib-small') : ""}</div></div>`).join("");
                     return `<article class="lib-card"><h4>${label}</h4>${summaries || '<p class="lib-empty">未查到可核對的紙本冊數。</p>'}
                         ${entries ? detail("逐冊資料",entries) : ""}</article>`;
                 }).join("")}</div>${item ? queryLinks(item.title) : ""}`;
@@ -814,7 +898,7 @@
                 <p role="status" class="lib-status" data-books-publication-status></p><div class="lib-stack" data-books-editions>${publicationResults()}</div>
                 ${detail("用 ISBN 查書或掃條碼",lookupMarkup())}</section>
                 <section class="lib-section"><header class="lib-head"><h3>發售與預購提醒</h3></header>
-                ${detail(editing?.type === "watches" ? "修改提醒" : "新增提醒",watchForm(editing?.type === "watches" ? editing.record : {}),editing?.type === "watches")}
+                ${detail(editing?.type === "watches" && editing.record.id ? "修改提醒" : "新增提醒",watchForm(editing?.type === "watches" ? editing.record : {}),editing?.type === "watches")}
                 ${watchRows(stored)}</section>`;
         }
 
@@ -919,6 +1003,20 @@
             render();
         }
 
+        function editWatchDraft(record) {
+            editing = {type:"watches",record:{key:selected,title:selectedTitle(),region:"TW",...record}};
+            render();
+            root.querySelector('[data-books-form="watches"]')?.closest("details")?.querySelector("summary")?.focus();
+        }
+
+        function watchFromPublication(isbn) {
+            const catalog = currentCatalog();
+            const row = upcomingTaiwanVolumes(catalog).find(volume => volume.isbn === isbn);
+            if (!row || !getItem()) return;
+            editWatchDraft({edition:row.edition,volume:row.volume,isbn:row.isbn,date:row.date,publisher:row.publisher,event:"release",
+                url:`https://zh.wikipedia.org/w/index.php?oldid=${catalog.revision}`});
+        }
+
         function showISBNResults(form,isbn,results) {
             const area = form.querySelector("[data-books-isbn-result]");
             if (!area) return;
@@ -966,6 +1064,15 @@
             const initial = editing?.type === list && editing.record.id === id ? editing.record : null;
             const numberOrNull = value => value ? Number(value) : null;
             try {
+                const isbn = form.dataset.booksCatalogIsbn;
+                if (isbn && values.event === "preorder") throw Error("請依出版社公告重新填寫預購開始日期。");
+                if (isbn && editing?.record.url === values.url) {
+                    const catalog = currentCatalog();
+                    const published = upcomingTaiwanVolumes(catalog).find(volume => volume.isbn === isbn);
+                    if (!published || values.url !== `https://zh.wikipedia.org/w/index.php?oldid=${catalog.revision}`) {
+                        throw Error("書目已更新或逾期。請重新核對出版資料，或改用手動來源。");
+                    }
+                }
                 const base = {id,key:form.dataset.booksKey,title:values.title,region:values.region,edition:values.edition,
                     volume:numberOrNull(values.volume)};
                 const row = list === "copies" ? normalizeCopy({...base,format:values.format,isbn:values.isbn,
@@ -1022,6 +1129,11 @@
                 root.querySelector(`[data-books-image="${data.booksPhoto}"]`)?.click();
             } else if (data.booksUsePublication) {
                 editFromPublication(data.booksUsePublication);
+            } else if (data.booksWatchPublication) {
+                watchFromPublication(data.booksWatchPublication);
+            } else if (data.booksNewPreorder !== undefined) {
+                const sites = [...knownPublisherSites(currentCatalog())];
+                editWatchDraft({event:"preorder",publisher:sites.length === 1 ? sites[0].name : ""});
             } else if (data.booksUseIsbn !== undefined) {
                 const record = isbnResult[Number(data.booksUseIsbn)];
                 if (!record) return;
@@ -1055,6 +1167,12 @@
             } else if (data.booksMonth !== undefined) {
                 if (/^\d{4}-\d{2}$/u.test(input.value)) month = input.value;
                 render();
+            } else if (input.name === "event" && input.value === "preorder" && input.form?.dataset.booksCatalogIsbn) {
+                const form = input.form;
+                form.elements.date.value = "";
+                if (form.elements.url.value === editing?.record.url) form.elements.url.value = "";
+                form.elements.official.checked = false;
+                delete form.dataset.booksCatalogIsbn;
             } else if (data.booksImage !== undefined) {
                 const file = input.files[0], form = input.closest("form");
                 if (!file) return;
@@ -1094,6 +1212,6 @@
         };
     }
 
-    return {mount,normalize,withoutCatalog,updates,refresh,isbn13,monthlySpending,missingVolumes,decodeScanline,decodeBookPhoto,scanPhoto,
+    return {mount,normalize,withoutCatalog,updates,publicationSummaries,refresh,isbn13,monthlySpending,missingVolumes,decodeScanline,decodeBookPhoto,scanPhoto,
         preciseBookDate,publicationTable,parsePublicationResponse,parseNDL,lookupISBN};
 });

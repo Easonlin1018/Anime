@@ -98,7 +98,14 @@ test("publication watches distinguish official URL, relative release date, and p
     assert.deepEqual(Books.updates({watches:[official]},target,Date.parse("2026-04-12T19:00:00+08:00")),[]);
     assert.deepEqual(Books.updates({watches:[]},target,now),[]); // An explicitly removed reminder does not return.
     assert.deepEqual(Books.updates({watches:[official]},[{...target[0],raw:{deletedAt:"2026-04-01"}}],now),[]);
-    for (const bad of ["https://kadokawa.com.tw.invalid/products/test","https://www.kadokawa.com.tw/","https://www.kadokawa.co.jp/product/322604000563/"]) {
+    const productPages = ["https://www.ching-win.com.tw/product-detail/40125412","https://www.spp.com.tw/SalePage/Index/11193639"];
+    for (const url of productPages) {
+        const watch = {...official,url,event:"preorder"};
+        assert.match(Books.updates({watches:[watch]},target,now)[0].text,/預購開始提醒/u);
+        assert.throws(() => Books.normalize({watches:[{...watch,region:"JP"}]}),/出版社/u);
+    }
+    for (const bad of ["https://kadokawa.com.tw.invalid/products/test","https://www.kadokawa.com.tw/","https://www.kadokawa.co.jp/product/322604000563/",
+        "https://www.ching-win.com.tw/aohuminews/","https://www.spp.com.tw/v2/Official/NewestSalePage/41817","https://www.tongli.com.tw/Search1.aspx?Page=1"]) {
         assert.throws(() => Books.normalize({watches:[{...official,url:bad}]}),/出版社/u);
     }
 });
@@ -138,6 +145,7 @@ test("new activity uses only freshly verified Taiwan sources and excludes cancel
     assert.equal(Books.withoutCatalog(imported).catalog.length,0);
     assert.equal(Books.withoutCatalog({...imported,catalog:[{madeUp:true}]}).copies[0].isbn,tw);
     assert.deepEqual(Books.updates(imported,[item],timestamp,works),[]);
+    assert.deepEqual(Books.publicationSummaries([item],works,timestamp),[]);
     const context = {items:[item],works,state:imported,autoEnabled:false,save:async () => assert.fail("Catalog hydration is independent of personal records")};
     assert.deepEqual(await Books.refresh(context),{changed:false,failed:false,checked:0});
     vaultData = {version:1,records:[cache]};
@@ -149,9 +157,20 @@ test("new activity uses only freshly verified Taiwan sources and excludes cancel
     assert.ok(reports.some(row => /書目預定出版/u.test(row.text) && !row.text.includes("預購")));
     assert.ok(reports.every(row => row.url.endsWith("96107315") && row.key === key && !row.text.includes("日本版")));
     assert.equal((await Books.lookupISBN(tw,{}))[0].source,"wikipedia");
+    const url = "https://zh.wikipedia.org/w/index.php?oldid=96107315";
+    const summaries = Books.publicationSummaries([item],works,timestamp);
+    assert.deepEqual(summaries,[
+        {key,region:"TW",edition:"一般版",volume:16,date:"2026-04-07",url,stale:false},
+        {key,region:"TW",edition:"舊版",volume:1,date:"2019-02-26",url,stale:false},
+        {key,region:"JP",edition:"文庫版",volume:16,date:"2026-04-09",url,stale:false}
+    ]);
+    assert.deepEqual(Books.publicationSummaries([item],works,timestamp - 1),[]);
+    assert.ok(Books.publicationSummaries([item],works,timestamp + 8 * 86400000).every(row => row.stale));
     assert.deepEqual(Books.updates(imported,[],timestamp,works),[]);
     assert.deepEqual(Books.updates(imported,[item],timestamp,[...works,{workId:"deleted",deletedAt:"2026-04-10",mediaEntries:[source]}]),[]);
     assert.deepEqual(Books.updates(imported,[item,{...item,key:"duplicate"}],timestamp,works),[]);
+    assert.deepEqual(Books.publicationSummaries([item,{...item,key:"duplicate"}],works,timestamp),[]);
+    assert.deepEqual(Books.publicationSummaries([{...item,raw:{...source,deletedAt:"2026-04-10"}}],works,timestamp),[]);
     const otherId = "Q385228";
     const sameLocalId = {...source,sourceId:otherId,sourceUrl:"https://www.wikidata.org/wiki/"+otherId,novelEvidence:{...source.novelEvidence,id:otherId}};
     assert.deepEqual(Books.updates(imported,[item],timestamp,[...works,{workId:"duplicate-local",mediaEntries:[sameLocalId]}]),[]);
@@ -169,6 +188,9 @@ test("new activity uses only freshly verified Taiwan sources and excludes cancel
     vaultData = {version:1,records:[{...cache,checkedAt:timestamp+2}]}; // A delayed earlier response must not restore the withdrawn volume.
     assert.deepEqual(await Books.refresh(context),{changed:false,failed:false,checked:0});
     assert.ok(Books.updates(imported,[item],timestamp+2,works).every(row => row.url.endsWith("96107316")));
+    vaultData = {version:1,records:[{...cache,revision:96107317,checkedAt:timestamp+3,rows:[...rows,{...rows[0],volume:17}]}]};
+    assert.equal((await Books.refresh(context)).changed,true);
+    assert.ok(Books.publicationSummaries([item],works,timestamp+3).every(row => row.edition !== "一般版"));
 });
 
 function mockEnvironment(t,stubs) {
@@ -215,15 +237,18 @@ test("publication refresh distinguishes full or partial provider outages from em
     const items = original.map(raw => ({key:"manga:"+raw.id,kind:"manga",title:raw.title,raw}));
     const context = {items,works:[{workId:"w",mediaEntries:original}],state:{}};
     let mode = "full-outage", wikiCalls = 0;
+    const observed = [];
     mockEnvironment(t,{
         AnimeTrackerV11:require("../releases/series-storage-integration-44/v11-core.js"),
         animeStorageVault:{get:async()=>undefined},navigator:{onLine:true},
+        LibraryStudio:{observeBookSource(entity) { observed.push(entity.id); throw Error("Observer isolation"); }},
         fetch:async value => {
             const url = new URL(value);
             if (url.hostname === "www.wikidata.org") {
+                assert.equal(url.searchParams.get("props"),"sitelinks|claims");
                 if (mode === "full-outage") return new Response(null,{status:503});
                 if (mode === "unavailable-json") return Response.json({error:{code:"maxlag"}});
-                return Response.json({entities:{[first]:{id:first,sitelinks:{zhwiki:{title:"實驗漫畫"}}},[second]:{id:second,sitelinks:{}}}});
+                return Response.json({entities:{[first]:{id:first,sitelinks:{zhwiki:{title:"實驗漫畫"}}},[second]:{id:first,sitelinks:{}}}});
             }
             wikiCalls++;
             return mode === "partial-outage" ? new Response(null,{status:503}) : Response.json({error:{code:"missingtitle"}});
@@ -239,6 +264,7 @@ test("publication refresh distinguishes full or partial provider outages from em
     mode = "missing";
     assert.deepEqual(await Books.refresh(context),{changed:false,failed:false,checked:1});
     assert.equal(wikiCalls,2); // A failed result must not have started the success throttle.
+    assert.deepEqual(observed,[first,first]);
     const abort = new AbortController(); abort.abort();
     assert.deepEqual(await Books.refresh({...context,signal:abort.signal}),{changed:false,failed:false,checked:0});
 });
