@@ -856,6 +856,64 @@ async function acceptAppearance(safari) {
     return {presets:12,lastOption:"photo",lightTheme:true,localPhoto:true,photoAfterReopen:true,removedPhoto:true,collectionUnchanged:true};
 }
 
+async function acceptPartialMainBackup(safari) {
+    if (await safari.js('return document.querySelector("#appearance-dialog").open;')) {
+        await safari.domClick("[data-appearance-close]","close the appearance gallery after its persistence check",true);
+    }
+    await safari.domClick(nav("data"),"open Data Management for the partial main collection backup",true);
+    // The manga check already wrote real reading history. Seed viewing history
+    // through the regular File import in this same isolated preview.
+    await importBackup(safari,backup,"seed viewing history through the normal merge preview");
+    const before = await storage(safari);
+    const mediaBefore = await studioCollection(safari);
+    const file = await safari.js(`
+        const V = window.AnimeTrackerV11;
+        const read = key => JSON.parse(localStorage.getItem(key) || "[]");
+        const exported = V.createBackup({
+            animeList:read(V.STORAGE_KEY), works:read(V.WORKS_KEY),
+            watchHistory:read(V.HISTORY_KEY), mangaReadHistory:read(V.MANGA_HISTORY_KEY)
+        },{preserveStoredRecords:true});
+        delete exported.watchHistory;
+        delete exported[V.MANGA_HISTORY_KEY];
+        return JSON.stringify(exported);
+    `);
+    await chooseImport(safari,file);
+    const modal = "#v11-import-modal";
+    await waitFor("partial backup File preview",() => safari.js(`
+        return !document.querySelector(arguments[0]).hidden;
+    `,modal),15_000);
+    const summary = await safari.text("#v11-import-preview");
+    assert.match(summary,/備份格式：部分備份/u);
+    assert.match(summary,/未包含觀看紀錄、漫畫閱讀紀錄。這些資料會保留在本機。/u);
+    assert.equal(await safari.text(modal + ' [data-import-mode="replace"]'),"只覆蓋檔內資料");
+    await safari.domClick(modal + " [data-close-modal]","cancel the real File preview without applying it",true);
+    assert.equal(await safari.js("return document.querySelector(arguments[0]).hidden;",modal),true);
+    assert.deepEqual(await storage(safari),before);
+    assert.deepEqual(await studioCollection(safari),mediaBefore);
+
+    // Exercise the same validation-to-replace handoff as the UI without
+    // accepting a system confirmation or committing the destructive result.
+    const replaced = await safari.js(`
+        const V = window.AnimeTrackerV11;
+        const read = key => JSON.parse(localStorage.getItem(key) || "[]");
+        const current = { animeList:read(V.STORAGE_KEY), works:read(V.WORKS_KEY),
+            watchHistory:read(V.HISTORY_KEY), mangaReadHistory:read(V.MANGA_HISTORY_KEY) };
+        const replace = contents => {
+            const checked = V.validateBackup(contents);
+            if (!checked.valid) throw Error(checked.error);
+            const result = V.importBackup(current,checked.normalized,"replace");
+            return [result.watchHistory,result.mangaReadHistory];
+        };
+        const cleared = {...JSON.parse(arguments[0]),watchHistory:[],[V.MANGA_HISTORY_KEY]:[]};
+        return { preserved:replace(arguments[0]), cleared:replace(JSON.stringify(cleared)) };
+    `,file);
+    const expectedHistories = [JSON.parse(before.history),JSON.parse(mediaBefore[1])];
+    assert.ok(expectedHistories.every(history => history.length > 0),"Both local histories must have records before replace");
+    assert.deepEqual(replaced.preserved,expectedHistories);
+    assert.deepEqual(replaced.cleared,[[],[]]);
+    return {partialPreview:true, cancelledWithoutWrites:true, omittedHistoriesPreserved:true, explicitEmptyHistoriesCleared:true};
+}
+
 async function acceptMangaInCleanPreview(safari, preview) {
     const server = startServer(preview);
     const port = await server.listen();
@@ -866,6 +924,7 @@ async function acceptMangaInCleanPreview(safari, preview) {
         if (storedTitles) result.storedTitles = storedTitles;
         if (Number(preview.release.split("-").at(-1)) >= 27) result.mangaSchedule = await acceptMangaSchedule(safari);
         if (Number(preview.release.split("-").at(-1)) >= 28) result.appearance = await acceptAppearance(safari);
+        if (Number(preview.release.split("-").at(-1)) >= 44) result.partialMainBackup = await acceptPartialMainBackup(safari);
         return server.productionEntry ? { ...result, productionEntry:server.productionEntry } : result;
     } finally {
         await server.stop();
