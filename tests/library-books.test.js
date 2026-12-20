@@ -248,7 +248,10 @@ test("publication refresh distinguishes full or partial provider outages from em
                 assert.equal(url.searchParams.get("props"),"sitelinks|claims");
                 if (mode === "full-outage") return new Response(null,{status:503});
                 if (mode === "unavailable-json") return Response.json({error:{code:"maxlag"}});
-                return Response.json({entities:{[first]:{id:first,sitelinks:{zhwiki:{title:"實驗漫畫"}}},[second]:{id:mode==="partial-outage" ? first : second,sitelinks:{}}}});
+                return Response.json({entities:{
+                    [first]:{id:first,type:"item",claims:{},sitelinks:{zhwiki:{title:"實驗漫畫"}}},
+                    [second]:mode === "missing" ? {id:second,missing:true} : {id:first,type:"item",claims:{},sitelinks:{}}
+                }});
             }
             wikiCalls++;
             return mode === "partial-outage" ? new Response(null,{status:503}) : Response.json({error:{code:"missingtitle"}});
@@ -263,11 +266,57 @@ test("publication refresh distinguishes full or partial provider outages from em
     assert.deepEqual(await Books.refresh(context),{changed:false,failed:true,checked:0});
     assert.equal(wikiCalls,1);
     mode = "missing";
-    assert.deepEqual(await Books.refresh(context),{changed:false,failed:false,checked:2});
+    assert.deepEqual(await Books.refresh(context),{changed:false,failed:false,checked:2,missing:2});
     assert.equal(wikiCalls,2); // A failed result must not have started the success throttle.
     assert.deepEqual(observed,[first,first,second]);
     const abort = new AbortController(); abort.abort();
     assert.deepEqual(await Books.refresh({...context,signal:abort.signal}),{changed:false,failed:false,checked:0});
+});
+
+test("truncated same-ID claims and malformed bibliography never advance a successful check or replace sound cached dates", async t => {
+    const qid = "Q863112004";
+    const raw = {id:"local-"+qid,mediaType:"manga",sourceProvider:"wikidata",sourceId:qid,sourceUrl:"https://www.wikidata.org/wiki/"+qid};
+    const item = {key:"manga:"+raw.id,kind:"manga",title:"待核對漫畫",raw};
+    const context = {items:[item],works:[{workId:"published",mediaEntries:[raw]}],state:{}};
+    const timestamp = Date.now() - 2 * 24 * 60 * 60 * 1000;
+    const stable = {id:qid,qid,kind:"manga",checkedAt:timestamp,revision:10001,
+        rows:[{region:"TW",edition:"一般版",format:"paper",volume:16,isbn:tw,date:"2026-04-07"}]};
+    let mode = "missing-claims", wikiCalls = 0, started;
+    const observed = [];
+    mockEnvironment(t,{
+        AnimeTrackerV11:require("../releases/series-storage-integration-44/v11-core.js"),
+        animeStorageVault:{get:async()=>({version:1,records:[stable]})},navigator:{onLine:true},
+        LibraryStudio:{observeBookSource(entity,at) { observed.push({entity,at,started}); }},
+        fetch:async value => {
+            if (new URL(value).hostname === "www.wikidata.org") {
+                started = Date.now();
+                const full = {id:qid,type:"item",claims:{},sitelinks:{zhwiki:{title:item.title}}};
+                const entity = mode === "missing-claims" ? {id:qid,type:"item",sitelinks:full.sitelinks}
+                    : mode === "missing-sitelinks" ? {id:qid,type:"item",claims:{}}
+                        : mode === "confirmed-missing" ? {id:qid,missing:""} : full;
+                return Response.json({entities:{[qid]:entity}});
+            }
+            wikiCalls++;
+            return Response.json({parse:{revid:10002,text:"<table></table>",properties:{wikibase_item:"Q1"}}});
+        }
+    });
+    assert.deepEqual(await Books.refresh(context),{changed:true,failed:true,checked:0});
+    assert.equal(observed.length,0);
+    assert.equal(wikiCalls,0);
+    mode = "missing-sitelinks";
+    assert.deepEqual(await Books.refresh(context),{changed:false,failed:true,checked:0});
+    assert.equal(wikiCalls,0);
+    mode = "bad-page";
+    assert.deepEqual(await Books.refresh(context),{changed:false,failed:true,checked:0});
+    assert.equal(wikiCalls,1);
+    mode = "confirmed-missing";
+    assert.deepEqual(await Books.refresh(context),{changed:false,failed:false,checked:1,missing:1});
+    assert.equal(observed.at(-1).entity.missing,"");
+    assert.ok(observed.every(row => row.at <= row.started));
+    assert.deepEqual(await Books.refresh(context),{changed:false,failed:false,checked:0});
+    assert.deepEqual(Books.publicationSummaries([item],context.works).map(({date,url})=>({date,url})),[
+        {date:"2026-04-07",url:"https://zh.wikipedia.org/w/index.php?oldid=10001"}
+    ]);
 });
 
 const digitPatterns = {
