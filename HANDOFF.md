@@ -1,5 +1,17 @@
 # Anime Tracker 開發交接
 
+## v44 我的書房
+
+[PR #49](https://github.com/Easonlin1018/Anime/pull/49) 保留草稿，產品候選 `2c079880e57f3665883bdfb3054f9137a13ba95e`。從 `751bec0d43ff2916edea3d602514f294d821ee5e` 接續。**正式站仍是 v43**，部署 `5746d4005d9670a957dcf82360a610cdab1dc8af`。沒有修改或合併評分系統 PR #45。
+
+[26 項功能與使用方式](qa/LIBRARY-V44.md) · [本輪分工、退件和複驗](qa/LIBRARY-V44-REVIEW.md) · [當前索引](qa/handoff-state.json)
+
+- 上方「我的書房」包含新動態、作品、藏書、探索、足跡。出版、原作範圍與續作以各自的來源為準。只有資料足夠才提出接續建議。
+- 主收藏與書房分開備份。換機先還原主收藏，再還原書房。書房不在主收藏的雲端同步中。缺少歷史的主備份會保留本機該段，完整檔明列空歷史會在確認覆蓋後清空。書單只分享自行勾選的資料。
+- Sentinel、Scout、Palette 和 WebQA 已核對本產品。Node 813/813、四組瀏覽器 468/468、Edge 升級 48/48、WebKit 升級 47/47。iPhone 17 模擬器 iOS 26.2 [Safari](https://github.com/Easonlin1018/Anime/actions/runs/50573049159) 11/11，[主畫面](https://github.com/Easonlin1018/Anime/actions/runs/50571709785) 安裝、獨立啟動、離線重開及書房離線內容均通過。
+- 尚未做實體 iPhone 相機、系統分享及檔案存取驗收。開站期間才會批次更新，關站無推播。未連正式帳戶執行測試，也沒有將此版本部署至正式站。
+- 以 `node .codex/agent-registry.mjs current` 查看正式版與候選。核對 PR head 相對驗收通過的產品 `2c079880e57f3665883bdfb3054f9137a13ba95e` 是否僅增加交接紀錄，並以完整產品 SHA 執行 `check-review`、`check-release`。若後續要合併，需再取得本次發布授權，核對新的 main、活動檔、產品及回滾條件。
+
 ## v43 輕小說已出版卷數
 
 [PR #48](https://github.com/Easonlin1018/Anime/pull/48) 已合併。台北時間 2026-12-20 07:26，[GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/50553535407) 已發布到[正式站](https://easonlin1018.github.io/Anime/)。產品 `f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6`，合併與部署 `5746d4005d9670a957dcf82360a610cdab1dc8af`。
