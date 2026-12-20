@@ -20,17 +20,22 @@
 
     function create(vault,modules,{writable = () => true,onChange = () => {}} = {}) {
         let current = null, opening, queue = Promise.resolve();
+        // Initial empty sections are constructed locally. Never supply missing keys for backups or stored rows.
+        const fields = Object.fromEntries(sections.map(name=>[name,Object.keys(modules[name].normalize({}))]));
         const normalize = data => {
             if (!isRecord(data) || Object.keys(data).length !== sections.length) error();
             const clean = {};
             for (const name of sections) {
                 if (!Object.hasOwn(data,name) || !isRecord(data[name])) error();
+                const expected = fields[name];
+                if (Object.keys(data[name]).length !== expected.length ||
+                    expected.some(key=>!Object.hasOwn(data[name],key) || data[name][key] === undefined)) error();
                 clean[name] = modules[name].normalize(data[name]);
             }
             checkSize(clean);
             return clean;
         };
-        const empty = () => ({revision:0,data:normalize(Object.fromEntries(sections.map(k => [k,{}])))});
+        const empty = () => ({revision:0,data:Object.fromEntries(sections.map(k => [k,modules[k].normalize({})]))});
         function read(record) {
             if (record === undefined) return empty();
             if (record?.schema !== SCHEMA || !Number.isSafeInteger(record.revision) || record.revision < 1) error();
@@ -62,6 +67,7 @@
                 const result = await vault.update(KEY,stored => {
                     if (!writable()) throw Error("資料保護中，暫停寫入。");
                     const live = read(stored);
+                    if (!current || live.revision !== current.revision || !same(live.data,current.data)) conflict();
                     const next = job(live);
                     if (!Number.isSafeInteger(live.revision + 1)) error();
                     return {...next,schema:SCHEMA,revision:live.revision+1};
@@ -76,6 +82,8 @@
         }
         async function save(section,value,signal) {
             const prior = state(section);
+            if (!isRecord(value) || Object.keys(value).length !== fields[section].length ||
+                fields[section].some(key=>!Object.hasOwn(value,key) || value[key] === undefined)) error();
             const next = modules[section].normalize(copy(value));
             return commit(live => {
                 signal?.throwIfAborted();
@@ -87,7 +95,7 @@
         }
         function preview(raw) {
             let input;
-            try { input = typeof raw === "string" ? JSON.parse(raw) : raw; }
+            try { input = typeof raw === "string" ? JSON.parse(raw.replace(/^\uFEFF/u,"")) : raw; }
             catch { error(); }
             if (input?.schema !== SCHEMA || typeof input.exportedAt !== "string" ||
                 !Number.isFinite(Date.parse(input.exportedAt))) error();

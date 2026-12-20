@@ -45,16 +45,25 @@
     const visiblePanel = p => p && p === currentPanel && !p.signal.aborted && active;
     const itemByKey = key => items.find(row=>row.key === key);
 
-    function stored(key) {
-        const json = window.getAnimeStartupStoredItem ? window.getAnimeStartupStoredItem(key) : localStorage.getItem(key);
+    const shelfKeys = [V.STORAGE_KEY,V.WORKS_KEY,V.HISTORY_KEY,V.MANGA_HISTORY_KEY];
+    const snapshots = new WeakMap();
+    const readStored = key => window.getAnimeStartupStoredItem ? window.getAnimeStartupStoredItem(key) : localStorage.getItem(key);
+    function stillCurrent(view) {
+        try {
+            return Boolean(!recovery() && !stale && snapshots.get(view)?.every((json,index)=>json===readStored(shelfKeys[index])));
+        } catch { return false; }
+    }
+    function stored(json) {
         const rows = json === null ? [] : JSON.parse(json);
         if (!Array.isArray(rows) || rows.some(x=>!x || typeof x !== "object" || Array.isArray(x))) throw Error("收藏資料無法完整讀取。");
         return rows;
     }
     function snapshot() {
         if (recovery()) throw Error("原本的收藏尚待修復，請先前往資料管理。");
-        const anime = stored(V.STORAGE_KEY), works = stored(V.WORKS_KEY);
-        const result = {anime,works,watchHistory:stored(V.HISTORY_KEY),mangaHistory:stored(V.MANGA_HISTORY_KEY)};
+        const inputs = shelfKeys.map(readStored);
+        const [anime,works,watchHistory,mangaHistory] = inputs.map(stored);
+        const result = {anime,works,watchHistory,mangaHistory};
+        snapshots.set(result,inputs);
         result.items = C.buildItems({...result,verifiedFinish:window.hasStoredAiringCompletion,publications:window.CrossMediaTracker?.libraryPublications?.() || []});
         return result;
     }
@@ -76,6 +85,7 @@
     function ctx(name,view,controller,focusKey = "") {
         const {items,anime,works,watchHistory,mangaHistory} = structuredClone(view);
         return {items,anime,works,watchHistory,mangaHistory,toast,escape:esc,focusKey,signal:controller.signal,
+            isCurrent:()=>!controller.signal.aborted && stillCurrent(view),
             get state() { return db.state(name); },
             get autoEnabled() { return data().enabled; },
             async save(next) {
@@ -618,7 +628,7 @@
             const saved = prior.filter(x=>x.id!==key);
             if (prior.length === saved.length) {
                 const row = [...suggestions,...C.seriesReleases(raw.anime,items,details)].find(x=>x.id === key);
-                if (!row || !row.kitsu) return toast("來源有變動，請重查。");
+                if (!row || !row.kitsu || !stillCurrent(raw)) return toast("收藏或來源有變動，請重查。");
                 saved.unshift({id:row.id,kitsu:row.kitsu,title:row.title,added:C.localDay(Date.now())});
             }
             await saveHub({saved});
@@ -828,9 +838,15 @@
             } else void refresh(true);
         } catch(error) { target.checked=!target.checked;showError(error); }
     });
+    function notifyReader() {
+        if (active && mode.tab==="reader" && !stillCurrent(raw)) {
+            pane?.dispatchEvent(new Event("library-shelf-changed"));
+        }
+    }
     if (broadcast) broadcast.onmessage=event=>{
         if (!ready || event.data<=db.revision) return;
         stale=true;
+        notifyReader();
         if (active) showError(Error("另一分頁已更新書房。為保留正在編輯的內容，請先記下變更，再切頁回來。"));
         else void db.load().then(()=>{stale=false;}).catch(()=>{});
     };
@@ -845,9 +861,13 @@
     window.addEventListener("offline",refreshNote);
     window.addEventListener("anime:event-day-changed",publicationChanged);
     window.addEventListener("storage",event=>{
-        if ([V.STORAGE_KEY,V.WORKS_KEY,V.MANGA_HISTORY_KEY].includes(event.key)) publicationChanged();
+        if (event.key===null || shelfKeys.includes(event.key)) {
+            notifyReader();
+            publicationChanged();
+        }
     });
-    document.addEventListener("visibilitychange",()=>{if (!document.hidden) {publicationChanged();void refresh();}});
+    document.addEventListener("visibilitychange",()=>{if (!document.hidden) {notifyReader();publicationChanged();void refresh();}});
+    window.addEventListener("pageshow",notifyReader);
     const modal=document.getElementById("v11-detail-modal");
     if (modal) new MutationObserver(()=>{
         if (modal.hidden && active && ["works","feed"].includes(mode.tab)) {
