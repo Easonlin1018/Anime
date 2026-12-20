@@ -2692,7 +2692,7 @@ window.animeUiReady = (async function () {
         }
     }
 
-    function refreshV11(){renderCurrentlyWatching();renderReminders();renderStats();if(!document.querySelector('[data-v11-page-group="planner"]')?.hidden)renderCalendar();}
+    function refreshV11(){renderCurrentlyWatching();renderReminders();renderStats();if(!document.querySelector('[data-v11-page-group="planner"]')?.hidden)renderCalendar();window.LibraryStudio?.publicationChanged();}
     window.exportData = exportBackup;
     window.importData = readImport;
     window.openAnimeDetail = openAnimeDetail;

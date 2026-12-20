@@ -43,7 +43,7 @@
     const mode = {tab:"feed",filter:"new",works:"library",selection:"",focusKey:"",search:"",kind:"all",budget:0,pick:"",count:10};
     const available = () => !recovery() && !document.hidden && navigator.onLine !== false;
     let pane, cleanup, currentPanel, refreshTask, lastRefresh=0, backgroundSignal = new AbortController();
-    let visited = false, batchTimer;
+    let batchTimer, startupIdle=false;
     let ready = false, active = false, drawToken = 0, timer, message = "", suggestions = [], importPreview = null;
     let items = [], raw, feed = [], details = new Map(), stale = false;
     const cacheName = window.LibraryStore.CACHE;
@@ -237,7 +237,7 @@
             <div class="lib-list" data-feed-list></div>
             <details class="lib-details"><summary>更新來源與設定</summary><div class="lib-stack">
                 <label class="lib-check"><input type="checkbox" data-hub-autocheck ${enabled?"checked":""}><span>連網時自動查詢書房的新消息</span></label>
-                <p class="lib-meta">初次進入書房後，會分批以作品編號向 Kitsu 核對續作與片長，並更新出版與關注的公開資料。已存有書房紀錄時，開站也會核對。進度、評分與筆記不會傳給查詢服務。關閉網站後不會推播。</p>
+                <p class="lib-meta">書房直接沿用這台裝置的收藏與歷史，不必匯入。開站連網時，會分批用公開編號向 Kitsu、維基資料等來源查詢續作、片長、出版與關注消息。進度、評分和筆記不會傳給查詢服務。關站後不會推播。</p>
                 <p class="lib-meta">書房沿用書架上的出版及播出資訊。排程與已播數可能有時間差，已讀不會更改進度。${link("https://mangabaka.org/about/data-license","MangaBaka 資料授權")}</p>
             </div></details>
         </section>`;
@@ -878,7 +878,12 @@
     }
 
     async function checkSources(force,signal) {
-        const view = snapshot(), now=Date.now();
+        const view = snapshot();
+        if (!view.items.length && !db.revision && !active) return;
+        const now=Date.now();
+        lastRefresh=now;
+        message="正在核對近期消息…";
+        refreshNote();
         const eligible = view.items.filter(x=>x.kind==="anime" && x.id && x.raw.anilistTitles && !x.raw.deletedAt);
         const rank = item => cache.get(item.id)?.stamp !== S.stamp(item) ? 0 : cache.get(item.id).at;
         const pending = eligible.filter(x=>{
@@ -916,7 +921,10 @@
                     failed++;mark(item,null,true);
                 }
             }
-            if (changes.length) await storeCache({entries:changes});
+            if (changes.length) {
+                await storeCache({entries:changes});
+                broadcast?.postMessage("public-library-check");
+            }
         }
         const results = await extra;
         if (signal.aborted) return;
@@ -932,16 +940,16 @@
         if (force && !due.length && !failed && eligible.length) text.push("近期查過的作品稍後再查");
         if (force && !text.length) text.push("沒有可供核對的動畫來源");
         message = text.join(" · ");
-        // Only continue while the reader is in the studio. A failed provider cannot spin retries.
+        // The main shelf can stay in front throughout an upgrade. Stop on errors,
+        // pause, offline or hidden tabs; visibility/online events resume work.
         const more = pending.length>due.length || results.some(r=>r.value?.checked>=3);
-        if (active && more && !failed && !signal.aborted && data().enabled) {
+        if (more && !failed && !signal.aborted && data().enabled) {
             clearTimeout(batchTimer);
-            batchTimer=setTimeout(()=>{if (active && available()) void refresh();},61000);
+            batchTimer=setTimeout(()=>void refresh(),61000);
         }
     }
     function visibleBooks() {return active && mode.tab==="books";}
     function refresh(force=false) {
-        if (!visited && !active && !db.revision) return;
         if (!ready || stale || !available()) {
             if (force) toast("目前無法連線查詢，請稍後再試。");
             return;
@@ -953,10 +961,21 @@
             return;
         }
         if (!force && Date.now()-lastRefresh < 60000) return;
-        lastRefresh=Date.now();
-        message="正在核對近期消息…";
-        refreshNote();
-        refreshTask = checkSources(force,backgroundSignal.signal).catch(()=>{
+        const signal=backgroundSignal.signal;
+        const check = async () => {
+            if (!active) {
+                // An idle tab may have missed a pause or restore from another tab.
+                await Promise.all([db.load(),loadCache()]);
+            }
+            if (signal.aborted || stale || !available() || !data().enabled) return;
+            await checkSources(force,signal);
+        };
+        // Never block editing on a lookup. Concurrent launches share the public
+        // cache instead of each scanning the same first batch.
+        refreshTask = (!active && navigator.locks?.request
+            ? navigator.locks.request("anime-library-source-check",{ifAvailable:true},lock => lock ? check() : undefined)
+            : check()).catch(()=>{
+            if (signal.aborted) return;
             message="這次沒有完成來源核對，請稍後重試。";
         }).finally(()=>{
             refreshTask=null;
@@ -970,7 +989,7 @@
         return refreshTask;
     }
     function publicationChanged() {
-        if (!ready || stale || !visited && !db.revision) return;
+        if (!ready || stale || recovery()) return;
         clearTimeout(timer);
         timer=setTimeout(()=>{
             if (stale || recovery()) return;
@@ -978,6 +997,8 @@
                 try {
                     const current=snapshot();
                     showBadge(notices(current,detailsFor(current.items)));
+                    // A restore or sync may deliver the first shelf after the initial idle check.
+                    if (startupIdle && !lastRefresh && current.items.length) void refresh();
                     if (active && mode.tab==="works") repaintCenter();
                 } catch { /* A background indicator never blocks the main collection. */ }
                 return;
@@ -1004,13 +1025,11 @@
         if (visible === active && ready) return;
         active=visible;
         if (!visible) {
-            clearTimeout(batchTimer);
             closePanel();
             section.querySelector("[data-library-body]")?.replaceChildren();
             return;
         }
         try {
-            visited=true;
             readRoute();
             navigateState(pendingView ?? {});
             pendingView=null;
@@ -1082,15 +1101,21 @@
             clearReplacedDrafts(event.data.replacedAt);
             return;
         }
-        if (event.data==="public-book-check") {
-            if (ready && active) void loadCache().then(repaintCenter).catch(()=>{});
+        if (event.data==="public-book-check" || event.data==="public-library-check") {
+            if (ready) void loadCache().then(()=>{
+                if (active && mode.tab==="works") repaintCenter();
+                publicationChanged();
+            }).catch(()=>{});
             return;
         }
         if (!ready || !Number.isSafeInteger(event.data) || event.data<=db.revision) return;
         stale=true;
+        clearTimeout(batchTimer);
+        backgroundSignal.abort();
+        backgroundSignal=new AbortController();
         notifyReader();
         if (active) showError(Error("另一分頁已更新書房。為保留正在編輯的內容，請先記下變更，再切頁回來。"));
-        else void db.load().then(()=>{stale=false;}).catch(()=>{});
+        else void db.load().then(()=>{stale=false;publicationChanged();}).catch(()=>{});
     };
     window.addEventListener("popstate",()=>{
         if (!active || !ready || history.state?.animeTrackerNavigation?.page!=="library" ||
@@ -1133,10 +1158,14 @@
     });
     window.LibraryStudio = {visibility,publicationChanged,observeBookSource};
     try {
-        await Promise.all([loadCache(),db.load()]);
+        await Promise.all([loadCache(),db.load(),modules.books.readTrustedPublicCatalog()]);
         ready=true;
         if (!section.hidden) { active=false;await visibility(true); }
-        if (typeof requestIdleCallback==="function") requestIdleCallback(()=>void refresh(),{timeout:6500});
-        else setTimeout(()=>void refresh(),3500);
+        // Build the local projection even before a first visit, offline or paused.
+        // Reuse the main keys, never seed an empty library or rewrite the shelf.
+        else publicationChanged();
+        const start=()=>{startupIdle=true;void refresh();};
+        if (typeof requestIdleCallback==="function") requestIdleCallback(start,{timeout:6500});
+        else setTimeout(start,3500);
     } catch(error) { showError(error); }
 })();

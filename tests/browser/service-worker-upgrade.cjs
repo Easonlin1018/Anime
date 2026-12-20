@@ -137,12 +137,96 @@ const server = http.createServer((req,res) => {
 
 const V = require(path.join(repo,release,"v11-core.js"));
 const at = "2026-11-01T00:00:00.000Z";
+const previousLibraryRelease = "series-storage-integration-43";
 const record = V.migrateAnime({id:"fixture-one",title:"Synthetic direct upgrade",anilistId:781246,source:"anilist",sourceId:781246,
     category:"watching",categorySource:"manual",categoryManuallyEdited:true,format:"TV",status:"RELEASING",
     episodes:12,totalEpisodes:12,releasedEpisodes:6,watched:3,currentEpisode:3,rating:8,note:"Synthetic retained note",
     poster:"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'/%3E",
     notes:"Synthetic retained note",createdAt:at,addedAt:at,updatedAt:at,lastWatchedAt:at},at);
 const mainKey = V.STORAGE_KEY, historyKey = V.HISTORY_KEY, undoKey = "anime_tracker_last_undo_v11";
+
+function libraryUpgradeFixture() {
+    const prior = require(path.join(repo,"releases",previousLibraryRelease,"v11-core.js"));
+    assert.equal(prior.WORKS_KEY,V.WORKS_KEY);
+    assert.equal(prior.MANGA_HISTORY_KEY,V.MANGA_HISTORY_KEY);
+    const source = (id,title,anilistId,category,details = {}) => ({
+        id,title,anilistId,source:"anilist",sourceId:String(anilistId),anilistTitles:{native:title},
+        year:2026,format:"TV",category,status:"RELEASING",categorySource:"manual",categoryManuallyEdited:true,
+        currentEpisode:2,totalEpisodes:12,addedAt:at,createdAt:at,updatedAt:at,...details
+    });
+    const anchor = {...record,year:2026,anilistTitles:{native:record.title},relations:[
+        {relationType:"SEQUEL",node:{id:781248,type:"ANIME",format:"TV",title:{native:"合成續作"}}}
+    ]};
+    const linked = source("fixture-link","手動收錄的合成片名",781247,"completed",{
+        anilistTitles:{native:"原始動畫來源片名"},titleManuallyEdited:true,titleSource:"manual",rating:7,notes:"動畫私人筆記",currentEpisode:12,
+        seriesMembership:{mode:"link",anchor:anchor.id,updatedAt:at}
+    });
+    const separated = source("fixture-separate","合成續作",781248,"backlog",{
+        year:2027,relations:[{relationType:"PREQUEL",node:{id:781246,type:"ANIME",format:"TV",title:{native:anchor.title}}}],
+        seriesMembership:{mode:"separate",updatedAt:at}
+    });
+    const deleted = source("fixture-deleted-anime","已刪除的合成動畫",781249,"_deleted",{deletedAt:at});
+    const anime = prior.migrateList([anchor,linked,separated,deleted],at);
+    const manga = {id:"fixture-manga",mediaType:"manga",title:"合成藏書的漫畫",titleManuallyEdited:true,titleSource:"manual",
+        status:"releasing",readingStatus:"reading",currentChapter:9,totalChapters:25,currentVolume:3,totalVolumes:6,
+        notes:"漫畫私人筆記",rating:8,createdAt:at,updatedAt:at,lastReadAt:at,relationLocked:true,manuallyLinked:true};
+    const novel = {id:"fixture-novel",mediaType:"novel",title:"合成藏書的輕小說",titleManuallyEdited:true,titleSource:"manual",
+        status:"releasing",currentVolume:4,totalVolumes:9,notes:"輕小說私人筆記",rating:9,createdAt:at,updatedAt:at};
+    const works = prior.migrateWorks(anime,[
+        {workId:"fixture-book-work",title:manga.title,createdAt:at,updatedAt:at,mediaEntries:[manga,novel]},
+        {workId:"fixture-deleted-book-work",title:"刪除標記",createdAt:at,updatedAt:at,mediaEntries:[
+            {...manga,id:"fixture-deleted-manga",title:"已刪除的合成漫畫",deletedAt:at},
+            {...novel,id:"fixture-deleted-novel",title:"已刪除的合成輕小說",deletedAt:at}
+        ]}
+    ],at);
+    const values = {
+        [mainKey]:anime,[V.WORKS_KEY]:works,
+        [historyKey]:[{id:"synthetic-history",animeId:anchor.id,title:anchor.title,episode:3,delta:3,at},
+            {id:"series-history",animeId:linked.id,title:linked.title,episode:12,delta:1,at}],
+        [V.MANGA_HISTORY_KEY]:[{id:"manga-history",workId:"fixture-book-work",mediaId:manga.id,deltaChapters:1,deltaVolumes:1,timestamp:at}],
+        [undoKey]:{synthetic:true,at},
+        anime_event_settings_v10:{region:"臺中"},anime_tracker_filters_v11:{status:["backlog"]},
+        anime_notification_prompted_v11:true,anime_tracker_preferences_v11:{layout:"compact",showExtras:true}
+    };
+    const storage = {...Object.fromEntries(Object.entries(values).map(([key,value])=>[key,JSON.stringify(value)])),
+        anime_list_sort_v10_6:"name",anime_tracker_appearance_theme:"light"};
+    const unsplit = prior.projectAnimeSeries(anime.map(({seriesMembership,...row})=>row));
+    assert.equal(prior.getAnimeSeriesKey(unsplit[0]),prior.getAnimeSeriesKey(unsplit[2]),"the split fixture would otherwise group naturally");
+    assert.notEqual(prior.getAnimeSeriesKey(unsplit[0]),prior.getAnimeSeriesKey(unsplit[1]),"the linked fixture otherwise stays independent");
+    return {storage,titles:[anchor.title,linked.title,separated.title,manga.title,novel.title],novelTitle:novel.title,
+        tombstones:[deleted.title,"已刪除的合成漫畫","已刪除的合成輕小說"]};
+}
+
+async function assertLibraryUpgradeData(page,fixture,baseline) {
+    const actual = await page.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),Object.keys(fixture.storage));
+    const expected = baseline || fixture.storage;
+    for (const key of Object.keys(expected)) assert.deepEqual(actual[key],expected[key],key + " survived without reseeding");
+    const grouping = await page.evaluate(key=>{
+        const V = window.AnimeTrackerV11;
+        return Object.fromEntries(V.projectAnimeSeries(JSON.parse(localStorage.getItem(key))).map(row=>[row.id,V.getAnimeSeriesKey(row)]));
+    },mainKey);
+    assert.equal(grouping["fixture-link"],grouping["fixture-one"],"manual link still groups with the original");
+    assert.notEqual(grouping["fixture-separate"],grouping["fixture-one"],"explicit separation still wins over native relations");
+    return actual;
+}
+
+async function assertOfflineLibrary(page,fixture) {
+    assert.equal(await page.evaluate(()=>navigator.onLine),false,"browser is offline while using the installed shell");
+    await page.locator('[data-v11-page="library"]').first().click();
+    const studio = page.locator("#library-studio");
+    await studio.getByRole("heading",{name:"我的書房",exact:true}).waitFor({state:"visible"});
+    await studio.locator('[data-tab="works"]').click();
+    const cards = studio.locator("[data-library-cards]");
+    for (const title of fixture.titles) await cards.getByText(title,{exact:true}).waitFor({state:"visible"});
+    assert.equal(await cards.locator("article").count(),fixture.titles.length,"the shelf renders every active work once");
+    for (const title of fixture.tombstones) assert.equal(await cards.getByText(title,{exact:true}).count(),0,"deleted items stay out of the shelf");
+    await cards.locator("article").filter({hasText:fixture.novelTitle}).getByRole("button",{name:"查看",exact:true}).click();
+    const center = studio.locator(".lib-center");
+    await center.getByText("第 4 卷",{exact:false}).first().waitFor({state:"visible"});
+    await center.getByText(/評分 9.*我的筆記/u).click();
+    await center.getByText("輕小說私人筆記",{exact:true}).waitFor({state:"visible"});
+}
+
 const app = () => origin + area;
 const nav = '[data-v11-page="currently-watching"]';
 const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
@@ -155,7 +239,7 @@ async function until(test,label,timeout=15000) {
     }
     throw Error("Timed out: " + label + (last ? " " + last.message : ""));
 }
-async function newContext() {
+async function newContext(seedLegacyFixture) {
     const context = await browser.newContext({serviceWorkers:"allow",isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
     await context.route("**/*", route => {
         const url = new URL(route.request().url());
@@ -165,9 +249,9 @@ async function newContext() {
         }
         return route.abort();
     });
-    await context.addInitScript(({origin,record,mainKey,historyKey,undoKey,at}) => {
+    await context.addInitScript(({origin,record,mainKey,historyKey,undoKey,at,seedLegacyFixture}) => {
         if (location.origin !== origin || !location.pathname.startsWith("/Anime/")) return;
-        if (localStorage.getItem(mainKey) === null) {
+        if (seedLegacyFixture && localStorage.getItem(mainKey) === null) {
             localStorage.setItem(mainKey,JSON.stringify([record]));
             localStorage.setItem(historyKey,JSON.stringify([{id:"synthetic-history",animeId:record.id,delta:3,at}]));
             localStorage.setItem(undoKey,JSON.stringify({synthetic:true,at}));
@@ -179,7 +263,7 @@ async function newContext() {
             if (url.origin !== origin) return Promise.reject(Error("Synthetic test blocks external fetch"));
             return nativeFetch(input,options);
         };
-    },{origin,record,mainKey,historyKey,undoKey,at});
+    },{origin,record,mainKey,historyKey,undoKey,at,seedLegacyFixture});
     return context;
 }
 function snapshot(page) {
@@ -232,10 +316,11 @@ async function askUpdate(page) {
         try { await registration.update(); return true; } catch { return false; }
     });
 }
-async function currentTab(context,previous,activateOffline = false) {
+async function currentTab(context,previous,activateOffline = false,browserOffline = false) {
     const monitor = await context.newPage();
     await monitor.goto(origin + "/__probe");
     offline = activateOffline;
+    if (browserOffline) await context.setOffline(true);
     await previous.close();
     // On WebKit an immediate registration lookup can race the closing client.
     // Delay only the first probe, then require activation, control and exact offline data as usual.
@@ -374,8 +459,16 @@ async function coldEntryRetry(context) {
 }
 async function upgradeFrom(context,previous) {
     phase = previous;
+    const fixture = previous === previousLibraryRelease ? libraryUpgradeFixture() : null;
     const starter = await context.newPage();
     await starter.goto(origin + "/__probe");
+    if (fixture) await starter.evaluate(storage=>{
+        for (const [key,value] of Object.entries(storage)) {
+            if (localStorage.getItem(key) !== null) throw Error("Upgrade fixture is not starting with an empty browser storage");
+            localStorage.setItem(key,value);
+        }
+        localStorage.setItem("anime_metadata_sync_v10_1",new Date().toISOString());
+    },fixture.storage);
     await starter.evaluate(releaseVersion => navigator.serviceWorker.register("/Anime/sw.js?v=" + releaseVersion),previous);
     await until(() => starter.evaluate(url => navigator.serviceWorker.getRegistration(url)
         .then(reg => reg?.active?.state === "activated"),app()),previous + " worker activated");
@@ -385,6 +478,7 @@ async function upgradeFrom(context,previous) {
     await assertShell(prior,previous);
     assert.equal(await getCache(prior),"anime-tracker-v11-" + previous);
     const before = await snapshot(prior);
+    const libraryBefore = fixture && await assertLibraryUpgradeData(prior,fixture);
     assert.deepEqual(await prior.evaluate(()=>fetch("events.json?t=1").then(r=>r.json())),events);
     phase = "next";
     fault = "missing";
@@ -395,23 +489,32 @@ async function upgradeFrom(context,previous) {
         .then(reg=>!reg.installing && !reg.waiting)),"failed " + version + " install settled");
     assert.equal(await getCache(prior),"anime-tracker-v11-" + previous);
     offline = true;
+    if (fixture) await context.setOffline(true);
     await prior.reload();
     await assertShell(prior,previous);
     assert.deepEqual(await snapshot(prior),before);
+    if (fixture) await assertLibraryUpgradeData(prior,fixture,libraryBefore);
+    if (fixture) await context.setOffline(false);
     offline = false;
     fault = "";
     await askUpdate(prior);
     await until(() => prior.evaluate(()=>navigator.serviceWorker.getRegistration().then(reg=>!!reg.waiting)),version + " waiting");
-    const latest = await currentTab(context,prior,true);
+    const latest = await currentTab(context,prior,true,Boolean(fixture));
     await assertShell(latest,version);
     assert.deepEqual(await snapshot(latest),before);
     assert.deepEqual(await latest.evaluate(()=>fetch("events.json?t=2").then(r=>r.json())),events);
+    if (fixture) {
+        await assertLibraryUpgradeData(latest,fixture,libraryBefore);
+        await assertOfflineLibrary(latest,fixture);
+        await assertLibraryUpgradeData(latest,fixture,libraryBefore);
+    }
     return {previousRelease:previous,currentRelease:version,previousOffline:true,currentOffline:true,
-        storageIdentical:true,eventsRetained:true};
+        storageIdentical:true,eventsRetained:true,...(fixture && {singleLegacySeed:true,threeMedia:true,tombstonesPreserved:true,
+            manualGroupsPreserved:true,personalFieldsPreserved:true,bothHistoriesPreserved:true,settingsPreserved:true,libraryOpenedOffline:true})};
 }
-async function run(name,scenario) {
+async function run(name,scenario,seedLegacyFixture = true) {
     phase = "legacy"; fault = ""; offline = false;
-    const context = await newContext();
+    const context = await newContext(seedLegacyFixture);
     const result = {name};
     report.cases.push(result);
     try {
@@ -443,7 +546,7 @@ async function run(name,scenario) {
     await run("First entry fails safely and retries without running old app code",coldEntryRetry);
     for (const previous of predecessors.keys()) {
         await run("Direct " + previous + " to " + version + " upgrade preserves offline data on interrupted install",
-            context=>upgradeFrom(context,previous));
+            context=>upgradeFrom(context,previous),previous !== previousLibraryRelease);
     }
 })().catch(error=>{ report.environmentError = error.stack; }).finally(async()=>{
     await browser?.close().catch(()=>{});

@@ -23,7 +23,7 @@ const studio = page=>page.locator("#library-studio");
 const tab = (page,key)=>studio(page).locator('[data-tab="'+key+'"]');
 const hub = (page,key,value)=>studio(page).locator('[data-hub="'+key+'"]'+(value==null?"":'[data-hub-key="'+value+'"]'));
 const entry = page=>page.locator('button[data-v11-page="library"]');
-async function boot(page,context,seed = null) {
+async function boot(page,context,seed = null,enter = true) {
     if (seed) {
         const responses = studioResponses(seed[0][0]);
         responses.kitsu["/api/edge/anime/1900000990"].data.attributes.episodeLength=24;
@@ -65,6 +65,7 @@ async function boot(page,context,seed = null) {
     await page.locator("#open-app").click();
     await page.waitForURL("**/Anime/");
     await appReady(page,release);
+    if (!enter) return release;
     await entry(page).click();
     await expect(studio(page).locator("[data-feed-list]")).toBeVisible();
     return release;
@@ -290,6 +291,71 @@ async function stubBook(context,seed,link) {
         };
     },{responses:studioResponses(seed[0][0]),pub:publication,sourceId:link.node.id});
 }
+
+test("an existing shelf gets local notices and verified updates before the first library visit",async({page,context})=>{
+    const {seed,link}=novelShelf();
+    await stubBook(context,seed,link);
+    seed[0].push({...seed[0][0],id:"deleted-anime",deletedAt:time,anilistId:1900000404,sourceId:"1900000404"});
+    await boot(page,context,seed,false);
+    const badge=entry(page).locator(".lib-unread-badge");
+    const before=await stored(page);
+    await expect(studio(page)).toBeHidden();
+    await expect(badge).toBeVisible({timeout:10000});
+    await expect.poll(()=>page.evaluate(()=>window.studioProbes.length)).toBeGreaterThanOrEqual(3);
+    await expect.poll(()=>page.evaluate(async()=>Boolean((await animeStorageVault.get(LibraryStore.CACHE))?.entries?.some(
+        ([,x])=>x.row?.sequels?.length)))).toBe(true);
+    await expect.poll(()=>page.evaluate(async id=>Boolean((await animeStorageVault.get("library-books-public-catalog-v1"))?.records?.some(
+        row=>row.qid===id && row.rows?.some(edition=>edition.volume===4))),publication.qid)).toBe(true);
+    // A first launch may cache public facts, but never create an empty private library.
+    expect(await page.evaluate(()=>animeStorageVault.get(LibraryStore.KEY))).toBeUndefined();
+    expect(await stored(page)).toEqual(before);
+    const calls=await page.evaluate(()=>window.studioProbes);
+    expect(calls.map(([url])=>new URL(url).searchParams.get("filter[externalId]")).filter(Boolean)).toEqual(["1900000011"]);
+    for (const [url,credentials,policy] of calls) {
+        expect([credentials,policy]).toEqual(["omit","no-referrer"]);
+        expect(decodeURIComponent(url)).not.toMatch(/不公開|自訂書名|未公開|test-a|test-m|history-m|1900000404/u);
+    }
+    await entry(page).click();
+    await expect(studio(page).locator("[data-shelf-count]")).toContainText("動畫 1 · 漫畫 1 · 輕小說 1");
+    await expect(studio(page).locator("[data-feed-list]")).toContainText(sequel.title);
+
+    expect(await page.evaluate(()=>window.studioProbes)).toEqual(calls);
+    expect(await stored(page)).toEqual(before);
+});
+
+test("first library upgrade projects notices offline, reconnects automatically, and honors pause on later starts",async({page,context})=>{
+    const seed=shelf();
+    await context.addInitScript(()=>{
+        if (location.pathname!=="/Anime/") return;
+        Object.defineProperty(navigator,"onLine",{configurable:true,get:()=>false});
+    });
+    const release=await boot(page,context,seed,false);
+    const before=await stored(page);
+    const reconnect=()=>page.evaluate(()=>{
+        delete navigator.onLine;
+        window.dispatchEvent(new Event("online"));
+    });
+    await expect(entry(page).locator(".lib-unread-badge")).toBeVisible({timeout:10000});
+    expect(await page.evaluate(()=>window.studioProbes)).toEqual([]);
+    await reconnect();
+    await expect.poll(()=>page.evaluate(()=>window.studioProbes.length)).toBeGreaterThanOrEqual(3);
+    await entry(page).click();
+    await expect(studio(page).locator("[data-feed-list]")).toContainText(sequel.title);
+    await studio(page).getByText("更新來源與設定").click();
+    await studio(page).locator("[data-hub-autocheck]").uncheck();
+    await expect.poll(()=>page.evaluate(async()=>(await animeStorageVault.get(LibraryStore.KEY))?.data.hub.enabled)).toBe(false);
+    // Remove only the disposable public cache so the paused check cannot pass due to freshness.
+    await page.evaluate(()=>animeStorageVault.update(LibraryStore.CACHE,()=>({entries:[],sources:[],guides:[]})));
+    await page.locator("button[data-v11-page=anime]").first().click();
+    await page.reload({waitUntil:"domcontentloaded"});
+    await appReady(page,release);
+    await expect(entry(page).locator(".lib-unread-badge")).toBeVisible();
+    await reconnect();
+    await entry(page).click();
+    await expect(studio(page).locator("[data-refresh-state]")).toContainText("已暫停");
+    expect(await page.evaluate(()=>window.studioProbes)).toEqual([]);
+    expect(await stored(page)).toEqual(before);
+});
 
 test("a verified novel and its Taiwan edition appear in the anime center, including after offline reopen",async({page,context})=>{
     const {seed,link}=novelShelf();

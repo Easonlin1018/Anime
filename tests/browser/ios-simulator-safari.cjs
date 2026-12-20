@@ -958,6 +958,7 @@ async function installNovelSourceFixture(safari, responses = null) {
             if (studio && url.origin === "https://kitsu.io" && Object.hasOwn(studio.kitsu,url.pathname)) {
                 if (url.pathname === "/api/edge/mappings" && (fields.get("filter[externalSite]") !== "anilist/anime"
                     || fields.get("filter[externalId]") !== studio.source)) throw Error("Unexpected Kitsu source mapping");
+                if (url.pathname === "/api/edge/mappings") window.studioAutomaticLookup = studio.source;
                 return Response.json(studio.kitsu[url.pathname]);
             }
             if (studio && url.origin === "https://api.mangabaka.org" && url.pathname === "/v1/source/anilist/"+publication.sourceId) {
@@ -1257,8 +1258,10 @@ async function acceptLocal(safari, preview, server) {
     let studioBaseline;
     if (checkStudio) await check("My Library verifies sequel and publication, saves Want to Watch, and survives reload",async () => {
         studioBaseline = await studioCollection(safari);
+        await waitFor("automatic source check before opening My Library",()=>safari.js(`
+            return Boolean(window.studioAutomaticLookup && document.querySelector("#library-studio")?.hidden);
+        `),15_000);
         await openStudio(safari);
-        await safari.domClick(studio + ' [data-hub="refresh"]',"check library sources from the Updates panel",true);
         await safari.domClick(`${studio} [data-hub="filter"][data-hub-key="related"]`,"show verified sequel notices",true);
         await waitForStudioSequel(safari,"加入想看");
         await safari.domClick(sequelNotice + " " + sequelAction,"save the verified sequel to Want to Watch",true);
@@ -1274,7 +1277,7 @@ async function acceptLocal(safari, preview, server) {
         await verifyStudioReopen(safari,studioBaseline,updated);
         await safari.domClick(nav("novels"),"return to the Light Novel shelf before the existing offline check",true);
         return { sourceTransport:"Kitsu, Wikidata/Chinese Wikipedia and MangaBaka fixture replay",
-            animeLinkedFromNovel:true,seasonContinuationVolumes:[4,7],
+            automaticLookupBeforeVisit:true,animeLinkedFromNovel:true,seasonContinuationVolumes:[4,7],
             sequel:sequel.anilistId, publicationRevision:publication.revision, taiwanVolume:publication.volume,
             wantToWatchRetained:true, collectionsAndHistoriesUnchanged:true, restorePointKeysUnchanged:true };
     });
