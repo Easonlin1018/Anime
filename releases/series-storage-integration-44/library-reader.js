@@ -489,6 +489,7 @@
         }
         let checkNickname;
         function nameField(onChange) {
+            const field = el("div","lib-form");
             const label = el("label","","分享暱稱");
             const input = el("input");
             input.value = draftName;
@@ -498,7 +499,7 @@
             const issue = el("span","lib-alert");
             issue.id = "lib-share-name-error";
             issue.hidden = true;
-            issue.setAttribute("role","alert");
+            // Keep the accessible name stable. Focusing the field announces the error as its description.
             checkNickname = () => {
                 try { displayText(input.value,32); return true; }
                 catch {
@@ -508,7 +509,7 @@
                     input.setAttribute("aria-invalid","true");
                     input.setAttribute("aria-describedby",issue.id);
                     input.focus({preventScroll:true});
-                    label.scrollIntoView({block:"center",behavior:"instant"});
+                    field.scrollIntoView({block:"center",behavior:"instant"});
                     return false;
                 }
             };
@@ -521,8 +522,9 @@
                 consentVersion++;
                 onChange?.();
             });
-            label.append(input,issue);
-            return label;
+            label.append(input);
+            field.append(label,issue);
+            return field;
         }
         function yearField(recap) {
             const label = el("label","","年份（台北時間）"), select = el("select");

@@ -895,8 +895,9 @@
                 ${bookFields(initial)}
                 <div class="lib-fields"><label>收藏格式<select name="format">${option("paper",formats.paper,initial.format || "paper")}${option("ebook",formats.ebook,initial.format)}</select></label>
                 ${field("ISBN","isbn",initial.isbn,'maxlength="36" inputmode="text"')}
-                ${field("購書日期","purchasedOn",initial.purchasedOn || "",'type="date"')}
-                ${field("實付金額（台幣）","cost",defaultAmount,'inputmode="decimal" maxlength="12"')}</div>
+                ${field("購書日期","purchasedOn",initial.purchasedOn || "",'type="date" aria-describedby="lib-purchase-hint"')}
+                ${field("實付金額（台幣）","cost",defaultAmount,'inputmode="decimal" maxlength="12" aria-describedby="lib-purchase-hint"')}</div>
+                <p id="lib-purchase-hint" class="lib-meta">填寫實付金額時，請一併填寫購書日期。</p>
                 <div class="lib-fields"><label>電子平台<select name="platform">${platformOptions(initial.platform)}</select></label>
                 ${field("書籍／平台網址","url",initial.url,'type="url"')}</div>
                 <p class="lib-status" role="status"></p><div class="lib-actions">
@@ -1252,8 +1253,18 @@
                 }
                 const base = {id,key:form.dataset.booksKey,title:values.title,region:values.region,edition:values.edition,
                     volume:numberOrNull(values.volume)};
+                const cents = list === "copies" ? priceInCents(values.cost) : null;
+                if (cents !== null && !values.purchasedOn) {
+                    const dateInput = form.elements.namedItem("purchasedOn");
+                    dateInput.setAttribute("aria-invalid","true");
+                    form.querySelector("#lib-purchase-hint").classList.add("lib-alert");
+                    status.textContent = "";
+                    dateInput.focus({preventScroll:true});
+                    dateInput.scrollIntoView({block:"center",behavior:"instant"});
+                    return;
+                }
                 const row = list === "copies" ? normalizeCopy({...base,format:values.format,isbn:values.isbn,
-                    purchasedOn:values.purchasedOn,cents:priceInCents(values.cost),platform:values.platform,url:values.url})
+                    purchasedOn:values.purchasedOn,cents,platform:values.platform,url:values.url})
                     : list === "watches" ? normalizeWatch({...base,event:values.event,date:values.date,publisher:values.publisher,
                         url:values.url,source:data.has("official") ? "publisher" : "personal"})
                         : list === "ranges" ? normalizeRange({...base,through:Number(values.through)})
@@ -1394,6 +1405,16 @@
             }
         }
 
+        function updatePurchaseHint(event) {
+            const form = event.target.form;
+            if (form?.dataset.booksForm !== "copies" || !["cost","purchasedOn"].includes(event.target.name)) return;
+            const dateInput = form.elements.namedItem("purchasedOn");
+            if (dateInput.value || !form.elements.namedItem("cost").value.trim()) {
+                dateInput.removeAttribute("aria-invalid");
+                form.querySelector("#lib-purchase-hint").classList.remove("lib-alert");
+            }
+        }
+
         function onSubmit(event) {
             const form = event.target;
             if (form.matches("[data-books-isbn-form]")) { event.preventDefault(); void runLookup(form); }
@@ -1402,6 +1423,7 @@
 
         root.addEventListener("click",onClick);
         root.addEventListener("change",onChange);
+        root.addEventListener("input",updatePurchaseHint);
         root.addEventListener("submit",onSubmit);
         restoreEditor();
         render();
@@ -1411,6 +1433,7 @@
             disposed = true;
             root.removeEventListener("click",onClick);
             root.removeEventListener("change",onChange);
+            root.removeEventListener("input",updatePurchaseHint);
             root.removeEventListener("submit",onSubmit);
         };
     }

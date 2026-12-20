@@ -179,11 +179,13 @@ test("the small-screen share result shows success and the PNG actions before the
     await openReader(page,"分享圖片");
     const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
     const activate = locator => touch ? locator.tap() : locator.click();
-    const name=page.getByLabel("分享暱稱");
+    const name=page.getByLabel("分享暱稱",{exact:true});
     const create=page.getByRole("button",{name:"製作年度回顧"});
     for (const [invalid,hint] of [["  ","請先填寫分享暱稱。"],["字".repeat(33),"分享暱稱最多 32 個字。"]]) {
         await name.fill(invalid);
         await activate(create);
+        await expect(name).toHaveAccessibleName("分享暱稱",{timeout:2500});
+        await expect(name).toHaveAccessibleDescription(hint);
         await expect(name).toBeFocused();
         await expect(name).toHaveAttribute("aria-invalid","true");
         await expect(page.getByText(hint)).toBeInViewport({ratio:1});
@@ -191,6 +193,7 @@ test("the small-screen share result shows success and the PNG actions before the
     }
     await name.fill("樹下讀者");
     await expect(name).not.toHaveAttribute("aria-invalid","true");
+    await expect(name).toHaveAccessibleDescription("");
     await activate(create);
 
     const status = page.getByText("圖片已建立。",{exact:true});
@@ -214,6 +217,10 @@ test("the small-screen share result shows success and the PNG actions before the
     expect(file.suggestedFilename()).toMatch(/^anime-tracker-\d+-recap\.png$/u);
     expect(await page.evaluate(() => window.readerShareCount)).toBe(0);
 
+    await page.setViewportSize({width:1380,height:900});
+    await expect.poll(()=>preview.evaluate(img=>img.complete && img.naturalWidth===1080 && img.naturalHeight===1440 &&
+        img.getBoundingClientRect().width<=26*parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(true);
+    await page.setViewportSize({width:320,height:568});
     await page.getByLabel("分享暱稱").fill("新的暱稱");
     await expect(status).toHaveCount(0);
     await expect(download).toHaveCount(0);

@@ -2557,6 +2557,8 @@ html[data-anime-theme="photo"][data-has-appearance-photo] .library-studio.sectio
 
 .library-studio [data-feed-list] > button { justify-self: start; margin-block-start: 8px; }
 
+.library-studio .lib-share-image { max-width: 26rem; }
+
 .library-studio .lib-share-result {
     gap: 5px;
     padding: 8px 10px;

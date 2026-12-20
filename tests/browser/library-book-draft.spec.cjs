@@ -82,6 +82,19 @@ test("a private copy draft survives the current tab, switching books and Back fr
     await expect(form(page).locator("[name=cost]")).toHaveValue("333.50");
     expect(await page.evaluate(()=>JSON.stringify(history.state))).not.toContain("未儲存藏書草稿");
 
+    const date = form(page).getByLabel("購書日期",{exact:true});
+    const hint = form(page).getByText("填寫實付金額時，請一併填寫購書日期。");
+    await expect(hint).toBeVisible();
+    await date.fill("");
+    await save(page);
+    await expect(date).toBeFocused();
+    await expect(date).toHaveAttribute("aria-invalid","true");
+    await expect(hint).toBeInViewport({ratio:1});
+    await expect(form(page).locator("[name=cost]")).toHaveValue("333.50");
+    expect(await archive(page)).toEqual(before);
+    await date.fill("2026-05-22");
+    await expect(date).not.toHaveAttribute("aria-invalid","true");
+
     await form(page).locator("[name=isbn]").fill("9786264453593");
     await save(page);
     await expect(form(page).getByRole("status")).toHaveText("ISBN 校驗未通過。");
@@ -261,4 +274,3 @@ test("an equivalent restore in another tab clears a parked copy draft without Br
         await other.close();
     }
 });
-
