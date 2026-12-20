@@ -174,3 +174,91 @@ test("a publication result fills the copy form without saving and an explicit di
     expect((await archive(page))?.data.books.copies || []).toEqual([]);
 });
 
+test("a copy save rejects a book identity changed at the vault write callback and keeps the input",async({page})=>{
+    await boot(page);
+    await view(page,"collection").click();
+    await item(page).selectOption({label:"紙岸線"});
+    await fillCopy(page,"原本儲存的藏書");
+    await save(page);
+    await expect.poll(async()=> (await archive(page))?.data.books.copies.length).toBe(1);
+    const before = await archive(page);
+    const originalKey = before.data.books.copies[0].key;
+    await pane(page).locator('[data-books-edit=copies]').click();
+    await title(page).fill("交易等待期間的私人草稿");
+    await form(page).locator("[name=cost]").fill("399.50");
+
+    await page.evaluate(()=>{
+        const vault = window.animeStorageVault, update = vault.update;
+        vault.update = function(key,write) {
+            if (key!==LibraryStore.KEY) return update.call(vault,key,write);
+            vault.update = update;
+            return update.call(vault,key,stored=>{
+                const {WORKS_KEY} = AnimeTrackerV11;
+                const rows = JSON.parse(localStorage.getItem(WORKS_KEY));
+                const holder = rows.find(work=>work.mediaEntries.some(entry=>entry.id==="draft-book-0"));
+                const manga = holder.mediaEntries.find(entry=>entry.id==="draft-book-0");
+                const title = "不同來源但本機識別碼相同";
+                holder.title = title;
+                Object.assign(manga,{title,sourceProvider:"anilist",sourceId:"19593012",sourceFormat:"MANGA",
+                    sourceUrl:"https://anilist.co/manga/19593012",anilistMangaId:"19593012"});
+                // Put the change at the write boundary without requesting a second Web Lock
+                // or relying on a storage event to refresh the submitting panel.
+                localStorage.setItem(WORKS_KEY,JSON.stringify(rows));
+                window.bookDraftReplacement = LibraryCore.buildItems({works:rows})
+                    .find(row=>row.raw.id===manga.id).key;
+                return write(stored);
+            }).finally(()=>{window.bookDraftWriteCompleted = true;});
+        };
+    });
+    await save(page);
+    await expect.poll(()=>page.evaluate(()=>window.bookDraftReplacement)).toBe(originalKey);
+    await page.waitForFunction(()=>window.bookDraftWriteCompleted===true);
+    expect(await archive(page)).toEqual(before);
+    await expect(form(page).getByRole("status")).toContainText("這筆書架作品已變更");
+    await expect(form(page).getByRole("button",{name:"儲存藏書",exact:true})).toBeEnabled();
+    await expect(title(page)).toHaveValue("交易等待期間的私人草稿");
+    await expect(form(page).locator("[name=cost]")).toHaveValue("399.50");
+});
+
+test("an equivalent restore in another tab clears a parked copy draft without BroadcastChannel",async({page,context})=>{
+    await page.addInitScript(()=>{
+        Object.defineProperty(window,"BroadcastChannel",{value:undefined,configurable:true});
+    });
+    const release = await boot(page);
+    expect(await page.evaluate(()=>typeof window.BroadcastChannel)).toBe("undefined");
+    await view(page,"collection").click();
+    await fillCopy(page,"等值還原的已存紀錄");
+    await save(page);
+    await expect.poll(async()=> (await archive(page))?.data.books.copies.length).toBe(1);
+    const before = await archive(page);
+
+    await fillCopy(page,"離開前的私人草稿");
+    await page.locator('button[data-v11-page="anime"]').first().click();
+    await expect(pane(page)).toHaveCount(0);
+
+    const other = await context.newPage();
+    try {
+        await other.goto("/Anime/",{waitUntil:"domcontentloaded"});
+        await appReady(other,release);
+        await other.locator('button[data-v11-page="library"]').first().click();
+        await backup(other).click();
+        const download = other.waitForEvent("download");
+        await studio(other).locator('[data-hub="download"]').click();
+        const file = require("node:fs").readFileSync(await (await download).path());
+        expect(JSON.parse(file.toString()).data).toEqual(before.data);
+        await studio(other).locator("[data-library-file]").setInputFiles({name:"same-library.json",mimeType:"application/json",buffer:file});
+        other.once("dialog",dialog=>dialog.accept());
+        await studio(other).locator('[data-hub="restore"]').click();
+        await expect.poll(async()=> (await archive(other))?.revision).toBe(before.revision+1);
+        const restored = await archive(other);
+        expect(restored.data).toEqual(before.data);
+
+        await page.locator('button[data-v11-page="library"]').first().click();
+        await expect(view(page,"collection")).toHaveAttribute("aria-pressed","true");
+        await expect(title(page)).not.toHaveValue("離開前的私人草稿");
+        expect(await archive(page)).toEqual(restored);
+    } finally {
+        await other.close();
+    }
+});
+
