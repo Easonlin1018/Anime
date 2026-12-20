@@ -63,25 +63,22 @@
         const script = new URL("sw.js", scope);
         script.searchParams.set("v", startupRelease);
 
-        function auditWorker(worker) {
-            return new Promise((resolve, reject) => {
+        function auditWorker(worker, signal) {
+            return new Promise(resolve => {
                 const channel = new MessageChannel();
-                const timeout = setTimeout(() => {
-                    channel.port1.close();
-                    reject(new Error("無法確認網站版本。請關閉本站其他分頁與主畫面 App，再重新開啟。"));
-                }, 2000);
-                channel.port1.onmessage = event => {
+                const finish = audit => {
                     clearTimeout(timeout);
+                    signal.removeEventListener("abort", cancel);
                     channel.port1.close();
-                    resolve(event.data);
+                    resolve(audit);
                 };
+                const cancel = () => finish(null);
+                const timeout = setTimeout(cancel, 4000);
+                signal.addEventListener("abort", cancel, { once:true });
+                channel.port1.onmessage = event => finish(event.data);
                 try {
                     worker.postMessage({ type:"GET_ACTIVE_SHELL_AUDIT" }, [channel.port2]);
-                } catch (error) {
-                    clearTimeout(timeout);
-                    channel.port1.close();
-                    reject(error);
-                }
+                } catch { cancel(); }
             });
         }
 
@@ -98,15 +95,20 @@
             if (registration.active || !registration.installing) {
                 void registration.update().catch(() => {});
             }
-            let audited;
+            let otherReleaseWorker;
             while (!signal.aborted) {
                 const active = registration.active;
-                if (active?.state === "activated" && active !== audited) {
-                    audited = active;
-                    const audit = await auditWorker(active).catch(() => null);
-                    if (audit?.release === startupRelease) {
-                        if (audit.verified === true && audit.cacheVersion === "anime-tracker-v11-" + startupRelease) return;
-                        throw new Error("網站資源下載未完成，請確認連線後再試。");
+                // WebKit can leave a second tab's active worker marked "activating".
+                // Only its own successful audit can open the verified shell.
+                if (active && active !== otherReleaseWorker) {
+                    const audit = await auditWorker(active, signal);
+                    if (signal.aborted) return;
+                    if (registration.active === active) {
+                        if (audit?.release === startupRelease) {
+                            if (audit.verified === true && audit.cacheVersion === "anime-tracker-v11-" + startupRelease) return true;
+                            throw new Error("網站資源下載未完成，請確認連線後再試。");
+                        }
+                        if (typeof audit?.release === "string") otherReleaseWorker = active;
                     }
                 }
                 if (registration.waiting && workers.controller) {
@@ -123,11 +125,19 @@
             statusMessage.textContent = "正在開啟 Anime Tracker…";
             retryButton.hidden = true;
             const timeout = new AbortController();
+            const limit = 15000;
+            const deadline = performance.now() + limit;
+            const timeoutError = new Error("網站下載逾時，請確認連線後再試。");
             let timer;
             try {
-                await Promise.race([prepareRelease(timeout.signal), new Promise((_, reject) => {
-                    timer = setTimeout(() => reject(new Error("網站下載逾時，請確認連線後再試。")), 15000);
+                const prepared = await Promise.race([prepareRelease(timeout.signal), new Promise((_, reject) => {
+                    timer = setTimeout(() => {
+                        reject(timeoutError);
+                        timeout.abort();
+                    }, limit);
                 })]);
+                if (timeout.signal.aborted || performance.now() >= deadline) throw timeoutError;
+                if (!prepared) return;
                 if (sessionStorage.getItem(attemptKey) === startupRelease) {
                     throw new Error("網站未能開啟，請重試。");
                 }

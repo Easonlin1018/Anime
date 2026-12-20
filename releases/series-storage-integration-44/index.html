@@ -895,6 +895,12 @@ function assertAnimeStorageWriteLock() {
     if (!animeWriteLockHeld) throw new Error("作品清單尚未取得安全寫入鎖。");
 }
 
+class AnimeStorageClientsPendingError extends Error {
+    constructor() {
+        super("仍有不相容的舊版分頁，請關閉後重新開啟網站。");
+    }
+}
+
 function checkAnimeStorageClients() {
     const worker = navigator.serviceWorker?.controller;
     if (!worker || typeof MessageChannel !== "function") {
@@ -911,8 +917,9 @@ function checkAnimeStorageClients() {
         const timer = setTimeout(() => finish(new Error("無法確認其他分頁的版本，暫停寫入。")), 3000);
         channel.port1.onmessage = ({ data }) => {
             if (data?.type === "ANIME_SW_STORAGE_CLIENTS" && data.release === "series-storage-integration-44"
-                && data.safe === true && navigator.serviceWorker.controller === worker) finish();
-            else finish(new Error("仍有不相容的舊版分頁，請關閉後重新開啟網站。"));
+                && typeof data.safe === "boolean" && navigator.serviceWorker.controller === worker) {
+                finish(data.safe ? null : new AnimeStorageClientsPendingError());
+            } else finish(new Error("無法確認其他分頁的版本，暫停寫入。"));
         };
         try { worker.postMessage({ type:"CHECK_STORAGE_CLIENTS" }, [channel.port2]); }
         catch (error) { finish(error); }
@@ -1422,9 +1429,13 @@ window.withAnimeDurableStorageWrite = withAnimeDurableStorageWrite;
 window.animeStorageVault = animeStorageVault;
 
 function assertAnimeStartupWritable() {
-    if (window.__ANIME_STARTUP_STORAGE__?.recoveryPending) {
-        const error = new Error("原始資料復原尚未完成，目前只能查看或匯出備份。");
-        warnAnimeStartupStorage("read-only", error);
+    const startup = window.__ANIME_STARTUP_STORAGE__;
+    if (startup?.recoveryPending) {
+        const blockedByClients = startup.failedStage === "storage-lock";
+        const error = new Error(blockedByClients
+            ? "無法確認其他分頁的版本，目前只能查看或匯出備份。"
+            : "原始資料復原尚未完成，目前只能查看或匯出備份。");
+        warnAnimeStartupStorage(blockedByClients ? "storage-lock" : "read-only", error);
         throw error;
     }
 }
@@ -6481,22 +6492,39 @@ document.addEventListener("click", event => {
     confirmAnimeWatching(button.dataset.confirmAnimeWatching, button.dataset.confirmAnimeIdentity || null);
 });
 
+async function initializeAnimeStorage() {
+    assertAnimeStorageAvailable();
+    const controller = navigator.serviceWorker?.controller;
+    if (!controller) throw new Error("網站版本尚未安全接管寫入，請重新開啟網站後再試。");
+    const deadline = performance.now() + 10000;
+    for (;;) {
+        try {
+            await navigator.locks.request(ANIME_WRITE_LOCK, { mode:"exclusive" }, async () => {
+                if (navigator.serviceWorker.controller !== controller) {
+                    throw new Error("網站版本已切換，請重新開啟網站後再試。");
+                }
+                await checkAnimeStorageClients();
+                await recoverAnimeDurableStorage();
+                let archiveError;
+                try { await AnimeTrackerV11.archiveAnimeStorageBackups(localStorage, animeStorageVault, () => crypto.randomUUID()); }
+                catch (error) { archiveError = error; }
+                await runAnimeStorageSlice(() => loadStoredAnime({ durableCommit:commitAnimeDurableChanges,
+                    archiveStartupBackup:archiveAnimeStartupMigration }));
+                if (archiveError) warnAnimeStartupStorage("backup", archiveError);
+            });
+            return;
+        } catch (error) {
+            if (!(error instanceof AnimeStorageClientsPendingError) || performance.now() >= deadline) throw error;
+            // An opening tab may still need its first controlled navigation.
+            // Release the write lock while it finishes and verify all clients again.
+            await delay(250);
+        }
+    }
+}
+
 async function startAnimeStorage() {
     try {
-        assertAnimeStorageAvailable();
-        if (!navigator.serviceWorker?.controller) {
-            throw new Error("網站版本尚未安全接管寫入，請重新開啟網站後再試。");
-        }
-        await navigator.locks.request(ANIME_WRITE_LOCK, { mode:"exclusive" }, async () => {
-            await checkAnimeStorageClients();
-            await recoverAnimeDurableStorage();
-            let archiveError;
-            try { await AnimeTrackerV11.archiveAnimeStorageBackups(localStorage, animeStorageVault, () => crypto.randomUUID()); }
-            catch (error) { archiveError = error; }
-            await runAnimeStorageSlice(() => loadStoredAnime({ durableCommit:commitAnimeDurableChanges,
-                archiveStartupBackup:archiveAnimeStartupMigration }));
-            if (archiveError) warnAnimeStartupStorage("backup", archiveError);
-        });
+        await initializeAnimeStorage();
     } catch (error) {
         loadStoredAnime({ readOnly:true, lockError:error, recoverySnapshot:error.recoverySnapshot });
     }
