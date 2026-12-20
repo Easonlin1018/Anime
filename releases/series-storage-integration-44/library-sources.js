@@ -152,6 +152,19 @@
         return {...evidence,ranges};
     }
 
+    function bookReference(entity) {
+        if (entity?.type!=="item" || entity.missing!==undefined || entity.redirects || entity.redirect ||
+            !entity.claims || typeof entity.claims!=="object") return null;
+        const claims=prop=>array(entity.claims[prop]).filter(x=>x?.rank!=="deprecated");
+        const value=claim=>claim?.mainsnak?.snaktype==="value" ? claim.mainsnak.datavalue?.value : null;
+        const items=prop=>[...new Set(claims(prop).map(c=>value(c)?.id || ""))];
+        const refs=[...new Set(claims("P8731").map(value))];
+        if (refs.length!==1 || !positive(refs[0]) || claims("P8729").length) return null;
+        const proof={id:entity.id,reference:refs[0],classes:items("P31"),countries:items("P495"),languages:items("P407")};
+        if (!V.verifiedLibraryBookReference(proof)) return null;
+        return proof;
+    }
+
     // Each lookup only commits the keys it requested. A missing result is retained as a timed
     // negative response so a slower tab cannot restore a withdrawn guide or sequel.
     function mergePublicCache(stored, changes = {}, now = Date.now()) {
@@ -196,7 +209,10 @@
             for (const row of array(changes?.[name])) apply(row,false);
             return [...table].sort((a,b)=>a[1].at-b[1].at).slice(-limit);
         };
-        return {entries:merge("entries",700,validSeries),guides:merge("guides",240,validGuide)};
+        const validReference = (key,entry) => typeof key==="string" && /^Q[1-9]\d*$/u.test(key) &&
+            (entry.row===null || V.verifiedLibraryBookReference(entry.row)?.id===key);
+        return {entries:merge("entries",700,validSeries),guides:merge("guides",240,validGuide),
+            sources:merge("sources",600,validReference)};
     }
 
     function createClient(fetcher = (...args)=>globalThis.fetch(...args)) {
@@ -265,5 +281,5 @@
         return {mappings,lookup,more,guide};
     }
 
-    return {createClient,mergePublicCache,stamp,providerMatch,mappedAnime,detailsFor,recommendations,parseCoverage};
+    return {createClient,mergePublicCache,bookReference,stamp,providerMatch,mappedAnime,detailsFor,recommendations,parseCoverage};
 });

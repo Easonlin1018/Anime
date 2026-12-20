@@ -1,7 +1,7 @@
 "use strict";
 const { test, expect } = require("@playwright/test");
 const { appReady } = require("./series-category-audit.cjs");
-const { studioResponses, sequel } = require("./ios-library-studio-fixture.cjs");
+const { studioResponses, sequel, publication } = require("./ios-library-studio-fixture.cjs");
 const V = require("../../releases/series-storage-integration-44/v11-core.js");
 const keys = [V.STORAGE_KEY,V.WORKS_KEY,V.HISTORY_KEY,V.MANGA_HISTORY_KEY];
 const time = "2026-07-20T00:00:00.000Z";
@@ -91,10 +91,14 @@ test("verified sequel, source ranges, duration and manual links survive offline 
     const before = await stored(page);
     const notice = panel.locator("[data-notice]").filter({hasText:sequel.title});
     await expect(notice).toBeVisible({timeout:20000});
+    const indicator=entry(page).locator(".lib-unread-badge");
+    await expect(indicator).toBeVisible();
+    const unread=Number(await indicator.textContent());
     await notice.locator('[data-hub="save-later"]').click();
     await expect(notice.getByText("移出想看")).toBeVisible();
     await notice.locator('[data-hub="read"]').click();
     await expect(notice).toHaveCount(0);
+    await expect(indicator).toHaveText(String(unread-1));
     await hub(page,"filter","read").click();
     await expect(notice).toBeVisible();
     await notice.getByText("還原未讀").click();
@@ -107,6 +111,9 @@ test("verified sequel, source ranges, duration and manual links survive offline 
     await expect(guide).toContainText("第 21 話");
     await expect(guide).toContainText("原作已到末尾");
     await expect(panel.locator(".lib-feature")).toContainText("24 分");
+    await panel.locator(".lib-feature summary").filter({hasText:"我的筆記"}).click();
+    await expect(panel.locator(".lib-personal-note")).toContainText("不公開備忘錄");
+    await expect(hub(page,"find-original")).toHaveText("搜尋漫畫");
     const link = panel.locator("details").filter({has:page.locator('[data-form="link"]')});
     await link.locator("summary").click();
     await link.locator("select").selectOption({index:1});
@@ -194,4 +201,52 @@ test("a partial library archive cannot replace the shelf and a valid restore can
     await tab(page,"works").click();
     await expect(hub(page,"subpage","later")).toContainText("想看 1");
     expect(await stored(page)).toEqual(before);
+});
+
+test("a verified novel and its Taiwan edition appear in the anime center, including after offline reopen",async({page,context})=>{
+    const seed=shelf();
+    const link=seed[0][0].relations[0];
+    Object.assign(link.node,{format:"NOVEL",title:{native:"銀灯旅記"}});
+    const added=V.addSearchedNovel(seed[1],{title:publication.title,mediaType:"novel",
+        sourceProvider:"wikidata",sourceFormat:"LIGHT_NOVEL",sourceId:publication.qid,
+        sourceUrl:"https://www.wikidata.org/wiki/"+publication.qid,
+        novelEvidence:{id:publication.qid,classes:["Q104213567"],countries:["Q17"],languages:["Q5287"]}},time);
+    expect(added.added).toBe(true);
+    Object.assign(added.entry,{currentVolume:2,title:"自訂書名不變",titleManuallyEdited:true,notes:"未公開"});
+    seed[1]=added.works;
+    await context.addInitScript(({responses,pub,sourceId})=>{
+        if (location.pathname!=="/Anime/") return;
+        const native=window.fetch.bind(window);
+        const claim=value=>({rank:"normal",mainsnak:{snaktype:"value",datavalue:{value}}});
+        const book={id:pub.qid,type:"item",sitelinks:responses.sitelinks,claims:{P31:[claim({id:"Q104213567"})],
+            P495:[claim({id:"Q17"})],P407:[claim({id:"Q5287"})],P8731:[claim(String(sourceId))]}};
+        window.fetch=async (uri,opts)=>{
+            const url=new URL(uri instanceof Request ? uri.url : uri,location.href);
+            if (url.hostname==="www.wikidata.org" || url.hostname==="zh.wikipedia.org") {
+                if (!navigator.onLine) throw new TypeError("offline");
+                return Response.json(url.hostname==="www.wikidata.org" ? {entities:{[pub.qid]:book}} : responses.book);
+            }
+            return native(uri,opts);
+        };
+    },{responses:studioResponses(seed[0][0]),pub:publication,sourceId:link.node.id});
+    const release=await boot(page,context,seed);
+    const before=await stored(page);
+    for (const offline of [false,true]) {
+        if (offline) {
+            await context.setOffline(true);
+            await page.reload({waitUntil:"domcontentloaded"});
+            await appReady(page,release);
+            if (!await studio(page).isVisible()) await entry(page).click();
+        }
+        await tab(page,"works").click();
+        await studio(page).locator("[data-library-search]").fill(title);
+        await hub(page,"center").click();
+        const associated=studio(page).locator("[data-center-group]");
+        await expect(associated).toContainText("自訂書名不變");
+        await expect(associated).toContainText("第 2 卷");
+        await expect(associated).toContainText("台版");
+        await expect(associated).toContainText("第 4 冊");
+        await expect(associated).not.toContainText("未公開");
+        expect(await stored(page)).toEqual(before);
+    }
 });

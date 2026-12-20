@@ -172,3 +172,32 @@ test("連線成功但資料缺漏與服務回傳的空結果要分開",async()=>
     await assert.rejects(client.mappings([item]),/不完整/u);
     await assert.rejects(client.guide({id:mid,format:"MANGA"}),/不完整/u);
 });
+
+test("Wikidata 的輕小說識別需和改編關係及媒體類型相符，不靠相同名稱連結或改動分組",()=>{
+    const claim=value=>({rank:"normal",mainsnak:{snaktype:"value",datavalue:{value}}});
+    for (const n of [154587,971245]) {
+        const {mid,anime,relation}=fixture(n);
+        const wiki="Q"+(n+5);
+        const entity={type:"item",id:wiki,claims:{P31:[claim({id:"Q104213567"})],P495:[claim({id:"Q17"})],
+            P407:[claim({id:"Q5287"})],P8731:[claim(mid)]}};
+        const item={id:"local",mediaType:"novel",sourceId:wiki,sourceProvider:"wikidata",sourceFormat:"LIGHT_NOVEL",
+            sourceUrl:"https://www.wikidata.org/wiki/"+wiki,title:"我自己改的名字",currentVolume:3,
+            novelEvidence:{id:wiki,classes:["Q104213567"],countries:["Q17"],languages:["Q5287"]}};
+        const works=[{workId:"other",mediaEntries:[item]}];
+        const input=[{...anime,relations:[{...relation,node:{...relation.node,format:"NOVEL"}}]}];
+        const before=structuredClone({input,works});
+        const projection = (row,extra=[],at=now) => C.buildItems({anime:input,works:[...works,...extra],sources:new Map([[wiki,{at,row}]])},now);
+        const proof=S.bookReference(entity);
+        assert.deepEqual(kinds(projection(proof)),["anime","novel"]);
+        assert.deepEqual(kinds(projection(null)),["anime"]);
+        assert.deepEqual(kinds(projection(proof,[],now-8*86400000)),["anime"]);
+        assert.deepEqual(kinds(projection(proof,[{workId:"old",deletedAt:today,mediaEntries:[{...item,id:"prior"}]}])),["anime"]);
+        assert.deepEqual(kinds(projection({...proof,reference:String(n+12)})),["anime"]);
+        assert.deepEqual(kinds(projection({...proof,classes:["Q21198342"]})),["anime"]);
+        for (const change of [{P31:[claim({id:"Q63952888"})]},{P407:[claim({id:"Q9999"})]},{P8729:[claim(String(n))]},
+            {P8731:[claim(mid),claim("22")]},{P8731:[{...claim(mid),rank:"deprecated"}]}]) {
+            assert.equal(S.bookReference({...entity,claims:{...entity.claims,...change}}),null);
+        }
+        assert.deepEqual({input,works},before);
+    }
+});

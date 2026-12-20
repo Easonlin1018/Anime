@@ -509,7 +509,7 @@ window.animeUiReady = (async function () {
         const tabs = ids => ids.map(id => `<button type="button" data-v11-page="${id}">${navigationPages.get(id)}</button>`).join("");
         nav.innerHTML = `<div class="app-nav-primary">${tabs(["anime","currently-watching","manga","novels","events","data"])}</div>
             <details class="app-nav-secondary"><summary>更多頁面</summary><div>${tabs(["reminders","planner","stats","sync"])}<button type="button" data-open-starter-guide>新手指導</button></div></details>
-            <button type="button" class="library-entry" data-v11-page="library">我的書房</button>`;
+            <button type="button" class="library-entry" data-v11-page="library">我的書房<span class="lib-unread-badge" aria-hidden="true" hidden></span></button>`;
         container.insertBefore(nav, container.firstElementChild.nextSibling);
         const categoryJump = document.getElementById("anime-category-jump");
         if (categoryJump) categoryJump.dataset.v11PageGroup = "anime";

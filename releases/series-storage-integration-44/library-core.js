@@ -61,7 +61,7 @@
     }
 
     // Membership is computed before filtering. Deleted/ambiguous records continue to guard identifiers.
-    function buildItems({anime = [], works = [], publications = [], verifiedFinish}, now = Date.now()) {
+    function buildItems({anime = [], works = [], publications = [], verifiedFinish, sources = new Map()}, now = Date.now()) {
         const out = [];
         const projected = V.projectAnimeSeries(anime);
         const animeCounts = counts(anime.map(x => String(x?.id)));
@@ -73,6 +73,18 @@
             if (raw?.mediaType !== "manga") return [];
             const claims = V.mangaProviderClaims(raw);
             return [...claims.wikidata,...claims.anilist];
+        }));
+        // Include tombstones and competing sources. Reject conflicting references across media.
+        const wikiClaims = counts(media.flatMap(({raw})=>[...new Set([
+            raw?.sourceId,raw?.wikidataMangaId,/^https:\/\/www\.wikidata\.org\/wiki\/(Q[1-9]\d*)\/?$/u.exec(raw?.sourceUrl || "")?.[1]
+        ].filter(x=>typeof x==="string" && /^Q[1-9]\d*$/u.test(x)))]));
+        const references = new Map();
+        const referenceCounts = counts([...sources].flatMap(([wiki,claim])=>{
+            if (!wikiClaims.has(wiki) || !claim?.at || claim.at>now || now-claim.at>7*86400000) return [];
+            const verified=V.verifiedLibraryBookReference(claim.row);
+            if (!verified || verified.id!==wiki) return [];
+            references.set(wiki,verified);
+            return [verified.reference];
         }));
         const pubRows = new Map(publications.map(row => [entryRef(row.kind,row.id),row]));
         const novels = V.novelVolumeTargets(works);
@@ -94,6 +106,14 @@
                     wiki = provider.wikidataId || "";
                 }
             }
+            const reference = wiki && references.get(wiki);
+            let originalId=id;
+            if (reference) {
+                const conflicts = reference.kind!==kind || id && reference.reference!==id ||
+                    wikiClaims.get(wiki)!==1 || referenceCounts.get(reference.reference)!==1 ||
+                    !id && mangaCounts.has(reference.reference);
+                originalId = conflicts ? "" : reference.reference;
+            }
             const cached = pubRows.get(entryRef(kind,raw.id));
             const evidence = cached?.source && [id,wiki].includes(cached.source) ? cached : null;
             const total = natural(novel ? raw.totalVolumes : raw.totalChapters);
@@ -101,7 +121,7 @@
             const progress = Math.max(0, Number(novel ? raw.currentVolume : raw.currentChapter) || 0);
             const title = !novel && V.mangaTitleLocalization(raw)?.title || raw.title || work.title;
             out.push({kind, raw, key:stableKey(kind,raw.id,raw.createdAt || work.workId), title:String(title || "未命名"),
-                workId:String(work.workId), id, wiki, progress, total, published, rating:score(raw.rating),
+                workId:String(work.workId), id, wiki, originalId, progress, total, published, rating:score(raw.rating),
                 completed:raw.readingStatus === "completed", evidence, unit:novel ? "卷" : "話"});
         }
         anime.forEach((raw,index) => {
@@ -134,10 +154,10 @@
             if (b.kind === "anime") [a,b] = [b,a];
             const explicit = row => row.raw.manuallyLinked === true || row.raw.relationLocked === true;
             if (workPair(a,b) && (explicit(b) || a.kind !== "anime" && explicit(a))) return true;
-            if (a.kind !== "anime" || !a.id || b.kind !== "manga" || !b.id) return false;
-            if (workPair(a,b) && b.raw.relationType === "SOURCE" &&
+            if (a.kind !== "anime" || !a.id || !b.originalId) return false;
+            if (b.kind === "manga" && workPair(a,b) && b.raw.relationType === "SOURCE" &&
                 V.normalizeAniListMediaId(b.raw.animeSourceId) === a.id) return true;
-            return adaptations(a).some(target => target.id === b.id && target.format === "MANGA");
+            return adaptations(a).some(target => target.id === b.originalId && target.format === b.kind.toUpperCase());
         };
         const seasons = new Set();
         if (base.kind === "anime") seasons.add(base.series);
@@ -236,7 +256,7 @@
 
     // Track only explicit source relations; never infer sequels or adaptation identity from a display title.
     function adaptations(item) {
-        if (item.kind !== "anime" || !item.id) return [];
+        if (item?.kind !== "anime" || !item.id) return [];
         const grouped = new Map();
         for (const edge of edges(item.raw)) {
             if (!["ADAPTATION","SOURCE"].includes(edge?.relationType)) continue;
@@ -313,8 +333,10 @@
         }
         for (const related of seriesReleases(anime,items,details)) {
             const format = related.format === "MOVIE" || related.format === "movie" ? "劇場版" : "續作";
+            const known = monthDay(related.date);
+            const timing = known ? known>today ? " · 預定" : " · 首播日" : "";
             rows.push({id:"related-"+related.id,key:related.key,title:related.title,
-                text:"《"+related.parent+"》"+format+" · "+related.source,date:monthDay(related.date),url:safeUrl(related.url),
+                text:"《"+related.parent+"》"+format+timing+" · "+related.source,date:known,url:safeUrl(related.url),
                 type:"related",related});
         }
         for (const entry of extra) {

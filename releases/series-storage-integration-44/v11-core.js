@@ -3181,6 +3181,19 @@
         return { id,classes:[...new Set(classes)].sort(),countries:[...new Set(countries)],languages:[...new Set(languages)] };
     }
 
+    // A publication reference can support a read-only cross-media view. Never alter ownership.
+    function verifiedLibraryBookReference(proof) {
+        const id = mangaWikidataId(proof?.id);
+        if (!id || id !== proof.id || normalizeAniListMediaId(proof.reference) !== proof.reference ||
+            !proof.reference || !Array.isArray(proof.classes) || !proof.classes.every(mangaWikidataId)) return null;
+        const manga = proof.classes.some(type => wikidataMangaTypes.has(type));
+        const incompatible = proof.classes.some(type => wikidataAnimeTypes.has(type) ||
+            ["Q747381","Q104213567","Q1667921","Q196600"].includes(type));
+        if (manga && !incompatible) return {id,reference:proof.reference,kind:"manga"};
+        if (!proof.classes.includes("Q196600") && verifiedNovelEvidence(proof,id)) return {id,reference:proof.reference,kind:"novel"};
+        return null;
+    }
+
     function verifiedNovelSource(entry) {
         const id = mangaWikidataId(entry?.sourceId);
         if (entry?.mediaType !== "novel" || entry.sourceFormat !== "LIGHT_NOVEL" || entry.sourceProvider !== "wikidata"
@@ -6295,7 +6308,7 @@
         pruneAnimeIdOverrides, cleanupAnimeAuxiliaryState, captureAnimeAuxiliaryState, restoreAnimeAuxiliaryState,
         createCompactDeleteUndo, runAnimeDeleteTransaction, restoreDeleteUndoState, isStorageQuotaError,
         normalizeMediaEntry, normalizeWork, migrateWorks, createStandaloneWork, addMediaEntry, findMangaCandidate, addDetectedManga, addSearchedManga,
-        findNovelCandidate, addSearchedNovel, verifiedNovelSource, novelVolumeTargets, lookupNovelVolumes,
+        findNovelCandidate, addSearchedNovel, verifiedNovelSource, verifiedLibraryBookReference, novelVolumeTargets, lookupNovelVolumes,
         createNovelVolumeLookup:fetcher => createWikidataMangaClient(fetcher).lookupNovelVolumes, trustedCommonsCover:trustedMangaCover, createWikidataNovelSearch, searchWikidataNovels,
         detectMangaCandidates, createWikidataMangaLookup, lookupWikidataManga, createWikidataMangaSearch, searchWikidataManga,
         createAniListMangaSearch, searchAniListManga, mangaCatalogTitleKey, withWikidataMangaIdentity,

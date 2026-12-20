@@ -40,7 +40,7 @@
     let ready = false, active = false, drawToken = 0, timer, message = "", suggestions = [], importPreview = null;
     let items = [], raw, feed = [], details = new Map(), stale = false;
     const cacheName = window.LibraryStore.CACHE;
-    let cache = new Map(), guideCache = new Map();
+    let cache = new Map(), guideCache = new Map(), sourceMap = new Map();
     const data = () => db.state("hub");
     const stateName = () => tabs.find(row=>row[0]===mode.tab)?.[1] || "書房備份";
     const visiblePanel = p => p && p === currentPanel && !p.signal.aborted && active;
@@ -65,7 +65,7 @@
         const [anime,works,watchHistory,mangaHistory] = inputs.map(stored);
         const result = {anime,works,watchHistory,mangaHistory};
         snapshots.set(result,inputs);
-        result.items = C.buildItems({...result,verifiedFinish:window.hasStoredAiringCompletion,publications:window.CrossMediaTracker?.libraryPublications?.() || []});
+        result.items = C.buildItems({...result,sources:sourceMap,verifiedFinish:window.hasStoredAiringCompletion,publications:window.CrossMediaTracker?.libraryPublications?.() || []});
         return result;
     }
     function updateSnapshot() {
@@ -180,10 +180,10 @@
         draw({scroll:true,refocus:true});
     }
 
-    function activityRows() {
+    function activityRows(currentItems=items) {
         if (typeof visibleEventCatalog !== "function" || typeof matchingAnime !== "function") return [];
         const rows = [], today = C.localDay(Date.now());
-        const alive = new Map(items.filter(x=>x.kind === "anime").map(x=>[String(x.raw.id),x]));
+        const alive = new Map(currentItems.filter(x=>x.kind === "anime").map(x=>[String(x.raw.id),x]));
         if (!alive.size) return rows;
         for (const event of visibleEventCatalog()) {
             if (event.retrospective || isExpiredEvent(event) || !event.id || !C.monthDay(event.eventStartDate)) continue;
@@ -195,14 +195,14 @@
         }
         return rows;
     }
-    function notices() {
-        const extra = activityRows();
+    function notices(view=raw,publicInfo=details) {
+        const extra=activityRows(view.items);
         for (const module of ["books","explore"]) {
-            for (const row of modules[module].updates(db.state(module),items,Date.now(),raw.works)) {
+            for (const row of modules[module].updates(db.state(module),view.items,Date.now(),view.works)) {
                 extra.push({...row,id:module+":"+row.id,type:module,target:module});
             }
         }
-        return C.updates(items,{anime:raw.anime,details,extra});
+        return C.updates(view.items,{anime:view.anime,details:publicInfo,extra});
     }
     function refreshNote() {
         const status = section.querySelector("[data-refresh-state]");
@@ -210,6 +210,7 @@
     }
     function renderFeed() {
         feed = notices();
+        showBadge(feed);
         const {read,enabled} = data();
         const seen = new Set(read);
         const unread = feed.filter(n=> !seen.has(n.id));
@@ -320,14 +321,79 @@
                     button("add-anime","搜尋動畫","","lib-primary")+button("visit","漫畫","manga")+button("visit","輕小說","novels"));
     }
 
+    function showBadge(rows) {
+        const badge=document.querySelector(".lib-unread-badge");
+        if (!badge) return;
+        const seen=new Set(data().read);
+        const total=rows.filter(x=>!seen.has(x.id)).length;
+        badge.hidden=!total;
+        badge.textContent=total>99?"99+":total?String(total):"";
+        badge.parentElement.title=total ? "我的書房 · "+total+" 則未讀動態" : "我的書房";
+    }
+    function privateSummary(row) {
+        const score=row.rating ? "評分 "+row.rating+" / 10" : "";
+        const note=[row.raw.notes,row.raw.note].find(s=>typeof s==="string" && s.trim());
+        const schedule=C.updates([row],{anime:raw.anime}).find(n=>n.type==="schedule");
+        return (schedule ? `<p class="lib-meta">${esc(schedule.date)} · ${esc(schedule.text)} ${link(schedule.url,"來源")}</p>` : "")+
+            (note ? `<details class="lib-details"><summary>${esc(score ? score+" · 我的筆記" : "我的筆記")}</summary>
+                <p class="lib-personal-note">${esc(note)}</p></details>` : score ? `<p class="lib-meta">${esc(score)}</p>` : "");
+    }
+
+    function groupContent(row,group) {
+        const series = new Map();
+        for (const entry of group.filter(x=>x.kind==="anime")) {
+            if (!series.has(entry.series)) series.set(entry.series,[]);
+            series.get(entry.series).push(entry);
+        }
+        const sections=[];
+        if (series.size>1) sections.push('<p class="lib-meta">同一本書有多個動畫系列，以下分開列出。</p>');
+        for (const animations of series.values()) {
+            if (animations.length===1 && animations[0].key===row.key) continue;
+            const ordered=C.orderOf(animations),count=animations.length;
+            const name=series.size>1 ? animations[0].seriesLabel || animations[0].title : count>1 ? "觀看順序" : "動畫";
+            const explanation=ordered.conflict ? "關聯順序有衝突，先按已知上映日期列出。" :
+                ordered.edgeCount ? "先依已知前後作排列，其他篇章按上映日期穿插。劇情時間線可能不同。" :
+                "前後作資料不足，先依已知上映日期列出。";
+            sections.push(`<section class="lib-section">${head(name,tag(count+" 部"))}
+                ${count>1 ? `<p class="lib-meta">${esc(explanation)}</p>` : ""}
+                <div class="lib-list">${ordered.sequence.map((entry,index)=> {
+                    const current=entry.key===row.key;
+                    const focus=current ? tag("本頁") : button("center","看這一部",entry.key,"lib-quiet lib-small");
+                    const prefix=count>1?String(index+1).padStart(2,"0")+" · ":"";
+                    return `<article class="lib-card">${summary(entry,progress(entry),"detail","詳情",prefix)}${focus}</article>`;
+                }).join("")}</div></section>`);
+        }
+        const books=group.filter(x=>x.kind!=="anime");
+        if (books.length) {
+            const editions=modules.books.publicationSummaries?.(items,raw.works) || [];
+            const cards=books.map(entry=>{
+                const available=editions.filter(x=>x.key===entry.key);
+                const lines=available.map(edition=>`<p class="lib-meta">${esc(edition.region==="TW"?"台版":"日版")} · ${esc(edition.edition)}
+                    第 ${esc(edition.volume)} 冊 · ${esc(edition.date)}${edition.stale?"（上次紀錄）":""} ${link(edition.url,"書目")}</p>`).join("");
+                const reference = entry.wiki && entry.originalId && !entry.id ? link("https://www.wikidata.org/wiki/"+entry.wiki,"版別對照") : "";
+                if (entry.key===row.key && !lines && !reference) return "";
+                return `<article class="lib-card">${entry.key===row.key ? "" : summary(entry,progress(entry),"detail","詳情")}
+                    ${lines}
+                    <div class="lib-actions">${button("books","查出版與藏書",entry.key,"lib-small")}${reference}</div></article>`;
+            }).join("");
+            if (cards) sections.push(`<section class="lib-section">${head("漫畫與輕小說")}<div class="lib-grid">${cards}</div></section>`);
+        }
+        return sections.join("");
+    }
+
+    // Update the read-only portion without discarding in-progress guide or duration forms.
+    function repaintCenter() {
+        const box=pane?.querySelector("[data-center-group]");
+        if (!ready || !active || mode.tab!=="works" || !box || !mode.selection || !stillCurrent(raw)) return;
+        const subset=C.buildItems({...raw,sources:sourceMap,verifiedFinish:window.hasStoredAiringCompletion,
+            publications:window.CrossMediaTracker?.libraryPublications?.()||[]});
+        const row=subset.find(x=>x.key===mode.selection);
+        if (row) box.innerHTML=groupContent(row,C.mediaGroup(subset,row.key,data().links));
+    }
+
     function renderCenter(row) {
         const state = data();
-        const group = C.mediaGroup(items,row.key,state.links),ordered = C.orderOf(group);
-        const books = group.filter(i=>i.kind!=="anime");
-        const count = ordered.sequence.length;
-        const orderedEvidence = ordered.conflict ? "關聯順序有衝突，先按已知上映日期列出。" :
-            ordered.edgeCount ? "依已知前後作排列。未有關係的特別篇或電影按上映日期穿插，故事時間線可能不同。" :
-            "沒有足夠的前後作證據，依已知上映日期列出。日期不明的作品放最後。";
+        const group = C.mediaGroup(items,row.key,state.links);
         const related = C.seriesReleases(raw.anime,items,details).filter(x=>group.some(m=>m.key===x.key));
         const activities = activityRows().filter(x=>group.some(m=>m.key===x.key));
         const pairs = state.links.filter(pair=>pair.includes(row.key));
@@ -336,15 +402,6 @@
         const minutes = state.minutes.find(x=>x.key===row.key)?.value;
         const film = row.kind === "anime";
         const duration = C.minutesFor(row,state.minutes,details);
-        const range = count ? `<section class="lib-section">${head(count>1 ? "觀看順序" : "動畫",tag(count+" 部"))}
-            ${count>1 ? `<p class="lib-meta">${orderedEvidence}</p>` : ""}
-            <div class="lib-list">${ordered.sequence.map((entry,index)=> {
-                const focus = entry.key !== row.key ? button("center","看這一部",entry.key,"lib-quiet lib-small") : "";
-                return `<article class="lib-card">${summary(entry,progress(entry),"detail","詳情",count>1?String(index+1).padStart(2,"0")+" · ":"")}${focus}</article>`;
-            }).join("")}</div></section>` : "";
-        const bookMarkup = books.length ? `<section class="lib-section">${head("漫畫與輕小說")}
-            <div class="lib-grid">${books.map(entry=>`<article class="lib-card">${summary(entry,progress(entry),"detail","詳情")}
-                <div class="lib-actions">${button("books","查出版與藏書",entry.key,"lib-small")}</div></article>`).join("")}</div></section>` : "";
         const editions = C.adaptations(row);
         if (row.kind === "manga" && row.id && row.raw.sourceFormat === "MANGA") {
             for (const name of [row.raw.originalTitle,row.raw.sourceTitle,row.raw.title]) if (name) {
@@ -356,9 +413,10 @@
             <div class="lib-actions">${button("back-list","‹ 回作品清單","","lib-quiet")}${button("detail","開啟詳情",row.key,"lib-primary")}</div>
             <article class="lib-card lib-feature"><p class="lib-meta">${esc(classes(row))} · 作品中心</p><h3>${esc(row.title)}</h3>
             <p>${esc(progress(row))}${duration ? " · 每集約 "+duration+" 分" : ""}</p>
+            ${privateSummary(row)}
             <div class="lib-actions">${film?button("themes","主題曲",row.key,"lib-small"):button("books","管理藏書",row.key,"lib-small")}
             ${button("explore","相關收藏",row.key,"lib-small")}</div></article>
-            ${range}${bookMarkup}
+            <div class="lib-stack" data-center-group>${groupContent(row,group)}</div>
             <section class="lib-section">${head("原作接續指南")}
                 <div data-guides class="lib-list" role="status"></div>
                 ${manualGuide(row,state)}
@@ -420,7 +478,9 @@
                 } catch { failed = true; }
             }
             if (!visiblePanel(panel)) return;
-            const header = `<h4>${esc(entry.title)}</h4><p class="lib-meta">${entry.format === "NOVEL" ? "小說" : "漫畫"} · 日文原版</p>`;
+            const search = row.kind==="anime" && !items.some(x=>x.originalId===entry.id) ?
+                button("find-original",entry.format==="NOVEL"?"搜尋輕小說":"搜尋漫畫",entry.id,"lib-quiet lib-small") : "";
+            const header = `<div class="lib-row"><div class="lib-grow"><h4>${esc(entry.title)}</h4><p class="lib-meta">${entry.format === "NOVEL" ? "小說" : "漫畫"} · 日文原版</p></div>${search}</div>`;
             if (!guide) {
                 const status = failed ? "來源暫時無法連線，稍後可再試。" : !navigator.onLine ? "離線，尚未儲存接續資料。" :
                     !data().enabled ? "已關閉網路查詢。" : "來源尚無可核對的改編範圍。";
@@ -620,6 +680,22 @@
             if (notice.target) return switchPanel(notice.target,{focusKey:notice.key});
             return switchPanel("works",{selection:notice.key});
         }
+        if (action === "find-original") {
+            if (!stillCurrent(raw)) return toast("收藏已變動，請重新核對。");
+            const edition=C.adaptations(itemByKey(mode.selection)).find(x=>x.id===key);
+            if (!edition) return;
+            const novel=edition.format==="NOVEL";
+            const form=document.getElementById(novel?"novel-catalog-form":"manga-catalog-form");
+            if (!form) return toast("搜尋頁還在載入，請稍後再試。");
+            window.navigateLibraryPage(novel?"novels":"manga");
+            if (!novel) document.getElementById("manga-catalog").open=true;
+            const title=form.querySelector('input[name="title"]');
+            title.value=edition.title.slice(0,100);
+            title.dispatchEvent(new Event("input",{bubbles:true}));
+            form.requestSubmit();
+            requestAnimationFrame(()=>form.scrollIntoView({block:"center"}));
+            return;
+        }
         if (action === "add-anime" || action === "search-anime") {
             window.navigateLibraryPage("anime");
             const add = document.getElementById("add-section"), input = document.getElementById("search-input");
@@ -666,6 +742,7 @@
         appliedCache=ticket;
         cache=new Map(content.entries);
         guideCache=new Map(content.guides);
+        sourceMap=new Map(content.sources);
     }
     async function storeCache(changes) {
         const ticket=++cacheTicket;
@@ -674,7 +751,7 @@
             presentCache(content,ticket);
         } catch {
             // A quota failure may limit offline lookup. It must never block progress or other writes.
-            const memory={entries:[...cache],guides:[...guideCache]};
+            const memory={entries:[...cache],guides:[...guideCache],sources:[...sourceMap]};
             presentCache(S.mergePublicCache(memory,changes),ticket);
         }
     }
@@ -682,6 +759,15 @@
         const ticket=++cacheTicket;
         try { presentCache(S.mergePublicCache(await vault.get(cacheName)),ticket); }
         catch { /* Corrupt or missing optional information must not break startup. */ }
+    }
+
+    function observeBookSource(entity, at=Date.now()) {
+        if (!entity || typeof entity.id!=="string" || !/^Q[1-9]\d*$/u.test(entity.id) ||
+            !entity.claims || typeof entity.claims!=="object") return;
+        const row=S.bookReference(entity);
+        if (row || sourceMap.has(entity.id)) {
+            void storeCache({sources:[[entity.id,{at,row}]]}).then(repaintCenter).catch(()=>{});
+        }
     }
 
     async function checkSources(force,signal) {
@@ -727,6 +813,7 @@
         }
         const results = await extra;
         if (signal.aborted) return;
+        if (stillCurrent(view)) showBadge(notices(view,detailsFor(view.items)));
         if (results.some(x=>x.status==="rejected" || x.value?.failed)) failed++;
         const verified = eligible.filter(x=>cache.get(x.id)?.row?.stamp===S.stamp(x)).length;
         const text = [];
@@ -768,20 +855,30 @@
             refreshTask=null;
             if (ready && active) {
                 details=detailsFor(items);
-                if (mode.tab==="feed" && !pane?.querySelector("details[open]")) publicationChanged();
+                if (mode.tab==="works") repaintCenter();
+                if (mode.tab==="feed") publicationChanged();
                 refreshNote();
             }
         });
         return refreshTask;
     }
     function publicationChanged() {
-        if (!active || !ready || stale || mode.tab!=="feed") return;
+        if (!ready || stale || !visited && !db.revision) return;
         clearTimeout(timer);
         timer=setTimeout(()=>{
-            if (!active || mode.tab!=="feed" || stale || pane?.querySelector("details[open]")) return;
+            if (stale || recovery()) return;
+            if (!active || mode.tab!=="feed") {
+                try {
+                    const current=snapshot();
+                    showBadge(notices(current,detailsFor(current.items)));
+                    if (active && mode.tab==="works") repaintCenter();
+                } catch { /* A background indicator never blocks the main collection. */ }
+                return;
+            }
             try {
                 updateSnapshot();
                 feed=notices();
+                showBadge(feed);
                 const newCount=feed.filter(n=>!data().read.includes(n.id)).length;
                 const el=pane.querySelector('[data-hub="filter"][data-hub-key="new"]');
                 if (el) el.textContent="新動態 "+newCount;
@@ -911,7 +1008,7 @@
         pendingView={tab:"backup",selection:""};
         window.navigateLibraryPage("library");
     });
-    window.LibraryStudio = {visibility,publicationChanged};
+    window.LibraryStudio = {visibility,publicationChanged,observeBookSource};
     try {
         await Promise.all([loadCache(),db.load()]);
         ready=true;
