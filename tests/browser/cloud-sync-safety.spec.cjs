@@ -549,14 +549,14 @@ test("an unsigned visitor sees sign-in first, and returning in a second tab does
     const {page}=device;
     try {
         await expect(page.locator("#v11-sync-status")).toContainText("尚未登入");
-        await expect(page.getByRole("button",{name:"寄送登入連結"})).toBeVisible();
+        await expect(page.getByRole("button",{name:"寄送登入信"})).toBeVisible();
         await expect(page.locator('[data-sync="logout"]')).toBeHidden();
         await expect(page.locator('[data-sync="sync"]')).toBeHidden();
-        await page.getByRole("button",{name:"寄送登入連結"}).tap();
+        await page.getByRole("button",{name:"寄送登入信"}).tap();
         await expect(page.locator("#v11-sync-status")).toContainText("有效的信箱");
         expect(server.sent || 0).toBe(0);
         await page.locator("#v11-sync-email").fill("local@example.invalid");
-        await page.getByRole("button",{name:"寄送登入連結"}).tap();
+        await page.getByRole("button",{name:"寄送登入信"}).tap();
         await expect(page.locator("#v11-sync-status")).toContainText("已寄出");
         expect(server.sent).toBe(1);
         expect(server.redirect).toBe(new URL("/Anime/",page.url()).href);
@@ -632,7 +632,7 @@ test("the integrity-checked local sync client survives a cold offline launch and
         expect(await page.evaluate(()=>typeof window.supabase.createClient)).toBe("function");
         await context.setOffline(false);
         await expect(page.locator("#v11-sync-status")).toContainText("尚未登入");
-        await expect(page.getByRole("button",{name:"寄送登入連結"})).toBeEnabled();
+        await expect(page.getByRole("button",{name:"寄送登入信"})).toBeEnabled();
     } finally {await context.close();}
 });
 
@@ -691,7 +691,7 @@ for (const action of ["login","logout"]) test("stalled auth can safely recover w
         if(action==="login"){
             await recover.tap();
             await expect(status).toContainText("尚未登入");
-            await expect(page.getByRole("button",{name:"寄送登入連結"})).toBeEnabled();
+            await expect(page.getByRole("button",{name:"寄送登入信"})).toBeEnabled();
         } else {
             await page.evaluate(user=>window.testOtherAccount(user),otherAccount);
             await page.evaluate(()=>window.releaseStalledAuth());

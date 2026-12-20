@@ -1680,7 +1680,8 @@ html[data-has-appearance-photo] .appearance-choice[data-preview-theme="photo"] .
 #v11-sync-controls button:disabled { opacity: .7; }
 #v11-sync-controls .sync-quiet { background: transparent; color: var(--accent-text); }
 #v11-sync-signin label { display: block; margin: 14px 0 5px; font-size: .9rem; }
-#v11-sync-email { width: 100%; min-height: 44px; margin: 0; font-size: 16px; }
+#v11-sync-email, #v11-sync-code { width: 100%; min-height: 44px; margin: 0; font-size: 16px; }
+#v11-sync-code { font-variant-numeric: tabular-nums; }
 #v11-sync-signin .tiny-note { margin: 10px 0 0; line-height: 1.55; }
 #v11-sync-controls .sync-preferences { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
 #v11-sync-controls .sync-preferences label { display: flex; align-items: center; gap: 7px; min-height: 44px; }

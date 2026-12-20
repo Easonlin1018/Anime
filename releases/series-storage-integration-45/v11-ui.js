@@ -629,8 +629,14 @@ window.animeUiReady = (async function () {
                 <div id="v11-sync-signin" hidden>
                     <label for="v11-sync-email">主站帳號信箱</label>
                     <input id="v11-sync-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="Email">
-                    <button data-sync="login" type="button">寄送登入連結</button>
-                    <p class="tiny-note">請在看得到收藏的瀏覽器開啟登入信。若收藏在主畫面 App，請先確認開信後仍看得到原本的作品。</p>
+                    <div id="v11-sync-code-step" hidden>
+                        <label for="v11-sync-code">信箱驗證碼</label>
+                        <input id="v11-sync-code" type="text" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="go" autocapitalize="none" spellcheck="false" placeholder="輸入信中的數字" aria-describedby="v11-sync-code-guide">
+                        <button data-sync="code" type="button">驗證並登入</button>
+                    </div>
+                    <button data-sync="login" type="button">寄送登入信</button>
+                    <button data-sync="enter-code" class="sync-quiet" type="button" aria-controls="v11-sync-code-step">已有驗證碼</button>
+                    <p id="v11-sync-code-guide" class="tiny-note">在這裡輸入信中的驗證碼，或用同一個瀏覽器開啟登入連結。</p>
                 </div>
                 <button data-sync="verify" class="sync-quiet" type="button" hidden>重新核對登入</button>
                 <button type="button" data-sync-reload class="sync-quiet" hidden>重新載入同步工具</button>
@@ -2346,6 +2352,7 @@ window.animeUiReady = (async function () {
     let syncAccount = null;
     let syncUIReady = false;
     let syncAction = "";
+    let syncCodeStep = false;
     let queuedAutoSync = false;
     let queuedLoginCheck = false;
     let offlineSyncTimer = null;
@@ -2400,9 +2407,12 @@ window.animeUiReady = (async function () {
     async function syncFetch(input, options) {
         const change = activeAuthChange;
         const path = new URL(input.url || input,location.href).pathname;
-        if (!change || !/\/auth\/v1\/(otp|logout)$/.test(path)) return fetch(input,options);
+        if (!change || !/\/auth\/v1\/(otp|verify|logout)$/.test(path)) return fetch(input,options);
         const signal = change.controller.signal;
         const response = await fetch(input,{...options,signal});
+        // Buffer the short verification response before allowing the SDK to save
+        // a session. A timeout or account change can also arrive after headers.
+        if (path.endsWith("/verify")) await response.clone().arrayBuffer();
         // A transport may ignore abort and deliver a late response to the SDK.
         if (signal.aborted) throw new DOMException("Auth request cancelled","AbortError");
         return response;
@@ -2417,7 +2427,8 @@ window.animeUiReady = (async function () {
             waitForManualSyncAfterLogin = true;
             if (action === "logout") syncAccount = null;
             renderSyncStatus(action === "login"
-                ? "寄信回覆逾時，登入信可能已寄出。請先查看信箱，再核對登入。"
+                ? "寄信回覆逾時，登入信可能已寄出。請先查看信箱，再按「已有驗證碼」。"
+                : action === "code" ? "驗證逾時。請重新核對登入，仍未登入再試一次。"
                 : "登出回覆逾時，尚未確認是否登出。請重新核對登入。");
         },syncTimeoutMs);
         try {
@@ -2451,7 +2462,7 @@ window.animeUiReady = (async function () {
             const clean = new URL(location.href);
             clean.hash = "";
             history.replaceState(history.state,"",clean);
-            renderSyncStatus("登入連結已過期。請重新寄送登入連結。");
+            renderSyncStatus("登入連結已過期。請回到有收藏的裝置重寄登入信。");
             return;
         }
         try {
@@ -2469,7 +2480,8 @@ window.animeUiReady = (async function () {
             const user = await verifiedSyncAccount(client);
             if (queuedLoginCheck) return;
             syncAccount = user;
-            renderSyncStatus(user ? "已登入。請按「立即同步」核對收藏。" : "尚未登入。請用有收藏的帳號登入後再同步。");
+            renderSyncStatus(user && callback ? "已登入此瀏覽器。看得到原收藏才按「立即同步」。若收藏在主畫面 App，請回原 App 重寄登入信，用驗證碼登入。"
+                : user ? "已登入。請按「立即同步」核對收藏。" : "尚未登入。請用有收藏的帳號登入後再同步。");
         } catch (error) {
             if (queuedLoginCheck) return;
             syncAccount = null;
@@ -2517,8 +2529,20 @@ window.animeUiReady = (async function () {
             reload.textContent = recovery ? "重新載入並核對登入" : "重新載入同步工具";
             reload.disabled = !navigator.onLine;
             controls.querySelector('[data-sync="sync"]').textContent = syncAction === "sync" ? "同步中…" : "立即同步";
-            controls.querySelector('[data-sync="login"]').textContent = syncAction === "login" ? "寄送中…" : "寄送登入連結";
-            for (const control of controls.querySelectorAll("[data-sync], #v11-sync-email")) {
+            const emailField = document.getElementById("v11-sync-email");
+            const codeField = document.getElementById("v11-sync-code");
+            if (signed || !configured) {
+                syncCodeStep = false;
+                emailField.value = "";
+                codeField.value = "";
+            }
+            document.getElementById("v11-sync-code-step").hidden = !syncCodeStep;
+            controls.querySelector('[data-sync="enter-code"]').hidden = syncCodeStep;
+            const send = controls.querySelector('[data-sync="login"]');
+            send.classList.toggle("sync-quiet",syncCodeStep);
+            send.textContent = syncAction === "login" ? "寄送中…" : syncCodeStep ? "重寄登入信" : "寄送登入信";
+            controls.querySelector('[data-sync="code"]').textContent = syncAction === "code" ? "驗證中…" : "驗證並登入";
+            for (const control of controls.querySelectorAll("[data-sync], #v11-sync-email, #v11-sync-code")) {
                 control.disabled = busy || (!navigator.onLine && control.dataset.sync !== "sync") || Boolean(window.__ANIME_STARTUP_STORAGE__?.recoveryPending);
             }
             if (window.__ANIME_STARTUP_STORAGE__?.recoveryPending) box.textContent = "原始資料復原尚未完成，目前只能查看或匯出備份。";
@@ -2754,22 +2778,62 @@ window.animeUiReady = (async function () {
         if (!syncConfigured() || !navigator.onLine) return renderSyncStatus();
         if (window.__ANIME_STARTUP_STORAGE__?.recoveryPending) return renderSyncStatus("原始資料復原尚未完成，目前只能查看或匯出備份。");
         if (action === "verify") return showSyncLoginStatus();
-        if (!["sync","login","logout"].includes(action)) return;
+        if (action === "enter-code" && !syncAccount) {
+            syncCodeStep = true;
+            renderSyncStatus("請輸入收信的信箱和最新一封信的驗證碼。");
+            document.getElementById(document.getElementById("v11-sync-email").value ? "v11-sync-code" : "v11-sync-email").focus();
+            return;
+        }
+        if (!["sync","login","logout","code"].includes(action)) return;
+        if (syncAccount && (action === "code" || action === "login")) return;
         syncAction = action;
         try {
             const {client,origin:clientId} = getSyncClient();
-            if (action === "login") {
+            if (action === "login" || action === "code") {
                 const field = document.getElementById("v11-sync-email");
                 const email = field.value.trim();
                 if (!email || !field.validity.valid) return renderSyncStatus("請輸入有效的信箱。");
-                renderSyncStatus("正在寄送登入連結…");
+                const codeField = document.getElementById("v11-sync-code");
+                waitForManualSyncAfterLogin = true;
+                if (action === "code") {
+                    const token = codeField.value.trim();
+                    codeField.value = "";
+                    if (!/^[0-9]{6,10}$/.test(token)) return renderSyncStatus("請輸入登入信中的數字驗證碼。");
+                    renderSyncStatus("正在驗證登入…");
+                    const existing = await checkWithDeadline(client.auth.getSession());
+                    if (existing.error) throw existing.error;
+                    if (existing.data?.session || queuedLoginCheck) {
+                        queuedLoginCheck = true;
+                        return;
+                    }
+                    const accepted = await submitAuthChange("code",() => client.auth.verifyOtp({email,token,type:"email"}))
+                        .catch(error => {
+                            if (error?.status === 429) {
+                                renderSyncStatus("驗證次數過多，請稍後再試。");
+                            } else if (error?.code === "otp_expired" || [400,403,422].includes(error?.status)) {
+                                renderSyncStatus("驗證碼錯誤、已使用或已過期。請核對最新一封信，必要時重寄。");
+                            } else throw error;
+                            return false;
+                        });
+                    if (!accepted || queuedLoginCheck) return;
+                    const user = await verifiedSyncAccount(client);
+                    if (queuedLoginCheck) return;
+                    if (!user?.email || user.email.toLowerCase() !== email.toLowerCase()) {
+                        return renderSyncStatus("無法核對登入信箱。請重新核對登入。");
+                    }
+                    syncAccount = user;
+                    return renderSyncStatus("已登入。請按「立即同步」核對收藏。");
+                }
+                codeField.value = "";
+                renderSyncStatus("正在寄送登入信…");
                 const redirect = new URL(location.href);
                 redirect.search = "";
                 redirect.hash = "";
                 const sent = await submitAuthChange("login",() =>
                     client.auth.signInWithOtp({email,options:{emailRedirectTo:redirect.href}}));
-                if (!sent) return;
-                return renderSyncStatus("登入連結已寄出。請在原瀏覽器開啟登入信。");
+                if (!sent || queuedLoginCheck) return;
+                syncCodeStep = true;
+                return renderSyncStatus("登入信已寄出。請回到這裡輸入驗證碼。");
             }
             if (action === "logout") {
                 renderSyncStatus("正在登出…");
@@ -2789,10 +2853,14 @@ window.animeUiReady = (async function () {
             });
         } catch (error) {
             if (error?.message === loginTimeout) return renderSyncStatus(loginTimeout);
+            if (action === "code") {
+                return renderSyncStatus("登入尚未確認。請檢查連線後重新核對登入。");
+            }
+            if (action === "login") return renderSyncStatus(error?.status === 429
+                ? "寄信次數過多，請先查看信箱或稍後再試。" : "登入信未能寄出。請確認信箱或稍後再試。");
             if (action === "sync" && [401,403].includes(error?.status)) syncAccount = null;
-            const failed = action === "login" ? "登入信未能寄出。請確認信箱或稍後再試。" :
-                action === "logout" ? "登出未完成，請稍後再試。" : "尚未完成同步。資料仍保留在這台裝置。";
-            renderSyncStatus(failed,String(error?.message || error));
+            if (action === "logout") return renderSyncStatus("登出未完成，請稍後再試。");
+            renderSyncStatus("尚未完成同步。資料仍保留在這台裝置。",String(error?.message || error));
         } finally {
             syncAction = "";
             renderSyncStatus();
@@ -2822,6 +2890,17 @@ window.animeUiReady = (async function () {
     window.refreshAnimeDetailProgress = refreshAnimeDetailProgress;
     if (window.getAnimeStartupStoredItem) refreshLocalSettings();
     addShell(); renderList(); refreshV11();
+    const syncCodeField = document.getElementById("v11-sync-code");
+    document.getElementById("v11-sync-email").addEventListener("input",() => { syncCodeField.value = ""; });
+    syncCodeField.addEventListener("keydown",event => {
+        if (event.key !== "Enter" || event.isComposing || event.repeat) return;
+        event.preventDefault();
+        document.querySelector('[data-sync="code"]').click();
+    });
+    window.addEventListener("pagehide",() => { syncCodeField.value = ""; });
+    if (navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)").matches) {
+        document.getElementById("v11-sync-code-guide").textContent = "主畫面 App 請用驗證碼登入。別點信中連結，以免開到其他瀏覽器。";
+    }
     syncUIReady = true;
     void showSyncLoginStatus(true);
     window.addEventListener("offline", () => renderSyncStatus());
@@ -2835,7 +2914,7 @@ window.animeUiReady = (async function () {
         if (!hasSyncEndpoint() || event.key !== syncAuthStorageKey(new URL(window.ANIME_SYNC_CONFIG.supabaseUrl))) return;
         // Another tab may have completed the email link, or signed out.
         if (event.newValue && !syncAccount) waitForManualSyncAfterLogin = true;
-        if (syncAction === "logout") activeAuthChange?.controller.abort();
+        if (syncAction === "logout" || syncAction === "code") activeAuthChange?.controller.abort();
         if (syncAction) queuedLoginCheck = true;
         else void showSyncLoginStatus();
     });
