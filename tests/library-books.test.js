@@ -291,6 +291,10 @@ test("truncated same-ID claims and malformed bibliography never advance a succes
             if (new URL(value).hostname === "www.wikidata.org") {
                 started = Date.now();
                 const full = {id:qid,type:"item",claims:{},sitelinks:{zhwiki:{title:item.title}}};
+                if (mode === "wrong-type" || mode === "missing-type") {
+                    const type = mode === "wrong-type" ? "property" : undefined;
+                    return Response.json({entities:{[qid]:{...full,type}}});
+                }
                 const entity = mode === "missing-claims" ? {id:qid,type:"item",sitelinks:full.sitelinks}
                     : mode === "missing-sitelinks" ? {id:qid,type:"item",claims:{}}
                         : mode === "confirmed-missing" ? {id:qid,missing:""} : full;
@@ -303,6 +307,11 @@ test("truncated same-ID claims and malformed bibliography never advance a succes
     assert.deepEqual(await Books.refresh(context),{changed:true,failed:true,checked:0});
     assert.equal(observed.length,0);
     assert.equal(wikiCalls,0);
+    for (mode of ["wrong-type","missing-type"]) {
+        assert.deepEqual(await Books.refresh(context),{changed:false,failed:true,checked:0});
+        assert.equal(observed.length,0);
+        assert.equal(wikiCalls,0);
+    }
     mode = "missing-sitelinks";
     assert.deepEqual(await Books.refresh(context),{changed:false,failed:true,checked:0});
     assert.equal(wikiCalls,0);

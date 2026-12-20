@@ -608,7 +608,7 @@
             const entity = wiki?.entities?.[target.qid];
             if (entity?.id !== target.qid) { failed = true; continue; }
             const itemMissing = entity.missing === true || entity.missing === "";
-            if (!itemMissing && !isRecord(entity.claims)) { failed = true; continue; }
+            if (!itemMissing && (entity.type !== "item" || !isRecord(entity.claims))) { failed = true; continue; }
             try { await host.LibraryStudio?.observeBookSource?.(entity,startedAt); } catch {}
             if (signal?.aborted) break;
             if (itemMissing) { markMissing(target.qid); continue; }

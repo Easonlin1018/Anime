@@ -396,10 +396,25 @@
     }
 
     const renderedGroups=new WeakMap();
+    // A late guide must not revive an association for a deleted or replaced book.
+    // Keep text in open forms available for copying, without committing a stale edit.
+    function currentCenter() {
+        const center=pane?.querySelector(".lib-center");
+        if (!center || !active || !ready || mode.tab!=="works" || !mode.selection || center.hasAttribute("data-obsolete")) return false;
+        if (stillCurrent(raw)) return true;
+        center.setAttribute("data-obsolete","");
+        const guide=center.querySelector("[data-guides]");
+        pendingGuides.delete(guide);
+        guide.textContent="收藏已變動，已停止顯示舊版建議。請先複製未儲存的文字，再回作品清單開啟。";
+        center.querySelector("[data-center-group]").replaceChildren();
+        for (const el of center.querySelectorAll(":scope > .lib-feature, :scope > .lib-list, :scope > .lib-head, .lib-guides > .lib-card, .lib-guides > .lib-meta")) el.hidden=true;
+        for (const el of center.querySelectorAll('button:not([data-hub="back-list"])')) el.disabled=true;
+        return false;
+    }
     // Update the read-only portion without discarding in-progress guide or duration forms.
     function repaintCenter() {
         const box=pane?.querySelector("[data-center-group]");
-        if (!ready || !active || mode.tab!=="works" || !box || !mode.selection || !stillCurrent(raw)) return;
+        if (!box || !currentCenter()) return;
         const subset=C.buildItems({...raw,sources:sourceMap,verifiedFinish:window.hasStoredAiringCompletion,
             publications:window.CrossMediaTracker?.libraryPublications?.()||[]});
         const row=subset.find(x=>x.key===mode.selection);
@@ -503,7 +518,7 @@
         }
     }
     async function loadGuides(row,editions,panel,box,request) {
-        const current=()=>visiblePanel(panel) && pendingGuides.get(box)===request && box.isConnected;
+        const current=()=>visiblePanel(panel) && pendingGuides.get(box)===request && box.isConnected && currentCenter();
         const manual = data().guides.find(x=>x.key===row.key);
         if (!editions.length) {
             box.innerHTML = `<p class="lib-meta">沒有可核對的原作資料。你可以在下方記下自己的進度。</p>`;
@@ -520,6 +535,8 @@
                     const found = await client.guide(entry,panel.signal);
                     if (!current()) return;
                     await storeCache({guides:[[key,{at,row:found}]]});
+                    // The atomic cache update may also have observed a withdrawal in another tab.
+                    if (row.kind!=="anime" && current()) repaintCenter();
                     guide = guideCache.get(key)?.row;
                 } catch { failed = true; }
             }
@@ -664,6 +681,7 @@
         await db.save("hub",{...data(),...changes},currentPanel.signal);
     }
     async function submit(form) {
+        if (!currentCenter()) return;
         const row = itemByKey(mode.selection);
         if (!row) return;
         const fields = Object.fromEntries(new FormData(form)), current = data(),key = row.key;
@@ -691,6 +709,7 @@
     async function act(trigger) {
         const action = trigger.dataset.hub, key = trigger.dataset.hubKey, panel = currentPanel;
         const item = itemByKey(key);
+        if (action!=="back-list" && trigger.closest(".lib-center") && !currentCenter()) return;
         if (action === "tab") return switchPanel(key);
         if (action === "works") return switchPanel("works",{works:"library"});
         if (action === "visit") return window.navigateLibraryPage(key);
@@ -822,6 +841,8 @@
         // A different tab may have inserted the positive result since this tab loaded.
         await storeCache({sources:[[entity.id,{at,row}]]});
         repaintCenter();
+        // No titles, identifiers or personal state are published on this channel.
+        broadcast?.postMessage("public-book-check");
     }
 
     async function checkSources(force,signal) {
@@ -1019,12 +1040,17 @@
         } catch(error) { target.checked=!target.checked;showError(error); }
     });
     function notifyReader() {
+        if (active && mode.tab==="works" && mode.selection) currentCenter();
         if (active && mode.tab==="reader" && !stillCurrent(raw)) {
             pane?.dispatchEvent(new Event("library-shelf-changed"));
         }
     }
     if (broadcast) broadcast.onmessage=event=>{
-        if (!ready || event.data<=db.revision) return;
+        if (event.data==="public-book-check") {
+            if (ready && active) void loadCache().then(repaintCenter).catch(()=>{});
+            return;
+        }
+        if (!ready || !Number.isSafeInteger(event.data) || event.data<=db.revision) return;
         stale=true;
         notifyReader();
         if (active) showError(Error("另一分頁已更新書房。為保留正在編輯的內容，請先記下變更，再切頁回來。"));

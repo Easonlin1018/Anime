@@ -223,11 +223,7 @@ function novelShelf() {
     return {seed,link};
 }
 
-test("a verified novel and its Taiwan edition appear in the anime center, including after offline reopen",async({page,context})=>{
-    const {seed,link}=novelShelf();
-    const cover="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1900000011-failure.jpg";
-    seed[0][0].coverImage={large:cover};
-    await context.route(cover,route=>route.abort());
+async function stubBook(context,seed,link) {
     await context.addInitScript(({responses,pub,sourceId})=>{
         if (location.pathname!=="/Anime/") return;
         const native=window.fetch.bind(window);
@@ -243,10 +239,21 @@ test("a verified novel and its Taiwan edition appear in the anime center, includ
             return native(uri,opts);
         };
     },{responses:studioResponses(seed[0][0]),pub:publication,sourceId:link.node.id});
+}
+
+test("a verified novel and its Taiwan edition appear in the anime center, including after offline reopen",async({page,context})=>{
+    const {seed,link}=novelShelf();
+    const cover="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1900000011-failure.jpg";
+    seed[0][0].coverImage={large:cover};
+    await context.route(cover,route=>route.abort());
+    await stubBook(context,seed,link);
     const release=await boot(page,context,seed);
     const before=await stored(page);
     for (const offline of [false,true]) {
         if (offline) {
+            // A Playwright route handler bypasses Firefox service-worker reloads, even
+            // for other requests. Exercise native offline navigation with no interception.
+            await context.unroute(cover);
             await context.setOffline(true);
             await page.reload({waitUntil:"domcontentloaded"});
             await appReady(page,release);
@@ -335,4 +342,54 @@ test("a withdrawn original stays withdrawn when an older tab finishes later, eve
     await expect(associated).toBeEmpty();
     expect(await read(page)).toEqual(withdrawal);
     expect(await stored(page)).toEqual(before);
+});
+
+test("a late guide cannot revive a removed novel or discard a draft in another tab",async({page,context})=>{
+    const {seed,link}=novelShelf();
+    await stubBook(context,seed,link);
+    const release=await boot(page,context,seed);
+    await page.waitForFunction(async id=>(await animeStorageVault.get(LibraryStore.CACHE))?.sources?.some(
+        ([qid,entry])=>qid===id && entry.row?.scope==="whole"),publication.qid);
+    await page.evaluate(()=>{
+        const source=window.fetch;
+        window.fetch=async(uri,options)=>{
+            const url=new URL(uri instanceof Request ? uri.url : uri,location.href);
+            if (url.hostname!=="api.mangabaka.org") return source(uri,options);
+            const reply=await source(uri,options);
+            await new Promise(resolve=>{window.finishOldGuide=resolve;});
+            window.guideDelivered=true;
+            return reply;
+        };
+    });
+    await tab(page,"works").click();
+    await studio(page).locator("[data-library-search]").fill("自訂書名不變");
+    await hub(page,"center").click();
+    await page.waitForFunction(()=>typeof window.finishOldGuide==="function");
+    const guide=studio(page).locator("[data-guides]");
+    await expect(guide).toContainText("正在核對");
+    const form=studio(page).locator('[data-form="guide"]');
+    await form.locator("..").locator("summary").click();
+    await form.locator('[name="edition"]').fill("待比較的版本");
+    await form.locator('[name="notes"]').fill("正在編輯，先保留");
+    const other=await context.newPage();
+    await other.goto("/Anime/");
+    await appReady(other,release);
+    await other.evaluate(async({id,key})=>window.runAnimeStorageWrite(()=>{
+        const works=JSON.parse(localStorage.getItem(key));
+        const novel=works.flatMap(x=>x.mediaEntries).find(x=>x.sourceId===id);
+        novel.deletedAt=new Date().toISOString();
+        localStorage.setItem(key,JSON.stringify(works));
+    }),{id:publication.qid,key:V.WORKS_KEY});
+    const afterRemoval=await stored(other);
+    await expect(guide).toContainText("收藏已變動");
+    await page.evaluate(()=>window.finishOldGuide());
+    await page.waitForFunction(()=>window.guideDelivered);
+    await expect(guide).not.toContainText("接續");
+    await expect(studio(page).locator("[data-center-group]")).toBeEmpty();
+    await expect(form.locator('[name="notes"]')).toHaveValue("正在編輯，先保留");
+    await expect(form.locator('[name="edition"]')).toHaveValue("待比較的版本");
+    await expect(form.getByRole("button",{name:"儲存個人紀錄"})).toBeDisabled();
+    await hub(page,"back-list").click();
+    await expect(hub(page,"center")).toHaveCount(0);
+    expect(await stored(page)).toEqual(afterRemoval);
 });
