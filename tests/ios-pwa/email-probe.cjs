@@ -40,7 +40,7 @@ function installEmailProbe() {
                     }
                     probe.used = true;
                     return Response.json({access_token:"local-access",refresh_token:"local-refresh",token_type:"bearer",
-                        expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user});
+                        expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user:probe.replyOwner || user});
                 }
             }
             const authenticated = new Headers(init?.headers || input.headers).get("authorization") === "Bearer local-access";

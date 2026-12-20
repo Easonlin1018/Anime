@@ -2418,8 +2418,8 @@ window.animeUiReady = (async function () {
         return response;
     }
 
-    async function submitAuthChange(action, send) {
-        const change = {controller:new AbortController(), timedOut:false};
+    async function submitAuthChange(action, send, email = "") {
+        const change = {controller:new AbortController(), timedOut:false,email:email.toLowerCase()};
         activeAuthChange = change;
         const timer = setTimeout(() => {
             change.timedOut = true;
@@ -2444,13 +2444,36 @@ window.animeUiReady = (async function () {
         }
     }
 
+    // verifyOtp saves a session before its promise resolves. Recheck the
+    // account at the actual storage boundary, even if the cross-tab event
+    // has not been delivered yet. All other SDK operations keep the same key.
+    function syncAuthStorage(storageKey) {
+        return {
+            getItem: key => localStorage.getItem(key),
+            removeItem: key => localStorage.removeItem(key),
+            setItem(key,value) {
+                const attempt = activeAuthChange;
+                if (key === storageKey && attempt?.email) {
+                    const owner = JSON.parse(value)?.user;
+                    if (!owner?.id || owner.email?.toLowerCase() !== attempt.email) throw Error("登入信箱不符。");
+                    if (queuedLoginCheck || localStorage.getItem(key) !== null) {
+                        queuedLoginCheck = true;
+                        throw Error("登入帳號已變更。");
+                    }
+                    if (attempt.controller.signal.aborted) throw new DOMException("Auth request cancelled","AbortError");
+                }
+                localStorage.setItem(key,value);
+            }
+        };
+    }
+
     function getSyncClient() {
         const config = window.ANIME_SYNC_CONFIG;
         const endpoint = new URL(config.supabaseUrl);
         if (syncClient?.origin !== endpoint.origin) {
             // Keep the Supabase SDK’s default key so previously signed-in browsers still work.
             const storageKey = syncAuthStorageKey(endpoint);
-            syncClient = {origin:endpoint.origin,client:window.supabase.createClient(config.supabaseUrl,config.anonKey,{auth:{storageKey},global:{fetch:syncFetch}})};
+            syncClient = {origin:endpoint.origin,client:window.supabase.createClient(config.supabaseUrl,config.anonKey,{auth:{storageKey,storage:syncAuthStorage(storageKey)},global:{fetch:syncFetch}})};
         }
         return syncClient;
     }
@@ -2769,6 +2792,22 @@ window.animeUiReady = (async function () {
         return renderSyncStatus("資料在同步時再次更新，請稍後重試。兩邊資料仍保留。");
     }
 
+    function revealEmailCode() {
+        requestAnimationFrame(() => {
+            if (!syncCodeStep || state.currentPage !== "sync" || document.hidden) return;
+            const block = document.getElementById("v11-sync-code-step");
+            if (!block.getClientRects().length) return;
+            const rect = block.getBoundingClientRect();
+            const nav = document.querySelector(".v11-nav").getBoundingClientRect();
+            const bottom = window.visualViewport?.height || window.innerHeight;
+            if (rect.bottom > bottom - 8 || rect.top < nav.bottom) {
+                const status = document.getElementById("v11-sync-status").getBoundingClientRect();
+                const offset = rect.bottom - status.top <= bottom - nav.bottom - 16 ? status.top : rect.top;
+                window.scrollTo({top:window.scrollY + offset - nav.bottom - 8,behavior:"instant"});
+            }
+        });
+    }
+
     async function handleSync(action, {automatic = false} = {}) {
         if (automatic && waitForManualSyncAfterLogin) return;
         if (syncAction) {
@@ -2806,7 +2845,7 @@ window.animeUiReady = (async function () {
                         queuedLoginCheck = true;
                         return;
                     }
-                    const accepted = await submitAuthChange("code",() => client.auth.verifyOtp({email,token,type:"email"}))
+                    const accepted = await submitAuthChange("code",() => client.auth.verifyOtp({email,token,type:"email"}),email)
                         .catch(error => {
                             if (error?.status === 429) {
                                 renderSyncStatus("驗證次數過多，請稍後再試。");
@@ -2833,7 +2872,8 @@ window.animeUiReady = (async function () {
                     client.auth.signInWithOtp({email,options:{emailRedirectTo:redirect.href}}));
                 if (!sent || queuedLoginCheck) return;
                 syncCodeStep = true;
-                return renderSyncStatus("登入信已寄出。請回到這裡輸入驗證碼。");
+                renderSyncStatus(syncStandalone ? "登入信已寄出。別點連結，回原 App 輸入驗證碼。" : "登入信已寄出。請回到這裡輸入驗證碼。");
+                return revealEmailCode();
             }
             if (action === "logout") {
                 renderSyncStatus("正在登出…");
@@ -2898,7 +2938,8 @@ window.animeUiReady = (async function () {
         document.querySelector('[data-sync="code"]').click();
     });
     window.addEventListener("pagehide",() => { syncCodeField.value = ""; });
-    if (navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)").matches) {
+    const syncStandalone = navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)").matches;
+    if (syncStandalone) {
         document.getElementById("v11-sync-code-guide").textContent = "主畫面 App 請用驗證碼登入。別點信中連結，以免開到其他瀏覽器。";
     }
     syncUIReady = true;

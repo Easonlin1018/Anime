@@ -212,3 +212,67 @@ for(const after of ["timeout","different session"])test("stalled code response c
         await checkIdle(page,before);
     }finally{await home.close();}
 });
+
+test("a code response for a different mailbox must never become the saved session",async({browser})=>{
+    const home=await isolated(browser);
+    try {
+        const {page,status,before}=await open(home);
+        await request(page);
+        await page.evaluate(()=>emailProbe.replyOwner={id:"other",email:"other@example.invalid"});
+        await page.locator("#v11-sync-code").fill(code);
+        await page.getByRole("button",{name:"驗證並登入"}).tap();
+        await expect(status).toContainText("登入尚未確認");
+        await expect(page.locator('[data-sync="sync"]')).toBeHidden();
+        expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBeNull();
+        await checkIdle(page,before);
+        await page.reload();
+        await expect(status).toContainText("尚未登入");
+    }finally{await home.close();}
+});
+
+test("a different session saved before its change notification wins over a pending email login",async({browser})=>{
+    const home=await isolated(browser);
+    try{
+        const {page,status,before}=await open(home);
+        await request(page);
+        await page.evaluate(()=>emailProbe.stall=true);
+        await page.locator("#v11-sync-code").fill(code);
+        await page.getByRole("button",{name:"驗證並登入"}).tap();
+        await page.waitForFunction(()=>!!emailProbe.resume);
+        // The shared key has changed but the asynchronous storage event is still queued.
+        const saved=await page.evaluate(key=>{
+            const different=JSON.stringify({access_token:"second-account",refresh_token:"local-alt",
+                token_type:"bearer",user:{id:"second"},expires_at:Math.floor(Date.now()/1000)+3600});
+            localStorage.setItem(key,different);
+            emailProbe.resume();
+            return different;
+        },key);
+        await expect(status).toContainText("無法核對登入");
+        expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe(saved);
+        await checkIdle(page,before);
+    }finally{await home.close();}
+});
+
+test("the smallest Home Screen reveals the code input and action without raising the keyboard",async({browser})=>{
+    const home=await isolated(browser);
+    try{
+        const page=await home.newPage();
+        await page.setViewportSize({width:320,height:500});
+        await page.addInitScript(()=>localStorage.setItem("anime_tracker_appearance_theme","paper"));
+        await page.goto("/Anime/");
+        await page.getByRole("button",{name:"資料管理",exact:true}).tap();
+        await page.getByRole("button",{name:"前往雲端同步"}).tap();
+        await expect(page.locator("#v11-sync-status")).toContainText("尚未登入");
+        await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
+        await request(page);
+        await expect(page.locator("#v11-sync-status")).toContainText("別點連結");
+        for(const selector of ["#v11-sync-status","#v11-sync-code",'[data-sync="code"]']){
+            await expect.poll(()=>page.locator(selector).evaluate(el=>{
+                const rect=el.getBoundingClientRect();
+                return rect.top>=document.querySelector(".v11-nav").getBoundingClientRect().bottom &&
+                    rect.bottom<=window.innerHeight && rect.left>=0 && rect.right<=window.innerWidth;
+            })).toBe(true);
+        }
+        await expect(page.locator("#v11-sync-code")).not.toBeFocused();
+    }finally{await home.close();}
+});
