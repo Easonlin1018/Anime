@@ -57,17 +57,22 @@ final class HomeScreenTests: XCTestCase {
         )
         attach("02-install-as-web-app")
         readyAddButton.tap()
-        // SpringBoard can be reached before Safari has finished adding the icon.
-        // Only retry Add if the same native installation sheet is still open.
-        if !openAsWebApp.waitForNonExistence(timeout: 10), openAsWebApp.exists {
-            try dismissQuickPathOnboarding(in: safari)
-            if safari.state == .runningForeground, openAsWebApp.exists, openAsWebApp.value as? String == "1",
-                addButton.exists, addButton.isEnabled, addButton.isHittable {
-                print("ANIME_QA_INSTALL_RETRY native Add sheet is still open")
-                addButton.tap()
+        // Once the native sheet disappears Safari may hand off to SpringBoard.
+        // Querying that dismissed sheet again can stall the accessibility service.
+        if !openAsWebApp.waitForNonExistence(timeout: 10) {
+            if openAsWebApp.exists {
+                try dismissQuickPathOnboarding(in: safari)
+                if safari.state == .runningForeground, openAsWebApp.exists, openAsWebApp.value as? String == "1",
+                    addButton.exists, addButton.isEnabled, addButton.isHittable {
+                    print("ANIME_QA_INSTALL_RETRY native Add sheet is still open")
+                    addButton.tap()
+                }
+            }
+            guard openAsWebApp.waitForNonExistence(timeout: 12) else {
+                XCTFail("The native Add to Home Screen sheet did not close. " + safari.debugDescription)
+                return
             }
         }
-        XCTAssertTrue(openAsWebApp.waitForNonExistence(timeout: 12), safari.debugDescription)
         print("ANIME_QA_INSTALL_SHEET_CLOSED")
         try await launchFromHome(in: springboard, candidates: candidates,
             iconScreenshot: "03-installed-home-screen-icon", windowScreenshot: "04-first-web-app-window")

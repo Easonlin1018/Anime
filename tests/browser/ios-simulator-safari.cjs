@@ -1464,7 +1464,8 @@ async function main() {
             try {
                 execFileSync("xcrun",["simctl","spawn",report.simulator.udid,"log","show","--last","8m","--style","compact",
                     "--predicate",'process == "MobileSafari" OR process BEGINSWITH "com.apple.WebKit"'],{
-                    timeout:25_000, killSignal:"SIGKILL", stdio:["ignore",fd,"pipe"]
+                    // A busy simulator can need more than 25 seconds to read eight minutes of logs.
+                    timeout:90_000, killSignal:"SIGKILL", stdio:["ignore",fd,"pipe"]
                 });
             } finally {
                 closeSync(fd);
