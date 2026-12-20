@@ -382,7 +382,8 @@
         let year = today;
         let tab = "recap", friendId = null;
         let inputText = "", outputText = "", consentVersion = 0;
-        let pending = false, disposed = false;
+        let pending = false, disposed = false, stale = false;
+        let invalidateView = () => {};
         const live = () => !disposed && !ctx.signal?.aborted;
         const clearUrls = () => {
             for (const url of objectUrls) view.URL.revokeObjectURL(url);
@@ -392,6 +393,7 @@
             disposed = true;
             clearUrls();
             ctx.signal?.removeEventListener("abort",cleanup);
+            root.removeEventListener("library-shelf-changed",shelfChanged);
         };
         ctx.signal?.addEventListener("abort",cleanup,{ once:true });
 
@@ -435,27 +437,48 @@
             }
             return metrics;
         }
-        function linkTo(blob, filename, title) {
+        function prepareDownload(blob, filename, title) {
             const url = view.URL.createObjectURL(blob);
             objectUrls.add(url);
             const link = el("a","lib-btn",title);
-            link.href = url;
-            link.download = filename;
-            return link;
+            // Keep the blob URL out of the link that can be opened or saved
+            // from a context menu. Only a checked activation starts a download.
+            link.href = "#";
+            link.addEventListener("click",event => {
+                event.preventDefault();
+                if (!link.isConnected || !checkCurrent() || !objectUrls.has(url)) return;
+                const target = el("a");
+                target.href = url;
+                target.download = filename;
+                doc.body.append(target);
+                target.click();
+                target.remove();
+                checkCurrent();
+            });
+            return { link,url };
+        }
+        function guardPreview(node, events) {
+            for (const name of events) {
+                node.addEventListener(name,event => {
+                    if (!node.isConnected || !checkCurrent()) event.preventDefault();
+                });
+            }
         }
         async function save(next) {
             await ctx.save(normalize(next));
             state = normalize(next);
         }
-        async function run(trigger, announce, action) {
-            if (pending || !live()) return;
+        async function run(trigger, announce, action, sharesLibrary = false) {
+            if (pending || !live() || (sharesLibrary && !checkCurrent())) return;
             pending = true;
             trigger.disabled = true;
             try { await action(); }
-            catch (error) { announce(error?.message || "這次操作未完成。",true); }
+            catch (error) {
+                if (!sharesLibrary || checkCurrent()) announce(error?.message || "這次操作未完成。",true);
+            }
             finally {
                 pending = false;
-                if (live()) trigger.disabled = false;
+                if (live()) trigger.disabled = sharesLibrary && stale;
             }
         }
         function profile(name, nextRevision = false) {
@@ -494,13 +517,44 @@
 
         const nav = el("nav","lib-switch");
         nav.setAttribute("aria-label","足跡");
+        const staleNotice = el("p","lib-status lib-alert");
+        staleNotice.setAttribute("role","status");
+        staleNotice.hidden = true;
         const body = el("div","lib-stack");
         const tabs = new Map([["recap","年度回顧"],["image","分享圖片"],["friends","好友書單"]].map(([key,title]) =>
             [key,button(title,() => { if (!pending) { tab = key; render(); } })]));
         nav.append(...tabs.values());
-        root.replaceChildren(nav,body);
+        root.replaceChildren(nav,staleNotice,body);
+        root.addEventListener("library-shelf-changed",shelfChanged);
+
+        function invalidateLibrary() {
+            if (stale) return;
+            stale = true;
+            consentVersion++;
+            selected.clear();
+            ratings.clear();
+            outputText = "";
+            clearUrls();
+            staleNotice.hidden = false;
+            staleNotice.textContent = "收藏或歷史紀錄已更新，分享內容已清除。請重新開啟足跡，核對後再分享。";
+            invalidateView();
+        }
+        function checkCurrent() {
+            if (!live() || stale) return false;
+            if (typeof ctx.isCurrent !== "function") return true;
+            try { if (ctx.isCurrent() === true) return true; }
+            catch { /* Treat an unreadable snapshot as stale. */ }
+            invalidateLibrary();
+            return false;
+        }
+        function shelfChanged() {
+            if (!live()) return;
+            if (typeof ctx.isCurrent === "function") checkCurrent();
+            else invalidateLibrary();
+        }
 
         function showRecap() {
+            if (stale) return;
             const recap = buildRecap(data,year);
             const overview = section(`${year} 年度回顧`,"以台北時間整理本機已有的觀看和閱讀紀錄。");
             const dates = el("div","lib-form");
@@ -524,6 +578,7 @@
             }
             badges.append(grid);
             body.append(overview,collection,badges);
+            invalidateView = () => body.replaceChildren();
         }
 
         function showImage() {
@@ -554,30 +609,43 @@
                 const trigger = button(title,() => run(trigger,announce,async () => {
                     const requestedName = draftName, requestedYear = year;
                     const blob = await generate(type);
-                    if (!live() || draftName !== requestedName || year !== requestedYear) return;
+                    if (!checkCurrent() || draftName !== requestedName || year !== requestedYear) return;
                     clearUrls();
                     const filename = type === "card" ? "anime-tracker-card.png" : `anime-tracker-${year}-recap.png`;
-                    const download = linkTo(blob,filename,"下載 PNG");
+                    const { link,url } = prepareDownload(blob,filename,"下載 PNG");
                     const preview = el("img","lib-image");
-                    preview.src = download.href;
+                    preview.src = url;
                     preview.alt = title.replace("製作","") + "預覽";
+                    guardPreview(preview,["contextmenu","dragstart"]);
                     const tools = el("div","lib-actions");
-                    tools.append(download);
+                    tools.append(link);
                     const file = new view.File([blob],filename,{ type:"image/png" });
                     const metadata = { files:[file],title:preview.alt };
                     if (typeof view.navigator.share === "function" && view.navigator.canShare?.(metadata)) {
-                        tools.append(button("系統分享",() => {
-                            view.navigator.share(metadata).catch(error => {
-                                if (error?.name !== "AbortError") announce("分享面板無法開啟，仍可下載 PNG。",true);
-                            });
+                        tools.append(button("系統分享",async () => {
+                            if (!preview.isConnected || !checkCurrent()) return;
+                            try {
+                                await view.navigator.share(metadata);
+                                checkCurrent();
+                            } catch (error) {
+                                if (checkCurrent() && error?.name !== "AbortError") announce("分享面板無法開啟，仍可下載 PNG。",true);
+                            }
                         },"lib-primary"));
                     }
                     image.replaceChildren(preview,tools);
                     announce("圖片已建立。");
-                }),"lib-primary");
+                },true),"lib-primary");
                 return trigger;
             }
-            actions.append(previewButton("製作個人名片","card"),previewButton("製作年度回顧","recap"),storedName);
+            const card = previewButton("製作個人名片","card");
+            const recap = previewButton("製作年度回顧","recap");
+            actions.append(card,recap,storedName);
+            invalidateView = () => {
+                image.replaceChildren();
+                card.disabled = recap.disabled = true;
+                announce("");
+            };
+            if (stale) invalidateView();
             body.append(block);
         }
 
@@ -604,6 +672,10 @@
             const selectedWorkCount = () => { chosenCount.textContent = `已選 ${selected.size} 部作品，${ratings.size} 筆評分`; };
             let shown = 20;
             function renderChoices() {
+                if (stale) {
+                    chooser.replaceChildren();
+                    return;
+                }
                 const query = search.value.toLocaleLowerCase("zh-TW").trim();
                 const matches = choices.filter(choice => choice.work.title.toLocaleLowerCase("zh-TW").includes(query));
                 const lines = matches.slice(0,shown).map(choice => {
@@ -644,20 +716,24 @@
             exportBlock.append(exportForm);
             const announce = statusLine(exportBlock);
             function showExchange() {
-                if (!outputText) return;
+                if (!outputText || stale) return;
                 clearUrls();
                 const label = el("label","","書單交換文字"), text = el("textarea");
                 text.value = outputText;
                 text.readOnly = true;
                 text.rows = 4;
+                guardPreview(text,["copy","contextmenu","dragstart"]);
                 label.append(text);
                 const actions = el("div","lib-actions");
-                actions.append(linkTo(new view.Blob([outputText],{type:"application/json"}),"anime-tracker-friends.json","下載好友書單"),
+                const { link } = prepareDownload(new view.Blob([text.value],{type:"application/json"}),"anime-tracker-friends.json","下載好友書單");
+                actions.append(link,
                     button("複製書單文字",async () => {
+                        if (!text.isConnected || !checkCurrent()) return;
                         try {
-                            await view.navigator.clipboard.writeText(outputText);
-                            announce("已複製書單。");
+                            await view.navigator.clipboard.writeText(text.value);
+                            if (checkCurrent() && text.isConnected) announce("已複製書單。");
                         } catch {
+                            if (!checkCurrent() || !text.isConnected) return;
                             text.focus();
                             text.select();
                             announce("書單文字已選取，可使用裝置的複製功能。");
@@ -671,7 +747,7 @@
                 const packet = createExchange(nextProfile,choices,selected,ratings);
                 const version = consentVersion;
                 await save({ ...state,profile:nextProfile });
-                if (!live()) return;
+                if (!checkCurrent()) return;
                 if (version !== consentVersion) {
                     announce("分享選擇已更新，請重新建立書單。");
                     return;
@@ -679,7 +755,7 @@
                 outputText = JSON.stringify(packet);
                 showExchange();
                 announce(`已建立第 ${packet.revision} 版書單，可下載或複製給好友。`);
-            }),"lib-primary");
+            },true),"lib-primary");
             controls.append(create);
             showExchange();
 
@@ -692,6 +768,10 @@
             textarea.maxLength = maxPacketBytes;
             textarea.value = inputText;
             textarea.addEventListener("input",() => { inputText = textarea.value; });
+            exportBlock.querySelector(".lib-head").append(button("接收書單",() => {
+                textarea.scrollIntoView({ block:"center" });
+                textarea.focus({ preventScroll:true });
+            },"lib-quiet"));
             fileLabel.append(file);
             textLabel.append(textarea);
             importForm.append(fileLabel,textLabel,importActions);
@@ -749,7 +829,8 @@
                         renderFriendsList();
                         friendStatus("已移除好友。");
                     }),"lib-danger");
-                    actions.append(button("比較我勾選的作品",() => {
+                    const compare = button("比較我勾選的作品",() => {
+                        if (!checkCurrent()) return;
                         const comparison = compareWorks(selectWorks(choices,selected,ratings),friend);
                         const heading = el("p","lib-meta",`共同作品 ${comparison.shared.length} 部 · 共同評分 ${comparison.ratedCount} 部`);
                         const scoreLabel = el("p","lib-note",comparison.match === null
@@ -761,24 +842,37 @@
                                 ? ` · 我 ${work.localRating} 分 · 好友 ${work.friendRating} 分` : "")));
                         }
                         result.replaceChildren(heading,scoreLabel,titles);
-                    }),remove);
+                    });
+                    compare.disabled = stale;
+                    actions.append(compare,remove);
                     card.append(detail,actions,result);
                     return card;
                 });
                 friendList.replaceChildren(...(cards.length ? cards : [el("p","lib-empty","還沒有好友書單。")]));
             }
-            renderFriendsList();
+            invalidateView = () => {
+                clearExchange();
+                renderChoices();
+                selectedWorkCount();
+                renderFriendsList();
+                create.disabled = search.disabled = true;
+                announce("");
+            };
+            if (stale) invalidateView();
+            else renderFriendsList();
             body.append(exportBlock,imports,friendsBlock);
         }
 
         function render() {
             clearUrls();
+            invalidateView = () => {};
             for (const [key,node] of tabs) node.setAttribute("aria-pressed",String(key === tab));
             body.replaceChildren();
             if (tab === "recap") showRecap();
             else if (tab === "image") showImage();
             else showFriends();
         }
+        checkCurrent();
         render();
         return cleanup;
     }
