@@ -377,3 +377,33 @@ test("a damaged work tree or contradicting mirrors cannot be validated as a comp
         assert.equal(newDevice.works.find(item=>item.workId===work.workId).mediaEntries[0].id,manga.id);
     }
 });
+
+test("typed book IDs cannot transfer retained history, reading progress or notes to a conflicting source", () => {
+    for (const seed of [8800137,8808394]) for (const mediaType of ["manga","novel"]) {
+        const workId = "container-"+seed, id = "local-"+seed;
+        const source = mediaType==="manga" ? "anilist" : "wikidata";
+        const book = (key,notes) => ({id,mediaType,source,sourceId:(mediaType==="manga"?"":"Q")+key,
+            currentChapter:12,currentVolume:3,notes,title:"同名",createdAt:time,updatedAt:time});
+        const data = entry => ({animeList:[],works:[{workId,title:"自訂群組",titleManuallyEdited:true,createdAt:time,
+            updatedAt:time,mediaEntries:[entry]}]});
+        const history = mediaType==="manga" ? [{id:"read",workId,mediaId:id,deltaChapters:1,timestamp:time}] : [];
+        const current = {...data(book(seed,"A 的筆記")),mangaReadHistory:history};
+        const before = structuredClone(current);
+        const file = key => V.createBackup(data(book(key,"B 的筆記")),{preserveStoredRecords:true});
+        const full = file(seed+1);
+        assert.deepEqual(V.importBackup(current,full,"replace").mangaReadHistory,[]);
+        for (const flat of [false,true]) for (const mode of ["merge","replace"]) {
+            const partial = key => {
+                const archive = file(key);
+                delete archive[V.MANGA_HISTORY_KEY];
+                if (flat) delete archive.works;
+                return V.validateBackup(JSON.stringify(archive)).normalized;
+            };
+            assert.throws(()=>V.importBackup(current,partial(seed+1),mode),/身分|衝突/u);
+            const result = V.importBackup(current,partial(seed),mode);
+            assert.deepEqual(result.mangaReadHistory,history);
+            assert.equal(result.works[0].mediaEntries[0].sourceId,before.works[0].mediaEntries[0].sourceId);
+        }
+        assert.deepEqual(current,before);
+    }
+});

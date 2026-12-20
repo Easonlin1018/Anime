@@ -5423,6 +5423,31 @@
         for (const row of [...incoming,...animeEntries(incomingWorks)]) observe(row,false);
     }
 
+    function protectRetainedBookOwners(local, incoming) {
+        // Media IDs are also used outside Work objects, for reading history and
+        // bookshelf links. Never carry those references between unrelated books.
+        const collect = (works, map, compare) => {
+            for (const work of arrayOf(works)) for (const entry of arrayOf(work.mediaEntries)) {
+                if (!["manga","novel"].includes(entry.mediaType) || !backupId(entry.id)) continue;
+                const key = JSON.stringify([entry.mediaType,String(entry.id)]);
+                if (compare && !map.has(key)) continue;
+                const owner = map.get(key) || {anilist:new Set(),wikidata:new Set(),invalid:false,linked:false};
+                map.set(key,owner);
+                const claims = mangaProviderClaims(entry);
+                for (const source of ["anilist","wikidata"]) for (const id of claims[source]) owner[source].add(id);
+                owner.invalid ||= claims.conflict;
+                owner.linked ||= !!(claims.anilist.size && claims.wikidata.size && verifiedStoredMangaProvider(entry));
+                if (compare && (owner.invalid || owner.anilist.size > 1 || owner.wikidata.size > 1 ||
+                        (!owner.linked && owner.anilist.size && owner.wikidata.size))) {
+                    throw Error("漫畫或輕小說的來源識別碼與已有收藏衝突，請核對作品身分。");
+                }
+            }
+        };
+        const owners = new Map();
+        collect(local,owners,false);
+        collect(incoming,owners,true);
+    }
+
     function importBackup(current, backup, mode = "merge") {
         const { normalized:supplied, projectedWorks } = inspectAnimeBackup(backup);
         const replaces = field => mode === "replace" && hasBackupField(supplied,field);
@@ -5440,8 +5465,11 @@
             // A synthesized flat owner has no independent title or manual metadata.
             return normalizeWork(owner ? {...owner,mediaEntries:work.mediaEntries} : work);
         });
-        if (!hasBackupField(supplied,"works") || !hasBackupField(supplied,"watchHistory")) {
+        if (!replaces("works") || !replaces("watchHistory")) {
             protectRetainedAnimeOwners(currentAnime,current.works,incoming,incomingWorks);
+        }
+        if (!replaces("works") || !replaces(MANGA_HISTORY_KEY)) {
+            protectRetainedBookOwners(current.works,incomingWorks);
         }
         const represented = new Set(incomingWorks.flatMap(work => work.mediaEntries
             .filter(entry => entry.mediaType === "anime").map(entry => String(entry.id))));
