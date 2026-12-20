@@ -12,7 +12,7 @@ const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
-    "index.html": "2faa4db1135b3f473c875dd1b7debc9eaa767f927c414b63831e5dfcabb44512",
+    "index.html": "57a0bafd72bcf6581a2b1d991cbd53dbbab836752f0c5f261ba5e52fdd4dbc36",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "d3fdb961370d7c05904450dab775846219307947819daea439b5e8eaa43330e4",
     "v11-ui.js": "56d5994ff8896ee97d2b5281effc695d2322857e81c4ece1e433683244ba112c",
