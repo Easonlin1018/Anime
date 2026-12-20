@@ -21,9 +21,30 @@ const seed = {
 
 async function open(page) {
     await page.goto("/Anime/",{waitUntil:"domcontentloaded"});
-    const release = await page.locator('meta[name="anime-shell-release"]').getAttribute("content");
+    const navigation = await page.waitForFunction(() => {
+        const release = document.querySelector('meta[name="anime-shell-release"]')?.content;
+        if (release) return {release};
+        if (document.getElementById("startup-retry")?.hidden === false) {
+            return {error:document.getElementById("startup-status")?.textContent || "Startup stopped"};
+        }
+        return false;
+    },null,{timeout:20_000});
+    const {release,error} = await navigation.jsonValue();
+    await navigation.dispose();
+    expect(error,"The initial app navigation must reach the verified shell").toBeUndefined();
     await appReady(page,release);
-    await page.waitForFunction(() => window.LibraryStudio && window.CrossMediaTracker);
+    await page.waitForFunction(() => window.LibraryStudio && window.CrossMediaTracker,null,{timeout:15_000});
+}
+
+async function expectWritable(page) {
+    const startup = await page.evaluate(async () => {
+        await window.animeStorageReady;
+        const {persisted,recoveryPending,warnings} = window.__ANIME_STARTUP_STORAGE__ || {};
+        return {persisted,recoveryPending,warnings,controlled:Boolean(navigator.serviceWorker.controller)};
+    });
+    expect(startup,"Both live tabs must finish startup with writable storage").toMatchObject({
+        persisted:true,recoveryPending:false,controlled:true
+    });
 }
 
 async function openReader(page, tab) {
@@ -46,8 +67,13 @@ const staleNotice = /分享內容已清除.*核對後再分享/u;
 
 test("deleting a shared work in another tab clears the old packet and keeps import text",async ({page,context,baseURL}) => {
     await seedLibrary(context,baseURL);
+    // Finish first-time installation before exercising two live tabs.
+    await open(page);
+    await expectWritable(page);
     const other = await context.newPage();
-    await Promise.all([open(page),open(other)]);
+    await open(other);
+    await expectWritable(other);
+    await expectWritable(page);
     other.on("dialog",dialog => dialog.accept());
     await openReader(page,"好友書單");
     await page.getByLabel(title + "（動畫）",{exact:true}).check();
@@ -62,6 +88,10 @@ test("deleting a shared work in another tab clears the old packet and keeps impo
     await paste.fill("正在輸入的好友資料");
 
     await other.evaluate(({id,sourceId}) => window.deleteAnime(id,sourceId),{id,sourceId});
+    await expect.poll(() => other.evaluate(({key,id}) => {
+        const rows = JSON.parse(localStorage.getItem(key) || "[]");
+        return rows.some(row => row.id === id && Boolean(row.deletedAt));
+    },{key:V.STORAGE_KEY,id}),{message:"The second tab must persist the deletion"}).toBe(true);
     await expect(page.getByText(staleNotice)).toBeVisible();
     await expect(exchange).toHaveCount(0);
     await expect(page.getByRole("link",{name:"下載好友書單"})).toHaveCount(0);
