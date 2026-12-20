@@ -8,10 +8,11 @@ const modules = {hub:require(root+"library-core.js"),books:require(root+"library
 
 function vault() {
     return {
-        value:undefined,writes:0,quota:false,
+        value:undefined,writes:0,attempts:0,quota:false,
         async get(key){assert.equal(key,Store.KEY);return structuredClone(this.value);},
         async update(key,fn) {
             assert.equal(key,Store.KEY);
+            this.attempts++;
             const next = fn(structuredClone(this.value));
             if (this.quota) throw new DOMException("full","QuotaExceededError");
             this.value = structuredClone(next);
@@ -42,6 +43,114 @@ test("書房不把空讀取寫回，備份少任何區塊、必要欄位、含�
     assert.throws(()=>db.preview(JSON.stringify(file).slice(0,-1)));
     assert.deepEqual(raw,disk.value);
     assert.equal(disk.writes,1);
+});
+
+async function fillPrivateLibrary(db) {
+    const key = JSON.stringify(["manga","local-book","2026-04-07T00:00:00.000Z"]);
+    const book = {key,title:"藏書標題",region:"TW",edition:"一般版",volume:16};
+    await db.save("books",{
+        ...db.state("books"),
+        bookmarks:[
+            {...book,id:"linked",position:"page",location:"57",note:"我的讀書筆記"},
+            {...book,id:"manual",key:undefined,position:"chapter",location:"序章",note:"舊的手動書籤"}
+        ],
+        copies:[{...book,id:"owned",format:"paper",isbn:"9786264453592",purchasedOn:"2026-04-07",cents:25000}],
+        watches:[{...book,id:"reminder",event:"release",date:"2026-04-07",source:"personal"}],
+        ranges:[{...book,id:"range",through:16}]
+    });
+    await db.save("hub",{
+        ...withItem(db),enabled:false,links:[[key,"anime:local"]],
+        minutes:[{key,value:24}],guides:[{key,edition:"台版",unit:"volume",end:4,url:"",notes:"接續筆記",day:"2026-08-10"}]
+    });
+    await db.save("explore",{version:1,entries:[
+        {id:"reading",kind:"webtoon",title:"同書房網漫",key,notes:"我的探索筆記",reminderDate:"2026-08-15"}
+    ]});
+    await db.save("reader",{
+        profile:{id:"1b320956-6479-4d8f-819b-41908369de9e",name:"自己的暱稱",revision:0},
+        friends:[{format:"anime-tracker-friend-v1",id:"2c20c458-5060-4395-b08d-03497b87f20d",name:"朋友",revision:1,
+            works:[{kind:"anime",provider:"anilist",id:"15",title:"明確分享的作品"}]}]
+    });
+    return key;
+}
+
+test("備份與還原確認拒絕會靜默改值或丟失巢狀欄位的資料，完全不發起儲存",async()=>{
+    const disk = vault(), db = Store.create(disk,modules);
+    await db.load();
+    const key = await fillPrivateLibrary(db);
+    const original = db.backup(), previous = structuredClone(disk.value);
+    const attempts = disk.attempts;
+    for (const change of [
+        data => {delete data.books.bookmarks[0].key;},
+        data => {delete data.books.bookmarks[1].key;},
+        data => {delete data.books.bookmarks[0].note;},
+        data => {delete data.books.copies[0].key;},
+        data => {delete data.books.watches[0].key;},
+        data => {delete data.books.ranges[0].key;},
+        data => {data.books.copies[0].key = " " + key + " ";},
+        data => {data.books.copies[0].privateNote = "輸出未定義的內容";},
+        data => {data.hub.minutes[0].privateNote = "時長備註";},
+        data => {data.hub.guides[0].privateNote = "指南備註";},
+        data => {data.hub.links[0].reverse();},
+        data => {delete data.explore.entries[0].key;},
+        data => {delete data.explore.entries[0].reminderDate;},
+        data => {data.explore.entries[0].hiddenNotes = "另一筆探索筆記";},
+        data => {data.reader.friends[0].works[0].title += " ";}
+    ]) {
+        const damaged = structuredClone(original);
+        change(damaged.data);
+        assert.throws(()=>db.preview(JSON.stringify(damaged)),/完整/u,change.toString());
+        // A previously opened preview must still pass the same check before touching storage.
+        const moved = db.preview(original);
+        change(moved.data);
+        assert.throws(()=>db.restore(moved),/完整/u,change.toString());
+        assert.deepEqual(disk.value,previous);
+        assert.equal(disk.attempts,attempts);
+    }
+    assert.throws(()=>db.preview({...original,privateDraft:{note:"未支援的私人備註"}}),/完整/u);
+    assert.equal(db.previous,undefined);
+    assert.equal(db.state("books").bookmarks[0].key,key);
+});
+
+test("跨裝置接受重排的物件鍵與明示的空連結，只剝離結構完整的公開書目快取",async()=>{
+    const fromDisk = vault(), source = Store.create(fromDisk,modules);
+    const toDisk = vault(), target = Store.create(toDisk,modules);
+    await Promise.all([source.load(),target.load()]);
+    const key = await fillPrivateLibrary(source);
+    const original = source.backup();
+    assert.equal(original.data.books.bookmarks[1].key,"");
+    const raw = structuredClone(original);
+    raw.data.books.catalog = modules.books.normalize({catalog:[{
+        qid:"Q48751907",kind:"novel",revision:96107315,checkedAt:1750000000000,
+        rows:[{region:"TW",edition:"一般版",volume:16,format:"paper",date:"2026-04-07",isbn:"9786264453592",publisher:"台灣角川"}]
+    }]}).catalog;
+    const order = (_,value) => value && typeof value === "object" && !Array.isArray(value)
+        ? Object.fromEntries(Object.entries(value).reverse()) : value;
+    const reversed = "\uFEFF" + JSON.stringify(raw,order,2);
+    const invalidCache = structuredClone(raw);
+    invalidCache.data.books.catalog[0].rows[0].privateNote = "這不是公開快取欄位";
+    assert.throws(()=>target.preview(invalidCache),/完整/u);
+    assert.equal(toDisk.attempts,0);
+    const staged = target.preview(reversed);
+    assert.deepEqual(staged.data,original.data);
+    assert.equal(toDisk.attempts,0);
+    await target.restore(staged);
+    const reopened = Store.create(toDisk,modules);
+    await reopened.load();
+    assert.deepEqual(reopened.backup().data,original.data);
+    assert.equal(reopened.state("books").bookmarks[0].key,key);
+    assert.equal(reopened.state("books").bookmarks[1].key,"");
+    assert.equal(reopened.state("books").catalog.length,0);
+    assert.equal(toDisk.writes,1);
+
+    // An old device record can omit its manual key. Reading it only normalizes memory;
+    // exports from that device include the explicit empty key and remain portable.
+    delete fromDisk.value.data.books.bookmarks[1].key;
+    const oldAttempts = fromDisk.attempts;
+    const legacy = Store.create(fromDisk,modules);
+    await legacy.load();
+    assert.equal(fromDisk.attempts,oldAttempts);
+    assert.equal(Object.hasOwn(fromDisk.value.data.books.bookmarks[1],"key"),false);
+    assert.deepEqual(reopened.preview(JSON.stringify(legacy.backup())).data,original.data);
 });
 
 test("舊分頁的資料寫入與過期預覽不能覆蓋新資料，驗證雙向切換和冷重開",async()=>{

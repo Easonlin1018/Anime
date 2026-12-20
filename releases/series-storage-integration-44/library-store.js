@@ -18,6 +18,18 @@
         if (new Blob([JSON.stringify(x)]).size > 8 * 1024 * 1024) throw Error("書房資料超過 8 MB，請精簡後再儲存。");
     };
 
+    function sameBackupJSON(actual, expected) {
+        if (actual === expected) return true;
+        if (Array.isArray(actual) || Array.isArray(expected)) {
+            return Array.isArray(actual) && Array.isArray(expected) && actual.length === expected.length
+                && actual.every((value,index) => sameBackupJSON(value,expected[index]));
+        }
+        if (!isRecord(actual) || !isRecord(expected)) return false;
+        const keys = Object.keys(actual);
+        return keys.length === Object.keys(expected).length
+            && keys.every(key => Object.hasOwn(expected,key) && sameBackupJSON(actual[key],expected[key]));
+    }
+
     function create(vault,modules,{writable = () => true,onChange = () => {}} = {}) {
         let current = null, opening, queue = Promise.resolve();
         // Initial empty sections are constructed locally. Never supply missing keys for backups or stored rows.
@@ -35,6 +47,18 @@
             checkSize(clean);
             return clean;
         };
+
+        const withoutPublicCatalog = data => modules.books.withoutCatalog
+            ? {...data,books:modules.books.withoutCatalog(data.books)} : data;
+
+        function validateBackupData(data) {
+            // Normalizers may supply defaults for old local data. An exported file must
+            // still represent every field it would write after canonical JSON serialization.
+            const canonical = copy(normalize(data));
+            if (!sameBackupJSON(data,canonical)) error();
+            return withoutPublicCatalog(canonical);
+        }
+
         const empty = () => ({revision:0,data:Object.fromEntries(sections.map(k => [k,modules[k].normalize({})]))});
         function read(record) {
             if (record === undefined) return empty();
@@ -95,26 +119,24 @@
         }
         function preview(raw) {
             let input;
-            try { input = typeof raw === "string" ? JSON.parse(raw.replace(/^\uFEFF/u,"")) : raw; }
+            try { input = typeof raw === "string" ? JSON.parse(raw.replace(/^\uFEFF/u,"")) : copy(raw); }
             catch { error(); }
-            if (input?.schema !== SCHEMA || typeof input.exportedAt !== "string" ||
+            if (!isRecord(input) || Object.keys(input).length !== 3 || input.schema !== SCHEMA || typeof input.exportedAt !== "string" ||
                 !Number.isFinite(Date.parse(input.exportedAt))) error();
-            const data = normalize(input.data);
-            if (modules.books.withoutCatalog) data.books = modules.books.withoutCatalog(data.books);
-            // Stored profiles and catalogues never become trusted just because a backup supplied them.
-            return {revision:current?.revision,exportedAt:input.exportedAt,data};
+            return {revision:current?.revision,exportedAt:input.exportedAt,data:validateBackupData(input.data)};
         }
         function backup() {
             if (!current) error();
-            const data = copy(current.data);
-            if (modules.books.withoutCatalog) data.books = modules.books.withoutCatalog(data.books);
-            return {schema:SCHEMA,exportedAt:new Date().toISOString(),data};
+            return {schema:SCHEMA,exportedAt:new Date().toISOString(),data:withoutPublicCatalog(copy(current.data))};
         }
         function restore(proposed) {
-            const data = normalize(proposed.data);
-            if (modules.books.withoutCatalog) data.books = modules.books.withoutCatalog(data.books);
+            const revision = proposed?.revision;
+            let input;
+            try { input = copy(proposed?.data); }
+            catch { error(); }
+            const data = validateBackupData(input);
             return commit(live => {
-                if (proposed.revision !== live.revision) conflict();
+                if (revision !== live.revision) conflict();
                 return {data,previous:{savedAt:new Date().toISOString(),data:live.data}};
             });
         }
