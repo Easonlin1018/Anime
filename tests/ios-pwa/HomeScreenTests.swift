@@ -43,6 +43,7 @@ final class HomeScreenTests: XCTestCase {
             addToHome.tap()
         }
         _ = try XCTUnwrap(openAsWebApp.waitForExistence(timeout: 55) ? openAsWebApp : nil, safari.debugDescription)
+        try dismissQuickPathOnboarding(in: safari)
         if openAsWebApp.value as? String == "0" { openAsWebApp.tap() }
         XCTAssertEqual(openAsWebApp.value as? String, "1")
 
@@ -56,6 +57,18 @@ final class HomeScreenTests: XCTestCase {
         )
         attach("02-install-as-web-app")
         readyAddButton.tap()
+        // SpringBoard can be reached before Safari has finished adding the icon.
+        // Only retry Add if the same native installation sheet is still open.
+        if !openAsWebApp.waitForNonExistence(timeout: 10), openAsWebApp.exists {
+            try dismissQuickPathOnboarding(in: safari)
+            if safari.state == .runningForeground, openAsWebApp.exists, openAsWebApp.value as? String == "1",
+                addButton.exists, addButton.isEnabled, addButton.isHittable {
+                print("ANIME_QA_INSTALL_RETRY native Add sheet is still open")
+                addButton.tap()
+            }
+        }
+        XCTAssertTrue(openAsWebApp.waitForNonExistence(timeout: 12), safari.debugDescription)
+        print("ANIME_QA_INSTALL_SHEET_CLOSED")
         try await launchFromHome(in: springboard, candidates: candidates,
             iconScreenshot: "03-installed-home-screen-icon", windowScreenshot: "04-first-web-app-window")
 
@@ -110,6 +123,22 @@ final class HomeScreenTests: XCTestCase {
             print("ANIME_QA_LIBRARY_OFFLINE \(homeScreenExpectedRelease)")
             attach("09-offline-library")
         }
+    }
+
+    @MainActor
+    private func dismissQuickPathOnboarding(in safari: XCUIApplication) throws {
+        let prompt = safari.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@",
+            "Speed up your typing by sliding your finger")).firstMatch
+        guard prompt.exists else { return }
+        let frame = prompt.frame
+        guard !frame.isEmpty, safari.frame.contains(frame) else { return }
+
+        let proceed = safari.buttons["Continue"].firstMatch
+        let ready = proceed.waitForExistence(timeout: 5) && proceed.isEnabled
+            && proceed.isHittable && proceed.frame.midY > frame.midY
+        try XCTUnwrap(ready ? proceed : nil, safari.debugDescription).tap()
+        XCTAssertTrue(prompt.waitForNonExistence(timeout: 8), safari.debugDescription)
+        print("ANIME_QA_QUICKPATH_DISMISSED")
     }
 
     @MainActor
