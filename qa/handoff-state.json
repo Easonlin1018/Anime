@@ -34,8 +34,8 @@
       "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
       "agentPath": "/root/files_review",
       "lastVerifiedDate": "2026-12-20",
-      "lastAction": "Resumed another existing independent_review session to check the Home Screen login and preservation of the original library.",
-      "statusAtCheckpoint": "under-review"
+      "lastAction": "Resumed existing independent_review. Rejected 8057704 and rechecked the final candidate in two isolated browsers.",
+      "statusAtCheckpoint": "available-for-follow-up"
     },
     "candidateAndDeployment": {
       "productCandidate": "nextProductCandidate.sha",
@@ -44,15 +44,23 @@
       "production": "productionRelease.productSha"
     },
     "latestReview": {
-      "sha": "805770482def732e7702cc89d3b4eeb906b45e39",
+      "sha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
       "reviewerSessionId": "01a24b97-153e-7322-acae-f1d798c92423",
-      "status": "pending",
+      "status": "passed",
       "blockingFindings": [],
-      "evidence": []
+      "scope": "Sentinel rechecked both earlier consistency issues and the incorrect-email reload case on the bundled SDK. Passed 8 cases in Chromium and 8 in mobile WebKit plus 22 focused browser checks. No binding or transfer before consent. One approved first backup retained the original progress, notes and history.",
+      "evidence": [
+        "Anime-Sentinel-cf33a6c-evidence/review.md",
+        "Anime-Sentinel-cf33a6c-evidence/independent-chromium.txt",
+        "Anime-Sentinel-cf33a6c-evidence/independent-webkit.txt",
+        "Anime-Sentinel-cf33a6c-evidence/focused-playwright.txt"
+      ]
     },
-    "completedAcceptance": [],
+    "completedAcceptance": [
+      "Sentinel rechecked both earlier consistency issues and the incorrect-email reload case on the bundled SDK. Passed 8 cases in Chromium and 8 in mobile WebKit plus 22 focused browser checks. No binding or transfer before consent. One approved first backup retained the original progress, notes and history."
+    ],
     "pendingIssues": [
-      "Review current email code login on the original installation, fresh checkout and device acceptance."
+      "Native simulator evidence for this product pending. No physical iPhone or live mailbox test."
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -740,31 +748,30 @@
   },
   "nextProductCandidate": {
     "release": "series-storage-integration-45",
-    "sha": "805770482def732e7702cc89d3b4eeb906b45e39",
+    "sha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
     "baseSha": "b6cbdc71ede39512f4e716f0dd63f3e1860cf01b",
     "pullRequest": "https://github.com/Easonlin1018/Anime/pull/50",
-    "status": "draft-under-review",
+    "status": "draft-simulators-pending",
     "scope": "Mobile sync discovery, recovery and in-app email code entry, preserving existing browser login links, data format and first-sync authorization.",
     "verification": {
-      "emailLogin": {
+      "sync": {
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
         "status": "passed",
-        "productSha": "805770482def732e7702cc89d3b4eeb906b45e39",
-        "passed": 36,
-        "total": 36,
-        "command": "npm run test:web -- home-email-login.spec.cjs",
-        "environment": "Local isolated Chromium, Chromium touch, Firefox, WebKit mobile",
-        "provider": "loopback fixture using the bundled SDK"
+        "passed": 124,
+        "total": 124,
+        "environment": "Local Chromium desktop/touch, mobile WebKit, Firefox. 48 email and restart tests plus 76 synchronization tests. Bundled SDK with local-only backend.",
+        "command": "npm run test:web -- home-email-login.spec.cjs cloud-sync-safety.spec.cjs"
       }
     },
     "pendingAcceptance": [
-      "Independent review, browsers and both iPhone Simulator flows on this product.",
+      "Web regression and iPhone Simulator Safari and Home Screen on this exact product.",
       "Release and email template approval.",
       "Real first sync from the original iPhone and confirmation in the linked site."
     ],
     "releaseApproval": {
       "status": "requested",
       "pullRequest": 50,
-      "productSha": "805770482def732e7702cc89d3b4eeb906b45e39",
+      "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
       "productionGitHubPagesUpdate": false
     },
     "limitations": [
@@ -809,6 +816,18 @@
           "Anime-Palette-v45-f779f37/notes.md"
         ],
         "fixedAt": "805770482def732e7702cc89d3b4eeb906b45e39"
+      },
+      {
+        "sha": "805770482def732e7702cc89d3b4eeb906b45e39",
+        "status": "changes-requested",
+        "reviewerSessionId": "01a24b97-153e-7322-acae-f1d798c92423",
+        "reason": "Review blocked 8057704. Both initial account-order scenarios closed. A different email at authoritative user lookup was rejected in the page yet could reappear after reload. No binding and no collection reads or writes.",
+        "evidence": [
+          "Anime-Sentinel-8057704-evidence/review.md",
+          "Anime-Sentinel-8057704-evidence/independent-webkit.txt"
+        ],
+        "fixedAt": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "verifiedBy": "Anime-Sentinel-cf33a6c-evidence/review.md"
       }
     ],
     "reviewerContinuity": {
@@ -1758,7 +1777,7 @@
   "approval": {
     "status": "requested",
     "pullRequest": 50,
-    "productSha": "805770482def732e7702cc89d3b4eeb906b45e39",
+    "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
     "productionGitHubPagesUpdate": false
   },
   "previousV13Approval": {
@@ -2119,14 +2138,14 @@
     "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
     "profile": ".codex/agents/palette.toml",
     "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
-    "candidateSha": "805770482def732e7702cc89d3b4eeb906b45e39",
-    "checkedSha": "805770482def732e7702cc89d3b4eeb906b45e39",
+    "candidateSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+    "checkedSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
     "status": "passed",
-    "scope": "Retested 320×500 and 390×844 with light and dark themes. Visible warning, input and action without forcing focus.",
+    "scope": "Palette rechecked 320×500 paper after the login change. All three controls visible, including during a delayed identity lookup. Login is saved only when the lookup succeeds. Three other visual configurations reused from 8057704, with unchanged CSS and notices.",
     "blockingFindings": [],
     "evidence": [
-      "Anime-Palette-v45-8057704/notes.md",
-      "Anime-Palette-v45-8057704/result.json"
+      "Anime-Palette-v45-cf33a6c/notes.md",
+      "Anime-Palette-v45-cf33a6c/result.json"
     ]
   },
   "userExperience": {
@@ -2134,16 +2153,16 @@
     "role": "user_experience",
     "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
     "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
-    "candidateSha": "805770482def732e7702cc89d3b4eeb906b45e39",
+    "candidateSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
     "status": "passed",
     "evidence": [
-      "Anime-Scout-v45-home-otp-8057704/result.json",
-      "Anime-Scout-v45-home-otp-8057704/stay-after-other-browser-via-home/result.json",
-      "Anime-Scout-v45-home-otp-8057704/restart-with-existing-code-via-home/result.json",
-      "Anime-Scout-v45-home-otp-8057704/account-saved-while-code-pending/result.json"
+      "Anime-Scout-v45-home-otp-cf33a6c/result.json",
+      "Anime-Scout-v45-home-otp-cf33a6c/same-home-app-via-home/result.json",
+      "Anime-Scout-v45-home-otp-cf33a6c/restart-with-existing-code-via-home/result.json",
+      "Anime-Scout-v45-home-otp-cf33a6c/reject-mismatched-account-via-home/result.json"
     ],
-    "checkedSha": "805770482def732e7702cc89d3b4eeb906b45e39",
-    "scope": "Three isolated scenarios passed including original Home Screen return, cold restart with an existing code, and selecting the later identity across windows. No collection writes until approval, one write on confirmation and exact preexisting progress, notes and history. 320px action is visible.",
+    "checkedSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+    "scope": "Scout passed 320 and 390px Home Screen modes including a full restart, rejection of a mismatched email after lookup, verification across tabs, cancelling and confirming first sync, and reopening after a successful transfer. Isolated server only. Also confirmed that an inconsistent user ID stays signed out after relaunch.",
     "blockingFindings": []
   },
   "previousV17VerifiedCandidate": {
@@ -7651,5 +7670,59 @@
       "Anime-Palette-v45-f011540/result.json"
     ],
     "result": "Palette passed 4 mobile layouts and both auth timeout states. Fixed long-account truncation and scroll order. 44px primary control is fully visible at 320x500."
+  },
+  "previousV45ProvisionalReview": {
+    "sha": "805770482def732e7702cc89d3b4eeb906b45e39",
+    "decision": "changes-requested",
+    "summary": "Review blocked 8057704. Both initial account-order scenarios closed. A different email at authoritative user lookup was rejected in the page yet could reappear after reload. No binding and no collection reads or writes.",
+    "reviewerSessionId": "01a24b97-153e-7322-acae-f1d798c92423",
+    "evidence": [
+      "Anime-Sentinel-8057704-evidence/review.md",
+      "Anime-Sentinel-8057704-evidence/independent-webkit.txt"
+    ],
+    "scout": {
+      "agentPath": "/root/usability",
+      "role": "user_experience",
+      "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+      "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+      "candidateSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+      "status": "passed",
+      "evidence": [
+        "Anime-Scout-v45-home-otp-cf33a6c/same-home-app-via-home/result.json",
+        "Anime-Scout-v45-home-otp-cf33a6c/restart-with-existing-code-via-home/result.json",
+        "Anime-Scout-v45-home-otp-cf33a6c/reject-mismatched-account-via-home/result.json"
+      ],
+      "checkedSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+      "scope": "Scout passed 320 and 390px Home Screen modes including a full restart, rejection of a mismatched email after lookup, verification across tabs, cancelling and confirming first sync, and reopening after a successful transfer. Isolated server only.",
+      "blockingFindings": []
+    },
+    "palette": {
+      "agentPath": "/root/art",
+      "role": "visual_design",
+      "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
+      "profile": ".codex/agents/palette.toml",
+      "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+      "candidateSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+      "checkedSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+      "status": "passed",
+      "scope": "Palette rechecked 320×500 paper after the login change. All three controls visible, including during a delayed identity lookup. Login is saved only when the lookup succeeds. Three other visual configurations reused from 8057704, with unchanged CSS and notices.",
+      "blockingFindings": [],
+      "evidence": [
+        "Anime-Palette-v45-cf33a6c/notes.md",
+        "Anime-Palette-v45-cf33a6c/result.json"
+      ]
+    },
+    "checkout": "8e68130d1eb6a143b71d6a8bd064d799521a5486",
+    "tests": {
+      "emailLogin": {
+        "status": "passed",
+        "productSha": "805770482def732e7702cc89d3b4eeb906b45e39",
+        "passed": 36,
+        "total": 36,
+        "command": "npm run test:web -- home-email-login.spec.cjs",
+        "environment": "Local isolated Chromium, Chromium touch, Firefox, WebKit mobile",
+        "provider": "loopback fixture using the bundled SDK"
+      }
+    }
   }
 }
