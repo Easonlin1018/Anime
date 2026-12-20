@@ -7,9 +7,11 @@
 
     const regions = { TW:"台灣繁中版", JP:"日本版" };
     const formats = { paper:"實體書", ebook:"電子書", unknown:"書目未標示" };
-    const sources = { wikipedia:"中文維基百科", publisher:"出版社公告", personal:"手動提醒", ndl:"日本國立國會圖書館" };
+    const sources = { wikipedia:"中文維基書目", publisher:"手動核對出版社", personal:"手動提醒", ndl:"日本國立國會圖書館", cached:"待核對的藏書快取" };
     const platforms = ["BOOK☆WALKER", "Readmoo 讀墨", "Kobo", "博客來電子書", "Kindle", "Google Play 圖書", "其他"];
     const catalogLifetime = 24 * 60 * 60 * 1000;
+    const newsLifetime = 7 * catalogLifetime;
+    const catalogVaultKey = "library-books-public-catalog-v1";
     const sameDay = new Intl.DateTimeFormat("en-CA", { timeZone:"Asia/Taipei", year:"numeric", month:"2-digit", day:"2-digit" });
     const money = new Intl.NumberFormat("zh-TW", { style:"currency", currency:"TWD", maximumFractionDigits:2 });
     const sourceQid = /^Q[1-9]\d*$/;
@@ -93,7 +95,7 @@
     }
 
     function storedBook(entry) {
-        return { id:string(entry.id,160,true), key:string(entry.key,240), title:string(entry.title,250,true) };
+        return { id:string(entry.id,160,true), key:string(entry.key,1050), title:string(entry.title,250,true) };
     }
 
     function normalizeCopy(entry) {
@@ -182,6 +184,10 @@
             catalog:records(state.catalog,normalizeCatalog) };
     }
 
+    function withoutCatalog(state) {
+        return normalize({...requireRecord(state),catalog:[]});
+    }
+
     function priceInCents(value) {
         if (typeof value !== "string" || !value.trim()) return null;
         const match = /^(\d{1,9})(?:\.(\d{1,2}))?$/u.exec(value.trim());
@@ -201,16 +207,42 @@
         return [...new Set(expected)].filter(volume => Number.isSafeInteger(volume) && volume > 0 && !owned.has(volume)).sort((a,b) => a - b);
     }
 
-    function updates(state,items,nowMs = Date.now()) {
+    function updates(state,items,nowMs = Date.now(),works) {
         const stored = normalize(state);
-        const titles = new Map(items.map(item => [item.key,item.title]));
+        const active = items.filter(item => !deletedBook(item.raw));
+        const keys = new Map();
+        for (const item of active) keys.set(item.key,(keys.get(item.key) || 0) + 1);
+        const titles = new Map(active.filter(item => keys.get(item.key) === 1).map(item => [item.key,item.title]));
         const since = bookDate(nowMs - 7 * 86400000);
-        return stored.watches.filter(row => row.date >= since && row.source === "publisher").map(row => {
+        const watches = stored.watches.filter(row => row.date >= since && row.source === "publisher" && (!row.key || titles.has(row.key))).map(row => {
             const activity = row.event === "preorder" ? "預購" : "發售";
             const title = titles.get(row.key) || row.title;
             return { id:"books:" + row.id,title,text:`${regions[row.region]}・${row.edition}${row.volume ? `・第 ${row.volume} 冊` : ""}・${activity}提醒（${sources[row.source]}）`,
                 date:row.date,...(titles.has(row.key) ? {key:row.key} : {}),...(row.url ? {url:row.url} : {}) };
         });
+        const today = bookDate(nowMs), recent = bookDate(nowMs - 30 * catalogLifetime), upcoming = bookDate(nowMs + 90 * catalogLifetime);
+        const automatic = [];
+        for (const target of publicationTargets(items,works)) {
+            const catalog = verifiedPublicCatalog.get(target.qid);
+            if (!catalog || catalog.kind !== target.kind || catalog.checkedAt > nowMs || nowMs - catalog.checkedAt > newsLifetime) continue;
+            const editions = new Map();
+            const counts = new Map();
+            for (const row of catalog.rows) if (row.region === "TW") counts.set(row.isbn,(counts.get(row.isbn) || 0) + 1);
+            for (const row of catalog.rows) {
+                if (row.region !== "TW" || !row.isbn || counts.get(row.isbn) !== 1 || row.date < recent || row.date > upcoming) continue;
+                const future = row.date > today;
+                const key = JSON.stringify([row.edition,row.format,future]);
+                const old = editions.get(key);
+                if (!old || (future ? row.date < old.date : row.date > old.date) || (row.date === old.date && row.volume > old.volume)) editions.set(key,row);
+            }
+            for (const row of editions.values()) {
+                const dateLabel = row.date > today ? "書目預定出版" : "書目記載發售";
+                automatic.push({id:`books:catalog:${target.qid}:TW:${row.isbn}`,title:target.item.title,
+                    text:`台灣繁中版・${row.edition}・第 ${row.volume} 冊・${row.format === "unknown" ? "書目未標格式" : formats[row.format]}・${dateLabel}・ISBN ${row.isbn}（${sources.wikipedia}）`,
+                    date:row.date,key:target.item.key,url:`https://zh.wikipedia.org/w/index.php?oldid=${catalog.revision}`});
+            }
+        }
+        return [...watches,...automatic];
     }
 
     // EAN-13 GS1 digit encodings expressed as four run widths (space/bar/space/bar for L).
@@ -312,6 +344,7 @@
     }
 
     const alreadyChecked = new Map();
+    const verifiedPublicCatalog = new Map();
     let retryCatalogAt = 0;
     let pendingRefresh;
     let writing = Promise.resolve();
@@ -340,11 +373,51 @@
         return response;
     }
 
+    const deletedBook = record => Boolean(record?.deletedAt || record?.category === "_deleted");
+
     function publicationTarget(item, core = host.AnimeTrackerV11) {
-        if (!item || !core) return null;
+        if (!item || !core || deletedBook(item.raw)) return null;
         const source = item.kind === "novel" ? core.verifiedNovelSource?.(item.raw)?.id
             : item.kind === "manga" ? core.mangaChapterLookupTarget?.(item.raw)?.wikidataId : "";
         return sourceQid.test(source || "") ? {qid:source,kind:item.kind} : null;
+    }
+
+    function publicationTargets(items,works) {
+        const sources = new Map(), keys = new Map(), itemIds = new Map(), workIds = new Map();
+        const count = (map,key) => map.set(key,(map.get(key) || 0) + 1);
+        const mediaId = (kind,entry) => {
+            const id = entry?.id;
+            return (typeof id === "string" && id.trim()) || Number.isSafeInteger(id) ? JSON.stringify([kind,String(id)]) : "";
+        };
+        const claims = record => new Set([record?.sourceId,record?.wikidataMangaId,
+            /^https:\/\/www\.wikidata\.org\/wiki\/(Q[1-9]\d*)\/?$/u.exec(record?.sourceUrl || "")?.[1]].filter(value => sourceQid.test(value || "")));
+        const workClaims = new Map();
+        for (const work of Array.isArray(works) ? works : []) for (const entry of work?.mediaEntries || []) {
+            const id = mediaId(entry?.mediaType,entry);
+            if (id) count(workIds,id);
+            for (const id of claims(entry)) {
+                const result = workClaims.get(id) || {count:0,deleted:false};
+                result.count++;
+                result.deleted ||= deletedBook(work) || deletedBook(entry);
+                workClaims.set(id,result);
+            }
+        }
+        const targets = [];
+        for (const item of items) {
+            const target = publicationTarget(item);
+            count(keys,item.key);
+            const id = mediaId(item.kind,item.raw);
+            if (id) count(itemIds,id);
+            const candidates = claims(item.raw);
+            if (target) {
+                candidates.add(target.qid);
+                targets.push({...target,item,id});
+            }
+            for (const id of candidates) count(sources,id);
+        }
+        return targets.filter(({qid,item,id}) => keys.get(item.key) === 1 && sources.get(qid) === 1
+            && (!id || (itemIds.get(id) === 1 && (workIds.get(id) || 0) <= 1))
+            && (workClaims.get(qid)?.count || 0) <= 1 && !workClaims.get(qid)?.deleted);
     }
 
     function preciseBookDate(value) {
@@ -373,12 +446,13 @@
         return result;
     }
 
-    function publicationTable(table) {
+    function publicationTable(table,reportLayout = false) {
         const grid = rowGrid(table.rows);
-        if (grid.length < 2) return [];
+        const empty = reportLayout ? null : [];
+        if (grid.length < 2) return empty;
         const headings = grid[0], first = grid[1];
         const volumeColumn = headings.findIndex(cell => /^(?:[卷巻冊册集]數|[卷巻冊册]数|編號)$/u.test(cell?.text.trim()));
-        if (volumeColumn < 0) return [];
+        if (volumeColumn < 0) return empty;
         const columns = [];
         for (let index = 0; index < headings.length; index++) {
             const dateCell = first[index], codeCell = first[index + 1], publisher = headings[index];
@@ -389,7 +463,7 @@
             const jp = /(?:日本|Japan|ASCII Media Works|主婦の友|電撃文庫|講談社|集英社|小学館)/iu.test(hints);
             if (tw !== jp) columns.push({region:tw ? "TW" : "JP",publisher:publisher.text.trim(),index});
         }
-        if (!columns.length) return [];
+        if (!columns.length) return empty;
         const result = [];
         for (const row of grid.slice(2)) {
             const rawVolume = row[volumeColumn]?.text.trim();
@@ -400,14 +474,14 @@
                 for (const line of row[index + 1].text.split(/\r?\n/u)) {
                     const hit = /ISBN\s*((?:\d[\s\-‐‑‒–—−]?){9,12}[\dXx])(?:[^\d]|$)/u.exec(line);
                     const isbn = isbn13(hit?.[1]);
-                    if (!isbn || /特裝|限定|豪華|BOX|套書/u.test(line)) continue;
+                    if (!isbn || /特裝|限定|豪華|BOX|套書|取消|延期|未定|撤回|中止/u.test(line)) continue;
                     const format = /電子|電子書|EPUB|e[- ]?book/iu.test(line) ? "ebook"
                         : /實體|纸|紙|印刷/u.test(line) ? "paper" : "unknown";
                     result.push({region,publisher,date:issued,isbn,format,volume:Number(rawVolume),edition:table.edition || "一般版"});
                 }
             }
         }
-        return result;
+        return reportLayout ? {rows:result} : result;
     }
 
     function collectWikiTables(html,kind,document = host.document) {
@@ -448,7 +522,9 @@
         if (!sourceQid.test(target.qid) || page?.properties?.wikibase_item !== target.qid
             || !Number.isSafeInteger(page.revid) || page.revid < 1 || typeof page.text !== "string") return null;
         const tables = (options.readTables || collectWikiTables)(page.text,target.kind);
-        const matches = tables.flatMap(publicationTable);
+        const layouts = tables.map(table => publicationTable(table,true)).filter(Boolean);
+        if (!layouts.length) return null;
+        const matches = layouts.flatMap(layout => layout.rows);
         const byEdition = new Map();
         for (const row of matches) {
             const id = JSON.stringify([row.region,row.edition,row.volume,row.format]);
@@ -456,7 +532,7 @@
             else if (byEdition.get(id)?.isbn !== row.isbn || byEdition.get(id)?.date !== row.date) byEdition.set(id,null);
         }
         const rows = [...byEdition.values()].filter(Boolean).sort((a,b) => a.region.localeCompare(b.region) || b.volume - a.volume);
-        return rows.length ? normalizeCatalog({...target,revision:page.revid,checkedAt:options.now || Date.now(),rows}) : null;
+        return normalizeCatalog({...target,revision:page.revid,checkedAt:options.now || Date.now(),rows});
     }
 
     async function fetchCatalog(targets,signal) {
@@ -482,31 +558,65 @@
         return records;
     }
 
-    async function refresh(ctx, focusKey = ctx.focusKey) {
-        if (host.navigator?.onLine === false || ctx.signal?.aborted || Date.now() < retryCatalogAt) return false;
-        if (pendingRefresh) return pendingRefresh;
-        const targets = new Map();
-        const stored = new Map(normalize(ctx.state).catalog.map(record => [record.qid,record]));
-        const items = [...ctx.items].sort((a,b) => Number(b.key === focusKey) - Number(a.key === focusKey));
-        for (const item of items) {
-            const target = publicationTarget(item);
-            if (!target || Date.now() - (stored.get(target.qid)?.checkedAt || 0) < catalogLifetime
-                || Date.now() - (alreadyChecked.get(target.qid) || 0) < 60 * 60 * 1000) continue;
-            const previous = targets.get(target.qid);
-            if (!targets.has(target.qid)) targets.set(target.qid,target);
-            else if (previous?.kind !== target.kind) targets.set(target.qid,null);
+    function readPublicCatalog(value) {
+        if (value?.version !== 1) return [];
+        try { return records(value.records,normalizeCatalog); }
+        catch { return []; }
+    }
+
+    function adoptPublicCatalog(rows) {
+        let changed = false;
+        for (const row of rows) {
+            const previous = verifiedPublicCatalog.get(row.qid);
+            if (!previous || row.revision > previous.revision || (row.revision === previous.revision && row.checkedAt > previous.checkedAt)) {
+                verifiedPublicCatalog.set(row.qid,row);
+                changed = true;
+            }
         }
-        const batch = [...targets.values()].filter(Boolean).slice(0,3);
-        if (!batch.length) return false;
+        return changed;
+    }
+
+    async function readTrustedPublicCatalog() {
+        try { return adoptPublicCatalog(readPublicCatalog(await host.animeStorageVault?.get(catalogVaultKey))); }
+        catch { return false; }
+    }
+
+    async function savePublicCatalog(rows) {
+        const vault = host.animeStorageVault;
+        if (typeof vault?.update !== "function") return adoptPublicCatalog(rows);
+        try {
+            const saved = await vault.update(catalogVaultKey,raw => {
+                const merged = new Map(readPublicCatalog(raw).map(row => [row.qid,row]));
+                for (const row of rows) {
+                    const previous = merged.get(row.qid);
+                    if (!previous || row.revision > previous.revision || (row.revision === previous.revision && row.checkedAt > previous.checkedAt)) merged.set(row.qid,row);
+                }
+                return {version:1,records:[...merged.values()]};
+            });
+            return adoptPublicCatalog(readPublicCatalog(saved));
+        } catch { return adoptPublicCatalog(rows); }
+    }
+
+    async function refresh(ctx, focusKey = ctx.focusKey, explicit = false) {
+        if (ctx.signal?.aborted) return false;
+        if (pendingRefresh) return pendingRefresh;
         pendingRefresh = (async () => {
+            const changed = await readTrustedPublicCatalog();
+            if ((!explicit && ctx.autoEnabled === false) || host.navigator?.onLine === false || ctx.signal?.aborted || Date.now() < retryCatalogAt) return changed;
+            const duration = explicit ? 60000 : catalogLifetime, attempted = explicit ? 60000 : 60 * 60 * 1000;
+            const batch = publicationTargets(ctx.items,ctx.works)
+                .filter(target => !explicit || target.item.key === focusKey)
+                .sort((a,b) => Number(b.item.key === focusKey) - Number(a.item.key === focusKey))
+                .filter(target => Date.now() - (verifiedPublicCatalog.get(target.qid)?.checkedAt || 0) >= duration
+                    && Date.now() - (alreadyChecked.get(target.qid) || 0) >= attempted)
+                .slice(0,3).map(({qid,kind}) => ({qid,kind}));
+            if (!batch.length) return changed;
             try {
                 const catalog = await fetchCatalog(batch,ctx.signal);
-                if (!catalog.length || ctx.signal?.aborted) return false;
-                await mutate(ctx,state => ({...state,catalog:[...new Map([...state.catalog,...catalog].map(record => [record.qid,record])).values()]}));
-                return true;
-            } catch { return false; }
-            finally { pendingRefresh = null; }
-        })();
+                if (!catalog.length || ctx.signal?.aborted) return changed;
+                return await savePublicCatalog(catalog) || changed;
+            } catch { return changed; }
+        })().finally(() => { pendingRefresh = null; });
         return pendingRefresh;
     }
 
@@ -530,15 +640,22 @@
     async function lookupISBN(value,state,signal) {
         const isbn = isbn13(value);
         if (!isbn) throw Error("請輸入有效的 ISBN-10 或 ISBN-13。");
-        const local = normalize(state).catalog.flatMap(record => record.rows.filter(row => row.isbn === isbn)
-            .map(row => ({...row,url:`https://zh.wikipedia.org/w/index.php?oldid=${record.revision}`,qid:record.qid,source:"wikipedia"})));
+        const isbns = (records,source) => records.flatMap(record => record.rows.filter(row => row.isbn === isbn)
+            .map(row => ({...row,url:`https://zh.wikipedia.org/w/index.php?oldid=${record.revision}`,qid:record.qid,source})));
+        const local = isbns([...verifiedPublicCatalog.values()],"wikipedia");
         if (local.length) return local;
-        if (!isbn.startsWith("9784") || host.navigator?.onLine === false) return [];
-        const response = await sourceRequest("https://ndlsearch.ndl.go.jp/api/opensearch",{
-            dpid:"iss-ndl-opac-national",isbn,cnt:3
-        },signal);
-        const book = parseNDL(await response.text(),isbn);
-        return book ? [book] : [];
+        const unconfirmed = isbns(normalize(state).catalog,"cached");
+        if (!isbn.startsWith("9784") || host.navigator?.onLine === false) return unconfirmed;
+        try {
+            const response = await sourceRequest("https://ndlsearch.ndl.go.jp/api/opensearch",{
+                dpid:"iss-ndl-opac-national",isbn,cnt:3
+            },signal);
+            const book = parseNDL(await response.text(),isbn);
+            return book ? [book] : unconfirmed;
+        } catch (error) {
+            if (signal?.aborted || !unconfirmed.length) throw error;
+            return unconfirmed;
+        }
     }
 
     function mount(root,ctx) {
@@ -570,8 +687,12 @@
         const detail = (label,content,open = false) => `<details class="lib-details"${open ? " open" : ""}><summary>${label}</summary><div class="lib-stack">${content}</div></details>`;
 
         function currentCatalog(stored = state()) {
-            const target = publicationTarget(getItem());
-            return target && stored.catalog.find(record => record.qid === target.qid && record.kind === target.kind);
+            const target = publicationTargets(ctx.items,ctx.works).find(row => row.item.key === selected);
+            if (!target) return null;
+            const trusted = verifiedPublicCatalog.get(target.qid);
+            if (trusted?.kind === target.kind) return {...trusted,verified:true};
+            const local = stored.catalog.find(record => record.qid === target.qid && record.kind === target.kind);
+            return local ? {...local,verified:false} : null;
         }
 
         function bookFields(initial = {},hasTitle = true) {
@@ -643,7 +764,8 @@
             }
             const sourceUrl = `https://zh.wikipedia.org/w/index.php?oldid=${catalog.revision}`;
             const today = bookDate();
-            return `<p class="lib-meta">${link("中文維基百科固定修訂",sourceUrl)}・核對於 ${bookDate(catalog.checkedAt)}</p>
+            const provenance = catalog.verified ? `・核對於 ${bookDate(catalog.checkedAt)}${Date.now() - catalog.checkedAt > newsLifetime ? "・資料較舊" : ""}` : "・待重新核對的快取";
+            return `<p class="lib-meta">${link("中文維基百科固定修訂",sourceUrl)}${provenance}</p>
                 <div class="lib-grid">${Object.entries(regions).map(([region,label]) => {
                     const bookRows = catalog.rows.filter(row => row.region === region);
                     const newest = new Map();
@@ -654,7 +776,7 @@
                         || (region === "JP" && knownJapanese ? `<p>輕小說書架來源已出 ${knownJapanese} 冊</p>` : "");
                     const entries = bookRows.map(row => `<div class="lib-row"><div class="lib-grow"><strong>第 ${row.volume} 冊</strong>・${esc(row.edition)}・${formats[row.format]}
                         <p class="lib-meta">${row.date > today ? "書目預定 " : "書目發售 "}${row.date}・ISBN ${row.isbn}</p></div>
-                        ${button("加入藏書",`data-books-use-publication="${row.isbn}"`,'lib-small')}</div>`).join("");
+                        ${catalog.verified ? button("加入藏書",`data-books-use-publication="${row.isbn}"`,'lib-small') : ""}</div>`).join("");
                     return `<article class="lib-card"><h4>${label}</h4>${summaries || '<p class="lib-empty">未查到可核對的紙本冊數。</p>'}
                         ${entries ? detail("逐冊資料",entries) : ""}</article>`;
                 }).join("")}</div>${item ? queryLinks(item.title) : ""}`;
@@ -688,7 +810,8 @@
                     ${recordActions("ranges",range)}`;
             }).join("");
             const sourceVolumes = new Map();
-            for (const copy of currentCatalog(stored)?.rows || []) {
+            const catalog = currentCatalog(stored);
+            for (const copy of catalog?.verified ? catalog.rows : []) {
                 const group = {...copy,key:selected,title:selectedTitle()};
                 if (copy.format !== "paper" || copy.date > bookDate() || ranges.some(row => sameEdition(row,group))) continue;
                 const id = JSON.stringify([copy.region,copy.edition]);
@@ -753,18 +876,18 @@
             if (!active() || page !== "publication" || !getItem()) return;
             const item = getItem(), status = root.querySelector("[data-books-publication-status]");
             if (explicit && status) status.textContent = "核對出版資料中…";
-            const changed = await refresh(ctx,item.key);
+            const changed = await refresh(ctx,item.key,explicit);
             if (!active() || page !== "publication" || item.key !== selected) return;
             const area = root.querySelector("[data-books-editions]");
             if (area && changed) area.innerHTML = publicationResults();
-            if (explicit && status?.isConnected) status.textContent = changed ? "已核對出版資料。"
+            if (explicit && status?.isConnected) status.textContent = changed ? "已更新可用的出版書目。"
                 : currentCatalog() ? "目前顯示上次核對的資料。" : "此次未能確認可用的出版書目。";
         }
 
         function editFromPublication(isbn) {
             const catalog = currentCatalog();
             const row = catalog?.rows.find(row => row.isbn === isbn);
-            if (!row || !getItem()) return;
+            if (!catalog?.verified || !row || !getItem()) return;
             editing = {type:"copies",record:{key:selected,title:selectedTitle(),...row,
                 format:row.format === "ebook" ? "ebook" : "paper",url:`https://zh.wikipedia.org/w/index.php?oldid=${catalog.revision}`}};
             page = "collection";
@@ -798,7 +921,8 @@
                 if (pendingRefresh) await pendingRefresh;
                 const results = await lookupISBN(isbn,ctx.state,signal);
                 if (!active() || !form.isConnected || lookupSequence !== attempt || isbn13(input.value) !== isbn) return;
-                status.textContent = results.length ? "找到相同 ISBN 的書目。" : "";
+                status.textContent = results.some(row => row.source === "cached") ? "找到同 ISBN 的快取，尚未重新核對。"
+                    : results.length ? "找到相同 ISBN 的書目。" : "";
                 showISBNResults(form,isbn,results);
             } catch {
                 if (!active() || !form.isConnected || lookupSequence !== attempt) return;
@@ -876,7 +1000,7 @@
             } else if (data.booksUseIsbn !== undefined) {
                 const record = isbnResult[Number(data.booksUseIsbn)];
                 if (!record) return;
-                const item = record.qid && items.find(row => publicationTarget(row)?.qid === record.qid);
+                const item = record.source === "wikipedia" && record.qid && publicationTargets(ctx.items,ctx.works).find(row => row.qid === record.qid)?.item;
                 editing = {type:"copies",record:{...record,title:record.title || item?.title || "",key:item?.key || "",
                     format:record.format === "ebook" ? "ebook" : "paper"}};
                 page = "collection";
@@ -945,6 +1069,6 @@
         };
     }
 
-    return {mount,normalize,updates,refresh,isbn13,monthlySpending,missingVolumes,decodeScanline,decodeBookPhoto,scanPhoto,
+    return {mount,normalize,withoutCatalog,updates,refresh,isbn13,monthlySpending,missingVolumes,decodeScanline,decodeBookPhoto,scanPhoto,
         preciseBookDate,publicationTable,parsePublicationResponse,parseNDL,lookupISBN};
 });

@@ -53,6 +53,7 @@ test("ISBN lookup returns the exact saved Taiwan paperback without conflating th
     assert.equal(book.format,"paper");
     assert.equal(book.publisher,"台灣角川");
     assert.equal(book.url,"https://zh.wikipedia.org/w/index.php?oldid=96107315");
+    assert.equal(book.source,"cached");
     assert.deepEqual(await Books.lookupISBN("9780000000002",state),[]);
 });
 
@@ -92,11 +93,82 @@ test("publication watches distinguish official URL, relative release date, and p
     const target = [{key:apothecary.key,title:apothecary.title}], now = Date.parse("2026-03-31T19:00:00+08:00");
     assert.deepEqual(Books.updates({watches:[official,personal]},target,now),[{
         id:"books:test-apothecary-16",key:apothecary.key,title:apothecary.title,date:"2026-04-03",url:source,
-        text:"台灣繁中版・一般版・第 16 冊・發售提醒（出版社公告）"
+        text:"台灣繁中版・一般版・第 16 冊・發售提醒（手動核對出版社）"
     }]);
+    assert.deepEqual(Books.updates({watches:[official]},target,Date.parse("2026-04-12T19:00:00+08:00")),[]);
+    assert.deepEqual(Books.updates({watches:[]},target,now),[]); // An explicitly removed reminder does not return.
+    assert.deepEqual(Books.updates({watches:[official]},[{...target[0],raw:{deletedAt:"2026-04-01"}}],now),[]);
     for (const bad of ["https://kadokawa.com.tw.invalid/products/test","https://www.kadokawa.com.tw/","https://www.kadokawa.co.jp/product/322604000563/"]) {
         assert.throws(() => Books.normalize({watches:[{...official,url:bad}]}),/出版社/u);
     }
+});
+
+test("new activity uses only freshly verified Taiwan sources and excludes canceled, stale and ambiguous records even offline", async t => {
+    const qid = "Q48751907";
+    const key = "novel:" + "x".repeat(1044);
+    const timestamp = Date.parse("2026-04-10T13:00:00+08:00");
+    const source = {
+        id:qid,mediaType:"novel",sourceProvider:"wikidata",sourceId:qid,sourceUrl:"https://www.wikidata.org/wiki/"+qid,
+        sourceFormat:"LIGHT_NOVEL",novelEvidence:{id:qid,classes:["Q104213567"],countries:["Q17"],languages:["Q5287"]}
+    };
+    const item = {key,kind:"novel",title:apothecary.title,raw:source};
+    const works = [{workId:"w",mediaEntries:[source]}];
+    const rows = [
+        {region:"TW",edition:"一般版",format:"paper",volume:16,isbn:tw,date:"2026-04-07"},
+        // This issue/date combination exercises an upcoming feed fixture, not a claimed publisher schedule.
+        {region:"TW",edition:"文庫版",format:"ebook",volume:16,isbn:"9786264454353",date:"2026-04-14"},
+        {region:"JP",edition:"文庫版",format:"paper",volume:16,isbn:jp,date:"2026-04-09"},
+        {region:"TW",edition:"舊版",format:"paper",volume:1,isbn:"9789575647391",date:"2019-02-26"}
+    ];
+    const cache = {id:qid,qid,kind:"novel",revision:96107315,checkedAt:timestamp,rows};
+    let vaultData, fetches = 0;
+    const stubs = {
+        animeStorageVault:{get:async () => vaultData},
+        AnimeTrackerV11:require("../releases/series-storage-integration-44/v11-core.js"),
+        navigator:{onLine:false},
+        fetch:async () => { fetches++; throw Error("test network unavailable"); }
+    };
+    for (const [name,value] of Object.entries(stubs)) {
+        const previous = Object.getOwnPropertyDescriptor(globalThis,name);
+        Object.defineProperty(globalThis,name,{configurable:true,value});
+        t.after(() => previous ? Object.defineProperty(globalThis,name,previous) : delete globalThis[name]);
+    }
+    const imported = Books.normalize({catalog:[cache],copies:[{...apothecary,key,format:"paper",isbn:tw}]});
+    assert.equal(imported.copies[0].key.length,1050);
+    assert.equal(Books.withoutCatalog(imported).catalog.length,0);
+    assert.equal(Books.withoutCatalog({...imported,catalog:[{madeUp:true}]}).copies[0].isbn,tw);
+    assert.deepEqual(Books.updates(imported,[item],timestamp,works),[]);
+    const context = {items:[item],works,state:imported,autoEnabled:false,save:async () => assert.fail("Catalog hydration is independent of personal records")};
+    assert.equal(await Books.refresh(context),false);
+    vaultData = {version:1,records:[cache]};
+    assert.equal(await Books.refresh(context),true);
+    assert.equal(fetches,0);
+    const reports = Books.updates(imported,[item],timestamp,works);
+    assert.equal(reports.length,2);
+    assert.ok(reports.some(row => row.id.endsWith(tw) && /書目記載發售/u.test(row.text)));
+    assert.ok(reports.some(row => /書目預定出版/u.test(row.text) && !row.text.includes("預購")));
+    assert.ok(reports.every(row => row.url.endsWith("96107315") && row.key === key && !row.text.includes("日本版")));
+    assert.equal((await Books.lookupISBN(tw,{}))[0].source,"wikipedia");
+    assert.deepEqual(Books.updates(imported,[],timestamp,works),[]);
+    assert.deepEqual(Books.updates(imported,[item],timestamp,[...works,{workId:"deleted",deletedAt:"2026-04-10",mediaEntries:[source]}]),[]);
+    assert.deepEqual(Books.updates(imported,[item,{...item,key:"duplicate"}],timestamp,works),[]);
+    const otherId = "Q385228";
+    const sameLocalId = {...source,sourceId:otherId,sourceUrl:"https://www.wikidata.org/wiki/"+otherId,novelEvidence:{...source.novelEvidence,id:otherId}};
+    assert.deepEqual(Books.updates(imported,[item],timestamp,[...works,{workId:"duplicate-local",mediaEntries:[sameLocalId]}]),[]);
+    assert.deepEqual(Books.updates(imported,[item],timestamp + 8 * 86400000,works),[]);
+    navigator.onLine = true;
+    assert.equal(await Books.refresh(context),false);
+    assert.equal(fetches,0);
+    assert.equal(await Books.refresh(context,item.key,true),false);
+    assert.equal(fetches,1);
+
+    navigator.onLine = false;
+    vaultData = {version:1,records:[{...cache,revision:96107316,checkedAt:timestamp+1,rows:rows.filter(row => row.format !== "ebook")}]};
+    assert.equal(await Books.refresh(context),true);
+    assert.ok(Books.updates(imported,[item],timestamp+1,works).every(row => !row.text.includes("書目預定出版")));
+    vaultData = {version:1,records:[{...cache,checkedAt:timestamp+2}]}; // A delayed earlier response must not restore the withdrawn volume.
+    assert.equal(await Books.refresh(context),false);
+    assert.ok(Books.updates(imported,[item],timestamp+2,works).every(row => row.url.endsWith("96107316")));
 });
 
 const digitPatterns = {
