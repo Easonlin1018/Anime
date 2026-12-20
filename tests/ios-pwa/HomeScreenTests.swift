@@ -133,17 +133,17 @@ final class HomeScreenTests: XCTestCase {
         XCTAssertFalse(page.buttons["立即同步"].firstMatch.exists)
         attach("06a-Home-email-signed-out")
         try typeLoginField(in: app, label: "主站帳號信箱", id: "v11-sync-email", value: "home@example.invalid")
-        let send = page.buttons["寄送登入信"].firstMatch
-        _ = try XCTUnwrap(send.waitForExistence(timeout: 10) && send.isEnabled ? send : nil, app.debugDescription)
-        send.tap()
+        try tapLoginButton("寄送登入信", in: app)
         let sent = webLabel(containing: "登入信已寄出", in: app)
-        _ = try XCTUnwrap(sent.waitForExistence(timeout: 15) ? sent : nil, app.debugDescription)
+        if !sent.waitForExistence(timeout: 15) {
+            attach("06b-Home-mail-request-failed")
+            XCTFail(app.debugDescription)
+            return
+        }
         XCTAssertTrue(sent.label.contains("別點連結"))
         attach("06b-Home-email-code")
         try typeLoginField(in: app, label: "信箱驗證碼", id: "v11-sync-code", value: "01234567")
-        let verify = page.buttons["驗證並登入"].firstMatch
-        _ = try XCTUnwrap(verify.waitForExistence(timeout: 10) && verify.isEnabled ? verify : nil, app.debugDescription)
-        verify.tap()
+        try tapLoginButton("驗證並登入", in: app)
         let proof = webLabel(containing: "QA email: verified in app, 0 library requests", in: app)
         _ = try XCTUnwrap(proof.waitForExistence(timeout: 15) ? proof : nil, app.debugDescription)
         XCTAssertTrue(displayMode("standalone", in: app).exists)
@@ -152,8 +152,11 @@ final class HomeScreenTests: XCTestCase {
         let sync = page.buttons["立即同步"].firstMatch
         _ = try XCTUnwrap(sync.waitForExistence(timeout: 10) && sync.isEnabled ? sync : nil, app.debugDescription)
         sync.tap()
-        let accept = app.buttons.matching(NSPredicate(format: "label IN %@", ["OK", "確定", "確認"])).firstMatch
-        _ = try XCTUnwrap(accept.waitForExistence(timeout: 15) ? accept : nil, app.debugDescription)
+        let prompt = label(containing: "要開始同步嗎", in: app)
+        _ = try XCTUnwrap(prompt.waitForExistence(timeout: 15) ? prompt : nil, app.debugDescription)
+        let container = app.alerts.firstMatch.exists ? app.alerts.firstMatch : app
+        let accept = container.buttons.matching(NSPredicate(format: "label IN %@", ["OK", "確定", "確認"])).firstMatch
+        _ = try XCTUnwrap(accept.waitForExistence(timeout: 10) && accept.isHittable ? accept : nil, app.debugDescription)
         attach("06d-Home-first-sync-confirmation")
         accept.tap()
         let saved = webLabel(containing: "QA email: 3 trusted taps, confirmed, 1 read, 1 save", in: app)
@@ -161,6 +164,22 @@ final class HomeScreenTests: XCTestCase {
         XCTAssertTrue(webLabel(containing: "同步完成", in: app).exists)
         print("ANIME_QA_HOME_SAVED \(saved.label)")
         attach("06e-Home-upload-complete")
+    }
+
+    @MainActor
+    private func tapLoginButton(_ title: String, in app: XCUIApplication) throws {
+        let page = app.webViews.firstMatch
+        let button = page.buttons[title].firstMatch
+        _ = try XCTUnwrap(button.waitForExistence(timeout: 10) && button.isEnabled ? button : nil, app.debugDescription)
+        // The numeric keyboard can cover the action without a Done accessory.
+        // Keep a native tap even then. The test rejects programmatic clicks.
+        if !button.isHittable && app.keyboards.firstMatch.exists {
+            let start = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.44))
+            let end = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22))
+            start.press(forDuration: 0.08, thenDragTo: end)
+        }
+        XCTAssertTrue(button.isHittable, app.debugDescription)
+        button.tap()
     }
 
     @MainActor

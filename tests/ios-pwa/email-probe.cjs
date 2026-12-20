@@ -8,7 +8,7 @@ function installEmailProbe() {
     }
     const project = "https://email-check.example.invalid";
     const user = {id:"00000000-0000-4000-8000-000000000220",email:"home@example.invalid"};
-    const probe = window.emailProbe = {sends:0,verifies:0,identities:0,reads:0,writes:0,unexpected:0,taps:[]};
+    const probe = window.emailProbe = {userId:user.id,sends:0,verifies:0,identities:0,reads:0,writes:0,unexpected:0,taps:[]};
     const platform = window.fetch.bind(window);
     document.addEventListener("click",event => {
         const action = event.target.closest?.("[data-sync]")?.dataset.sync;
@@ -22,7 +22,13 @@ function installEmailProbe() {
         if (url.origin === project) {
             if (method === "POST" && path === "/auth/v1/otp") {
                 const data = JSON.parse(init.body);
-                if (data.email === user.email && url.searchParams.get("redirect_to") === location.origin + "/Anime/") {
+                // Safari starts at /Anime/. The installed app uses the manifest's
+                // /Anime/index.html. Require the exact current entry without a
+                // query, fragment or a second redirect in both cases.
+                const redirects = url.searchParams.getAll("redirect_to");
+                const entry = location.pathname;
+                if (data.email === user.email && (entry === "/Anime/" || entry === "/Anime/index.html") &&
+                    redirects.length === 1 && redirects[0] === location.origin + entry) {
                     probe.sends++;
                     return Response.json({});
                 }
@@ -59,7 +65,8 @@ function installEmailProbe() {
             }
             if (authenticated && method === "POST" && path === "/rest/v1/rpc/anime_tracker_compare_and_save") {
                 const data = JSON.parse(init.body);
-                if (data.expected_user_id === user.id && data.expected_revision === 0 && !probe.remote && data.mutation_id) {
+                if (probe.consentAccepted !== false && data.expected_user_id === user.id &&
+                    data.expected_revision === 0 && !probe.remote && data.mutation_id) {
                     probe.writes++;
                     probe.remote = {revision:1,payload:data.incoming_payload,last_mutation_id:data.mutation_id};
                     return Response.json({status:"saved",revision:1});
