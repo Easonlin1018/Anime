@@ -139,9 +139,9 @@ test("new activity uses only freshly verified Taiwan sources and excludes cancel
     assert.equal(Books.withoutCatalog({...imported,catalog:[{madeUp:true}]}).copies[0].isbn,tw);
     assert.deepEqual(Books.updates(imported,[item],timestamp,works),[]);
     const context = {items:[item],works,state:imported,autoEnabled:false,save:async () => assert.fail("Catalog hydration is independent of personal records")};
-    assert.equal(await Books.refresh(context),false);
+    assert.deepEqual(await Books.refresh(context),{changed:false,failed:false,checked:0});
     vaultData = {version:1,records:[cache]};
-    assert.equal(await Books.refresh(context),true);
+    assert.deepEqual(await Books.refresh(context),{changed:true,failed:false,checked:0});
     assert.equal(fetches,0);
     const reports = Books.updates(imported,[item],timestamp,works);
     assert.equal(reports.length,2);
@@ -157,18 +157,90 @@ test("new activity uses only freshly verified Taiwan sources and excludes cancel
     assert.deepEqual(Books.updates(imported,[item],timestamp,[...works,{workId:"duplicate-local",mediaEntries:[sameLocalId]}]),[]);
     assert.deepEqual(Books.updates(imported,[item],timestamp + 8 * 86400000,works),[]);
     navigator.onLine = true;
-    assert.equal(await Books.refresh(context),false);
+    assert.deepEqual(await Books.refresh(context),{changed:false,failed:false,checked:0});
     assert.equal(fetches,0);
-    assert.equal(await Books.refresh(context,item.key,true),false);
+    assert.deepEqual(await Books.refresh(context,item.key,true),{changed:false,failed:true,checked:0});
     assert.equal(fetches,1);
 
     navigator.onLine = false;
     vaultData = {version:1,records:[{...cache,revision:96107316,checkedAt:timestamp+1,rows:rows.filter(row => row.format !== "ebook")}]};
-    assert.equal(await Books.refresh(context),true);
+    assert.deepEqual(await Books.refresh(context),{changed:true,failed:false,checked:0});
     assert.ok(Books.updates(imported,[item],timestamp+1,works).every(row => !row.text.includes("書目預定出版")));
     vaultData = {version:1,records:[{...cache,checkedAt:timestamp+2}]}; // A delayed earlier response must not restore the withdrawn volume.
-    assert.equal(await Books.refresh(context),false);
+    assert.deepEqual(await Books.refresh(context),{changed:false,failed:false,checked:0});
     assert.ok(Books.updates(imported,[item],timestamp+2,works).every(row => row.url.endsWith("96107316")));
+});
+
+function mockEnvironment(t,stubs) {
+    for (const [name,value] of Object.entries(stubs)) {
+        const previous = Object.getOwnPropertyDescriptor(globalThis,name);
+        Object.defineProperty(globalThis,name,{configurable:true,value});
+        t.after(() => previous ? Object.defineProperty(globalThis,name,previous) : delete globalThis[name]);
+    }
+}
+
+test("a finished source manga keeps its verified Taiwan print activity without relaxing identity checks", async t => {
+    const checkedAt = Date.parse("2026-04-10T13:00:00+08:00");
+    const examples = [["Q863110911",tw],["Q863110863","9789575647391"]];
+    const snapshots = examples.map(([qid,isbn],revision) => ({qid,id:qid,kind:"manga",checkedAt,revision:1200+revision,
+        rows:[{region:"TW",edition:"一般版",format:"paper",volume:2,isbn,date:"2026-04-07"}]}));
+    mockEnvironment(t,{
+        AnimeTrackerV11:require("../releases/series-storage-integration-44/v11-core.js"),
+        animeStorageVault:{get:async()=>({version:1,records:snapshots})}, navigator:{onLine:false},
+        fetch:async()=>assert.fail("Finished-manga restore must work offline")
+    });
+    assert.equal((await Books.refresh({items:[],works:[],state:{}})).changed,true);
+    for (const [qid,isbn] of examples) {
+        const raw = {id:"local-"+qid,mediaType:"manga",sourceProvider:"wikidata",sourceId:qid,sourceUrl:"https://www.wikidata.org/wiki/"+qid};
+        const get = (changes,members = null) => {
+            const entry = {...raw,...changes};
+            const item = {key:"manga:"+qid,title:"測試漫畫",kind:"manga",raw:entry};
+            return Books.updates({},[item],checkedAt,[{workId:"w-"+qid,mediaEntries:members || [entry]}]);
+        };
+        const releasing = get({status:"releasing"}), finished = get({status:"finished"});
+        assert.deepEqual(finished,releasing);
+        assert.equal(finished.length,1);
+        assert.ok(finished[0].id.endsWith(isbn));
+        assert.deepEqual(get({status:"finished",deletedAt:"2026-04-10"}),[]);
+        assert.deepEqual(get({status:"finished",sourceUrl:"https://www.wikidata.org/wiki/"+examples.find(row => row[0] !== qid)[0]}),[]);
+        assert.deepEqual(get({status:"finished"},[{...raw,status:"finished"},{...raw,id:"other",deletedAt:"2026-04-10"}]),[]);
+    }
+});
+
+test("publication refresh distinguishes full or partial provider outages from empty and canceled checks", async t => {
+    const first = "Q863111421", second = "Q863111427";
+    const manga = qid => ({id:"local-"+qid,mediaType:"manga",title:"實驗漫畫",status:"finished",
+        sourceProvider:"wikidata",sourceId:qid,sourceUrl:"https://www.wikidata.org/wiki/"+qid});
+    const original = [manga(first),manga(second)];
+    const items = original.map(raw => ({key:"manga:"+raw.id,kind:"manga",title:raw.title,raw}));
+    const context = {items,works:[{workId:"w",mediaEntries:original}],state:{}};
+    let mode = "full-outage", wikiCalls = 0;
+    mockEnvironment(t,{
+        AnimeTrackerV11:require("../releases/series-storage-integration-44/v11-core.js"),
+        animeStorageVault:{get:async()=>undefined},navigator:{onLine:true},
+        fetch:async value => {
+            const url = new URL(value);
+            if (url.hostname === "www.wikidata.org") {
+                if (mode === "full-outage") return new Response(null,{status:503});
+                if (mode === "unavailable-json") return Response.json({error:{code:"maxlag"}});
+                return Response.json({entities:{[first]:{id:first,sitelinks:{zhwiki:{title:"實驗漫畫"}}},[second]:{id:second,sitelinks:{}}}});
+            }
+            wikiCalls++;
+            return mode === "partial-outage" ? new Response(null,{status:503}) : Response.json({error:{code:"missingtitle"}});
+        }
+    });
+    assert.deepEqual(await Books.refresh(context),{changed:false,failed:true,checked:0});
+    assert.deepEqual(await Books.refresh({...context,items:[]}),{changed:false,failed:false,checked:0});
+    mode = "unavailable-json";
+    assert.deepEqual(await Books.refresh(context),{changed:false,failed:true,checked:0});
+    mode = "partial-outage";
+    assert.deepEqual(await Books.refresh(context),{changed:false,failed:true,checked:1});
+    assert.equal(wikiCalls,1);
+    mode = "missing";
+    assert.deepEqual(await Books.refresh(context),{changed:false,failed:false,checked:1});
+    assert.equal(wikiCalls,2); // A failed result must not have started the success throttle.
+    const abort = new AbortController(); abort.abort();
+    assert.deepEqual(await Books.refresh({...context,signal:abort.signal}),{changed:false,failed:false,checked:0});
 });
 
 const digitPatterns = {

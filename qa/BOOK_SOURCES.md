@@ -3,6 +3,7 @@
 ## 已出版書目
 
 - 從收藏中有已核對 Wikidata 身分的漫畫、輕小說取得 `zhwiki` 站點連結。只向 Wikidata 傳送 `Q` 編號，向中文維基百科傳送該站點正式頁名。查詢回應的 `wikibase_item` 必須等於原 `Q` 編號。這個流程不對外傳送私人改名、筆記、閱讀進度或買書資料。
+- 台版發售與日本原作連載狀態分開核對。已完結的漫畫仍可有台版新書；已刪除、來源不一致或有重複身分的紀錄不參與查詢。來源暫時失敗時顯示連線狀態並保留上次核對資料，與成功查詢後缺少可用書目分開。個別查詢失敗時，同批其他作品已取得的資料仍可使用。
 - 從中文維基資訊的指定媒體出版表讀取版本地區、明確的發售日及可校驗 ISBN。保留來源修訂與查核日。表格文字及外部標籤不會插入頁面。來源中斷時保留上次成功核對的版本供離線查看；可讀的新修訂若撤下某冊，會停止自動提醒。
 - 查核實例為《藥師少女的獨語》[Wikidata Q48751907](https://www.wikidata.org/wiki/Q48751907) 與 [中文維基修訂 96107315](https://zh.wikipedia.org/w/index.php?oldid=96107315)。同一輕小說出版表中，台灣角川紙本第 16 冊 `9786264453592` 記載 2026-04-07，日本版 `9784074618767` 記載 2025-05-30。台灣版電子書另有 `9786264454353`。台版特裝品的 `4711289629771` 是商品條碼，另有官網首賣／預購紀錄，不可當成一般版 ISBN 或發售日。[台灣角川公告](https://www.kadokawa.com.tw/blog/posts/20260320) [特裝版來源](https://www.kadokawa.com.tw/products/4711289629771) [Hero 文庫第 16 冊](https://herobunko.com/news/15040/)
 - 使用 [Wikidata Action API](https://www.wikidata.org/w/api.php) `wbgetentities` 及 [MediaWiki Parse API](https://www.mediawiki.org/wiki/API:Parsing_wikitext) 取得公開事實資料。以正式站 Origin 抽查，`zh.wikipedia.org/w/api.php` HTTP 200、CORS `*`。每次背景最多選三個已收藏且到期的作品，一天更新一次成功快照。資料格式與編輯時間依來源，未涵蓋所有書系。維基百科內容由各頁編者依 CC BY-SA 公開，畫面連到實際固定修訂作為來源。
@@ -26,3 +27,5 @@
 隔離的 390px WebKit 額外在無 `BarcodeDetector`、已離線的環境，以包含上述台版真實 ISBN 的標準 EAN-13 PNG 檔完成選檔、掃碼和離線書目命中。另在 WebKit 與 Chromium 驗證台／日分列、儲存失敗保留輸入、月支出及章節書籤。測試照片是條碼規格回歸用的圖，並未在實體 iPhone 驗證拍照。
 
 續測以 WebKit 回放同一部作品的公開來源欄位，確認關閉自動查詢時開啟書房只讀可信快取。手動重新核對能取得較新的修訂，離線後仍能從本機快取用 ISBN 查到原書目。
+
+Sentinel 的兩組漫畫身分置換案例可用 `node --test tests/library-books.test.js` 重現。Chromium 與行動 WebKit 另外回放已完結原作、中文維基 HTTP 503、查無可核對書目和離線情境，確認各自顯示正確狀態，原台版出版資料仍在。

@@ -378,7 +378,7 @@
     function publicationTarget(item, core = host.AnimeTrackerV11) {
         if (!item || !core || deletedBook(item.raw)) return null;
         const source = item.kind === "novel" ? core.verifiedNovelSource?.(item.raw)?.id
-            : item.kind === "manga" ? core.mangaChapterLookupTarget?.(item.raw)?.wikidataId : "";
+            : item.kind === "manga" ? core.verifiedStoredMangaProvider?.(item.raw)?.wikidataId : "";
         return sourceQid.test(source || "") ? {qid:source,kind:item.kind} : null;
     }
 
@@ -392,7 +392,7 @@
         const claims = record => new Set([record?.sourceId,record?.wikidataMangaId,
             /^https:\/\/www\.wikidata\.org\/wiki\/(Q[1-9]\d*)\/?$/u.exec(record?.sourceUrl || "")?.[1]].filter(value => sourceQid.test(value || "")));
         const workClaims = new Map();
-        for (const work of Array.isArray(works) ? works : []) for (const entry of work?.mediaEntries || []) {
+        for (const work of Array.isArray(works) ? works : []) for (const entry of Array.isArray(work?.mediaEntries) ? work.mediaEntries : []) {
             const id = mediaId(entry?.mediaType,entry);
             if (id) count(workIds,id);
             for (const id of claims(entry)) {
@@ -539,23 +539,30 @@
         const wiki = await (await sourceRequest("https://www.wikidata.org/w/api.php",{
             action:"wbgetentities",format:"json",formatversion:2,origin:"*",props:"sitelinks",sitefilter:"zhwiki",ids:targets.map(row => row.qid).join("|")
         },signal)).json();
+        if (wiki?.error || !isRecord(wiki?.entities)) throw Error("出版來源暫時無法查詢。");
         const records = [];
+        let failed = false, checked = 0;
+        const markChecked = qid => { alreadyChecked.set(qid,Date.now()); checked++; };
         for (const target of targets) {
             const entity = wiki?.entities?.[target.qid];
             const page = entity?.id === target.qid && entity.sitelinks?.zhwiki?.title;
-            alreadyChecked.set(target.qid,Date.now());
-            if (typeof page !== "string" || !page || page.includes(":")) continue;
+            if (typeof page !== "string" || !page || page.includes(":")) { markChecked(target.qid); continue; }
             try {
                 const payload = await (await sourceRequest("https://zh.wikipedia.org/w/api.php",{
                     action:"parse",format:"json",formatversion:2,origin:"*",prop:"text|revid|properties",page,variant:"zh-tw",disableeditsection:1
                 },signal)).json();
+                if (payload?.error?.code === "missingtitle") { markChecked(target.qid); continue; }
+                if (payload?.error || !isRecord(payload?.parse)) throw Error("出版來源暫時無法查詢。");
                 const record = parsePublicationResponse(payload,target);
                 if (record) records.push(record);
-            } catch (error) {
-                if (signal?.aborted || retryCatalogAt > Date.now()) break;
+                markChecked(target.qid);
+            } catch {
+                if (signal?.aborted) break;
+                failed = true;
+                if (retryCatalogAt > Date.now()) break;
             }
         }
-        return records;
+        return {records,failed,checked};
     }
 
     function readPublicCatalog(value) {
@@ -598,11 +605,17 @@
     }
 
     async function refresh(ctx, focusKey = ctx.focusKey, explicit = false) {
-        if (ctx.signal?.aborted) return false;
-        if (pendingRefresh) return pendingRefresh;
+        if (ctx.signal?.aborted) return {changed:false,failed:false,checked:0};
+        if (pendingRefresh) {
+            if (!explicit) return pendingRefresh;
+            // A manual check can target a different book from the running background request.
+            await pendingRefresh;
+            return refresh(ctx,focusKey,true);
+        }
         pendingRefresh = (async () => {
             const changed = await readTrustedPublicCatalog();
-            if ((!explicit && ctx.autoEnabled === false) || host.navigator?.onLine === false || ctx.signal?.aborted || Date.now() < retryCatalogAt) return changed;
+            const idle = {changed,failed:false,checked:0};
+            if ((!explicit && ctx.autoEnabled === false) || host.navigator?.onLine === false || ctx.signal?.aborted) return idle;
             const duration = explicit ? 60000 : catalogLifetime, attempted = explicit ? 60000 : 60 * 60 * 1000;
             const batch = publicationTargets(ctx.items,ctx.works)
                 .filter(target => !explicit || target.item.key === focusKey)
@@ -610,12 +623,14 @@
                 .filter(target => Date.now() - (verifiedPublicCatalog.get(target.qid)?.checkedAt || 0) >= duration
                     && Date.now() - (alreadyChecked.get(target.qid) || 0) >= attempted)
                 .slice(0,3).map(({qid,kind}) => ({qid,kind}));
-            if (!batch.length) return changed;
+            if (!batch.length) return idle;
+            if (Date.now() < retryCatalogAt) return {...idle,failed:true};
             try {
-                const catalog = await fetchCatalog(batch,ctx.signal);
-                if (!catalog.length || ctx.signal?.aborted) return changed;
-                return await savePublicCatalog(catalog) || changed;
-            } catch { return changed; }
+                const result = await fetchCatalog(batch,ctx.signal);
+                if (ctx.signal?.aborted) return idle;
+                const saved = result.records.length ? await savePublicCatalog(result.records) : false;
+                return {changed:saved || changed,failed:result.failed,checked:result.checked};
+            } catch { return {...idle,failed:!ctx.signal?.aborted}; }
         })().finally(() => { pendingRefresh = null; });
         return pendingRefresh;
     }
@@ -663,7 +678,7 @@
         const items = ctx.items.filter(item => item.kind === "manga" || item.kind === "novel");
         const buttons = {publication:"出版查詢", collection:"我的藏書", spending:"購書支出", bookmark:"閱讀書籤"};
         let page = "publication", selected = items.some(item => item.key === ctx.focusKey) ? ctx.focusKey : items[0]?.key || "";
-        let month = bookDate().slice(0,7), editing = null, isbnResult = [], lookupSequence = 0;
+        let month = bookDate().slice(0,7), editing = null, isbnResult = [], lookupSequence = 0, publicationSequence = 0;
         let disposed = false;
         const signal = ctx.signal;
         const active = () => !disposed && !signal?.aborted && root.isConnected;
@@ -758,7 +773,9 @@
             const knownJapanese = item?.kind === "novel" && Number.isSafeInteger(item.published) && item.published > 0 ? item.published : null;
             if (!catalog) {
                 if (!item) return '<p class="lib-empty">可先選擇書架作品，或使用 ISBN 查詢。</p>';
-                const present = target ? "尚無可核對的台版與日版書目，查不到的卷數會留空。" : "此作品缺少可核對的來源身分。";
+                const eligible = target && publicationTargets(ctx.items,ctx.works).some(row => row.item.key === selected);
+                const present = eligible ? "尚無可核對的台版與日版書目，查不到的卷數會留空。"
+                    : target ? "此作品的來源紀錄有重複或衝突，尚未核對出版書目。" : "此作品缺少可核對的來源身分。";
                 return `${knownJapanese ? `<article class="lib-card"><h4>日本版</h4><p>輕小說書架來源已出 ${knownJapanese} 冊</p></article>` : ""}
                     <p class="lib-empty">${present}</p>${queryLinks(item.title)}`;
             }
@@ -875,13 +892,21 @@
         async function refreshVisible(explicit = false) {
             if (!active() || page !== "publication" || !getItem()) return;
             const item = getItem(), status = root.querySelector("[data-books-publication-status]");
+            const attempt = ++publicationSequence;
             if (explicit && status) status.textContent = "核對出版資料中…";
-            const changed = await refresh(ctx,item.key,explicit);
-            if (!active() || page !== "publication" || item.key !== selected) return;
+            const result = await refresh(ctx,item.key,explicit);
+            if (!active() || page !== "publication" || item.key !== selected || publicationSequence !== attempt) return;
             const area = root.querySelector("[data-books-editions]");
-            if (area && changed) area.innerHTML = publicationResults();
-            if (explicit && status?.isConnected) status.textContent = changed ? "已更新可用的出版書目。"
-                : currentCatalog() ? "目前顯示上次核對的資料。" : "此次未能確認可用的出版書目。";
+            if (area && result.changed) area.innerHTML = publicationResults();
+            if (!status?.isConnected) return;
+            const cached = currentCatalog()?.verified;
+            if (result.failed) {
+                status.textContent = cached ? "出版來源暫時未回應，仍顯示上次核對的資料。" : "出版來源暫時未回應，請稍後再試。";
+            } else if (explicit) {
+                status.textContent = host.navigator?.onLine === false ? (cached ? "目前離線，顯示上次核對的資料。" : "目前離線，沒有已核對的書目快取。")
+                    : result.changed && result.checked ? "已更新可用的出版書目。"
+                        : cached ? "目前顯示上次核對的資料。" : "此次未能確認可用的出版書目。";
+            } else status.textContent = "";
         }
 
         function editFromPublication(isbn) {
