@@ -368,8 +368,10 @@
             const editions=modules.books.publicationSummaries?.(items,raw.works) || [];
             const cards=books.map(entry=>{
                 const available=editions.filter(x=>x.key===entry.key);
-                const lines=available.map(edition=>`<p class="lib-meta">${esc(edition.region==="TW"?"台版":"日版")} · ${esc(edition.edition)}
-                    第 ${esc(edition.volume)} 冊 · ${esc(edition.date)}${edition.stale?"（上次紀錄）":""} ${link(edition.url,"書目")}</p>`).join("");
+                const lines=available.map(edition=>`<div class="lib-edition-row">
+                    <div class="lib-edition-info"><strong>${esc(edition.region==="TW"?"台版":"日版")} · ${esc(edition.edition)} 第 ${esc(edition.volume)} 冊</strong>
+                    <span>${esc(edition.date)}${edition.stale?"（上次紀錄）":""}</span></div>
+                    ${link(edition.url,"書目")}</div>`).join("");
                 const reference = entry.wiki && entry.originalId && !entry.id ? link("https://www.wikidata.org/wiki/"+entry.wiki,"版別對照") : "";
                 if (entry.key===row.key && !lines && !reference) return "";
                 return `<article class="lib-card">${entry.key===row.key ? "" : summary(entry,progress(entry),"detail","詳情")}
@@ -388,7 +390,12 @@
         const subset=C.buildItems({...raw,sources:sourceMap,verifiedFinish:window.hasStoredAiringCompletion,
             publications:window.CrossMediaTracker?.libraryPublications?.()||[]});
         const row=subset.find(x=>x.key===mode.selection);
-        if (row) box.innerHTML=groupContent(row,C.mediaGroup(subset,row.key,data().links));
+        if (!row) return;
+        items=raw.items=subset;
+        const group=C.mediaGroup(subset,row.key,data().links);
+        const content=groupContent(row,group);
+        if (content!==box.innerHTML) box.innerHTML=content;
+        refreshGuides(row,group);
     }
 
     function renderCenter(row) {
@@ -402,25 +409,25 @@
         const minutes = state.minutes.find(x=>x.key===row.key)?.value;
         const film = row.kind === "anime";
         const duration = C.minutesFor(row,state.minutes,details);
-        const editions = C.adaptations(row);
-        if (row.kind === "manga" && row.id && row.raw.sourceFormat === "MANGA") {
-            for (const name of [row.raw.originalTitle,row.raw.sourceTitle,row.raw.title]) if (name) {
-                editions.push({id:row.id,title:name,format:"MANGA"});
-                break;
-            }
-        }
-        pane.innerHTML = `<section class="lib-section">
-            <div class="lib-actions">${button("back-list","‹ 回作品清單","","lib-quiet")}${button("detail","開啟詳情",row.key,"lib-primary")}</div>
-            <article class="lib-card lib-feature"><p class="lib-meta">${esc(classes(row))} · 作品中心</p><h3>${esc(row.title)}</h3>
-            <p>${esc(progress(row))}${duration ? " · 每集約 "+duration+" 分" : ""}</p>
-            ${privateSummary(row)}
-            <div class="lib-actions">${film?button("themes","主題曲",row.key,"lib-small"):button("books","管理藏書",row.key,"lib-small")}
-            ${button("explore","相關收藏",row.key,"lib-small")}</div></article>
-            <div class="lib-stack" data-center-group>${groupContent(row,group)}</div>
-            <section class="lib-section">${head("原作接續指南")}
-                <div data-guides class="lib-list" role="status"></div>
-                ${manualGuide(row,state)}
-            </section>
+        pane.innerHTML = `<section class="lib-section lib-center">
+            <div class="lib-actions">${button("back-list","‹ 回作品清單","","lib-quiet")}</div>
+            <article class="lib-card lib-feature">
+                <div class="lib-focus-row">${thumb(row)}<div class="lib-grow">
+                    <p class="lib-meta">${esc(classes(row))} · 作品中心</p><h3>${esc(row.title)}</h3>
+                    <p>${esc(progress(row))}${duration ? " · 每集約 "+duration+" 分" : ""}</p>
+                </div></div>
+                ${privateSummary(row)}
+                <div class="lib-actions">${button("detail","開啟詳情",row.key,"lib-primary")}
+                    ${film?button("themes","主題曲",row.key,"lib-small"):button("books","管理藏書",row.key,"lib-small")}
+                    ${button("explore","相關收藏",row.key,"lib-small")}</div>
+            </article>
+            <div class="lib-center-content">
+                <div class="lib-stack" data-center-group>${groupContent(row,group)}</div>
+                <section class="lib-section lib-guides">${head("原作接續指南")}
+                    <div data-guides class="lib-list" role="status"></div>
+                    ${manualGuide(row,state)}
+                </section>
+            </div>
             ${related.length ? head("還沒收藏的續作")+`<div class="lib-list">${related.map(next=>`<article class="lib-card"><h4>${esc(next.title)}</h4>
                 <div class="lib-actions">${link(next.url,next.source)}${saveLaterButton(next)}</div></article>`).join("")}</div>` : ""}
             ${activities.length ? head("相關活動")+`<div class="lib-list">${activities.slice(0,4).map(event=>`<div class="lib-card"><p>${esc(event.title)}</p>
@@ -434,7 +441,7 @@
                 <label>一集約幾分鐘<input type="number" inputmode="numeric" min="1" max="1440" step="1" name="minutes" value="${minutes||""}"></label>
                 <p class="lib-meta">「幫我挑」會優先採用這個時間。留白則使用已知片長。</p><button class="lib-btn" type="submit">儲存片長</button></form></details>` : ""}
             </section>`;
-        loadGuides(row,editions,currentPanel);
+        refreshGuides(row,group);
     }
 
     function manualGuide(row,state) {
@@ -456,8 +463,29 @@
     }
 
     function guideKey(entry) { return JSON.stringify([entry.format,entry.id,entry.title]); }
-    async function loadGuides(row,editions,panel) {
-        const box = pane.querySelector("[data-guides]");
+    const pendingGuides=new WeakMap();
+    function refreshGuides(row,group) {
+        const box=pane.querySelector("[data-guides]");
+        if (!box) return;
+        const editions=C.guideEditions(row,group);
+        const key=JSON.stringify([row.key,editions]);
+        // A book can resolve while the panel is open. Keep drafts and in-flight requests,
+        // but retire any response that no longer belongs to the current source.
+        if (pendingGuides.get(box)?.key===key) return syncOriginalSearch(box,editions);
+        const request={key};
+        pendingGuides.set(box,request);
+        void loadGuides(row,editions,currentPanel,box,request).catch(()=>{
+            if (box.isConnected && pendingGuides.get(box)===request) box.textContent="無法核對接續資料，請稍後再試。";
+        });
+    }
+    function syncOriginalSearch(box,editions) {
+        for (const action of box.querySelectorAll('[data-hub="find-original"]')) {
+            const entry=editions.find(x=>x.id===action.dataset.hubKey);
+            action.hidden=!entry || items.some(x=>x.originalId===entry.id && x.kind.toUpperCase()===entry.format);
+        }
+    }
+    async function loadGuides(row,editions,panel,box,request) {
+        const current=()=>visiblePanel(panel) && pendingGuides.get(box)===request && box.isConnected;
         const manual = data().guides.find(x=>x.key===row.key);
         if (!editions.length) {
             box.innerHTML = `<p class="lib-meta">沒有可核對的原作資料。你可以在下方記下自己的進度。</p>`;
@@ -472,13 +500,13 @@
             if (available() && data().enabled && (!previous || C.localDay(previous.at)!==C.localDay(at))) {
                 try {
                     const found = await client.guide(entry,panel.signal);
-                    if (!visiblePanel(panel)) return;
+                    if (!current()) return;
                     await storeCache({guides:[[key,{at,row:found}]]});
                     guide = guideCache.get(key)?.row;
                 } catch { failed = true; }
             }
-            if (!visiblePanel(panel)) return;
-            const search = row.kind==="anime" && !items.some(x=>x.originalId===entry.id) ?
+            if (!current()) return;
+            const search = row.kind==="anime" ?
                 button("find-original",entry.format==="NOVEL"?"搜尋輕小說":"搜尋漫畫",entry.id,"lib-quiet lib-small") : "";
             const header = `<div class="lib-row"><div class="lib-grow"><h4>${esc(entry.title)}</h4><p class="lib-meta">${entry.format === "NOVEL" ? "小說" : "漫畫"} · 日文原版</p></div>${search}</div>`;
             if (!guide) {
@@ -490,19 +518,23 @@
             const film = row.kind==="anime" && ["OVA","ONA","SPECIAL","MOVIE"].includes(row.raw.format);
             const conflict = manual && guide.ranges.some(r=>r.unit===manual.unit) && !guide.ranges.some(r=>r.unit===manual.unit && r.end===manual.end);
             const original = `<p class="lib-meta">${esc([guide.start,guide.end].filter(Boolean).join(" → "))}</p>`;
-            const source = `<p class="lib-meta">${esc(guide.checked)} 查詢${failed||!navigator.onLine?" · 上次紀錄":""} · ${link(guide.url,"MangaBaka")} · ${link("https://mangabaka.org/about/data-license","授權")}</p>`;
+            const source = `<div class="lib-meta lib-guide-source"><span>${esc(guide.checked)} 查詢${failed||!navigator.onLine?" · 上次紀錄":""}</span>
+                ${link(guide.url,"MangaBaka")} ${link("https://mangabaka.org/about/data-license","來源授權")}</div>`;
             const ranges = guide.ranges.map(r=>{
                 const unit = r.unit === "chapter" ? "話" : "卷";
                 const next = r.next ? "可從第 "+r.next+" "+unit+" 接續" : r.final ? "原作已到末尾" : "後續篇章尚未確認";
-                return `<div><p>${r.season?"第 "+r.season+" 季":"來源未分季"} · 第 ${r.start}–${r.end} ${unit}</p>
+                return `<div class="lib-range"><p>${r.season?"第 "+r.season+" 季":"來源未分季"} · 第 ${r.start}–${r.end} ${unit}</p>
                     ${film || conflict ? "" : `<strong>${next}</strong>`}</div>`;
             }).join("");
             const warning = film ? "這部是電影或特別篇，不能直接套用電視版進度。" :
                 conflict ? "個人紀錄和來源範圍不同，請先核對版本。" :
                 !ranges ? "資料有缺漏或包含特殊改編，請依來源核對。" : "以原作順序估算，可能有省略或重排。";
-            output.push(`<article class="lib-card">${header}${ranges || original}<p class="lib-meta">${warning}</p>${source}</article>`);
+            output.push(`<article class="lib-card">${header}<div class="lib-ranges">${ranges || original}</div><p class="lib-meta">${warning}</p>${source}</article>`);
         }
-        if (visiblePanel(panel)) box.innerHTML = output.join("");
+        if (current()) {
+            box.innerHTML = output.join("");
+            syncOriginalSearch(box,editions);
+        }
     }
 
     function renderDiscover(body) {
@@ -891,7 +923,13 @@
         },180);
     }
 
+    function offlineStatus(visible=active) {
+        // Keep the status in the library header so that it never covers an action or credit.
+        section.querySelector("[data-lib-offline]").hidden=!visible || navigator.onLine;
+        document.getElementById("v11-offline")?.toggleAttribute("data-lib-inline",visible);
+    }
     async function visibility(visible) {
+        offlineStatus(visible);
         if (visible === active && ready) return;
         active=visible;
         if (!visible) {
@@ -916,7 +954,7 @@
     }
 
     section.innerHTML = `<header class="lib-hero"><div><span class="lib-kicker">個人圖書館</span>
-        <h2>我的書房</h2><p data-shelf-count></p></div>${button("tab","備份","backup","lib-quiet")}</header>
+        <h2>我的書房</h2><p data-shelf-count></p><span data-lib-offline role="status" hidden>目前離線</span></div>${button("tab","備份","backup","lib-quiet")}</header>
         <nav class="lib-tabs" aria-label="書房">${tabs.map(([id,label,path])=>
             `<button type="button" data-tab="${id}">${svg(path)}${label}</button>`).join("")}</nav>
         <p class="lib-status" data-library-status hidden role="alert"></p><div data-library-body></div>`;
@@ -987,8 +1025,8 @@
             });
         }
     });
-    window.addEventListener("online",()=>{refreshNote();void refresh();});
-    window.addEventListener("offline",refreshNote);
+    window.addEventListener("online",()=>{offlineStatus();refreshNote();void refresh();});
+    window.addEventListener("offline",()=>{offlineStatus();refreshNote();});
     window.addEventListener("anime:event-day-changed",publicationChanged);
     window.addEventListener("storage",event=>{
         if (event.key===null || shelfKeys.includes(event.key)) {

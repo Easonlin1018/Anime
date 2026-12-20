@@ -28,9 +28,14 @@ async function boot(page,context,seed = null) {
         const responses = studioResponses(seed[0][0]);
         responses.kitsu["/api/edge/anime/1900000990"].data.attributes.episodeLength=24;
         const coverage = {status:200,data:{series:[{
-            id:121,state:"active",source:{anilist:{id:1900000012}},has_anime:true,native_title:"秋庭郵局 漫畫",
-            original_language:"ja",type:"manga",status:"completed",total_chapters:"50",
-            anime:{start:"Ch. 1 (S1) / Ch. 21 (S2)",end:"Ch. 20 (S1) / Ch. 50 (S2)"}
+            id:121,state:"active",source:{anilist:{id:1900000012}},has_anime:true,original_language:"ja",
+            ...seed[0][0].relations?.[0]?.node?.format==="NOVEL" ? {
+                native_title:"銀灯旅記",type:"novel",status:"releasing",final_volume:"14",
+                anime:{start:"Vol. 1 (S1) / Vol. 4 (S2)",end:"Vol. 3 (S1) / Vol. 6 (S2)"}
+            } : {
+                native_title:"秋庭郵局 漫畫",type:"manga",status:"completed",total_chapters:"50",
+                anime:{start:"Ch. 1 (S1) / Ch. 21 (S2)",end:"Ch. 20 (S1) / Ch. 50 (S2)"}
+            }
         }]}};
         await context.addInitScript(({responses,coverage})=>{
             if (location.pathname!=="/Anime/") return;
@@ -252,6 +257,27 @@ test("a verified novel and its Taiwan edition appear in the anime center, includ
         await expect(associated,offline ? "offline Taiwan catalogue" : "online Taiwan catalogue").toContainText("台版");
         await expect(associated).toContainText("第 4 冊");
         await expect(associated).not.toContainText("未公開");
+        const guide=studio(page).locator("[data-guides]");
+        await expect(guide).toContainText("第 4 卷接續");
+        await expect(hub(page,"find-original")).not.toBeVisible();
+        await hub(page,"back-list").click();
+        await studio(page).locator("[data-library-search]").fill("自訂書名不變");
+        await hub(page,"center").click();
+        await expect(associated).toContainText(title);
+        await expect(guide).toContainText("第 7 卷接續");
+        await expect(guide).not.toContainText("自訂書名不變");
+        await expect(studio(page).locator(".lib-feature h3")).toHaveText("自訂書名不變");
+        if (offline) {
+            await expect(studio(page).locator("[data-lib-offline]")).toBeVisible();
+            await expect(page.locator("#v11-offline")).toBeHidden();
+            await expect(guide).toContainText("上次紀錄");
+            const link=guide.getByRole("link",{name:/來源授權/});
+            await link.scrollIntoViewIfNeeded();
+            await link.click({trial:true});
+            await expect(link).toHaveAttribute("href","https://mangabaka.org/about/data-license");
+            await page.locator('button[data-v11-page="anime"]').first().click();
+            await expect(page.locator("#v11-offline")).toBeVisible();
+        }
         expect(await stored(page)).toEqual(before);
     }
 });
@@ -273,7 +299,7 @@ test("a withdrawn original stays withdrawn when an older tab finishes later, eve
                 claims.P8731=[claim(sourceId)];
                 await new Promise(resolve=>{window.finishOldLookup=resolve;});
             }
-            return Response.json({entities:{[qid]:{id:qid,type:"item",claims}}});
+            return Response.json({entities:{[qid]:{id:qid,type:"item",claims,sitelinks:{}}}});
         };
     },{qid,sourceId,older});
     const read=p=>p.evaluate(async id=>(await animeStorageVault.get(LibraryStore.CACHE))?.sources?.find(row=>row[0]===id)?.[1],qid);

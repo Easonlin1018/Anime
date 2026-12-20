@@ -271,6 +271,24 @@
         return [...grouped.values()].filter(Boolean);
     }
 
+    // The same source key permits the verified guide to be read from either side.
+    // A personal link, a similar title, or an old title on its own never supplies an ID.
+    function guideEditions(item,group) {
+        if (item?.kind==="anime") return adaptations(item);
+        if (!["manga","novel"].includes(item?.kind) || !item.originalId ||
+            item.kind==="manga" && item.id && item.raw.sourceFormat!=="MANGA") return [];
+        const id=item.originalId,format=item.kind.toUpperCase();
+        const matches=list(group).flatMap(adaptations).filter(x=>x.id===id);
+        if (matches.some(x=>x.format!==format)) return [];
+        const names=new Set(matches.map(x=>x.title));
+        if (names.size===1) return [matches[0]];
+        if (names.size>1) return [];
+        // A standalone book can have an independently verified external identifier.
+        // Only use its original source title for the second, textual check.
+        const title=clean(item.raw.originalTitle) || clean(item.raw.sourceTitle);
+        return title ? [{id,format,title}] : [];
+    }
+
     function seriesReleases(anime,items,details) {
         const onFile = new Set(anime.flatMap(V.getAnimeAniListClaims));
         const rows = new Map();
@@ -390,6 +408,6 @@
         }).sort((a,b)=>b.score-a.score || Number(Boolean(b.item.progress))-Number(Boolean(a.item.progress)));
         return {result,interests:[...rank.keys()]};
     }
-    return {buildItems,mediaGroup,orderOf,adaptations,seriesReleases,updates,minutesFor,watchChoices,recommend,
+    return {buildItems,mediaGroup,orderOf,adaptations,guideEditions,seriesReleases,updates,minutesFor,watchChoices,recommend,
         normalize,validNumberId,monthDay,localDay,safeUrl};
 });
