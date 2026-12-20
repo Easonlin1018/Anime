@@ -1,5 +1,7 @@
 # 我的書房手機操作走查
 
+此頁保留前一輪的產品及手動操作證據。最新的自動啟用、升級與覆核結果見[免匯入升級紀錄](LIBRARY-V44-UPGRADE.md)。
+
 2026-12-20 · [PR #49](https://github.com/Easonlin1018/Anime/pull/49) 草稿 · [操作準則](UX-REVIEW.md) · [驗收索引](handoff-state.json) · [前輪紀錄](LIBRARY-V44-REVIEW.md)
 
 本次產品為 `b80f0f819939b005dfe86ff9cb8f95a72d9cee40`，release 目錄 Git tree 為 `e22d3fdd577e6c120d289c40294dfc634dd3e490`。比較從 `2c079880e57f3665883bdfb3054f9137a13ba95e` 開始，第一輪修正在 `f6b8a0b9ffa928f83670053633c654880ef93163`。第二輪 `68abc96a1b97dec4ff0fb3209d5b1c97a365ada1` 依新增反例調整暱稱、購書日期與桌面預覽。最後一輪補上瀏覽器原生日期驗證。所有驗收區分產品、平台與範圍。正式站仍為 v43。
