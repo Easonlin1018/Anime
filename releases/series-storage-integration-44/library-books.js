@@ -1212,6 +1212,6 @@
         };
     }
 
-    return {mount,normalize,withoutCatalog,updates,publicationSummaries,refresh,isbn13,monthlySpending,missingVolumes,decodeScanline,decodeBookPhoto,scanPhoto,
+    return {mount,normalize,withoutCatalog,updates,publicationSummaries,readTrustedPublicCatalog,refresh,isbn13,monthlySpending,missingVolumes,decodeScanline,decodeBookPhoto,scanPhoto,
         preciseBookDate,publicationTable,parsePublicationResponse,parseNDL,lookupISBN};
 });

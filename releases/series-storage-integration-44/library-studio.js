@@ -901,15 +901,12 @@
             readRoute();
             navigateState(pendingView ?? {});
             pendingView=null;
-            await db.load();
+            // The last open panel can be a work center. Hydrate both source caches even when offline.
+            await Promise.all([db.load(),loadCache(),modules.books.readTrustedPublicCatalog()]);
             stale=false;
             if (!active) return;
             ready=true;
             draw();
-            if (!navigator.onLine && mode.tab==="feed") {
-                await modules.books.refresh(ctx("books",raw,backgroundSignal));
-                publicationChanged();
-            }
             void refresh();
         } catch(error) { showError(error); }
     }

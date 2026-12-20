@@ -211,7 +211,7 @@ test("a verified novel and its Taiwan edition appear in the anime center, includ
         sourceProvider:"wikidata",sourceFormat:"LIGHT_NOVEL",sourceId:publication.qid,
         sourceUrl:"https://www.wikidata.org/wiki/"+publication.qid,
         novelEvidence:{id:publication.qid,classes:["Q104213567"],countries:["Q17"],languages:["Q5287"]}},time);
-    expect(added.added).toBe(true);
+    expect(added.status).toBe("added");
     Object.assign(added.entry,{currentVolume:2,title:"自訂書名不變",titleManuallyEdited:true,notes:"未公開"});
     seed[1]=added.works;
     await context.addInitScript(({responses,pub,sourceId})=>{
@@ -244,7 +244,7 @@ test("a verified novel and its Taiwan edition appear in the anime center, includ
         const associated=studio(page).locator("[data-center-group]");
         await expect(associated).toContainText("自訂書名不變");
         await expect(associated).toContainText("第 2 卷");
-        await expect(associated).toContainText("台版");
+        await expect(associated,offline ? "offline Taiwan catalogue" : "online Taiwan catalogue").toContainText("台版");
         await expect(associated).toContainText("第 4 冊");
         await expect(associated).not.toContainText("未公開");
         expect(await stored(page)).toEqual(before);
