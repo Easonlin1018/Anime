@@ -221,7 +221,7 @@
 
     function createClient(fetcher = (...args)=>globalThis.fetch(...args)) {
         let retryAt = 0;
-        async function request(url,signal) {
+        async function request(url,signal,send=fetcher) {
             if (retryAt > Date.now()) throw Error("來源暫時限制查詢，請稍後再試。");
             signal?.throwIfAborted();
             const controller = new AbortController();
@@ -229,7 +229,7 @@
             const cancel = () => controller.abort();
             signal?.addEventListener("abort",cancel,{once:true});
             try {
-                const response = await fetcher(url,{method:"GET",credentials:"omit",referrerPolicy:"no-referrer",
+                const response = await send(url,{method:"GET",credentials:"omit",referrerPolicy:"no-referrer",
                     signal:controller.signal,redirect:"error",headers:{Accept:url.startsWith(kitsu+"/") ? "application/vnd.api+json" : "application/json"}});
                 if (response.status === 429) {
                     const seconds = Number(response.headers?.get("Retry-After")) || 90;
@@ -245,24 +245,24 @@
             }
         }
 
-        async function mappings(items,signal) {
+        async function mappings(items,signal,send) {
             const valid = items.filter(item => item.kind === "anime" && positive(item.id) && item.raw.anilistTitles &&
                 item.id === V.getConfirmedAnimeAniListId(item.raw)).slice(0,8);
             if (valid.length === 0) return new Map();
             const ids = valid.map(x=>x.id).join(",");
-            const data = await request(kitsu+"/mappings?filter[externalSite]=anilist/anime&filter[externalId]="+ids+"&include=item",signal);
+            const data = await request(kitsu+"/mappings?filter[externalSite]=anilist/anime&filter[externalId]="+ids+"&include=item",signal,send);
             if (!Array.isArray(data?.data) || data.links?.next || data.errors?.length) throw Error("續作來源資料不完整。");
             return mappedAnime(data,valid);
         }
 
-        async function lookup(item,kitsuId,signal) {
+        async function lookup(item,kitsuId,signal,send) {
             if (!positive(kitsuId) || !positive(item.id)) return null;
-            const payload = await request(kitsu+"/anime/"+kitsuId+"?include=mediaRelationships.destination,categories,mappings",signal);
+            const payload = await request(kitsu+"/anime/"+kitsuId+"?include=mediaRelationships.destination,categories,mappings",signal,send);
             const row = detailsFor(payload,item,kitsuId);
             if (!row) return null;
             const sequels = [];
             for (const next of row.targets.slice(0,3)) {
-                const destination = await request(kitsu+"/anime/"+next.kitsu+"/mappings",signal);
+                const destination = await request(kitsu+"/anime/"+next.kitsu+"/mappings",signal,send);
                 if (destination?.links?.next || !Array.isArray(destination?.data)) continue;
                 const id = relationSource(destination.data,{id:next.kitsu});
                 if (id && id !== item.id) sequels.push({...next,id});

@@ -47,6 +47,7 @@ async function boot(page,context,seed = null,enter = true) {
                 if (["kitsu.io","api.mangabaka.org"].includes(url.host)) {
                     if (!navigator.onLine) throw new TypeError("offline");
                     window.studioProbes.push([url.href,opts?.credentials,opts?.referrerPolicy]);
+                    if (url.pathname===window.holdStudioPath) await new Promise(resolve=>{window.releaseStudioRequest=resolve;});
                     const reply = url.pathname==="/v1/source/anilist/1900000012" ? coverage : responses.kitsu[url.pathname];
                     if (!reply) return new Response("{}",{status:404});
                     return new Response(JSON.stringify(reply),{headers:{"Content-Type":"application/json"}});
@@ -323,6 +324,37 @@ test("an existing shelf gets local notices and verified updates before the first
     expect(await stored(page)).toEqual(before);
 });
 
+for (const [change,hold] of [["delete","/api/edge/mappings"],["pause","/api/edge/anime/1900000990"]]) {
+    test("a late "+change+" prevents the next automatic request even without a tab notification",async({page,context})=>{
+        await context.addInitScript(path=>{
+            Object.defineProperty(window,"BroadcastChannel",{value:undefined,configurable:true});
+            window.holdStudioPath=path;
+        },hold);
+        await boot(page,context,shelf(),false);
+        await page.waitForFunction(()=>typeof window.releaseStudioRequest==="function");
+        const before=await page.evaluate(()=>window.studioProbes);
+        expect(new URL(before.at(-1)[0]).pathname).toBe(hold);
+        // Commit like a second writer without sending a storage event to this view.
+        await page.evaluate(async ({change,key})=>{
+            if (change==="delete") {
+                const list=JSON.parse(localStorage.getItem(key));
+                list[0].deletedAt=new Date().toISOString();
+                list[0].category="_deleted";
+                localStorage.setItem(key,JSON.stringify(list));
+            } else {
+                const other=LibraryStore.create(animeStorageVault,{hub:LibraryCore,reader:LibraryReader,books:LibraryBooks,explore:LibraryExplore});
+                await other.load();
+                await other.save("hub",{...other.state("hub"),enabled:false});
+            }
+            window.releaseStudioRequest();
+            // Queue behind the real scan to observe completion, without an arbitrary sleep.
+            await navigator.locks.request("anime-library-source-check",()=>{});
+        },{change,key:keys[0]});
+        expect(await page.evaluate(()=>window.studioProbes)).toEqual(before);
+        expect(await page.evaluate(()=>animeStorageVault.get(LibraryStore.CACHE))).toBeUndefined();
+    });
+}
+
 test("first library upgrade projects notices offline, reconnects automatically, and honors pause on later starts",async({page,context})=>{
     const seed=shelf();
     await context.addInitScript(()=>{
@@ -344,6 +376,8 @@ test("first library upgrade projects notices offline, reconnects automatically, 
     await studio(page).getByText("更新來源與設定").click();
     await studio(page).locator("[data-hub-autocheck]").uncheck();
     await expect.poll(()=>page.evaluate(async()=>(await animeStorageVault.get(LibraryStore.KEY))?.data.hub.enabled)).toBe(false);
+    await expect(studio(page).locator("[data-autocheck-state]")).toContainText("已暫停");
+    await expect(hub(page,"refresh")).toBeHidden();
     // Remove only the disposable public cache so the paused check cannot pass due to freshness.
     await page.evaluate(()=>animeStorageVault.update(LibraryStore.CACHE,()=>({entries:[],sources:[],guides:[]})));
     await page.locator("button[data-v11-page=anime]").first().click();

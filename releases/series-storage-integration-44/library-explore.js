@@ -421,7 +421,7 @@
 
     async function doRefresh(ctx, options) {
         const now = options.now ?? Date.now();
-        const fetch = network(ctx);
+        const fetch = options.manual ? network(ctx) : ctx.autoFetch || network(ctx);
         const interval = options.manual ? 2 * 60 * 1000 : CHECK_INTERVAL;
         const followed = normalize(ctx.state).entries.filter(row => isFollow(row.kind) && row.source && row.status === "active" &&
             (!options.id || row.id === options.id) && (!row.checkedAt || row.checkedAt <= now - interval))

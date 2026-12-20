@@ -90,9 +90,34 @@
         }
         return fresh;
     }
+    // A tab can miss a broadcast. Recheck durable settings and this shelf before
+    // every hop, including a relationship or page discovered by the last reply.
+    function automaticFetch(view,controller) {
+        return async (url,options) => {
+            controller.signal.throwIfAborted();
+            let permitted=false;
+            try {
+                const latest=await vault.get(window.LibraryStore.KEY);
+                const enabled=latest===undefined ? db.revision===0 :
+                    latest?.schema===window.LibraryStore.SCHEMA && latest.revision===db.revision && latest.data?.hub?.enabled===true;
+                permitted=enabled && available() && data().enabled && stillCurrent(view);
+            } catch { /* Skip the lookup until the saved preference can be read. */ }
+            controller.signal.throwIfAborted();
+            if (!permitted) {
+                if (controller===backgroundSignal) {
+                    controller.abort();
+                    backgroundSignal=new AbortController();
+                    message="收藏或查詢狀態已變更，已停止這次核對。";
+                }
+                throw new DOMException("來源核對已停止","AbortError");
+            }
+            return window.fetch(url,options);
+        };
+    }
     function ctx(name,view,controller,focusKey = "") {
         const {items,anime,works,watchHistory,mangaHistory} = structuredClone(view);
         return {items,anime,works,watchHistory,mangaHistory,toast,escape:esc,focusKey,signal:controller.signal,
+            autoFetch:automaticFetch(view,controller),
             isCurrent:()=>!controller.signal.aborted && stillCurrent(view),
             currentBookItem:key=>name==="books" && !controller.signal.aborted ? snapshot().items.find(row=>row.key===key) : undefined,
             get state() { return db.state(name); },
@@ -222,7 +247,14 @@
     }
     function refreshNote() {
         const status = section.querySelector("[data-refresh-state]");
-        if (status) status.textContent = !navigator.onLine ? "目前離線，顯示這台裝置的最後紀錄。" : message;
+        if (!status) return;
+        const paused=!data().enabled;
+        const note=section.querySelector("[data-autocheck-state]");
+        if (note) note.textContent=paused ? "已暫停自動查詢。打勾後會繼續核對。" : "";
+        const button=section.querySelector('[data-hub="refresh"]');
+        if (button) button.hidden=paused;
+        status.textContent = !navigator.onLine ? "目前離線，顯示這台裝置的最後紀錄。" :
+            paused ? "已暫停自動查詢。可在下方「更新來源與設定」開啟。" : message;
     }
     function renderFeed() {
         feed = notices();
@@ -237,6 +269,7 @@
             <div class="lib-list" data-feed-list></div>
             <details class="lib-details"><summary>更新來源與設定</summary><div class="lib-stack">
                 <label class="lib-check"><input type="checkbox" data-hub-autocheck ${enabled?"checked":""}><span>連網時自動查詢書房的新消息</span></label>
+                <span class="lib-meta" role="status" data-autocheck-state></span>
                 <p class="lib-meta">書房直接沿用這台裝置的收藏與歷史，不必匯入。開站連網時，會分批用公開編號向 Kitsu、維基資料等來源查詢續作、片長、出版與關注消息。進度、評分和筆記不會傳給查詢服務。關站後不會推播。</p>
                 <p class="lib-meta">書房沿用書架上的出版及播出資訊。排程與已播數可能有時間差，已讀不會更改進度。${link("https://mangabaka.org/about/data-license","MangaBaka 資料授權")}</p>
             </div></details>
@@ -892,6 +925,7 @@
             return now-last.at >= (force ? 60_000 : last.failed ? 3600000 : 86400000);
         }).sort((a,b)=>rank(a)-rank(b) || Number(b.completed)-Number(a.completed));
         const due = pending.slice(0,4);
+        const send = automaticFetch(view,backgroundSignal);
         const secondary = [];
         // Books refreshes its own current view to preserve unsaved forms.
         if (!visibleBooks()) secondary.push(modules.books.refresh(ctx("books",view,backgroundSignal)));
@@ -904,7 +938,7 @@
         };
         if (due.length) {
             let mapped;
-            try { mapped = await client.mappings(due,signal); }
+            try { mapped = await client.mappings(due,signal,send); }
             catch { if (signal.aborted) return; }
             for (const item of due) {
                 if (signal.aborted || document.hidden || !navigator.onLine) break;
@@ -912,7 +946,7 @@
                 const kitsuId = mapped.get(item.id);
                 if (!kitsuId) { unknown++;mark(item,null,false);continue; }
                 try {
-                    const row = await client.lookup(item,kitsuId,signal);
+                    const row = await client.lookup(item,kitsuId,signal,send);
                     if (signal.aborted) return;
                     if (row) checked++; else unknown++;
                     mark(item,row,false);
@@ -1087,7 +1121,7 @@
                 backgroundSignal=new AbortController();
                 message="已暫停自動查詢。";
                 refreshNote();
-            } else void refresh(true);
+            } else { message="";refreshNote();void refresh(true); }
         } catch(error) { target.checked=!target.checked;showError(error); }
     });
     function notifyReader() {

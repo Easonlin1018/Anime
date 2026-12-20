@@ -414,7 +414,7 @@
     async function sourceRequest(endpoint,params,signal,fetcher = host.fetch) {
         signal?.throwIfAborted();
         const response = await fetcher(endpoint + "?" + new URLSearchParams(params),{
-            credentials:"omit",redirect:"error",signal:signal ? AbortSignal.any([signal,AbortSignal.timeout(7000)]) : AbortSignal.timeout(7000)
+            credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",signal:signal ? AbortSignal.any([signal,AbortSignal.timeout(7000)]) : AbortSignal.timeout(7000)
         });
         if (response.status === 429 && !endpoint.startsWith("https://ndlsearch.ndl.go.jp/")) {
             const delay = response.headers.get("Retry-After");
@@ -591,12 +591,12 @@
         return normalizeCatalog({...target,revision:page.revid,checkedAt:options.now || Date.now(),rows});
     }
 
-    async function fetchCatalog(targets,signal) {
+    async function fetchCatalog(targets,signal,fetcher) {
         // Across tabs the response that arrives last is not necessarily the latest lookup.
         const startedAt = Date.now();
         const wiki = await (await sourceRequest("https://www.wikidata.org/w/api.php",{
             action:"wbgetentities",format:"json",formatversion:2,origin:"*",props:"sitelinks|claims",sitefilter:"zhwiki",ids:targets.map(row => row.qid).join("|")
-        },signal)).json();
+        },signal,fetcher)).json();
         if (wiki?.error || !isRecord(wiki?.entities)) throw Error("出版來源暫時無法查詢。");
         const records = [];
         let failed = false, checked = 0;
@@ -619,7 +619,7 @@
             try {
                 const payload = await (await sourceRequest("https://zh.wikipedia.org/w/api.php",{
                     action:"parse",format:"json",formatversion:2,origin:"*",prop:"text|revid|properties",page,variant:"zh-tw",disableeditsection:1
-                },signal)).json();
+                },signal,fetcher)).json();
                 if (payload?.error?.code === "missingtitle") { markMissing(target.qid); continue; }
                 if (payload?.error || !matchesPublicationPage(payload?.parse,target)) throw Error("出版來源暫時無法查詢。");
                 const record = parsePublicationResponse(payload,target);
@@ -696,7 +696,7 @@
             if (!batch.length) return idle;
             if (Date.now() < retryCatalogAt) return {...idle,failed:true};
             try {
-                const result = await fetchCatalog(batch,ctx.signal);
+                const result = await fetchCatalog(batch,ctx.signal,explicit ? undefined : ctx.autoFetch);
                 if (ctx.signal?.aborted) return idle;
                 const saved = result.records.length ? await savePublicCatalog(result.records) : false;
                 return {changed:saved || changed,failed:result.failed,checked:result.checked,...(result.missing ? {missing:result.missing} : {})};
