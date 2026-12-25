@@ -1,0 +1,164 @@
+/* A single IDB record keeps cross-tab checks, restore and undo in the same transaction. */
+(function (root, factory) {
+    "use strict";
+    if (typeof module === "object" && module.exports) module.exports = factory();
+    else root.LibraryStore = factory();
+})(globalThis, function () {
+    "use strict";
+    const KEY = "library-studio-v1";
+    const CACHE = "library-public-v1";
+    const SCHEMA = "anime-tracker-library/1";
+    const sections = ["hub","books","explore","reader"];
+    const copy = x => JSON.parse(JSON.stringify(x));
+    const isRecord = x => Boolean(x && typeof x === "object" && !Array.isArray(x));
+    const same = (x,y) => JSON.stringify(x) === JSON.stringify(y);
+    const error = () => { throw Error("書房備份不是完整的支援版本。已保留原本的資料。"); };
+    const conflict = () => { throw Error("書房已在其他操作中更新。請先保留輸入，再重開書房核對。"); };
+    const checkSize = x => {
+        if (new Blob([JSON.stringify(x)]).size > 8 * 1024 * 1024) throw Error("書房資料超過 8 MB，請精簡後再儲存。");
+    };
+
+    function sameBackupJSON(actual, expected) {
+        if (actual === expected) return true;
+        if (Array.isArray(actual) || Array.isArray(expected)) {
+            return Array.isArray(actual) && Array.isArray(expected) && actual.length === expected.length
+                && actual.every((value,index) => sameBackupJSON(value,expected[index]));
+        }
+        if (!isRecord(actual) || !isRecord(expected)) return false;
+        const keys = Object.keys(actual);
+        return keys.length === Object.keys(expected).length
+            && keys.every(key => Object.hasOwn(expected,key) && sameBackupJSON(actual[key],expected[key]));
+    }
+
+    function create(vault,modules,{writable = () => true,onChange = () => {},onReplacement = () => {}} = {}) {
+        let current = null, opening, queue = Promise.resolve();
+        // Initial empty sections are constructed locally. Never supply missing keys for backups or stored rows.
+        const fields = Object.fromEntries(sections.map(name=>[name,Object.keys(modules[name].normalize({}))]));
+        const normalize = data => {
+            if (!isRecord(data) || Object.keys(data).length !== sections.length) error();
+            const clean = {};
+            for (const name of sections) {
+                if (!Object.hasOwn(data,name) || !isRecord(data[name])) error();
+                const expected = fields[name];
+                if (Object.keys(data[name]).length !== expected.length ||
+                    expected.some(key=>!Object.hasOwn(data[name],key) || data[name][key] === undefined)) error();
+                clean[name] = modules[name].normalize(data[name]);
+            }
+            checkSize(clean);
+            return clean;
+        };
+
+        const withoutPublicCatalog = data => modules.books.withoutCatalog
+            ? {...data,books:modules.books.withoutCatalog(data.books)} : data;
+
+        function validateBackupData(data) {
+            // Normalizers may supply defaults for old local data. An exported file must
+            // still represent every field it would write after canonical JSON serialization.
+            const canonical = copy(normalize(data));
+            if (!sameBackupJSON(data,canonical)) error();
+            return withoutPublicCatalog(canonical);
+        }
+
+        const empty = () => ({revision:0,replacedAt:0,data:Object.fromEntries(sections.map(k => [k,modules[k].normalize({})]))});
+        function read(record) {
+            if (record === undefined) return empty();
+            if (record?.schema !== SCHEMA || !Number.isSafeInteger(record.revision) || record.revision < 1) error();
+            // This marker belongs to the local vault only. Identical data can still be a full restore.
+            const replacedAt = record.replacedAt === undefined ? 0 : record.replacedAt;
+            if (!Number.isSafeInteger(replacedAt) || replacedAt < 0 || replacedAt > record.revision) error();
+            const state = {schema:SCHEMA,revision:record.revision,replacedAt,data:normalize(record.data)};
+            if (record.previous !== undefined) {
+                const {data,savedAt} = record.previous ?? {};
+                if (typeof savedAt !== "string" || !Number.isFinite(Date.parse(savedAt))) error();
+                state.previous = {savedAt,data:normalize(data)};
+            }
+            return state;
+        }
+        function adopt(next) {
+            const previous = current;
+            current = next;
+            if (previous && next.replacedAt > (previous.replacedAt || 0)) onReplacement(next.replacedAt);
+        }
+        async function load() {
+            if (!opening) opening = (async () => {
+                const next = read(await vault.get(KEY));
+                if (!current || current.revision < next.revision) adopt(next);
+                if (next.revision === current.revision && !same(next.data,current.data)) conflict();
+                if (next.revision < current.revision) conflict();
+            })().finally(()=> { opening = null; });
+            await opening;
+            return current.revision;
+        }
+        function state(section) {
+            if (!current || !sections.includes(section)) error();
+            return copy(current.data[section]);
+        }
+        function commit(job) {
+            const action = async () => {
+                if (!writable()) throw Error("本機資料仍待修復，書房暫停寫入。");
+                const result = await vault.update(KEY,stored => {
+                    if (!writable()) throw Error("資料保護中，暫停寫入。");
+                    const live = read(stored);
+                    if (!current || live.revision !== current.revision || live.replacedAt !== current.replacedAt || !same(live.data,current.data)) conflict();
+                    const next = job(live);
+                    if (!Number.isSafeInteger(live.revision + 1)) error();
+                    return {...next,schema:SCHEMA,revision:live.revision+1};
+                });
+                adopt(result);
+                try { onChange(current.revision); } catch { /* The write is already committed. */ }
+                return current.revision;
+            };
+            const done = queue.then(action);
+            queue = done.catch(()=>{});
+            return done;
+        }
+        async function save(section,value,signal,validateBinding) {
+            const replacedAt = current?.replacedAt || 0;
+            const prior = state(section);
+            if (!isRecord(value) || Object.keys(value).length !== fields[section].length ||
+                fields[section].some(key=>!Object.hasOwn(value,key) || value[key] === undefined)) error();
+            const next = modules[section].normalize(copy(value));
+            return commit(live => {
+                signal?.throwIfAborted();
+                if (replacedAt !== (live.replacedAt || 0) || !same(prior,live.data[section])) conflict();
+                validateBinding?.();
+                const data = {...live.data,[section]:next};
+                checkSize(data);
+                return {...live,data};
+            });
+        }
+        function preview(raw) {
+            let input;
+            try { input = typeof raw === "string" ? JSON.parse(raw.replace(/^\uFEFF/u,"")) : copy(raw); }
+            catch { error(); }
+            if (!isRecord(input) || Object.keys(input).length !== 3 || input.schema !== SCHEMA || typeof input.exportedAt !== "string" ||
+                !Number.isFinite(Date.parse(input.exportedAt))) error();
+            return {revision:current?.revision,exportedAt:input.exportedAt,data:validateBackupData(input.data)};
+        }
+        function backup() {
+            if (!current) error();
+            return {schema:SCHEMA,exportedAt:new Date().toISOString(),data:withoutPublicCatalog(copy(current.data))};
+        }
+        function restore(proposed) {
+            const revision = proposed?.revision;
+            let input;
+            try { input = copy(proposed?.data); }
+            catch { error(); }
+            const data = validateBackupData(input);
+            return commit(live => {
+                if (revision !== live.revision) conflict();
+                return {data,replacedAt:live.revision+1,previous:{savedAt:new Date().toISOString(),data:live.data}};
+            });
+        }
+        function undo() {
+            const revision = current?.revision;
+            return commit(live => {
+                if (!live.previous || revision !== live.revision) conflict();
+                return {data:live.previous.data,replacedAt:live.revision+1,previous:{savedAt:new Date().toISOString(),data:live.data}};
+            });
+        }
+        return {load,save,state,preview,backup,restore,undo,
+            get revision(){return current?.revision;},get previous(){return current?.previous?.savedAt;}};
+    }
+    return {create,KEY,CACHE,SCHEMA};
+});

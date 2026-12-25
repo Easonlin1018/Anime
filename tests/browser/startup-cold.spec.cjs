@@ -18,7 +18,7 @@ test("two cold pages become writable after the second page misses an audit reply
         };
     });
     await Promise.all([page, second].map(tab => tab.goto("/Anime/", { waitUntil:"domcontentloaded" })));
-    await Promise.all([page, second].map(tab => appReady(tab, "series-storage-integration-44")));
+    await Promise.all([page, second].map(tab => appReady(tab, "series-storage-integration-46")));
     for (const tab of [page, second]) {
         expect(await tab.evaluate(async () => {
             await window.animeStorageReady;
@@ -40,7 +40,7 @@ test("a still-uncontrolled page leaves the verified app read-only with a version
     const older = await context.newPage();
     await older.goto("/Anime/startup-legacy-test.html");
     await page.goto("/Anime/", { waitUntil:"domcontentloaded" });
-    await appReady(page, "series-storage-integration-44");
+    await appReady(page, "series-storage-integration-46");
     await expect(page.locator("#anime-startup-storage-warning")).toContainText("請關閉本站其他分頁");
     expect(await page.evaluate(() => {
         const { persisted, recoveryPending } = window.__ANIME_STARTUP_STORAGE__;

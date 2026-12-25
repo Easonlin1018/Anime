@@ -10,6 +10,7 @@ const { setTimeout: delay } = require("node:timers/promises");
 const { promisify } = require("node:util");
 const previewWorktree = process.env.ANIME_SAFARI_PREVIEW_WORKTREE || path.resolve(__dirname,"../..");
 const { buildPreview, respond } = require(path.resolve(previewWorktree,"tools/integration-preview/serve.cjs"));
+const { installSyncProbe } = require("../ios-pwa/sync-probe.cjs");
 const { backup, expected, groups } = require("./fixtures/series-category-audit.cjs");
 const { assertProductionColdStart, observeProductionEntry, productionEntryEvidence, usesProductionEntry } = require("../ios-pwa/production-entry.cjs");
 const { publication, sequel, studioResponses, withAnimeSourceEvidence } = require("./ios-library-studio-fixture.cjs");
@@ -27,6 +28,7 @@ const execFileAsync = promisify(execFile);
 const nav = page => `nav [data-v11-page="${page}"]`;
 const progress = "#v11-currently-list [data-progress-action=increment][data-anime-id=category-audit-b-2]";
 const watchedId = "category-audit-b-2";
+const includesLibraryStudio = version => version === 44 || version >= 46;
 
 function run(command, args, timeout = 45_000) {
     try {
@@ -832,16 +834,27 @@ async function acceptAppearance(safari) {
         paint.fillStyle = "#ed9585";
         paint.fillRect(10,15,40,40);
         const png = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
+        if (!png?.size || png.type !== "image/png") throw Error("WebKit did not encode the photo fixture");
         const transfer = new DataTransfer();
         transfer.items.add(new File([png],"local-picture.png",{type:"image/png"}));
         file.files = transfer.files;
+        if (file.files[0]?.size !== png.size) throw Error("Photo fixture did not reach the file input");
         file.dispatchEvent(new Event("change",{bubbles:true}));
     });
     const ready = () => safari.js(`
         const root = document.documentElement;
         return root.dataset.animeTheme === "photo" && root.style.getPropertyValue("--appearance-photo").includes("blob:");
     `);
-    await waitFor("local photo theme",ready);
+    try {
+        await waitFor("local photo theme",ready,45_000);
+    } catch (error) {
+        report.photoFailure = await safari.js(`return {
+            notice:document.querySelector(".appearance-status")?.textContent,
+            busy:document.getElementById("appearance-file")?.disabled,
+            theme:document.documentElement.dataset.animeTheme
+        };`);
+        throw error;
+    }
     await safari.domClick("[data-appearance-close]","close the appearance gallery to preview the wallpaper",true);
     await screenshot(safari,"11-appearance-photo");
     await safari.navigate(url);
@@ -920,11 +933,12 @@ async function acceptMangaInCleanPreview(safari, preview) {
     try {
         await openPreview(safari,"http://127.0.0.1:" + port,preview.revision,preview.release,server.productionEntry);
         const result = await acceptMangaSource(safari,preview.release);
-        const storedTitles = Number(preview.release.split("-").at(-1)) >= 26 ? await acceptStoredMangaTitles(safari) : null;
+        const releaseNumber = Number(preview.release.split("-").at(-1));
+        const storedTitles = releaseNumber >= 26 ? await acceptStoredMangaTitles(safari) : null;
         if (storedTitles) result.storedTitles = storedTitles;
-        if (Number(preview.release.split("-").at(-1)) >= 27) result.mangaSchedule = await acceptMangaSchedule(safari);
-        if (Number(preview.release.split("-").at(-1)) >= 28) result.appearance = await acceptAppearance(safari);
-        if (Number(preview.release.split("-").at(-1)) >= 44) result.partialMainBackup = await acceptPartialMainBackup(safari);
+        if (releaseNumber >= 27) result.mangaSchedule = await acceptMangaSchedule(safari);
+        if (releaseNumber >= 28) result.appearance = await acceptAppearance(safari);
+        if (includesLibraryStudio(releaseNumber)) result.partialMainBackup = await acceptPartialMainBackup(safari);
         return server.productionEntry ? { ...result, productionEntry:server.productionEntry } : result;
     } finally {
         await server.stop();
@@ -1035,6 +1049,9 @@ async function verifySavedStudioItem(safari) {
 }
 
 async function verifyNovelCenter(safari) {
+    await waitFor("saved-library confirmation cleared",() => safari.js(`
+        return !document.querySelector("#toast-box").getClientRects().length;
+    `),10_000);
     await safari.domClick(`${studio} [data-hub="subpage"][data-hub-key="library"]`,"open the main shelf",true);
     await safari.domClick(`${studio} [data-hub="media"][data-hub-key="novel"]`,"choose only light novels",true);
     await safari.domClick(`${studio} [data-library-cards] [data-hub="center"]`,"open the original novel's work center",true);
@@ -1094,7 +1111,7 @@ async function acceptLocal(safari, preview, server) {
     const releaseNumber = Number(release.split("-").at(-1));
     const checkNovels = releaseNumber >= 41;
     const checkNovelPublication = releaseNumber >= 43;
-    const checkStudio = releaseNumber >= 44;
+    const checkStudio = includesLibraryStudio(releaseNumber);
     const importSource = checkStudio ? withAnimeSourceEvidence(backup,watchedId) : backup;
     await check("Same-SHA preview, cold launch, worker scope and shell integrity",async () => {
         const verified = await openPreview(safari,origin,revision,release,server.productionEntry);
@@ -1306,6 +1323,62 @@ async function acceptLocal(safari, preview, server) {
             ...(checkNovelPublication ? { novelPublishedVolumesRetained:true } : {}),
             ...(checkStudio ? { librarySequelPublicationAndSavedItemRetained:true, novelCenterEditionAndGuideRetained:true, libraryCollectionUnchanged:true } : {}) };
     });
+    if (releaseNumber >= 45) await check("Open cloud sync from Data Management, tap once and cancel first sync",
+        () => acceptSyncEntry(safari));
+}
+
+// The isolated server never ships production sync credentials. Use the actual
+// bundled client with a loopback-only in-page replay; reject every non-read operation.
+async function acceptSyncEntry(safari) {
+    const destination = '[data-v11-go-to="sync"]';
+    const button = '[data-sync="sync"]';
+    const status = '#v11-sync-status';
+    const before = await storage(safari);
+    const mediaBefore = await studioCollection(safari);
+    await safari.click(nav("data"));
+    await safari.click(destination);
+    await waitFor("unconfigured sync status", () => safari.js(`
+        return document.querySelector("#v11-sync-status")?.innerText.includes("尚未設定雲端同步")
+            && document.querySelector("#v11-sync-controls").getClientRects().length > 0;
+    `));
+    await safari.click(nav("data"));
+    await safari.js("(" + installSyncProbe.toString() + ")();");
+    await safari.click(destination);
+    await waitFor("visible sync action after account verification",() => safari.js(`
+        const b=document.querySelector(arguments[0]);
+        if (!b || b.disabled || b.textContent!=="立即同步") return false;
+        const rect=b.getBoundingClientRect();
+        return rect.height>=44 && rect.bottom<=innerHeight &&
+            b.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2));
+    `,button));
+    await delay(700); // Wait for WebKit to finish repositioning the page after navigation.
+    await safari.click(button);
+    await waitFor("pending sync and nearby feedback",() => safari.js(`
+        const b=document.querySelector(arguments[0]);
+        const notice=document.querySelector(arguments[1]);
+        return window.simSyncProbe.reads===1 && b.disabled && b.innerText.includes("同步中")
+            && notice.innerText.includes("正在核對") && notice.getBoundingClientRect().top >=
+                document.querySelector(".v11-nav").getBoundingClientRect().bottom - 1;
+    `,button,status));
+    await screenshot(safari,"06-sync-busy");
+    await safari.js("window.simSyncProbe.resolve();");
+    await waitFor("first-upload cancellation and enabled retry",() => safari.js(`
+        return document.querySelector(arguments[1]).innerText.includes("已取消首次同步")
+            && !document.querySelector(arguments[0]).disabled;
+    `,button,status));
+    const stats=await safari.js(`
+        const {reads,unexpected,confirmations,taps,trusted} = window.simSyncProbe;
+        return {reads,unexpected,confirmations,taps,trusted};
+    `);
+    const {trusted,...counts} = stats;
+    assert.deepEqual(counts,{reads:1,unexpected:0,confirmations:1,taps:1});
+    assert.ok([0,1].includes(trusted));
+    assert.deepEqual(await storage(safari),before);
+    assert.deepEqual(await studioCollection(safari),mediaBefore);
+    assert.equal(await safari.asyncJs(async () => Boolean(await window.animeStorageVault.get("sync:local-library-v1"))),false);
+    await screenshot(safari,"07-sync-cancelled");
+    await safari.js('localStorage.removeItem("sb-mobile-sync-auth-token");');
+    return {...stats,account:"isolated SDK replay",unconfiguredVisible:true,inFlightVisible:true,unchanged:true,unbound:true};
 }
 
 async function startSafariDriver() {

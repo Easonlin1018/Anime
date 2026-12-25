@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const root = "../releases/series-storage-integration-44/";
+const root = "../releases/series-storage-integration-46/";
 const Store = require(root+"library-store.js");
 const modules = {hub:require(root+"library-core.js"),books:require(root+"library-books.js"),
     reader:require(root+"library-reader.js"),explore:require(root+"library-explore.js")};

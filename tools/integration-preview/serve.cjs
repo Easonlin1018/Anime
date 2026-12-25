@@ -9,9 +9,9 @@ const { buildAuditFrame } = require("./category-audit-renderer.cjs");
 const { readCategoryAuditDom } = require("./category-audit-dom.cjs");
 
 const repo = path.resolve(__dirname, "../..");
-const currentRelease = "series-storage-integration-44";
+const currentRelease = "series-storage-integration-46";
 const workAuditBaseline = "series-storage-integration-5";
-const previousReleases = ["series-storage-integration-43","series-storage-integration-42","series-storage-integration-41","series-storage-integration-39","series-storage-integration-38","series-storage-integration-37","series-storage-integration-35","series-storage-integration-34","series-storage-integration-30","series-storage-integration-23","series-storage-integration-22","series-storage-integration-21","series-storage-integration-20","series-storage-integration-19","series-storage-integration-18","series-storage-integration-17","series-storage-integration-16","series-storage-integration-15","series-storage-integration-14","series-storage-integration-13","series-storage-integration-12","series-storage-integration-11","series-storage-integration-10","series-storage-integration-9","series-storage-integration-8","series-storage-integration-7","series-storage-integration-6",workAuditBaseline,"series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
+const previousReleases = ["series-storage-integration-45","series-storage-integration-44","series-storage-integration-43","series-storage-integration-42","series-storage-integration-41","series-storage-integration-39","series-storage-integration-38","series-storage-integration-37","series-storage-integration-35","series-storage-integration-34","series-storage-integration-30","series-storage-integration-23","series-storage-integration-22","series-storage-integration-21","series-storage-integration-20","series-storage-integration-19","series-storage-integration-18","series-storage-integration-17","series-storage-integration-16","series-storage-integration-15","series-storage-integration-14","series-storage-integration-13","series-storage-integration-12","series-storage-integration-11","series-storage-integration-10","series-storage-integration-9","series-storage-integration-8","series-storage-integration-7","series-storage-integration-6",workAuditBaseline,"series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
 const base = "/Anime/";
 const mime = {
     ".css":"text/css; charset=utf-8",
@@ -46,7 +46,8 @@ function buildPreview() {
         add(base + versionRoot + file,body);
         for (const previous of previousReleases) {
             const previousFile = `releases/${previous}/${file}`;
-            if (file.startsWith("library-") && !existsSync(path.join(repo,previousFile))) continue;
+            // Book tools first shipped with the v44 candidate. The local sign-in client arrived in v45.
+            if ((file.startsWith("library-") || file.startsWith("vendor/supabase-")) && !existsSync(path.join(repo,previousFile))) continue;
             add(base + previousFile,read(previousFile));
         }
     }

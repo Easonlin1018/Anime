@@ -1,8 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const C = require("../releases/series-storage-integration-44/library-core.js");
-const S = require("../releases/series-storage-integration-44/library-sources.js");
+const C = require("../releases/series-storage-integration-46/library-core.js");
+const S = require("../releases/series-storage-integration-46/library-sources.js");
 const now = Date.parse("2026-12-01T12:00:00Z");
 const today = new Date(now).toISOString();
 function fixture(n = 900001, title = "沿線の星") {

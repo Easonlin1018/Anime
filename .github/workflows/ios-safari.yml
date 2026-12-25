@@ -31,7 +31,9 @@ jobs:
         include:
           - target: candidate
             label: candidate
-            runner: ${{ inputs.apple_silicon && 'macos-15' || 'macos-15-intel' }}
+            # Prefer the Home Screen host for pull requests. The Intel simulator
+            # remains available via manual dispatch for a second environment.
+            runner: ${{ (github.event_name == 'pull_request' || inputs.apple_silicon) && 'macos-15' || 'macos-15-intel' }}
           - target: hosted-v7
             label: hosted v7 reference
             runner: macos-26

@@ -3,7 +3,7 @@
   "branch": "feat/library-studio-v44",
   "pullRequest": 49,
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
-  "checkpointDate": "2026-12-20",
+  "checkpointDate": "2026-12-25",
   "verifiedCandidate": {
     "release": "series-storage-integration-37",
     "sha": "a6a57117c24cd1205e3aa0980c069d47148d1757",
@@ -30,11 +30,11 @@
     "role": "independent_review",
     "profile": ".codex/agents/sentinel.toml",
     "reviewer": {
-      "sessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "sessionId": "01a24b97-153e-7322-acae-f1d798c92423",
       "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
-      "agentPath": "/root/review",
+      "agentPath": "/root/files_review",
       "lastVerifiedDate": "2026-12-20",
-      "lastAction": "沿用 Sentinel 原工作階段，在 v43 重現空收藏回填，並在 aa112b9 找到查詢途中暫停或刪除的阻擋問題。2ac0e2e 通過 5 個跨分頁延遲案例。",
+      "lastAction": "Resumed existing independent_review. Rejected 8057704 and rechecked the final candidate in two isolated browsers.",
       "statusAtCheckpoint": "available-for-follow-up"
     },
     "candidateAndDeployment": {
@@ -44,45 +44,14 @@
       "production": "productionRelease.productSha"
     },
     "latestReview": {
-      "sha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-      "reviewedTestRevision": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
-      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
-      "status": "passed",
+      "status": "pending",
+      "sha": null,
       "blockingFindings": [],
-      "scope": "首次開站的資料保護、已確認來源、損壞與明確清空的收藏、暫停和刪除後尚未送出的請求。分組引擎沒有變更。",
-      "evidence": [
-        "qa/LIBRARY-V44-UPGRADE.md",
-        "Anime-v44-Sentinel-2ac0e2e-review.md",
-        "Anime-v44-Sentinel-aa112b9-review.md"
-      ],
-      "findings": [
-        "只有現行鍵不存在時讀取舊資料，空清單和損壞資料不會被舊收藏取代。",
-        "前版已送出第一筆請求後仍可能再查兩次，修正後五種時序皆無後續查詢。"
-      ]
+      "evidence": []
     },
-    "completedAcceptance": [
-      "Separate 5cf9e53 review passed two status/identity replacements, late cross-tab response, original storage bytes and low-quota write after an isolated chapter cache.",
-      "Final 804dd94 independent library acceptance reproduced and cleared stale edit and restore lineage concerns with both rewritten ID sets and merge directions (23/23 focused).",
-      "iPhone Simulator Safari 9/9 and Home Screen installation, standalone opening and offline reopening passed on the same verified v22 assets.",
-      "v23 startup independently verified on the exact candidate, with existing storage protections.",
-      "v24 manga collection and schedule independently verified on the exact candidate.",
-      "v25 localized manga display and tracking data preservation independently verified on the exact candidate.",
-      "v26 legacy manga display backfill independently verified for identity, formats, restoration epochs and preserved tracking.",
-      "v27 Manga schedule and reading updates independently verified for time zone, merge, and record lifecycle.",
-      "v28 local appearance was verified independently with collection, backup, sync and photo lifecycle checks.",
-      "Exact v38 independently verified: unchanged downloads, stable local legacy Work IDs, and rejection of seven malformed identity structures.",
-      "v41 Sentinel independently checked and closed all #46 identity, legacy migration, manual metadata and reading conflict issues on b04415246fd6d9020c08124b5996042cece67de4.",
-      "PR #46 merged at 72480d18946acd11e614beabd860879a75994dfc. Public v41 root, worker, seven release files and supporting data matched the verified product b04415246fd6d9020c08124b5996042cece67de4 on all 16 requests.",
-      "PR #47 on 831bb4c310353c995bf50612f01e87925d9fc143 closed the late media navigation finding. Both tabs, browser history and v41 data protection verified.",
-      "PR #47 deployed as 9b418aef47e6abc6befbeb01a92bac3a9532df2b. The product files match 831bb4c310353c995bf50612f01e87925d9fc143 and the latest events.json was preserved from 97606531ef1084e4d7b7af4498b2582b3697c218. All 16 public resources match the published tree.",
-      "PR #48 f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6 resolved the nested notes, estimated bounds and URL-only tombstone cases. Publication checks preserve the raw collection and history.",
-      "PR #48 deployed as 5746d4005d9670a957dcf82360a610cdab1dc8af. Product files match f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6. The coordinator verified all 16 public assets and checked live novel lookup and offline relaunch on clean mobile Chromium and WebKit.",
-      "PR #49 2c079880e57f3665883bdfb3054f9137a13ba95e 完成 Sentinel、Scout、Palette、Web、iPhone 模擬器 Safari 和主畫面。原始證據見 qa/LIBRARY-V44-REVIEW.md。正式站仍為 v43。",
-      "PR #49 b80f0f819939b005dfe86ff9cb8f95a72d9cee40 完成使用者走查、獨立複核及同版 Web 和兩項模擬器驗收。見 qa/LIBRARY-V44-UX.md。",
-      "PR #49 2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc 已複驗自動沿用、資料保留、更新中斷與跨分頁停用。見 qa/LIBRARY-V44-UPGRADE.md。"
-    ],
+    "completedAcceptance": [],
     "pendingIssues": [
-      "v44 的實體 iPhone 及系統相機、分享與儲存權限尚未驗證。"
+      "須在 v46 實際產品 SHA 複驗書房、資料保留及整合後的同步。"
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -576,9 +545,6 @@
         "tests/browser/novel-library.spec.cjs"
       ]
     },
-    "previousV43PendingIssues": [
-      "Physical iPhone not tested on v43."
-    ],
     "previousV43Acceptance": [
       "Separate 5cf9e53 review passed two status/identity replacements, late cross-tab response, original storage bytes and low-quota write after an isolated chapter cache.",
       "Final 804dd94 independent library acceptance reproduced and cleared stale edit and restore lineage concerns with both rewritten ID sets and merge directions (23/23 focused).",
@@ -597,6 +563,38 @@
       "PR #48 f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6 resolved the nested notes, estimated bounds and URL-only tombstone cases. Publication checks preserve the raw collection and history.",
       "PR #48 deployed as 5746d4005d9670a957dcf82360a610cdab1dc8af. Product files match f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6. The coordinator verified all 16 public assets and checked live novel lookup and offline relaunch on clean mobile Chromium and WebKit."
     ],
+    "previousV43PendingIssues": [
+      "Physical iPhone not tested on v43."
+    ],
+    "previousV45LinkOnlyReview": {
+      "sha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "status": "passed",
+      "blockingFindings": [],
+      "scope": "Sentinel rejected stalled OTP and sign-out on b28d52a. Passed 16 isolated WebKit and Chromium cases on f011540. No late sign-out, repeat email or library writes. Core snapshots match v43.",
+      "evidence": [
+        "Anime-Sentinel-f011540-main-sync-review.md",
+        "Anime-Sentinel-f011540-main-sync-independent.txt",
+        "Anime-Sentinel-f011540-main-sync-auth-recovery.txt",
+        "Anime-Sentinel-f011540-native-proof.md",
+        "https://github.com/Easonlin1018/Anime/actions/runs/50627972720/artifacts/17368100213",
+        "https://github.com/Easonlin1018/Anime/actions/runs/50627972782/artifacts/17367620731"
+      ],
+      "reviewer": {
+        "sessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+        "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+        "agentPath": "/root/review",
+        "lastVerifiedDate": "2026-12-20",
+        "lastAction": "Reused for the v43 baseline and both PR #50 candidates. Rejected delayed auth actions and passed f011540 after independent replay.",
+        "statusAtCheckpoint": "available-for-follow-up"
+      },
+      "completed": [
+        "Verified the vendor cache proof including offline reload, first sync, lost or stalled identity, cancellations, repeated clicks, account isolation, late logout and no email retries. The grouping core and cross-media module match v43."
+      ],
+      "pending": [
+        "Physical iPhone and first sync from the owner's original browser not verified on this candidate."
+      ]
+    },
     "previousV44Review": {
       "sha": "2c079880e57f3665883bdfb3054f9137a13ba95e",
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
@@ -649,7 +647,83 @@
         "確認替換及撤銷的版號在書房交易內持久化，不匯出。",
         "日期、金額和分享錯誤復原重測通過。"
       ]
-    }
+    },
+    "previousV44IntegratedReviewer": {
+      "sessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+      "agentPath": "/root/review",
+      "lastVerifiedDate": "2026-12-20",
+      "lastAction": "沿用 Sentinel 原工作階段，在 v43 重現空收藏回填，並在 aa112b9 找到查詢途中暫停或刪除的阻擋問題。2ac0e2e 通過 5 個跨分頁延遲案例。",
+      "statusAtCheckpoint": "available-for-follow-up"
+    },
+    "previousV44IntegratedReview": {
+      "sha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+      "reviewedTestRevision": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "status": "passed",
+      "blockingFindings": [],
+      "scope": "首次開站的資料保護、已確認來源、損壞與明確清空的收藏、暫停和刪除後尚未送出的請求。分組引擎沒有變更。",
+      "evidence": [
+        "qa/LIBRARY-V44-UPGRADE.md",
+        "Anime-v44-Sentinel-2ac0e2e-review.md",
+        "Anime-v44-Sentinel-aa112b9-review.md"
+      ],
+      "findings": [
+        "只有現行鍵不存在時讀取舊資料，空清單和損壞資料不會被舊收藏取代。",
+        "前版已送出第一筆請求後仍可能再查兩次，修正後五種時序皆無後續查詢。"
+      ]
+    },
+    "previousV44IntegratedPendingIssues": [
+      "v44 的實體 iPhone 及系統相機、分享與儲存權限尚未驗證。"
+    ],
+    "previousV44IntegratedAcceptance": [
+      "Separate 5cf9e53 review passed two status/identity replacements, late cross-tab response, original storage bytes and low-quota write after an isolated chapter cache.",
+      "Final 804dd94 independent library acceptance reproduced and cleared stale edit and restore lineage concerns with both rewritten ID sets and merge directions (23/23 focused).",
+      "iPhone Simulator Safari 9/9 and Home Screen installation, standalone opening and offline reopening passed on the same verified v22 assets.",
+      "v23 startup independently verified on the exact candidate, with existing storage protections.",
+      "v24 manga collection and schedule independently verified on the exact candidate.",
+      "v25 localized manga display and tracking data preservation independently verified on the exact candidate.",
+      "v26 legacy manga display backfill independently verified for identity, formats, restoration epochs and preserved tracking.",
+      "v27 Manga schedule and reading updates independently verified for time zone, merge, and record lifecycle.",
+      "v28 local appearance was verified independently with collection, backup, sync and photo lifecycle checks.",
+      "Exact v38 independently verified: unchanged downloads, stable local legacy Work IDs, and rejection of seven malformed identity structures.",
+      "v41 Sentinel independently checked and closed all #46 identity, legacy migration, manual metadata and reading conflict issues on b04415246fd6d9020c08124b5996042cece67de4.",
+      "PR #46 merged at 72480d18946acd11e614beabd860879a75994dfc. Public v41 root, worker, seven release files and supporting data matched the verified product b04415246fd6d9020c08124b5996042cece67de4 on all 16 requests.",
+      "PR #47 on 831bb4c310353c995bf50612f01e87925d9fc143 closed the late media navigation finding. Both tabs, browser history and v41 data protection verified.",
+      "PR #47 deployed as 9b418aef47e6abc6befbeb01a92bac3a9532df2b. The product files match 831bb4c310353c995bf50612f01e87925d9fc143 and the latest events.json was preserved from 97606531ef1084e4d7b7af4498b2582b3697c218. All 16 public resources match the published tree.",
+      "PR #48 f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6 resolved the nested notes, estimated bounds and URL-only tombstone cases. Publication checks preserve the raw collection and history.",
+      "PR #48 deployed as 5746d4005d9670a957dcf82360a610cdab1dc8af. Product files match f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6. The coordinator verified all 16 public assets and checked live novel lookup and offline relaunch on clean mobile Chromium and WebKit.",
+      "PR #49 2c079880e57f3665883bdfb3054f9137a13ba95e 完成 Sentinel、Scout、Palette、Web、iPhone 模擬器 Safari 和主畫面。原始證據見 qa/LIBRARY-V44-REVIEW.md。正式站仍為 v43。",
+      "PR #49 b80f0f819939b005dfe86ff9cb8f95a72d9cee40 完成使用者走查、獨立複核及同版 Web 和兩項模擬器驗收。見 qa/LIBRARY-V44-UX.md。",
+      "PR #49 2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc 已複驗自動沿用、資料保留、更新中斷與跨分頁停用。見 qa/LIBRARY-V44-UPGRADE.md。"
+    ],
+    "previousV45Reviewer": {
+      "sessionId": "01a24b97-153e-7322-acae-f1d798c92423",
+      "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+      "agentPath": "/root/files_review",
+      "lastVerifiedDate": "2026-12-20",
+      "lastAction": "Resumed existing independent_review. Rejected 8057704 and rechecked the final candidate in two isolated browsers.",
+      "statusAtCheckpoint": "available-for-follow-up"
+    },
+    "previousV45Review": {
+      "sha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+      "reviewerSessionId": "01a24b97-153e-7322-acae-f1d798c92423",
+      "status": "passed",
+      "blockingFindings": [],
+      "scope": "Sentinel rechecked both earlier consistency issues and the incorrect-email reload case on the bundled SDK. Passed 8 cases in Chromium and 8 in mobile WebKit plus 22 focused browser checks. No binding or transfer before consent. One approved first backup retained the original progress, notes and history.",
+      "evidence": [
+        "Anime-Sentinel-cf33a6c-evidence/review.md",
+        "Anime-Sentinel-cf33a6c-evidence/independent-chromium.txt",
+        "Anime-Sentinel-cf33a6c-evidence/independent-webkit.txt",
+        "Anime-Sentinel-cf33a6c-evidence/focused-playwright.txt"
+      ]
+    },
+    "previousV45PendingIssues": [
+      "Live receipt of a new email, code verification and first synchronization with the original collection in the owner’s iPhone Home Screen app. Verify completed titles in the linked inbox after that sync."
+    ],
+    "previousV45Acceptance": [
+      "Sentinel rechecked both earlier consistency issues and the incorrect-email reload case on the bundled SDK. Passed 8 cases in Chromium and 8 in mobile WebKit plus 22 focused browser checks. No binding or transfer before consent. One approved first backup retained the original progress, notes and history."
+    ]
   },
   "previousV13Candidate": {
     "release": "series-storage-integration-13",
@@ -793,522 +867,38 @@
     ]
   },
   "nextProductCandidate": {
-    "release": "series-storage-integration-44",
-    "sha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-    "baseSha": "751bec0d43ff2916edea3d602514f294d821ee5e",
-    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/49",
-    "status": "verified-draft",
-    "releaseTree": "afd05201e21eaf2b2019c80a2796ed156e07505a",
-    "acceptanceToolSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
-    "verification": {
-      "runtimeProof": {
-        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "acceptanceToolSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
-        "toolingDelta": [
-          ".github/workflows/web-acceptance.yml",
-          "tests/browser/novel-library.spec.cjs"
-        ],
-        "productBytesEqual": true,
-        "releaseTree": "afd05201e21eaf2b2019c80a2796ed156e07505a",
-        "hashes": {
-          "index.html": "72fde9453efedf8ff63b7f51e88446d2890bf5129db6e8a5f9a8cc7c7ef6f109",
-          "sw.js": "0d68ff45c8918455e2f21bd41a9af8e65f1dd55bcf886f9c9d070dd4c0509314",
-          "manifest.webmanifest": "ae92ca0ebd465c39a48665d8d1a31458f7d99822e9ac291ba946f2636047d2ed",
-          "events.json": "f88e2368f98ea8c49f8b3367e449f2694209c9f73d9ec9ecede21001041b315d",
-          "releases/series-storage-integration-44/index.html": "76de5652a0c72d3b9f2b3bb3a7c2095ad5407be3f3ccaca0903abb0d93d5d35f",
-          "releases/series-storage-integration-44/library-studio.js": "98823739b3b316125d0714eb680c1ead2db03330b0584941a8516810629963b4"
-        }
-      },
-      "node": {
-        "status": "passed",
-        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "checkoutSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026/artifacts/17352825977",
-        "attempt": 1,
-        "passed": 816,
-        "total": 816,
-        "version": "v24.22.3"
-      },
-      "browser": {
-        "status": "passed",
-        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "checkoutSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026/artifacts/17353386640",
-        "attempt": 1,
-        "previousAttempts": [],
-        "passed": 516,
-        "total": 516,
-        "projects": {
-          "chromium": 129,
-          "chromium-touch": 129,
-          "firefox": 129,
-          "webkit-mobile": 129
-        },
-        "environment": "Version 1.65.2",
-        "purchaseDateAfterBack": [
-          [
-            "input",
-            "click",
-            "submit"
-          ],
-          [
-            "input",
-            "click",
-            "submit"
-          ],
-          [
-            "input",
-            "click",
-            "submit"
-          ],
-          [
-            "input",
-            "click",
-            "invalid"
-          ]
-        ]
-      },
-      "webCloud": {
-        "status": "passed",
-        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "checkoutSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026/artifacts/17353386640",
-        "attempt": 1,
-        "sha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "productBytesEqual": true,
-        "quotaRecovered": true,
-        "settings": {
-          "passed": 10,
-          "total": 10
-        },
-        "posterChecks": 5,
-        "isolatedPackage": {
-          "revision": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
-          "release": "series-storage-integration-44",
-          "routes": 271
-        },
-        "productTree": "afd05201e21eaf2b2019c80a2796ed156e07505a"
-      },
-      "serviceWorkerUpgrade": {
-        "status": "passed",
-        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "checkoutSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026/artifacts/17353386640",
-        "attempt": 1,
-        "engine": "edge",
-        "version": "159.0.4402.72",
-        "passed": 48,
-        "total": 48,
-        "includesV43": true,
-        "webkit": {
-          "status": "passed",
-          "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-          "checkoutSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-          "engine": "webkit",
-          "version": "27.2",
-          "passed": 47,
-          "total": 47,
-          "includesV43": true
-        }
-      },
-      "localPreview": {
-        "status": "passed",
-        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "checkoutSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "accountServices": false,
-        "rollback": [
-          {
-            "engine": "edge",
-            "version": "159.0.4402.72",
-            "revisions": {
-              "43": "5746d4005d9670a957dcf82360a610cdab1dc8af",
-              "44": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc"
-            },
-            "steps": [
-              43,
-              44,
-              43,
-              44,
-              44
-            ],
-            "bookmarkPage": 57,
-            "historyCount": 2,
-            "shelfRecordEqual": true,
-            "notesAndRatingRetained": true
-          },
-          {
-            "engine": "webkit",
-            "version": "27.2",
-            "revisions": {
-              "43": "5746d4005d9670a957dcf82360a610cdab1dc8af",
-              "44": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc"
-            },
-            "steps": [
-              43,
-              44,
-              43,
-              44,
-              44
-            ],
-            "bookmarkPage": 57,
-            "historyCount": 2,
-            "shelfRecordEqual": true,
-            "notesAndRatingRetained": true
-          }
-        ],
-        "capacity": [
-          {
-            "engine": "edge",
-            "version": "159.0.4402.72",
-            "media": 400,
-            "history": 4000,
-            "restorePoints": 3,
-            "onlineAndOfflineEqual": true
-          },
-          {
-            "engine": "webkit",
-            "version": "27.2",
-            "media": 400,
-            "history": 4000,
-            "restorePoints": 3,
-            "onlineAndOfflineEqual": true
-          }
-        ],
-        "offlineReopen": true
-      },
-      "automaticUpgrade": {
-        "status": "passed",
-        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "checkoutSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "prior": "5746d4005d9670a957dcf82360a610cdab1dc8af",
-        "sameOrigin": true,
-        "oldWorkerReopens": 1,
-        "manualImports": 0,
-        "manualRefreshes": 0,
-        "testOnly": true,
-        "firstVisibleBadgeMs": 3600,
-        "collectionAndHistories": {
-          "anime": {
-            "beforeVisitEqual": true,
-            "afterVisitsEqual": true
-          },
-          "works": {
-            "beforeVisitEqual": true,
-            "afterVisitsEqual": true
-          },
-          "animeHistory": {
-            "beforeVisitEqual": true,
-            "afterVisitsEqual": true
-          },
-          "mangaHistory": {
-            "beforeVisitEqual": true,
-            "afterVisitsEqual": true
-          }
-        },
-        "interruptedInstall": {
-          "previousRelease": "series-storage-integration-43",
-          "currentRelease": "series-storage-integration-44",
-          "previousOffline": true,
-          "currentOffline": true,
-          "storageIdentical": true,
-          "eventsRetained": true,
-          "singleLegacySeed": true,
-          "threeMedia": true,
-          "tombstonesPreserved": true,
-          "manualGroupsPreserved": true,
-          "personalFieldsPreserved": true,
-          "bothHistoriesPreserved": true,
-          "settingsPreserved": true,
-          "libraryOpenedOffline": true
-        },
-        "confirmedBeforeFirstVisit": true,
-        "delayedRequestsStopped": 5,
-        "report": "qa/LIBRARY-V44-UPGRADE.md"
-      },
-      "iosSafari": {
-        "status": "passed",
-        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "checkoutSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50591084473",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50591084473/artifacts/17352470696",
-        "attempt": 1,
-        "previewRevision": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "productionEntry": {
-          "pathname": "/Anime/",
-          "rootSha256": "72fde9453efedf8ff63b7f51e88446d2890bf5129db6e8a5f9a8cc7c7ef6f109",
-          "firstSafariPath": "/Anime/",
-          "prepareRequests": 0
-        },
-        "verifiedFiles": 14,
-        "offline": true,
-        "device": "iPhone 17",
-        "ios": "26.2",
-        "runner": "x86_64",
-        "passed": 11,
-        "total": 11,
-        "partialMainBackup": {
-          "partialPreview": true,
-          "cancelledWithoutWrites": true,
-          "omittedHistoriesPreserved": true,
-          "explicitEmptyHistoriesCleared": true
-        },
-        "library": {
-          "sourceTransport": "Kitsu, Wikidata/Chinese Wikipedia and MangaBaka fixture replay",
-          "automaticLookupBeforeVisit": true,
-          "animeLinkedFromNovel": true,
-          "seasonContinuationVolumes": [
-            4,
-            7
-          ],
-          "sequel": "1900000991",
-          "publicationRevision": 980000001,
-          "taiwanVolume": 4,
-          "wantToWatchRetained": true,
-          "collectionsAndHistoriesUnchanged": true,
-          "restorePointKeysUnchanged": true
-        },
-        "previousAttempts": [],
-        "verifiedScreenshots": 12,
-        "foregroundOnly": []
-      },
-      "iosHomeScreen": {
-        "status": "passed",
-        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "checkoutSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50591084505",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50591084505/artifacts/17352467898",
-        "attempt": 2,
-        "candidateJob": "https://github.com/Easonlin1018/Anime/actions/runs/50591084505/job/156108934412",
-        "candidateResult": "success",
-        "workflowResult": "failure",
-        "referenceResult": "failed v7-loopback",
-        "workflowFinalAttempt": 2,
-        "previewRevision": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-        "productionEntry": {
-          "pathname": "/Anime/",
-          "rootSha256": "72fde9453efedf8ff63b7f51e88446d2890bf5129db6e8a5f9a8cc7c7ef6f109",
-          "firstSafariPath": "/Anime/",
-          "prepareRequests": 0
-        },
-        "device": "iPhone 17",
-        "ios": "26.2",
-        "runner": "arm64",
-        "installed": true,
-        "standalone": true,
-        "offlineReopen": true,
-        "libraryOffline": true,
-        "previousAttempts": [
-          {
-            "run": 50591084505,
-            "attempt": 1,
-            "job": 156105359569,
-            "status": "failed",
-            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50591084505/artifacts/17352255799",
-            "reason": "HomeScreenTests.swift:126. Installed and verified v44 standalone + offline reopen. After the simulated tap, screenshot 09 still showed Data Management. Timed out waiting 15s for the library refresh button. The subsequent log marker alone is not a pass."
-          }
-        ],
-        "verifiedScreenshots": 6,
-        "foregroundOnly": [
-          "04-first-web-app-window.png",
-          "07-offline-first-launch-unready.png",
-          "07-offline-second-window.png",
-          "07-offline-web-app-window.png"
-        ],
-        "offlineRetry": true
-      },
-      "additionalToolRuns": [
-        {
-          "checkoutSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
-          "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-          "url": "https://github.com/Easonlin1018/Anime/actions/runs/50593149956",
-          "jobs": [
-            {
-              "name": "Home Screen (v7-loopback)",
-              "id": 156111836547,
-              "conclusion": "success"
-            },
-            {
-              "name": "Home Screen (candidate)",
-              "id": 156111836706,
-              "conclusion": "success"
-            }
-          ],
-          "attempt": 1,
-          "status": "success",
-          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50593149956/artifacts/17352138683",
-          "reportVerified": true
-        },
-        {
-          "checkoutSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
-          "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-          "url": "https://github.com/Easonlin1018/Anime/actions/runs/50593149957",
-          "jobs": [
-            {
-              "name": "MobileSafari (candidate)",
-              "id": 156113546421,
-              "conclusion": "success"
-            },
-            {
-              "name": "MobileSafari (hosted v7 reference)",
-              "id": 156113547192,
-              "conclusion": "success"
-            }
-          ],
-          "attempt": 2,
-          "status": "success",
-          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50593149957/artifacts/17353450466",
-          "reportVerified": true,
-          "initialFailure": {
-            "checkoutSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
-            "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-            "url": "https://github.com/Easonlin1018/Anime/actions/runs/50593149957",
-            "jobs": [
-              {
-                "name": "MobileSafari (hosted v7 reference)",
-                "id": 156111283652,
-                "conclusion": "success"
-              },
-              {
-                "name": "MobileSafari (candidate)",
-                "id": 156111283927,
-                "conclusion": "failure"
-              }
-            ],
-            "attempt": 1,
-            "status": "failure"
-          }
-        }
-      ]
-    },
-    "pendingAcceptance": [
-      "實體 iPhone 的 Safari、主畫面、鍵盤、VoiceOver、相機、系統分享和檔案存取。",
-      "未合併，未上線，沒有使用個人手機資料或正式帳戶。"
-    ],
+    "release": "series-storage-integration-46",
+    "sha": null,
+    "baseSha": "bb4a0252e23b184e0465b8f084f2296c99d12b30",
+    "pullRequest": 49,
+    "status": "integrating-draft",
     "releaseApproval": {
       "status": "not-requested",
-      "date": "2026-12-20",
-      "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-      "candidateSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
       "pullRequest": 49,
-      "scope": "僅限開發、複驗及更新 PR #49 草稿。PR #45 獨立保留。",
-      "productionGitHubPagesUpdate": false
+      "productionGitHubPagesUpdate": false,
+      "scope": "整合 v45 到 PR #49，維持草稿並重新驗收。未授權合併至 main 或變更正式站。"
     },
-    "scope": "v44 沿用我的書房 26 項功能，增加既有收藏免匯入啟動、資料保護、跨分頁暫停與中斷驗收。",
-    "limitations": [
-      "書房使用裝置上的獨立儲存和備份，主收藏雲端同步不含書房。",
-      "好友書單是選定資料的單次交換。無公開個人頁或即時社交後端。",
-      "更新在網站開啟期間進行。出版、接續與預購依可核對來源，部分公告僅能開官方網站查核。",
-      "試用及公開畫面沒有使用私人帳戶或真實用戶備份。",
-      "書房分頁支援放大字級。原網站頂層主導覽仍固定 12 px，單獨調根字級時不跟著變動。",
-      "藏書草稿只在同一分頁記憶體中。關閉或重載前仍須儲存。",
-      "關聯藏書卡仍先顯示書架名稱，個別書名可在編輯及備份查看。",
-      "輸入金額後僅部分刪除日期，會阻擋寫入，但提示未區分不完整與未填。",
-      "P2 正在看的封面可點進詳情，但僅看縮圖不易預期動作。另有本機設計提案，未套入候選。",
-      "v43 已安裝的舊版可能先顯示更新提示，待準備好關閉舊版並重開，不必匯入資料。",
-      "停止查詢不會撤回已送出的請求。"
+    "priorPullRequestHead": "10ce7392a472a028db242fa83b6f16a7112e5e13",
+    "scope": "從 v44 書房和正式 v45 驗證碼登入合併，保留原收藏、離線升級及獨立書房備份。",
+    "verification": {},
+    "pendingAcceptance": [
+      "v46 通過獨立稽核、使用者、視覺、Web 和兩套 iPhone 模擬器驗收後才可考慮發布。",
+      "原實體 iPhone 的收信、首次同步與分級站收件，鍵盤、VoiceOver、相機、系統分享和檔案存取未驗。"
     ],
     "contributors": {
-      "usability": "01a25af0-d43a-74a3-8d40-c074640489ff",
-      "art": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
-      "review": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
-      "manga_core": "01a26023-d5ea-7843-897d-e51c279d3112",
-      "coordinator": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66"
+      "coordinator": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+      "ios_simulator": "01a24a60-e1bb-71b0-a872-4cd4be398902",
+      "web_qa": "01a24a60-d284-7710-ac8b-762e427aea4c"
     },
-    "evidence": [
-      "qa/LIBRARY-V44-UPGRADE.md",
-      "qa/LIBRARY-V44-UX.md",
-      "https://github.com/Easonlin1018/Anime/actions/runs/50593150026",
-      "https://github.com/Easonlin1018/Anime/actions/runs/50591084473",
-      "https://github.com/Easonlin1018/Anime/actions/runs/50591084505"
-    ],
-    "teamCheckpoint": {
-      "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
-      "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-      "report": "qa/LIBRARY-V44-UPGRADE.md",
-      "team": [
-        {
-          "role": "user_experience",
-          "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
-          "agentPath": "/root/usability",
-          "status": "completed",
-          "lastActivityAt": "2026-12-20T06:27:36.494Z",
-          "dispatches": 3,
-          "lastTask": "v43 既有收藏升級後首次自動顯示與逐欄比對",
-          "lastTaskRevision": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-          "lastResult": "2ac0e2e 首屏 3.60 秒自動 2 則；舊資料 4 類共 8 項深度相等，零手動匯入或查詢。Temp/Anime-Scout-v44-existing-startup-2ac0e2e/result.json。",
-          "reference": "qa/LIBRARY-V44-UPGRADE.md"
-        },
-        {
-          "role": "visual_design",
-          "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
-          "agentPath": "/root/art",
-          "status": "completed",
-          "lastActivityAt": "2026-12-20T06:27:53.628Z",
-          "dispatches": 2,
-          "lastTask": "v44 320/390 像素設定停用狀態及復開",
-          "lastTaskRevision": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-          "lastResult": "2ac0e2e 320/390 px 停用後鄰近確認資訊與重新檢查隱藏、重開不查詢、勾回恢復通過。Temp/Anime-v44-Palette-2ac0e2e/result.json",
-          "reference": "qa/LIBRARY-V44-UPGRADE.md"
-        },
-        {
-          "role": "independent_review",
-          "sessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
-          "agentPath": "/root/review",
-          "status": "completed",
-          "lastActivityAt": "2026-12-20T06:49:53.876Z",
-          "dispatches": 4,
-          "lastTask": "v44 出版來源測試口徑複核",
-          "lastTaskRevision": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-          "lastResult": "日版 jawiki 與中文版 zhwiki 各自逐輪 GET、相同 QID 與參數，7→9、未送出筆記、503 舊值及刪除保護均保留，測試修正通過。",
-          "reference": "qa/LIBRARY-V44-UPGRADE.md"
-        },
-        {
-          "role": "manga_core",
-          "sessionId": "01a26023-d5ea-7843-897d-e51c279d3112",
-          "agentPath": "/root/manga_core",
-          "status": "completed",
-          "lastActivityAt": "2026-12-20T06:14:44.639Z",
-          "dispatches": 1,
-          "lastTask": "v43 中斷與離線升級回歸",
-          "lastTaskRevision": "1cfab586be4cb72d5b28862430e303cc0e433480",
-          "lastResult": "既有版本 v43→v44 豐富資料 Edge、WebKit 首輪通過，新測試 1cfab586be4cb72d5b28862430e303cc0e433480 已整合供下一輪。",
-          "reference": "qa/LIBRARY-V44-UPGRADE.md"
-        }
-      ]
-    },
-    "reviewedDelta": {
-      "previousProduct": "b80f0f819939b005dfe86ff9cb8f95a72d9cee40",
-      "intermediateProduct": "aa112b9c368e452fd7c492197134031eb918ea7c",
-      "previousBlocker": "查詢途中刪除或暫停仍可能觸發後續來源請求。",
-      "files": [
-        "HANDOFF.md",
-        "qa/LIBRARY-V44-REVIEW.md",
-        "qa/LIBRARY-V44-UX.md",
-        "qa/LIBRARY-V44.md",
-        "qa/UX-REVIEW.md",
-        "qa/handoff-state.json",
-        "releases/series-storage-integration-44/index.html",
-        "releases/series-storage-integration-44/library-books.js",
-        "releases/series-storage-integration-44/library-explore.js",
-        "releases/series-storage-integration-44/library-sources.js",
-        "releases/series-storage-integration-44/library-studio.js",
-        "releases/series-storage-integration-44/v11-ui.js",
-        "sw.js",
-        "tests/browser/ios-simulator-safari.cjs",
-        "tests/browser/library-studio.spec.cjs",
-        "tests/browser/service-worker-upgrade.cjs",
-        "tests/startup-storage-quota.test.js"
-      ]
+    "testSourceCommits": {
+      "ios": "7905f833ce0b2470cd042740ccabdf8642b52088",
+      "upgrade": "42b3b59fe01fc3c8b6243906157bcd7beb045d21"
     }
   },
   "openDefects": [
     {
       "id": "startup-worker-audit-latency",
-      "status": "fixed-in-candidate",
+      "status": "open",
       "scope": "Shared website entry in v38 and v39",
       "affected": "Cold start when an active Service Worker needs more than two seconds to report verified cache state.",
       "code": "index.html prepareRelease() and auditWorker()",
@@ -1317,18 +907,7 @@
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "productionBaselineSha": "85d744dc7a3ba9b8ed4a0095469a49a53e831a36",
       "candidateSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-      "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/49295243827/artifacts/16759292202",
-      "fix": {
-        "sha": "2c079880e57f3665883bdfb3054f9137a13ba95e",
-        "productionPending": true,
-        "evidence": [
-          "qa/LIBRARY-V44-REVIEW.md",
-          "tests/startup-worker-audit.test.js",
-          "tests/browser/startup-cold.spec.cjs",
-          "https://github.com/Easonlin1018/Anime/actions/runs/50571709793/artifacts/17344201447"
-        ],
-        "result": "延後 2500 ms 的正常回應可開啟。漏失可重送，兩分頁下啟用中的 worker 仍須通過同版本雜湊與快取驗證。未核實的舊版主畫面逾時原因維持歷史記錄。"
-      }
+      "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/49295243827/artifacts/16759292202"
     }
   ],
   "hostedBaseline": {
@@ -1439,19 +1018,11 @@
   ],
   "gates": {
     "workflowResults": "https://github.com/Easonlin1018/Anime/pull/49/checks",
-    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/50591084473",
-    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/50591084505",
-    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50591084473/artifacts/17352470696",
-    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50591084505/artifacts/17352467898",
-    "physicalIPhoneSafari": "not-tested-for-v44",
-    "physicalIPhoneHomeScreen": "not-tested-for-v44",
     "productionReleaseApproved": false,
-    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026",
-    "latestVerifiedWebSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
-    "latestVerifiedWebResult": "816 Node, 516 browser, 48 Edge, 47 WebKit, quota, covers, restore and settings passed",
+    "physicalIPhoneSafari": "not-tested-for-v46",
+    "physicalIPhoneHomeScreen": "not-tested-for-v46",
     "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
-    "latestVerifiedIsolatedRelease": "series-storage-integration-12",
-    "latestVerifiedWebProductSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc"
+    "latestVerifiedIsolatedRelease": "series-storage-integration-12"
   },
   "historicalEvidence": {
     "v9": {
@@ -1776,159 +1347,159 @@
     "url": "https://easonlin1018.github.io/Anime/"
   },
   "productionRelease": {
-    "release": "series-storage-integration-43",
-    "productSha": "f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6",
-    "mergeSha": "5746d4005d9670a957dcf82360a610cdab1dc8af",
+    "release": "series-storage-integration-45",
+    "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+    "mergeSha": "607fe532100b961c27539867ae141a07730f6f65",
+    "prHeadSha": "5696fac0f9122123d08c515879d7db86438f8a57",
     "url": "https://easonlin1018.github.io/Anime/",
-    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/50553535407",
-    "publishedAt": "2026-12-19T23:26:18Z",
-    "pagesSha": "5746d4005d9670a957dcf82360a610cdab1dc8af",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/50645335150",
+    "publishedAt": "2026-12-20T15:42:11Z",
+    "pagesSha": "607fe532100b961c27539867ae141a07730f6f65",
     "runtimeProof": {
-      "verifiedAt": "2026-12-19T23:26:48.230Z",
+      "verifiedAt": "2026-12-20T15:42:30.354Z",
       "verifiedResourceCount": 16,
-      "rootSha256": "fa95c8c8e4e924627877ee2622c531680a484906f394f800a24313557fe802e0",
-      "workerSha256": "c52bdf7f1a8d19302111c53b2da95624c82ef12fac077b62b06bf17d3e5c6765",
-      "eventsSha256": "f88e2368f98ea8c49f8b3367e449f2694209c9f73d9ec9ecede21001041b315d",
+      "additionalRouteChecks": [
+        "index.html",
+        "sw.js?v=series-storage-integration-45",
+        "sw.js?v=series-storage-integration-43"
+      ],
+      "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+      "workerSha256": "9c8c818ac4e70549dffb2253bec6b26e24769326b0b01b05f138ed3563dd1554",
+      "eventsSha256": "e871e52767370753960c0f90194a1e5ba47ae4e5758ad7bc8b50573703b038f5",
       "syncConfigSha256": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
       "resources": {
-        "icons/app-icon.svg": "662405018be573f4399086a2d0ac11c6f0193f852eb21a04b5e51cde4600c71a",
+        "sw.js": "9c8c818ac4e70549dffb2253bec6b26e24769326b0b01b05f138ed3563dd1554",
+        "index.html": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+        "events.json": "e871e52767370753960c0f90194a1e5ba47ae4e5758ad7bc8b50573703b038f5",
         "manifest.webmanifest": "ae92ca0ebd465c39a48665d8d1a31458f7d99822e9ac291ba946f2636047d2ed",
-        "sw.js": "c52bdf7f1a8d19302111c53b2da95624c82ef12fac077b62b06bf17d3e5c6765",
-        "index.html": "fa95c8c8e4e924627877ee2622c531680a484906f394f800a24313557fe802e0",
-        "releases/series-storage-integration-43/v11-styles.css": "045f0cc1c20b0f5671f2bcb8f2b91705295275744f535024b688c9a4e0fde076",
+        "icons/app-icon.svg": "662405018be573f4399086a2d0ac11c6f0193f852eb21a04b5e51cde4600c71a",
         "sync-config.js": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
-        "/": "fa95c8c8e4e924627877ee2622c531680a484906f394f800a24313557fe802e0",
         "spotify-config.js": "3fdc7423eba79a77ce7c9332e752a68460c2f267a2afd5b306ebb2c02b2b0392",
-        "releases/series-storage-integration-43/v11-core.js": "caf66c5899fe409520cafb864cb53fb3b9d67606daf58da5b8bbcc9b67c53724",
-        "releases/series-storage-integration-43/cross-media.js": "5d0a67f70e76eaeb32e972d0008171d530f1e8674787da67b8415df7a09f58a1",
-        "releases/series-storage-integration-43/v11-ui.js": "af0fa54be019afdd21ae6e900ca0e144aa0c6c9d54a190de20cd1aebd74f9a95",
-        "releases/series-storage-integration-43/index.html": "e9ced2a9a339d55b09a4ee1673c55cc2c5ba4a534c6047e3e442a757b7252b1e",
-        "releases/series-storage-integration-43/spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
-        "events.json": "f88e2368f98ea8c49f8b3367e449f2694209c9f73d9ec9ecede21001041b315d",
-        "social-preview.png": "cc5d96d3198897e207323f4c891aa4fe389fd331f98e7c2929ec276ee687b043",
-        "releases/series-storage-integration-43/vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8"
+        "manga-next-chapter-schedules.json": "a550895e41539764703e077630f004ad3364d33b96f323816cfcc59946ad487c",
+        "releases/series-storage-integration-45/vendor/supabase-2.120.1.js": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246",
+        "releases/series-storage-integration-45/index.html": "a1a3473299983359bb032ad4b833a41a743a673630f7e6aada93ba8429b4b460",
+        "releases/series-storage-integration-45/vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
+        "releases/series-storage-integration-45/v11-core.js": "caf66c5899fe409520cafb864cb53fb3b9d67606daf58da5b8bbcc9b67c53724",
+        "releases/series-storage-integration-45/v11-ui.js": "d8df0162c610fb95a1a27af5e845a397ddb26998b6e7f326c575818c0064b145",
+        "releases/series-storage-integration-45/v11-styles.css": "059b6849774474c9cb120d6bc718cbe6427495b7e7edc63844a284f4bf3f3b68",
+        "releases/series-storage-integration-45/cross-media.js": "5d0a67f70e76eaeb32e972d0008171d530f1e8674787da67b8415df7a09f58a1",
+        "releases/series-storage-integration-45/spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
+        "sw.js?v=series-storage-integration-45": "9c8c818ac4e70549dffb2253bec6b26e24769326b0b01b05f138ed3563dd1554",
+        "sw.js?v=series-storage-integration-43": "9c8c818ac4e70549dffb2253bec6b26e24769326b0b01b05f138ed3563dd1554"
       },
-      "syncConfig": "configured"
+      "syncConfig": "configured",
+      "mergeTree": "cb7435662e7b1657c4834309494f429cde3708e8"
     },
     "publicNavigation": {
-      "chromium": {
-        "engine": "chromium 159.0.8154.6",
+      "chromium-root": {
+        "verifiedAt": "2026-12-20T15:42:37.351Z",
+        "engine": "chromium",
+        "entry": "https://easonlin1018.github.io/Anime/",
         "width": 390,
-        "firstLoadWithoutRefresh": true,
-        "online": {
-          "url": "https://easonlin1018.github.io/Anime/",
-          "shell": "series-storage-integration-43",
-          "ui": "series-storage-integration-43",
-          "controller": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-43",
-          "cache": [
-            "anime-tracker-v11-series-storage-integration-43-shell",
-            "anime-tracker-runtime-v1"
-          ],
-          "tabs": [
-            "我的動漫",
-            "正在看",
-            "漫畫",
-            "輕小說",
-            "活動",
-            "資料管理"
-          ],
-          "active": "anime",
-          "online": true
+        "simulatedStandalone": false,
+        "transition": "fresh",
+        "firstRelease": "series-storage-integration-45",
+        "onlineRelease": "series-storage-integration-45",
+        "offlineRelease": "series-storage-integration-45",
+        "activeWorkerVerified": true,
+        "assets": 8,
+        "syncControls": {
+          "dataToSync": true,
+          "signedOut": true,
+          "emailField": true,
+          "sendButton": true,
+          "standaloneGuidance": false,
+          "existingCode": true,
+          "numeric": true,
+          "oneTimeCode": true,
+          "verifyEnabled": true,
+          "noHorizontalClipping": true
         },
-        "selected": "novels",
-        "publicLookup": {
-          "id": "Q48751907",
-          "display": "日版文庫已出 16 卷",
-          "offlineDisplay": "日版文庫已出 16 卷"
-        },
-        "offline": {
-          "url": "https://easonlin1018.github.io/Anime/",
-          "shell": "series-storage-integration-43",
-          "ui": "series-storage-integration-43",
-          "controller": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-43",
-          "cache": [
-            "anime-tracker-v11-series-storage-integration-43-shell",
-            "anime-tracker-runtime-v1"
-          ],
-          "tabs": [
-            "我的動漫",
-            "正在看",
-            "漫畫",
-            "輕小說",
-            "活動",
-            "資料管理"
-          ],
-          "active": "novels",
-          "online": false
-        },
-        "errors": [],
-        "verifiedAt": "2026-12-19T23:27:05.048Z"
+        "authRequests": 0,
+        "writeRequests": 0
       },
-      "webkit": {
-        "engine": "webkit 27.2",
+      "webkit-home-path": {
+        "verifiedAt": "2026-12-20T15:42:30.708Z",
+        "engine": "webkit",
+        "entry": "https://easonlin1018.github.io/Anime/index.html",
         "width": 390,
-        "firstLoadWithoutRefresh": true,
-        "online": {
-          "url": "https://easonlin1018.github.io/Anime/",
-          "shell": "series-storage-integration-43",
-          "ui": "series-storage-integration-43",
-          "controller": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-43",
-          "cache": [
-            "anime-tracker-v11-series-storage-integration-43-shell",
-            "anime-tracker-runtime-v1"
-          ],
-          "tabs": [
-            "我的動漫",
-            "正在看",
-            "漫畫",
-            "輕小說",
-            "活動",
-            "資料管理"
-          ],
-          "active": "anime",
-          "online": true
+        "simulatedStandalone": true,
+        "transition": "fresh",
+        "firstRelease": "series-storage-integration-45",
+        "onlineRelease": "series-storage-integration-45",
+        "offlineRelease": "series-storage-integration-45",
+        "activeWorkerVerified": true,
+        "assets": 8,
+        "syncControls": {
+          "dataToSync": true,
+          "signedOut": true,
+          "emailField": true,
+          "sendButton": true,
+          "standaloneGuidance": true,
+          "existingCode": true,
+          "numeric": true,
+          "oneTimeCode": true,
+          "verifyEnabled": true,
+          "noHorizontalClipping": true
         },
-        "selected": "novels",
-        "publicLookup": {
-          "id": "Q48751907",
-          "display": "日版文庫已出 16 卷",
-          "offlineDisplay": "日版文庫已出 16 卷"
+        "authRequests": 0,
+        "writeRequests": 0
+      },
+      "chromium-upgrade": {
+        "verifiedAt": "2026-12-20T15:42:38.186Z",
+        "engine": "chromium",
+        "entry": "https://easonlin1018.github.io/Anime/index.html",
+        "width": 390,
+        "simulatedStandalone": true,
+        "transition": "old shell waited for update, closed and reopened",
+        "firstRelease": "series-storage-integration-43",
+        "onlineRelease": "series-storage-integration-45",
+        "offlineRelease": "series-storage-integration-45",
+        "activeWorkerVerified": true,
+        "assets": 8,
+        "syncControls": {
+          "dataToSync": true,
+          "signedOut": true,
+          "emailField": true,
+          "sendButton": true,
+          "standaloneGuidance": true,
+          "existingCode": true,
+          "numeric": true,
+          "oneTimeCode": true,
+          "verifyEnabled": true,
+          "noHorizontalClipping": true
         },
-        "offline": {
-          "url": "https://easonlin1018.github.io/Anime/",
-          "shell": "series-storage-integration-43",
-          "ui": "series-storage-integration-43",
-          "controller": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-43",
-          "cache": [
-            "anime-tracker-v11-series-storage-integration-43-shell",
-            "anime-tracker-runtime-v1"
-          ],
-          "tabs": [
-            "我的動漫",
-            "正在看",
-            "漫畫",
-            "輕小說",
-            "活動",
-            "資料管理"
-          ],
-          "active": "novels",
-          "online": false
-        },
-        "errors": [],
-        "verifiedAt": "2026-12-19T23:27:22.349Z"
+        "authRequests": 0,
+        "writeRequests": 0
       }
     },
-    "latestMaintenanceDeployment": {
-      "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/50583462022",
-      "pagesSha": "b6cbdc71ede39512f4e716f0dd63f3e1860cf01b",
-      "publishedAt": "2026-12-20T04:59:44Z",
-      "verifiedAt": "2026-12-20T06:29:58.179Z",
-      "verifiedResourceCount": 16,
-      "changedSinceRelease": [
+    "latestObservation": {
+      "release": "series-storage-integration-45",
+      "source": "bb4a0252e23b184e0465b8f084f2296c99d12b30",
+      "verifiedAt": "2026-12-25T23:46:26.970Z",
+      "resources": {
+        "index.html": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+        "sw.js": "9c8c818ac4e70549dffb2253bec6b26e24769326b0b01b05f138ed3563dd1554",
+        "sync-config.js": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+        "spotify-config.js": "3fdc7423eba79a77ce7c9332e752a68460c2f267a2afd5b306ebb2c02b2b0392",
+        "icons/app-icon.svg": "662405018be573f4399086a2d0ac11c6f0193f852eb21a04b5e51cde4600c71a",
+        "manifest.webmanifest": "ae92ca0ebd465c39a48665d8d1a31458f7d99822e9ac291ba946f2636047d2ed",
+        "events.json": "7e72ecd10d99aaf709fe451f0ae7f79f69e9325681a292466c919046adde8644",
+        "manga-next-chapter-schedules.json": "a550895e41539764703e077630f004ad3364d33b96f323816cfcc59946ad487c",
+        "releases/series-storage-integration-45/vendor/supabase-2.120.1.js": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246",
+        "releases/series-storage-integration-45/index.html": "a1a3473299983359bb032ad4b833a41a743a673630f7e6aada93ba8429b4b460",
+        "releases/series-storage-integration-45/vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
+        "releases/series-storage-integration-45/v11-core.js": "caf66c5899fe409520cafb864cb53fb3b9d67606daf58da5b8bbcc9b67c53724",
+        "releases/series-storage-integration-45/v11-ui.js": "d8df0162c610fb95a1a27af5e845a397ddb26998b6e7f326c575818c0064b145",
+        "releases/series-storage-integration-45/v11-styles.css": "059b6849774474c9cb120d6bc718cbe6427495b7e7edc63844a284f4bf3f3b68",
+        "releases/series-storage-integration-45/cross-media.js": "5d0a67f70e76eaeb32e972d0008171d530f1e8674787da67b8415df7a09f58a1",
+        "releases/series-storage-integration-45/spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10"
+      },
+      "count": 16,
+      "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/51735853782",
+      "deltaFromRelease": [
         "events.json"
-      ],
-      "eventsSha256": "e871e52767370753960c0f90194a1e5ba47ae4e5758ad7bc8b50573703b038f5",
-      "unchangedRelease": "series-storage-integration-43"
+      ]
     }
   },
   "previousV39ProductionRelease": {
@@ -2274,12 +1845,9 @@
   },
   "approval": {
     "status": "not-requested",
-    "date": "2026-12-20",
-    "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-    "candidateSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
     "pullRequest": 49,
-    "scope": "僅限開發、複驗及更新 PR #49 草稿。PR #45 獨立保留。",
-    "productionGitHubPagesUpdate": false
+    "productionGitHubPagesUpdate": false,
+    "scope": "整合 v45 到 PR #49，維持草稿並重新驗收。未授權合併至 main 或變更正式站。"
   },
   "previousV13Approval": {
     "date": "2026-12-08",
@@ -2634,35 +2202,26 @@
     "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/48289199849"
   },
   "visualDesign": {
-    "name": "Palette",
     "role": "visual_design",
-    "profile": ".codex/agents/palette.toml",
     "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
     "agentPath": "/root/art",
     "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
-    "status": "passed",
-    "candidateSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-    "checkedSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-    "previousCheckedSha": "b80f0f819939b005dfe86ff9cb8f95a72d9cee40",
-    "result": "320 與 390 px 核對既有收藏進入、停用、重開和恢復。暫停訊息緊鄰控制項，重新檢查按鍵與可及性樹一致。頂層導覽沿用 aa112b9 操作證據。",
-    "evidence": [
-      "qa/LIBRARY-V44-UPGRADE.md",
-      "Anime-v44-Palette-2ac0e2e/result.json",
-      "Anime-v44-Palette-aa112b9/notes.md"
-    ]
+    "checkedSha": null,
+    "candidateSha": null,
+    "status": "pending",
+    "blockingFindings": [],
+    "evidence": []
   },
   "userExperience": {
     "role": "user_experience",
     "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
-    "candidateSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-    "checkedSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
-    "status": "passed",
+    "agentPath": "/root/usability",
+    "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+    "checkedSha": null,
+    "candidateSha": null,
+    "status": "pending",
     "blockingFindings": [],
-    "scope": "v43 已安裝且有收藏，更新完成後重開一次，不需手動操作資料。比較升級前、進書房前後的動畫及跨媒體資料與兩種歷史。自動核對續作，原始四組資料共八個比較均相等。",
-    "evidence": [
-      "qa/LIBRARY-V44-UPGRADE.md",
-      "Anime-Scout-v44-existing-startup-2ac0e2e/result.json"
-    ]
+    "evidence": []
   },
   "previousV17VerifiedCandidate": {
     "release": "series-storage-integration-17",
@@ -4257,7 +3816,16 @@
       "ref": "https://github.com/Easonlin1018/Anime/pull/43",
       "reviewedSha": "cbf1dce825ead7bfa2aa16bbf7120d527dd5ee22",
       "pullRequest": "https://github.com/Easonlin1018/Anime/pull/43",
-      "pending": null
+      "pending": null,
+      "v45": {
+        "release": "series-storage-integration-45",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "reviewerSessionId": "01a24b97-153e-7322-acae-f1d798c92423",
+        "pullRequest": "https://github.com/Easonlin1018/Anime/pull/50",
+        "status": "published",
+        "scope": "In-app email code entry and sync navigation. Both production templates saved with code and link.",
+        "pending": "Live receipt of a new email, code verification and first synchronization with the original collection in the owner’s iPhone Home Screen app. Verify completed titles in the linked inbox after that sync."
+      }
     },
     {
       "id": "T06",
@@ -7644,31 +7212,18 @@
       "iosqa": "01a24a60-e1bb-71b0-a872-4cd4be398902"
     }
   },
-  "previousV43Approval": {
-    "status": "released",
-    "date": "2026-12-20",
-    "pullRequest": 48,
-    "productSha": "f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6",
-    "mergeSha": "5746d4005d9670a957dcf82360a610cdab1dc8af",
-    "publishedAt": "2026-12-19T23:26:18Z",
-    "scope": "Merge PR #48 and publish v43 via the main branch. PR #45 stays in draft.",
+  "previousV43UserExperience": {
+    "role": "user_experience",
+    "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
     "candidateSha": "f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6",
-    "productionGitHubPagesUpdate": true
-  },
-  "previousV43Gates": {
-    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/48/checks",
-    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/50476507223",
-    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/50475539724",
-    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50476507223/artifacts/17305956194",
-    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50475539724/artifacts/17305291840",
-    "physicalIPhoneSafari": "not-tested-for-v43",
-    "physicalIPhoneHomeScreen": "not-tested-for-v43",
-    "productionReleaseApproved": true,
-    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/50475539749",
-    "latestVerifiedWebSha": "f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6",
-    "latestVerifiedWebResult": "760 Node, 396 browser, 47 Edge upgrades and quota checks passed.",
-    "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
-    "latestVerifiedIsolatedRelease": "series-storage-integration-12"
+    "checkedSha": "f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6",
+    "status": "passed",
+    "blockingFindings": [],
+    "scope": "Old books, unattended refresh while editing, distinction between manual totals, published and unread counts, offline reopen.",
+    "evidence": [
+      "Anime-Scout-v43-volume-exact-f2a758e/v43-volume-scout.jsonl",
+      "390px touch WebKit, old shelf 3 of 15, published 7 then 9, unsaved notes preserved."
+    ]
   },
   "previousV43VisualDesign": {
     "name": "Palette",
@@ -7686,18 +7241,706 @@
     "checkedSha": "f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6",
     "previousCheckedSha": "831bb4c310353c995bf50612f01e87925d9fc143"
   },
-  "previousV43UserExperience": {
+  "previousV43Gates": {
+    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/48/checks",
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/50476507223",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/50475539724",
+    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50476507223/artifacts/17305956194",
+    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50475539724/artifacts/17305291840",
+    "physicalIPhoneSafari": "not-tested-for-v43",
+    "physicalIPhoneHomeScreen": "not-tested-for-v43",
+    "productionReleaseApproved": true,
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/50475539749",
+    "latestVerifiedWebSha": "f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6",
+    "latestVerifiedWebResult": "760 Node, 396 browser, 47 Edge upgrades and quota checks passed.",
+    "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
+    "latestVerifiedIsolatedRelease": "series-storage-integration-12"
+  },
+  "previousV43Approval": {
+    "status": "released",
+    "date": "2026-12-20",
+    "pullRequest": 48,
+    "productSha": "f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6",
+    "mergeSha": "5746d4005d9670a957dcf82360a610cdab1dc8af",
+    "publishedAt": "2026-12-19T23:26:18Z",
+    "scope": "Merge PR #48 and publish v43 via the main branch. PR #45 stays in draft.",
+    "candidateSha": "f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6",
+    "productionGitHubPagesUpdate": true
+  },
+  "previousV45LinkOnlyCandidate": {
+    "release": "series-storage-integration-45",
+    "sha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+    "baseSha": "b6cbdc71ede39512f4e716f0dd63f3e1860cf01b",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/50",
+    "status": "draft-acceptance-passed",
+    "scope": "Mobile sync entry and recovery only. No data migration, backend or authentication configuration changes. Independent of #45 and #49.",
+    "verification": {
+      "node": {
+        "status": "passed",
+        "checkoutSha": "0945dff94fa29a78f5e4bf849ba5622d684674a9",
+        "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50627972704/artifacts/17366892445",
+        "passed": 760,
+        "total": 760,
+        "environment": "v24.22.3 GitHub Actions",
+        "previewRoutes": 265
+      },
+      "sync": {
+        "status": "passed",
+        "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+        "environment": "Local Chromium, touch Chromium, Firefox and mobile WebKit, intercepted requests only",
+        "tests": 76,
+        "passed": 76,
+        "offlineProof": "Eight versioned assets checked online and offline. The browser release suite is recorded separately."
+      },
+      "serviceWorkerUpgrade": {
+        "status": "passed",
+        "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+        "checkoutSha": "0945dff94fa29a78f5e4bf849ba5622d684674a9",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50627972704/artifacts/17367750293",
+        "version": "159.0.4402.72",
+        "engine": "edge",
+        "passed": 48,
+        "total": 48,
+        "webkit": {
+          "status": "passed",
+          "passed": 47,
+          "total": 47,
+          "version": "27.2",
+          "includesV43": true
+        }
+      },
+      "browser": {
+        "status": "passed",
+        "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+        "checkoutSha": "0945dff94fa29a78f5e4bf849ba5622d684674a9",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50627972704/artifacts/17367750293",
+        "passed": 420,
+        "total": 420,
+        "environment": "Linux Chromium desktop/touch, Firefox, mobile WebKit",
+        "flaky": 0,
+        "skipped": 0
+      },
+      "webCloud": {
+        "status": "passed",
+        "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+        "checkoutSha": "0945dff94fa29a78f5e4bf849ba5622d684674a9",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50627972704/artifacts/17367750293",
+        "sha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50627972704",
+        "productBytesEqual": true,
+        "quotaRecovered": true,
+        "settingsTests": 10
+      },
+      "iosSafari": {
+        "status": "passed",
+        "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+        "checkoutSha": "0945dff94fa29a78f5e4bf849ba5622d684674a9",
+        "previewRevision": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+        "productBytesEqual": true,
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "device": "iPhone 17",
+        "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-2",
+        "xcode": "Xcode 26.3\nBuild version 17C529",
+        "arch": "arm64",
+        "passed": 11,
+        "total": 11,
+        "syncEntry": {
+          "unexpected": 0,
+          "reads": 1,
+          "confirmations": 1,
+          "taps": 1,
+          "trusted": 0,
+          "account": "isolated SDK replay",
+          "unconfiguredVisible": true,
+          "inFlightVisible": true,
+          "unchanged": true,
+          "unbound": true
+        },
+        "button": {
+          "selector": "[data-sync=\"sync\"]",
+          "method": "DOM click",
+          "reason": "no WebDriver click reached control after three attempts",
+          "blocked": []
+        },
+        "screenshots": [
+          "simctl",
+          "simctl"
+        ],
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50627972782/artifacts/17367620731",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50627972782",
+        "scope": "WebDriver ended with a DOM click on the sync button. The native tap and system prompt evidence is in iosHomeScreen.safariSyncTap.",
+        "attempt": 2
+      },
+      "iosHomeScreen": {
+        "status": "passed",
+        "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+        "checkoutSha": "0945dff94fa29a78f5e4bf849ba5622d684674a9",
+        "previewRevision": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+        "productBytesEqual": true,
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "safariSyncTap": {
+          "status": "passed",
+          "device": "iPhone Simulator",
+          "method": "XCTest native tap",
+          "trusted": 1,
+          "reads": 1,
+          "writes": 0,
+          "bound": false,
+          "systemDialog": "cancelled",
+          "retryEnabled": true,
+          "screenshotDigests": {
+            "09-offline-sync-entry": {
+              "file": "88F37664-4A9F-4C0C-9025-44E705C4FD0C.png",
+              "bytes": 701872,
+              "sha256": "ede79240585e0ca26be862ad3f0c729e9701902c446dbb6b625babd25afcc8e2"
+            },
+            "10-Safari-sync-action": {
+              "file": "DA69A070-CC6B-4954-B6F0-F91329F79338.png",
+              "bytes": 772308,
+              "sha256": "54951e652e2a81bbb94b6828e3977f003524c236eaf2f128670740a15c2401f2"
+            },
+            "11-Safari-first-sync-prompt": {
+              "file": "B2CAC8FA-7BC4-407B-A3EC-1C5A84AE7D00.png",
+              "bytes": 731400,
+              "sha256": "ed778d25941ecb7ce4a187b48ef5d743e9298b7a21924587fe7f97dc2c5d9a25"
+            },
+            "12-Safari-sync-cancelled": {
+              "file": "BF9C2001-65E9-464F-BA6F-A3C728978829.png",
+              "bytes": 796447,
+              "sha256": "ad48833d12c27bbab55b444c328f74181fc5e9a307bf6ea6c348ce6b698aed0e"
+            }
+          },
+          "source": "Xcode 26.3, iOS 26.2. Separate local origin using the bundled SDK and a fixture-only signed-in user. Data transport intercepted."
+        },
+        "installed": true,
+        "standalone": true,
+        "offlineReopen": true,
+        "syncEntry": "passed",
+        "originStopped": true,
+        "device": "iPhone 17",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50627972720/artifacts/17368100213",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50627972720",
+        "attempt": 2
+      }
+    },
+    "pendingAcceptance": [
+      "Real-device first upload and recipient check require a browser holding the original library and its owner's account.",
+      "Production approval for PR #50 pending."
+    ],
+    "releaseApproval": {
+      "status": "requested",
+      "pullRequest": 50,
+      "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+      "productionGitHubPagesUpdate": false
+    },
+    "limitations": [
+      "The isolated preview does not connect to live authentication or cloud storage.",
+      "The v43 Home Screen and Safari may use different local libraries. An upload starts in the browser holding the collection."
+    ],
+    "contributors": [
+      {
+        "role": "independent_review",
+        "sessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923"
+      },
+      {
+        "role": "user_experience",
+        "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff"
+      },
+      {
+        "role": "visual_design",
+        "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d"
+      }
+    ],
+    "superseded": [
+      {
+        "sha": "b28d52a15e593d5b8d667b4719308429a0080998",
+        "status": "rejected",
+        "failures": [
+          "Late auth kept the form locked past 37 seconds.",
+          "The 320px screen clipped the primary action for long accounts.",
+          "Home Screen found a missing vendor onload marker. The separate Safari job timed out while starting CoreSimulator."
+        ],
+        "iosSafari": "https://github.com/Easonlin1018/Anime/actions/runs/50623345432",
+        "iosHomeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/50623345404",
+        "fixedAt": "f011540fb83ee121d68dd8234a0335662e8f7afb"
+      }
+    ],
+    "earlierChecks": [
+      {
+        "checkoutSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+        "iosSafari": {
+          "status": "failed",
+          "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/50624678779",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50624678779/artifacts/17365479093",
+          "checkoutSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "previewRevision": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "reason": "Intel simulator timed out applying the local photo after repeated simctl timeouts. Repeat on the Home Screen host using this product revision."
+        },
+        "iosHomeScreen": {
+          "status": "passed",
+          "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "checkoutSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "previewRevision": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "productBytesEqual": true,
+          "productionEntry": {
+            "pathname": "/Anime/",
+            "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+            "firstSafariPath": "/Anime/",
+            "prepareRequests": 0
+          },
+          "installed": true,
+          "standalone": true,
+          "offlineReopen": true,
+          "syncEntry": "not-covered",
+          "originStopped": true,
+          "device": "iPhone 17",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50624678647/artifacts/17365718355",
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/50624678647"
+        },
+        "web": {
+          "status": "passed",
+          "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "checkoutSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50624678655/artifacts/17365619543",
+          "sha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/50624678655",
+          "productBytesEqual": true,
+          "quotaRecovered": true,
+          "settingsTests": 10
+        },
+        "browserTotal": 420,
+        "nodeTotal": 760,
+        "edgeTotal": 48
+      },
+      {
+        "checkoutSha": "d8fb4b6302a6475ffa87847a0d31bab622c30b94",
+        "iosSafari": {
+          "status": "passed",
+          "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "checkoutSha": "d8fb4b6302a6475ffa87847a0d31bab622c30b94",
+          "previewRevision": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "productBytesEqual": true,
+          "productionEntry": {
+            "pathname": "/Anime/",
+            "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+            "firstSafariPath": "/Anime/",
+            "prepareRequests": 0
+          },
+          "device": "iPhone 17",
+          "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-2",
+          "xcode": "Xcode 26.3\nBuild version 17C529",
+          "arch": "arm64",
+          "passed": 11,
+          "total": 11,
+          "syncEntry": {
+            "reads": 1,
+            "unexpected": 0,
+            "confirmations": 1,
+            "account": "isolated SDK replay",
+            "unconfiguredVisible": true,
+            "inFlightVisible": true,
+            "unchanged": true,
+            "unbound": true
+          },
+          "button": {
+            "selector": "[data-sync=\"sync\"]",
+            "method": "DOM click",
+            "reason": "no WebDriver click reached control after three attempts",
+            "blocked": []
+          },
+          "screenshots": [
+            "simctl",
+            "simctl"
+          ],
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50626232663/artifacts/17366526826",
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/50626232663"
+        },
+        "iosHomeScreen": {
+          "status": "passed",
+          "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "checkoutSha": "d8fb4b6302a6475ffa87847a0d31bab622c30b94",
+          "previewRevision": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "productBytesEqual": true,
+          "productionEntry": {
+            "pathname": "/Anime/",
+            "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+            "firstSafariPath": "/Anime/",
+            "prepareRequests": 0
+          },
+          "installed": true,
+          "standalone": true,
+          "offlineReopen": true,
+          "syncEntry": "passed",
+          "originStopped": true,
+          "device": "iPhone 17",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50626232619/artifacts/17366018954",
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/50626232619"
+        },
+        "web": {
+          "status": "passed",
+          "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "checkoutSha": "d8fb4b6302a6475ffa87847a0d31bab622c30b94",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50626232676/artifacts/17366543408",
+          "sha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/50626232676",
+          "productBytesEqual": true,
+          "quotaRecovered": true,
+          "settingsTests": 10
+        },
+        "browserTotal": 420,
+        "nodeTotal": 760,
+        "edgeTotal": 48
+      }
+    ],
+    "acceptanceCheckout": {
+      "sha": "0945dff94fa29a78f5e4bf849ba5622d684674a9",
+      "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+      "changedFiles": [
+        ".github/workflows/ios-safari.yml",
+        "HANDOFF.md",
+        "qa/handoff-state.json",
+        "tests/browser/ios-simulator-safari.cjs",
+        "tests/ios-pwa/HomeScreenTests.swift",
+        "tests/ios-pwa/serve.cjs",
+        "tests/ios-pwa/sync-probe.cjs"
+      ],
+      "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+      "proof": "Only the listed test, workflow and handoff files differ. Both iPhone reports use the product worktree and the same root with no preparation request."
+    },
+    "additionalAttempts": [
+      {
+        "checkoutSha": "0945dff94fa29a78f5e4bf849ba5622d684674a9",
+        "status": "failed",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50627972782/attempts/1",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50627972782/artifacts/17366554829",
+        "reason": "Safari session failed to start before any site operation. Historical reference lost navigation."
+      },
+      {
+        "checkoutSha": "0945dff94fa29a78f5e4bf849ba5622d684674a9",
+        "status": "failed",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50627972720/attempts/1",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50627972720/artifacts/17367371263",
+        "reason": "The browser shell verified and the icon installed. XCTest lost connection checking the web app before the sync tap step. Historical reference lacked a standalone shell marker."
+      },
+      {
+        "status": "failed-reference-only",
+        "checkoutSha": "0945dff94fa29a78f5e4bf849ba5622d684674a9",
+        "release": "series-storage-integration-7",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50627972720/attempts/2",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50627972720/artifacts/17367398395",
+        "reason": "Historical v7 entered standalone, then showed an unconfirmed worker audit and a startup storage warning. The browser and candidate logs are separate. Re-run only this v7 job."
+      }
+    ],
+    "nativeEvidenceReview": [
+      {
+        "role": "independent_review",
+        "sessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+        "status": "passed",
+        "report": "Anime-Sentinel-f011540-native-proof.md",
+        "verification": "Sentinel independently checked the runtime, split local origins, WebDriver fallback, one native tap and system cancellation with no binding or upload.",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50627972720/artifacts/17368100213",
+        "reviewedAt": "2026-12-20T13:22:55.816Z"
+      },
+      {
+        "role": "user_experience",
+        "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+        "status": "passed",
+        "report": "Anime-Scout-f011540-native-proof.md",
+        "verification": "Scout inspected iPhone screenshots 09 through 12 and native log. The cancellation and retry control are visible.",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50627972720/artifacts/17368100213",
+        "reviewedAt": "2026-12-20T13:21:35.300Z"
+      }
+    ],
+    "historicalHomeScreenReference": {
+      "status": "passed-after-retry",
+      "url": "https://github.com/Easonlin1018/Anime/actions/runs/50627972720/attempts/3",
+      "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50627972720/artifacts/17367483686",
+      "checkoutSha": "0945dff94fa29a78f5e4bf849ba5622d684674a9",
+      "productSha": "6a102a42fb0a4194acba6a6fec389c6490dd86fc",
+      "attempt": 3,
+      "scope": "Historical v7 loopback, separate from the v45 product. Two earlier standalone launches had unconfirmed worker audits and a startup persistence warning. Cause unconfirmed."
+    },
+    "lastCheckout": {
+      "sha": "1ad1d2214ef82a6a66adaa1e8f47d5e75b7c23bd",
+      "sameRuntime": true,
+      "home": "https://github.com/Easonlin1018/Anime/actions/runs/50631496130/artifacts/17369495370",
+      "safari": "https://github.com/Easonlin1018/Anime/actions/runs/50631496105/artifacts/17368840639",
+      "web": "https://github.com/Easonlin1018/Anime/actions/runs/50631496132/artifacts/17368403301",
+      "node": "https://github.com/Easonlin1018/Anime/actions/runs/50631496132/artifacts/17368316611",
+      "note": "Safari share panel empty on first launch. Fresh-runner retry of candidate passed. Does not verify in-app sign-in."
+    }
+  },
+  "previousV45LinkOnlyGates": {
+    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/50/checks",
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/50627972782",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/50627972720",
+    "physicalIPhoneSafari": "not-tested-for-v45",
+    "physicalIPhoneHomeScreen": "not-tested-for-v45",
+    "productionReleaseApproved": false,
+    "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
+    "latestVerifiedIsolatedRelease": "series-storage-integration-12",
+    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50627972720/artifacts/17368100213",
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/50627972704",
+    "latestVerifiedWebSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+    "latestVerifiedWebResult": "760 Node, 420 browser, 48 Edge upgrade cases, cover, quota and settings passed.",
+    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50627972782/artifacts/17367620731",
+    "latestVerifiedWebCheckoutSha": "0945dff94fa29a78f5e4bf849ba5622d684674a9",
+    "simulatorSafariNativeTapEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50627972720/artifacts/17368100213"
+  },
+  "previousV45LinkOnlyApproval": {
+    "status": "requested",
+    "pullRequest": 50,
+    "productSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+    "productionGitHubPagesUpdate": false
+  },
+  "previousV45LinkOnlyUserExperience": {
+    "checkedSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+    "candidateSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+    "status": "passed",
     "role": "user_experience",
     "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
-    "candidateSha": "f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6",
-    "checkedSha": "f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6",
-    "status": "passed",
+    "scope": "Scout passed 320x500 and 390x844. Direct entry, visible feedback after scrolling, cancellation before upload, one write on confirmation, mobile recovery, new account survives delayed logout.",
     "blockingFindings": [],
-    "scope": "Old books, unattended refresh while editing, distinction between manual totals, published and unread counts, offline reopen.",
     "evidence": [
-      "Anime-Scout-v43-volume-exact-f2a758e/v43-volume-scout.jsonl",
-      "390px touch WebKit, old shelf 3 of 15, published 7 then 9, unsaved notes preserved."
+      "Anime-Scout-v45-mobile-sync-f011540/result.json",
+      "Anime-Scout-f011540-native-proof.md",
+      "https://github.com/Easonlin1018/Anime/actions/runs/50627972720/artifacts/17368100213",
+      "https://github.com/Easonlin1018/Anime/actions/runs/50627972782/artifacts/17367620731"
     ]
+  },
+  "previousV45LinkOnlyVisualDesign": {
+    "name": "Palette",
+    "profile": ".codex/agents/palette.toml",
+    "agentPath": "/root/art",
+    "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+    "checkedSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+    "candidateSha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+    "status": "passed",
+    "role": "visual_design",
+    "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
+    "scope": "Palette passed 4 mobile layouts and both auth timeout states. Fixed long-account truncation and scroll order. 44px primary control is fully visible at 320x500.",
+    "blockingFindings": [],
+    "evidence": [
+      "Anime-Palette-v45-f011540/notes.md",
+      "Anime-Palette-v45-f011540/result.json"
+    ],
+    "result": "Palette passed 4 mobile layouts and both auth timeout states. Fixed long-account truncation and scroll order. 44px primary control is fully visible at 320x500."
+  },
+  "previousV45ProvisionalReview": {
+    "sha": "805770482def732e7702cc89d3b4eeb906b45e39",
+    "decision": "changes-requested",
+    "summary": "Review blocked 8057704. Both initial account-order scenarios closed. A different email at authoritative user lookup was rejected in the page yet could reappear after reload. No binding and no collection reads or writes.",
+    "reviewerSessionId": "01a24b97-153e-7322-acae-f1d798c92423",
+    "evidence": [
+      "Anime-Sentinel-8057704-evidence/review.md",
+      "Anime-Sentinel-8057704-evidence/independent-webkit.txt"
+    ],
+    "scout": {
+      "agentPath": "/root/usability",
+      "role": "user_experience",
+      "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+      "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+      "candidateSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+      "status": "passed",
+      "evidence": [
+        "Anime-Scout-v45-home-otp-cf33a6c/same-home-app-via-home/result.json",
+        "Anime-Scout-v45-home-otp-cf33a6c/restart-with-existing-code-via-home/result.json",
+        "Anime-Scout-v45-home-otp-cf33a6c/reject-mismatched-account-via-home/result.json"
+      ],
+      "checkedSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+      "scope": "Scout passed 320 and 390px Home Screen modes including a full restart, rejection of a mismatched email after lookup, verification across tabs, cancelling and confirming first sync, and reopening after a successful transfer. Isolated server only.",
+      "blockingFindings": []
+    },
+    "palette": {
+      "agentPath": "/root/art",
+      "role": "visual_design",
+      "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
+      "profile": ".codex/agents/palette.toml",
+      "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+      "candidateSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+      "checkedSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+      "status": "passed",
+      "scope": "Palette rechecked 320×500 paper after the login change. All three controls visible, including during a delayed identity lookup. Login is saved only when the lookup succeeds. Three other visual configurations reused from 8057704, with unchanged CSS and notices.",
+      "blockingFindings": [],
+      "evidence": [
+        "Anime-Palette-v45-cf33a6c/notes.md",
+        "Anime-Palette-v45-cf33a6c/result.json"
+      ]
+    },
+    "checkout": "8e68130d1eb6a143b71d6a8bd064d799521a5486",
+    "tests": {
+      "emailLogin": {
+        "status": "passed",
+        "productSha": "805770482def732e7702cc89d3b4eeb906b45e39",
+        "passed": 36,
+        "total": 36,
+        "command": "npm run test:web -- home-email-login.spec.cjs",
+        "environment": "Local isolated Chromium, Chromium touch, Firefox, WebKit mobile",
+        "provider": "loopback fixture using the bundled SDK"
+      }
+    }
+  },
+  "previousV43ProductionRelease": {
+    "release": "series-storage-integration-43",
+    "productSha": "f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6",
+    "mergeSha": "5746d4005d9670a957dcf82360a610cdab1dc8af",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/50553535407",
+    "publishedAt": "2026-12-19T23:26:18Z",
+    "pagesSha": "5746d4005d9670a957dcf82360a610cdab1dc8af",
+    "runtimeProof": {
+      "verifiedAt": "2026-12-19T23:26:48.230Z",
+      "verifiedResourceCount": 16,
+      "rootSha256": "fa95c8c8e4e924627877ee2622c531680a484906f394f800a24313557fe802e0",
+      "workerSha256": "c52bdf7f1a8d19302111c53b2da95624c82ef12fac077b62b06bf17d3e5c6765",
+      "eventsSha256": "f88e2368f98ea8c49f8b3367e449f2694209c9f73d9ec9ecede21001041b315d",
+      "syncConfigSha256": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+      "resources": {
+        "icons/app-icon.svg": "662405018be573f4399086a2d0ac11c6f0193f852eb21a04b5e51cde4600c71a",
+        "manifest.webmanifest": "ae92ca0ebd465c39a48665d8d1a31458f7d99822e9ac291ba946f2636047d2ed",
+        "sw.js": "c52bdf7f1a8d19302111c53b2da95624c82ef12fac077b62b06bf17d3e5c6765",
+        "index.html": "fa95c8c8e4e924627877ee2622c531680a484906f394f800a24313557fe802e0",
+        "releases/series-storage-integration-43/v11-styles.css": "045f0cc1c20b0f5671f2bcb8f2b91705295275744f535024b688c9a4e0fde076",
+        "sync-config.js": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+        "/": "fa95c8c8e4e924627877ee2622c531680a484906f394f800a24313557fe802e0",
+        "spotify-config.js": "3fdc7423eba79a77ce7c9332e752a68460c2f267a2afd5b306ebb2c02b2b0392",
+        "releases/series-storage-integration-43/v11-core.js": "caf66c5899fe409520cafb864cb53fb3b9d67606daf58da5b8bbcc9b67c53724",
+        "releases/series-storage-integration-43/cross-media.js": "5d0a67f70e76eaeb32e972d0008171d530f1e8674787da67b8415df7a09f58a1",
+        "releases/series-storage-integration-43/v11-ui.js": "af0fa54be019afdd21ae6e900ca0e144aa0c6c9d54a190de20cd1aebd74f9a95",
+        "releases/series-storage-integration-43/index.html": "e9ced2a9a339d55b09a4ee1673c55cc2c5ba4a534c6047e3e442a757b7252b1e",
+        "releases/series-storage-integration-43/spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
+        "events.json": "f88e2368f98ea8c49f8b3367e449f2694209c9f73d9ec9ecede21001041b315d",
+        "social-preview.png": "cc5d96d3198897e207323f4c891aa4fe389fd331f98e7c2929ec276ee687b043",
+        "releases/series-storage-integration-43/vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8"
+      },
+      "syncConfig": "configured"
+    },
+    "publicNavigation": {
+      "chromium": {
+        "engine": "chromium 159.0.8154.6",
+        "width": 390,
+        "firstLoadWithoutRefresh": true,
+        "online": {
+          "url": "https://easonlin1018.github.io/Anime/",
+          "shell": "series-storage-integration-43",
+          "ui": "series-storage-integration-43",
+          "controller": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-43",
+          "cache": [
+            "anime-tracker-v11-series-storage-integration-43-shell",
+            "anime-tracker-runtime-v1"
+          ],
+          "tabs": [
+            "我的動漫",
+            "正在看",
+            "漫畫",
+            "輕小說",
+            "活動",
+            "資料管理"
+          ],
+          "active": "anime",
+          "online": true
+        },
+        "selected": "novels",
+        "publicLookup": {
+          "id": "Q48751907",
+          "display": "日版文庫已出 16 卷",
+          "offlineDisplay": "日版文庫已出 16 卷"
+        },
+        "offline": {
+          "url": "https://easonlin1018.github.io/Anime/",
+          "shell": "series-storage-integration-43",
+          "ui": "series-storage-integration-43",
+          "controller": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-43",
+          "cache": [
+            "anime-tracker-v11-series-storage-integration-43-shell",
+            "anime-tracker-runtime-v1"
+          ],
+          "tabs": [
+            "我的動漫",
+            "正在看",
+            "漫畫",
+            "輕小說",
+            "活動",
+            "資料管理"
+          ],
+          "active": "novels",
+          "online": false
+        },
+        "errors": [],
+        "verifiedAt": "2026-12-19T23:27:05.048Z"
+      },
+      "webkit": {
+        "engine": "webkit 27.2",
+        "width": 390,
+        "firstLoadWithoutRefresh": true,
+        "online": {
+          "url": "https://easonlin1018.github.io/Anime/",
+          "shell": "series-storage-integration-43",
+          "ui": "series-storage-integration-43",
+          "controller": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-43",
+          "cache": [
+            "anime-tracker-v11-series-storage-integration-43-shell",
+            "anime-tracker-runtime-v1"
+          ],
+          "tabs": [
+            "我的動漫",
+            "正在看",
+            "漫畫",
+            "輕小說",
+            "活動",
+            "資料管理"
+          ],
+          "active": "anime",
+          "online": true
+        },
+        "selected": "novels",
+        "publicLookup": {
+          "id": "Q48751907",
+          "display": "日版文庫已出 16 卷",
+          "offlineDisplay": "日版文庫已出 16 卷"
+        },
+        "offline": {
+          "url": "https://easonlin1018.github.io/Anime/",
+          "shell": "series-storage-integration-43",
+          "ui": "series-storage-integration-43",
+          "controller": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-43",
+          "cache": [
+            "anime-tracker-v11-series-storage-integration-43-shell",
+            "anime-tracker-runtime-v1"
+          ],
+          "tabs": [
+            "我的動漫",
+            "正在看",
+            "漫畫",
+            "輕小說",
+            "活動",
+            "資料管理"
+          ],
+          "active": "novels",
+          "online": false
+        },
+        "errors": [],
+        "verifiedAt": "2026-12-19T23:27:22.349Z"
+      }
+    }
+  },
+  "previousV45DraftApproval": {
+    "status": "requested",
+    "pullRequest": 50,
+    "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+    "productionGitHubPagesUpdate": false
   },
   "previousV44Candidate": {
     "release": "series-storage-integration-44",
@@ -8764,5 +9007,1371 @@
       "Anime-Scout-v44-deep-68abc96/return-390.jsonl",
       "Anime-Scout-v44-b80f0f8-poster/local-https/result.json"
     ]
+  },
+  "previousV44IntegratedCandidate": {
+    "release": "series-storage-integration-44",
+    "sha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+    "baseSha": "751bec0d43ff2916edea3d602514f294d821ee5e",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/49",
+    "status": "verified-draft",
+    "releaseTree": "afd05201e21eaf2b2019c80a2796ed156e07505a",
+    "acceptanceToolSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
+    "verification": {
+      "runtimeProof": {
+        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "acceptanceToolSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
+        "toolingDelta": [
+          ".github/workflows/web-acceptance.yml",
+          "tests/browser/novel-library.spec.cjs"
+        ],
+        "productBytesEqual": true,
+        "releaseTree": "afd05201e21eaf2b2019c80a2796ed156e07505a",
+        "hashes": {
+          "index.html": "72fde9453efedf8ff63b7f51e88446d2890bf5129db6e8a5f9a8cc7c7ef6f109",
+          "sw.js": "0d68ff45c8918455e2f21bd41a9af8e65f1dd55bcf886f9c9d070dd4c0509314",
+          "manifest.webmanifest": "ae92ca0ebd465c39a48665d8d1a31458f7d99822e9ac291ba946f2636047d2ed",
+          "events.json": "f88e2368f98ea8c49f8b3367e449f2694209c9f73d9ec9ecede21001041b315d",
+          "releases/series-storage-integration-44/index.html": "76de5652a0c72d3b9f2b3bb3a7c2095ad5407be3f3ccaca0903abb0d93d5d35f",
+          "releases/series-storage-integration-44/library-studio.js": "98823739b3b316125d0714eb680c1ead2db03330b0584941a8516810629963b4"
+        }
+      },
+      "node": {
+        "status": "passed",
+        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "checkoutSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026/artifacts/17352825977",
+        "attempt": 1,
+        "passed": 816,
+        "total": 816,
+        "version": "v24.22.3"
+      },
+      "browser": {
+        "status": "passed",
+        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "checkoutSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026/artifacts/17353386640",
+        "attempt": 1,
+        "previousAttempts": [],
+        "passed": 516,
+        "total": 516,
+        "projects": {
+          "chromium": 129,
+          "chromium-touch": 129,
+          "firefox": 129,
+          "webkit-mobile": 129
+        },
+        "environment": "Version 1.65.2",
+        "purchaseDateAfterBack": [
+          [
+            "input",
+            "click",
+            "submit"
+          ],
+          [
+            "input",
+            "click",
+            "submit"
+          ],
+          [
+            "input",
+            "click",
+            "submit"
+          ],
+          [
+            "input",
+            "click",
+            "invalid"
+          ]
+        ]
+      },
+      "webCloud": {
+        "status": "passed",
+        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "checkoutSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026/artifacts/17353386640",
+        "attempt": 1,
+        "sha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "productBytesEqual": true,
+        "quotaRecovered": true,
+        "settings": {
+          "passed": 10,
+          "total": 10
+        },
+        "posterChecks": 5,
+        "isolatedPackage": {
+          "revision": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
+          "release": "series-storage-integration-44",
+          "routes": 271
+        },
+        "productTree": "afd05201e21eaf2b2019c80a2796ed156e07505a"
+      },
+      "serviceWorkerUpgrade": {
+        "status": "passed",
+        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "checkoutSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026/artifacts/17353386640",
+        "attempt": 1,
+        "engine": "edge",
+        "version": "159.0.4402.72",
+        "passed": 48,
+        "total": 48,
+        "includesV43": true,
+        "webkit": {
+          "status": "passed",
+          "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+          "checkoutSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+          "engine": "webkit",
+          "version": "27.2",
+          "passed": 47,
+          "total": 47,
+          "includesV43": true
+        }
+      },
+      "localPreview": {
+        "status": "passed",
+        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "checkoutSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "accountServices": false,
+        "rollback": [
+          {
+            "engine": "edge",
+            "version": "159.0.4402.72",
+            "revisions": {
+              "43": "5746d4005d9670a957dcf82360a610cdab1dc8af",
+              "44": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc"
+            },
+            "steps": [
+              43,
+              44,
+              43,
+              44,
+              44
+            ],
+            "bookmarkPage": 57,
+            "historyCount": 2,
+            "shelfRecordEqual": true,
+            "notesAndRatingRetained": true
+          },
+          {
+            "engine": "webkit",
+            "version": "27.2",
+            "revisions": {
+              "43": "5746d4005d9670a957dcf82360a610cdab1dc8af",
+              "44": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc"
+            },
+            "steps": [
+              43,
+              44,
+              43,
+              44,
+              44
+            ],
+            "bookmarkPage": 57,
+            "historyCount": 2,
+            "shelfRecordEqual": true,
+            "notesAndRatingRetained": true
+          }
+        ],
+        "capacity": [
+          {
+            "engine": "edge",
+            "version": "159.0.4402.72",
+            "media": 400,
+            "history": 4000,
+            "restorePoints": 3,
+            "onlineAndOfflineEqual": true
+          },
+          {
+            "engine": "webkit",
+            "version": "27.2",
+            "media": 400,
+            "history": 4000,
+            "restorePoints": 3,
+            "onlineAndOfflineEqual": true
+          }
+        ],
+        "offlineReopen": true
+      },
+      "automaticUpgrade": {
+        "status": "passed",
+        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "checkoutSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "prior": "5746d4005d9670a957dcf82360a610cdab1dc8af",
+        "sameOrigin": true,
+        "oldWorkerReopens": 1,
+        "manualImports": 0,
+        "manualRefreshes": 0,
+        "testOnly": true,
+        "firstVisibleBadgeMs": 3600,
+        "collectionAndHistories": {
+          "anime": {
+            "beforeVisitEqual": true,
+            "afterVisitsEqual": true
+          },
+          "works": {
+            "beforeVisitEqual": true,
+            "afterVisitsEqual": true
+          },
+          "animeHistory": {
+            "beforeVisitEqual": true,
+            "afterVisitsEqual": true
+          },
+          "mangaHistory": {
+            "beforeVisitEqual": true,
+            "afterVisitsEqual": true
+          }
+        },
+        "interruptedInstall": {
+          "previousRelease": "series-storage-integration-43",
+          "currentRelease": "series-storage-integration-44",
+          "previousOffline": true,
+          "currentOffline": true,
+          "storageIdentical": true,
+          "eventsRetained": true,
+          "singleLegacySeed": true,
+          "threeMedia": true,
+          "tombstonesPreserved": true,
+          "manualGroupsPreserved": true,
+          "personalFieldsPreserved": true,
+          "bothHistoriesPreserved": true,
+          "settingsPreserved": true,
+          "libraryOpenedOffline": true
+        },
+        "confirmedBeforeFirstVisit": true,
+        "delayedRequestsStopped": 5,
+        "report": "qa/LIBRARY-V44-UPGRADE.md"
+      },
+      "iosSafari": {
+        "status": "passed",
+        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "checkoutSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50591084473",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50591084473/artifacts/17352470696",
+        "attempt": 1,
+        "previewRevision": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "72fde9453efedf8ff63b7f51e88446d2890bf5129db6e8a5f9a8cc7c7ef6f109",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "verifiedFiles": 14,
+        "offline": true,
+        "device": "iPhone 17",
+        "ios": "26.2",
+        "runner": "x86_64",
+        "passed": 11,
+        "total": 11,
+        "partialMainBackup": {
+          "partialPreview": true,
+          "cancelledWithoutWrites": true,
+          "omittedHistoriesPreserved": true,
+          "explicitEmptyHistoriesCleared": true
+        },
+        "library": {
+          "sourceTransport": "Kitsu, Wikidata/Chinese Wikipedia and MangaBaka fixture replay",
+          "automaticLookupBeforeVisit": true,
+          "animeLinkedFromNovel": true,
+          "seasonContinuationVolumes": [
+            4,
+            7
+          ],
+          "sequel": "1900000991",
+          "publicationRevision": 980000001,
+          "taiwanVolume": 4,
+          "wantToWatchRetained": true,
+          "collectionsAndHistoriesUnchanged": true,
+          "restorePointKeysUnchanged": true
+        },
+        "previousAttempts": [],
+        "verifiedScreenshots": 12,
+        "foregroundOnly": []
+      },
+      "iosHomeScreen": {
+        "status": "passed",
+        "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "checkoutSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50591084505",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50591084505/artifacts/17352467898",
+        "attempt": 2,
+        "candidateJob": "https://github.com/Easonlin1018/Anime/actions/runs/50591084505/job/156108934412",
+        "candidateResult": "success",
+        "workflowResult": "failure",
+        "referenceResult": "failed v7-loopback",
+        "workflowFinalAttempt": 2,
+        "previewRevision": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "72fde9453efedf8ff63b7f51e88446d2890bf5129db6e8a5f9a8cc7c7ef6f109",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "device": "iPhone 17",
+        "ios": "26.2",
+        "runner": "arm64",
+        "installed": true,
+        "standalone": true,
+        "offlineReopen": true,
+        "libraryOffline": true,
+        "previousAttempts": [
+          {
+            "run": 50591084505,
+            "attempt": 1,
+            "job": 156105359569,
+            "status": "failed",
+            "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50591084505/artifacts/17352255799",
+            "reason": "HomeScreenTests.swift:126. Installed and verified v44 standalone + offline reopen. After the simulated tap, screenshot 09 still showed Data Management. Timed out waiting 15s for the library refresh button. The subsequent log marker alone is not a pass."
+          }
+        ],
+        "verifiedScreenshots": 6,
+        "foregroundOnly": [
+          "04-first-web-app-window.png",
+          "07-offline-first-launch-unready.png",
+          "07-offline-second-window.png",
+          "07-offline-web-app-window.png"
+        ],
+        "offlineRetry": true
+      },
+      "additionalToolRuns": [
+        {
+          "checkoutSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
+          "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/50593149956",
+          "jobs": [
+            {
+              "name": "Home Screen (v7-loopback)",
+              "id": 156111836547,
+              "conclusion": "success"
+            },
+            {
+              "name": "Home Screen (candidate)",
+              "id": 156111836706,
+              "conclusion": "success"
+            }
+          ],
+          "attempt": 1,
+          "status": "success",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50593149956/artifacts/17352138683",
+          "reportVerified": true
+        },
+        {
+          "checkoutSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
+          "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/50593149957",
+          "jobs": [
+            {
+              "name": "MobileSafari (candidate)",
+              "id": 156113546421,
+              "conclusion": "success"
+            },
+            {
+              "name": "MobileSafari (hosted v7 reference)",
+              "id": 156113547192,
+              "conclusion": "success"
+            }
+          ],
+          "attempt": 2,
+          "status": "success",
+          "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50593149957/artifacts/17353450466",
+          "reportVerified": true,
+          "initialFailure": {
+            "checkoutSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
+            "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+            "url": "https://github.com/Easonlin1018/Anime/actions/runs/50593149957",
+            "jobs": [
+              {
+                "name": "MobileSafari (hosted v7 reference)",
+                "id": 156111283652,
+                "conclusion": "success"
+              },
+              {
+                "name": "MobileSafari (candidate)",
+                "id": 156111283927,
+                "conclusion": "failure"
+              }
+            ],
+            "attempt": 1,
+            "status": "failure"
+          }
+        }
+      ]
+    },
+    "pendingAcceptance": [
+      "實體 iPhone 的 Safari、主畫面、鍵盤、VoiceOver、相機、系統分享和檔案存取。",
+      "未合併，未上線，沒有使用個人手機資料或正式帳戶。"
+    ],
+    "releaseApproval": {
+      "status": "not-requested",
+      "date": "2026-12-20",
+      "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+      "candidateSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+      "pullRequest": 49,
+      "scope": "僅限開發、複驗及更新 PR #49 草稿。PR #45 獨立保留。",
+      "productionGitHubPagesUpdate": false
+    },
+    "scope": "v44 沿用我的書房 26 項功能，增加既有收藏免匯入啟動、資料保護、跨分頁暫停與中斷驗收。",
+    "limitations": [
+      "書房使用裝置上的獨立儲存和備份，主收藏雲端同步不含書房。",
+      "好友書單是選定資料的單次交換。無公開個人頁或即時社交後端。",
+      "更新在網站開啟期間進行。出版、接續與預購依可核對來源，部分公告僅能開官方網站查核。",
+      "試用及公開畫面沒有使用私人帳戶或真實用戶備份。",
+      "書房分頁支援放大字級。原網站頂層主導覽仍固定 12 px，單獨調根字級時不跟著變動。",
+      "藏書草稿只在同一分頁記憶體中。關閉或重載前仍須儲存。",
+      "關聯藏書卡仍先顯示書架名稱，個別書名可在編輯及備份查看。",
+      "輸入金額後僅部分刪除日期，會阻擋寫入，但提示未區分不完整與未填。",
+      "P2 正在看的封面可點進詳情，但僅看縮圖不易預期動作。另有本機設計提案，未套入候選。",
+      "v43 已安裝的舊版可能先顯示更新提示，待準備好關閉舊版並重開，不必匯入資料。",
+      "停止查詢不會撤回已送出的請求。"
+    ],
+    "contributors": {
+      "usability": "01a25af0-d43a-74a3-8d40-c074640489ff",
+      "art": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
+      "review": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "manga_core": "01a26023-d5ea-7843-897d-e51c279d3112",
+      "coordinator": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66"
+    },
+    "evidence": [
+      "qa/LIBRARY-V44-UPGRADE.md",
+      "qa/LIBRARY-V44-UX.md",
+      "https://github.com/Easonlin1018/Anime/actions/runs/50593150026",
+      "https://github.com/Easonlin1018/Anime/actions/runs/50591084473",
+      "https://github.com/Easonlin1018/Anime/actions/runs/50591084505"
+    ],
+    "teamCheckpoint": {
+      "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+      "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+      "report": "qa/LIBRARY-V44-UPGRADE.md",
+      "team": [
+        {
+          "role": "user_experience",
+          "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+          "agentPath": "/root/usability",
+          "status": "completed",
+          "lastActivityAt": "2026-12-20T06:27:36.494Z",
+          "dispatches": 3,
+          "lastTask": "v43 既有收藏升級後首次自動顯示與逐欄比對",
+          "lastTaskRevision": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+          "lastResult": "2ac0e2e 首屏 3.60 秒自動 2 則；舊資料 4 類共 8 項深度相等，零手動匯入或查詢。Temp/Anime-Scout-v44-existing-startup-2ac0e2e/result.json。",
+          "reference": "qa/LIBRARY-V44-UPGRADE.md"
+        },
+        {
+          "role": "visual_design",
+          "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
+          "agentPath": "/root/art",
+          "status": "completed",
+          "lastActivityAt": "2026-12-20T06:27:53.628Z",
+          "dispatches": 2,
+          "lastTask": "v44 320/390 像素設定停用狀態及復開",
+          "lastTaskRevision": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+          "lastResult": "2ac0e2e 320/390 px 停用後鄰近確認資訊與重新檢查隱藏、重開不查詢、勾回恢復通過。Temp/Anime-v44-Palette-2ac0e2e/result.json",
+          "reference": "qa/LIBRARY-V44-UPGRADE.md"
+        },
+        {
+          "role": "independent_review",
+          "sessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+          "agentPath": "/root/review",
+          "status": "completed",
+          "lastActivityAt": "2026-12-20T06:49:53.876Z",
+          "dispatches": 4,
+          "lastTask": "v44 出版來源測試口徑複核",
+          "lastTaskRevision": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+          "lastResult": "日版 jawiki 與中文版 zhwiki 各自逐輪 GET、相同 QID 與參數，7→9、未送出筆記、503 舊值及刪除保護均保留，測試修正通過。",
+          "reference": "qa/LIBRARY-V44-UPGRADE.md"
+        },
+        {
+          "role": "manga_core",
+          "sessionId": "01a26023-d5ea-7843-897d-e51c279d3112",
+          "agentPath": "/root/manga_core",
+          "status": "completed",
+          "lastActivityAt": "2026-12-20T06:14:44.639Z",
+          "dispatches": 1,
+          "lastTask": "v43 中斷與離線升級回歸",
+          "lastTaskRevision": "1cfab586be4cb72d5b28862430e303cc0e433480",
+          "lastResult": "既有版本 v43→v44 豐富資料 Edge、WebKit 首輪通過，新測試 1cfab586be4cb72d5b28862430e303cc0e433480 已整合供下一輪。",
+          "reference": "qa/LIBRARY-V44-UPGRADE.md"
+        }
+      ]
+    },
+    "reviewedDelta": {
+      "previousProduct": "b80f0f819939b005dfe86ff9cb8f95a72d9cee40",
+      "intermediateProduct": "aa112b9c368e452fd7c492197134031eb918ea7c",
+      "previousBlocker": "查詢途中刪除或暫停仍可能觸發後續來源請求。",
+      "files": [
+        "HANDOFF.md",
+        "qa/LIBRARY-V44-REVIEW.md",
+        "qa/LIBRARY-V44-UX.md",
+        "qa/LIBRARY-V44.md",
+        "qa/UX-REVIEW.md",
+        "qa/handoff-state.json",
+        "releases/series-storage-integration-44/index.html",
+        "releases/series-storage-integration-44/library-books.js",
+        "releases/series-storage-integration-44/library-explore.js",
+        "releases/series-storage-integration-44/library-sources.js",
+        "releases/series-storage-integration-44/library-studio.js",
+        "releases/series-storage-integration-44/v11-ui.js",
+        "sw.js",
+        "tests/browser/ios-simulator-safari.cjs",
+        "tests/browser/library-studio.spec.cjs",
+        "tests/browser/service-worker-upgrade.cjs",
+        "tests/startup-storage-quota.test.js"
+      ]
+    }
+  },
+  "previousV44IntegratedApproval": {
+    "status": "not-requested",
+    "date": "2026-12-20",
+    "productSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+    "candidateSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+    "pullRequest": 49,
+    "scope": "僅限開發、複驗及更新 PR #49 草稿。PR #45 獨立保留。",
+    "productionGitHubPagesUpdate": false
+  },
+  "previousV44IntegratedGates": {
+    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/49/checks",
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/50591084473",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/50591084505",
+    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50591084473/artifacts/17352470696",
+    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50591084505/artifacts/17352467898",
+    "physicalIPhoneSafari": "not-tested-for-v44",
+    "physicalIPhoneHomeScreen": "not-tested-for-v44",
+    "productionReleaseApproved": false,
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/50593150026",
+    "latestVerifiedWebSha": "e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8",
+    "latestVerifiedWebResult": "816 Node, 516 browser, 48 Edge, 47 WebKit, quota, covers, restore and settings passed",
+    "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
+    "latestVerifiedIsolatedRelease": "series-storage-integration-12",
+    "latestVerifiedWebProductSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc"
+  },
+  "previousV44IntegratedUserExperience": {
+    "role": "user_experience",
+    "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+    "candidateSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+    "checkedSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+    "status": "passed",
+    "blockingFindings": [],
+    "scope": "v43 已安裝且有收藏，更新完成後重開一次，不需手動操作資料。比較升級前、進書房前後的動畫及跨媒體資料與兩種歷史。自動核對續作，原始四組資料共八個比較均相等。",
+    "evidence": [
+      "qa/LIBRARY-V44-UPGRADE.md",
+      "Anime-Scout-v44-existing-startup-2ac0e2e/result.json"
+    ]
+  },
+  "previousV44IntegratedVisualDesign": {
+    "name": "Palette",
+    "role": "visual_design",
+    "profile": ".codex/agents/palette.toml",
+    "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
+    "agentPath": "/root/art",
+    "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+    "status": "passed",
+    "candidateSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+    "checkedSha": "2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc",
+    "previousCheckedSha": "b80f0f819939b005dfe86ff9cb8f95a72d9cee40",
+    "result": "320 與 390 px 核對既有收藏進入、停用、重開和恢復。暫停訊息緊鄰控制項，重新檢查按鍵與可及性樹一致。頂層導覽沿用 aa112b9 操作證據。",
+    "evidence": [
+      "qa/LIBRARY-V44-UPGRADE.md",
+      "Anime-v44-Palette-2ac0e2e/result.json",
+      "Anime-v44-Palette-aa112b9/notes.md"
+    ]
+  },
+  "previousV44IntegratedDefects": [
+    {
+      "id": "startup-worker-audit-latency",
+      "status": "fixed-in-candidate",
+      "scope": "Shared website entry in v38 and v39",
+      "affected": "Cold start when an active Service Worker needs more than two seconds to report verified cache state.",
+      "code": "index.html prepareRelease() and auditWorker()",
+      "reproduction": "Execute the exact inline startup code with an activated worker and a healthy audit response delayed 2500 ms. The page sends only one audit, does not reload and shows the 15-second timeout. The user retry sends a second audit and reloads. A 100 ms response reloads on the first audit in both versions.",
+      "nativeResult": "The fifth Home Screen attempt showed the existing 15-second timeout after all required assets returned 200. No worker or cache timings were captured to identify the cause of that native attempt.",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "productionBaselineSha": "85d744dc7a3ba9b8ed4a0095469a49a53e831a36",
+      "candidateSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+      "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/49295243827/artifacts/16759292202",
+      "fix": {
+        "sha": "2c079880e57f3665883bdfb3054f9137a13ba95e",
+        "productionPending": true,
+        "evidence": [
+          "qa/LIBRARY-V44-REVIEW.md",
+          "tests/startup-worker-audit.test.js",
+          "tests/browser/startup-cold.spec.cjs",
+          "https://github.com/Easonlin1018/Anime/actions/runs/50571709793/artifacts/17344201447"
+        ],
+        "result": "延後 2500 ms 的正常回應可開啟。漏失可重送，兩分頁下啟用中的 worker 仍須通過同版本雜湊與快取驗證。未核實的舊版主畫面逾時原因維持歷史記錄。"
+      }
+    }
+  ],
+  "previousV45Candidate": {
+    "release": "series-storage-integration-45",
+    "sha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+    "baseSha": "b6cbdc71ede39512f4e716f0dd63f3e1860cf01b",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/50",
+    "status": "published",
+    "scope": "Mobile sync discovery, recovery and in-app email code entry, preserving existing browser login links, data format and first-sync authorization.",
+    "verification": {
+      "iosHomeScreen": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "5696fac0f9122123d08c515879d7db86438f8a57",
+        "previewRevision": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "productBytesEqual": true,
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "standaloneEmail": {
+          "status": "passed",
+          "actor": "XCTest native input and trusted taps",
+          "provider": "local sign-in and cloud fixture, no live email",
+          "originalProgressKept": true,
+          "readOrWriteAtLogin": 0,
+          "systemDialog": "accepted",
+          "reads": 1,
+          "writes": 1,
+          "revision": 1
+        },
+        "safariSyncTap": {
+          "status": "passed",
+          "device": "iPhone Simulator",
+          "method": "XCTest native tap",
+          "trusted": 1,
+          "reads": 1,
+          "writes": 0,
+          "bound": false,
+          "systemDialog": "cancelled",
+          "retryEnabled": true
+        },
+        "installed": true,
+        "standalone": true,
+        "offlineReopen": true,
+        "syncEntry": "passed",
+        "originStopped": true,
+        "device": "iPhone 17",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50638821882/artifacts/17371841525",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50638821882"
+      },
+      "iosSafari": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "5696fac0f9122123d08c515879d7db86438f8a57",
+        "previewRevision": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "productBytesEqual": true,
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "device": "iPhone 17",
+        "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-2",
+        "xcode": "Xcode 26.3\nBuild version 17C529",
+        "arch": "arm64",
+        "passed": 11,
+        "total": 11,
+        "syncEntry": {
+          "unexpected": 0,
+          "reads": 1,
+          "confirmations": 1,
+          "taps": 1,
+          "trusted": 0,
+          "account": "isolated SDK replay",
+          "unconfiguredVisible": true,
+          "inFlightVisible": true,
+          "unchanged": true,
+          "unbound": true
+        },
+        "button": {
+          "selector": "[data-sync=\"sync\"]",
+          "method": "DOM click",
+          "reason": "no WebDriver click reached control after three attempts",
+          "blocked": []
+        },
+        "screenshots": [
+          "simctl",
+          "simctl"
+        ],
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50638821861/artifacts/17371402170",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50638821861"
+      },
+      "browser": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "5696fac0f9122123d08c515879d7db86438f8a57",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50643335738/artifacts/17373553520",
+        "passed": 468,
+        "total": 468,
+        "environment": "Linux Chromium desktop/touch, Firefox, mobile WebKit",
+        "flaky": 0,
+        "skipped": 0
+      },
+      "webCloud": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "5696fac0f9122123d08c515879d7db86438f8a57",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50643335738/artifacts/17373553520",
+        "sha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50643335738",
+        "productBytesEqual": true,
+        "quotaRecovered": true,
+        "settingsTests": 10
+      },
+      "serviceWorkerUpgrade": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "5696fac0f9122123d08c515879d7db86438f8a57",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50643335738/artifacts/17373553520",
+        "version": "159.0.4402.72",
+        "engine": "edge",
+        "passed": 48,
+        "total": 48
+      },
+      "node": {
+        "status": "passed",
+        "checkoutSha": "5696fac0f9122123d08c515879d7db86438f8a57",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50643335738/artifacts/17373470671",
+        "passed": 760,
+        "total": 760,
+        "environment": "v24.22.3 GitHub Actions",
+        "previewRoutes": 265
+      },
+      "sync": {
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "status": "passed",
+        "passed": 124,
+        "total": 124,
+        "environment": "Local Chromium desktop/touch, mobile WebKit, Firefox. 48 email and restart tests plus 76 synchronization tests. Bundled SDK with local-only backend.",
+        "command": "npm run test:web -- home-email-login.spec.cjs cloud-sync-safety.spec.cjs"
+      },
+      "installedUpgrade": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "scope": "Isolated local WebKit and Chromium contexts with intercepted email and a temporary database. No live messages, real collection or device.",
+        "passed": 6,
+        "total": 6,
+        "observations": [
+          "With the v43 installed start URL, a link in a separate Chromium profile signed in only that external profile. The original app and data survived the service worker upgrade to v45 without a sign-in or transfer. Verification in the original app, cancellation and one confirmed upload passed.",
+          "Pre-existing login and library binding survived a signed-in upgrade. A new in-app email login also passed. Only completed test titles appeared in the read-only inbox. Rechecking produced no duplicates."
+        ]
+      },
+      "mailPreview": {
+        "status": "passed",
+        "count": 16,
+        "scope": "Two local HTML templates, sample content, mobile WebKit and Chromium, widths 320 and 390, two font scales. No delivery or provider change.",
+        "liveDelivery": "not-tested"
+      },
+      "productionMailTemplates": {
+        "templates": [
+          {
+            "template": "Magic Link",
+            "subjectPreserved": true,
+            "code": true,
+            "originalLink": true,
+            "templateSha256": "0f40bd6d38ddf2f20bb2798d361c1be91725cf6efc448e395bbf8c48efb19c1f"
+          },
+          {
+            "template": "Confirm signup",
+            "subjectPreserved": true,
+            "code": true,
+            "originalLink": true,
+            "templateSha256": "a0b897af8d1d77bdeda6f05aedb6cec130ab7589402f809c6a73fd6ef8876bca"
+          }
+        ],
+        "otpDigits": 8,
+        "verification": "Production provider dashboard. Reopened saved templates and checked both fields. Also checked exact content against the setup guide.",
+        "dateUTC": "2026-12-20",
+        "sentForThisDeployment": false,
+        "liveDelivery": "not-tested"
+      }
+    },
+    "pendingAcceptance": [
+      "Live receipt of a new email, code verification and first synchronization with the original collection in the owner’s iPhone Home Screen app. Verify completed titles in the linked inbox after that sync."
+    ],
+    "releaseApproval": {
+      "status": "released",
+      "date": "2026-12-20",
+      "pullRequest": 50,
+      "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+      "candidateSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+      "mergeSha": "607fe532100b961c27539867ae141a07730f6f65",
+      "publishedAt": "2026-12-20T15:42:11Z",
+      "productionGitHubPagesUpdate": true,
+      "scope": "Update both authentication templates with a code, keep both links, merge PR #50, and verify v45 on Pages. PR #45 and PR #49 are separate."
+    },
+    "limitations": [
+      "Simulator sign-in used a local service. The saved production templates and public sign-in controls were checked separately. Real email, the original iPhone, and the account’s cloud data were not used for the release checks."
+    ],
+    "contributors": [
+      {
+        "agentPath": "/root/files_review",
+        "role": "independent_review",
+        "sessionId": "01a24b97-153e-7322-acae-f1d798c92423"
+      },
+      {
+        "agentPath": "/root/usability",
+        "role": "user_experience",
+        "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff"
+      },
+      {
+        "agentPath": "/root/art",
+        "role": "visual_design",
+        "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d"
+      }
+    ],
+    "superseded": [
+      {
+        "sha": "f011540fb83ee121d68dd8234a0335662e8f7afb",
+        "reason": "Only browser links. An installed app has separate storage."
+      },
+      {
+        "sha": "f779f37d8765168e7ac784e09aca178b31b73818",
+        "status": "changes-requested",
+        "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+        "followUp": "01a24b97-153e-7322-acae-f1d798c92423",
+        "reason": "The original reviewer reported findings, then the review and resumption errored. Reused the existing independent reviewer rather than treating the role as the same session.",
+        "findings": [
+          "A concurrent sign-in could be replaced before the cross-tab notification arrived.",
+          "An inconsistent verification response could persist an unintended identity.",
+          "On 320px a user could miss both the warning and verification action."
+        ],
+        "evidence": [
+          "Anime-Sentinel-f779f37-email-independent.txt",
+          "Anime-Scout-v45-home-otp-f779f37/result.json",
+          "Anime-Palette-v45-f779f37/notes.md"
+        ],
+        "fixedAt": "805770482def732e7702cc89d3b4eeb906b45e39"
+      },
+      {
+        "sha": "805770482def732e7702cc89d3b4eeb906b45e39",
+        "status": "changes-requested",
+        "reviewerSessionId": "01a24b97-153e-7322-acae-f1d798c92423",
+        "reason": "Review blocked 8057704. Both initial account-order scenarios closed. A different email at authoritative user lookup was rejected in the page yet could reappear after reload. No binding and no collection reads or writes.",
+        "evidence": [
+          "Anime-Sentinel-8057704-evidence/review.md",
+          "Anime-Sentinel-8057704-evidence/independent-webkit.txt"
+        ],
+        "fixedAt": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "verifiedBy": "Anime-Sentinel-cf33a6c-evidence/review.md"
+      }
+    ],
+    "reviewerContinuity": {
+      "original": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "originalStatus": "unavailable",
+      "continuedBy": "01a24b97-153e-7322-acae-f1d798c92423",
+      "priorRole": "independent_review",
+      "task": "Review preservation of data, identity consistency and in-app email verification after initial findings."
+    },
+    "additionalAttempts": [
+      {
+        "phase": "unpatched mobile test",
+        "productSha": "805770482def732e7702cc89d3b4eeb906b45e39",
+        "checkoutSha": "8e68130d1eb6a143b71d6a8bd064d799521a5486",
+        "home": 50634682470,
+        "reason": "Native iPhone opened the installed app and tapped send. The isolated mail service rejected /Anime/index.html because it expected /Anime/. No OTP or transfer evidence for this tool revision."
+      },
+      {
+        "phase": "candidate before simulator fixture repair",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "d3c62ae5fe9b1596c5c5d604b0e695fdb10e3557",
+        "home": 50635516454,
+        "safari": 50635516435,
+        "web": 50635516487,
+        "reason": "Same native mail fixture rejection after a verified standalone launch. The separate v7 share sheet remained empty. Safari failed before the driver became ready, browser acceptance superseded and cancelled. None counted."
+      },
+      {
+        "phase": "simulator retry",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "safari": 50636437968,
+        "attempt": 1,
+        "reason": "Simulator launch and termination timed out. Apple WebDriver could not start a session before running the product. Only the affected candidate job was requeued."
+      }
+    ],
+    "acceptanceCheckout": {
+      "sha": "5696fac0f9122123d08c515879d7db86438f8a57",
+      "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+      "changedFiles": [
+        "HANDOFF.md",
+        "qa/handoff-state.json",
+        "tests/ios-pwa/HomeScreenTests.swift",
+        "tests/ios-pwa/email-probe.cjs",
+        "tests/ios-pwa/standalone-email.cjs"
+      ],
+      "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+      "proof": "Both simulator artifacts point at the same product commit. Only handoff files and iOS test instrumentation differ from the product. The public Pages resources match the merge tree."
+    },
+    "nativeEvidenceReview": [
+      {
+        "role": "independent_review",
+        "sessionId": "01a24b97-153e-7322-acae-f1d798c92423",
+        "status": "passed",
+        "report": "Anime-Sentinel-cf33a6c-native-proof.md",
+        "verification": "Verified product SHA and root digest for both iPhone artifacts and checked the local mail transport and native steps. No library requests at sign-in, first approval before the single accepted save, progress and notes preserved offline. Distinct native Safari tap and cancellation, no binding or writes.",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942/artifacts/17371106890",
+        "reviewedAt": "2026-12-20T14:39:36.225Z"
+      },
+      {
+        "role": "user_experience",
+        "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+        "status": "passed",
+        "report": "Anime-Scout-cf33a6c-native-proof.md",
+        "verification": "Inspected native iPhone screenshots 06a through 06e and 09 through 12 and logs. Sign-in, code and first approval fit. The cancel screen shows the enabled control. Tapping retry itself was covered separately on local WebKit.",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942/artifacts/17371106890",
+        "reviewedAt": "2026-12-20T14:38:19.421Z"
+      }
+    ],
+    "historicalHomeScreenReference": {
+      "status": "passed",
+      "url": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942/job/156249362618",
+      "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942/artifacts/17370741791",
+      "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+      "productSha": "6a102a42fb0a4194acba6a6fec389c6490dd86fc",
+      "attempt": 1,
+      "scope": "Separate v7 loopback regression. Native launch, installed app and offline opening logged as verified. No email sign-in test on this historical release."
+    },
+    "simulatorTestReview": {
+      "role": "ios_simulator",
+      "sessionId": "01a24a60-e1bb-71b0-a872-4cd4be398902",
+      "summary": "Confirmed original native typing and the first send failure. Hardened the simulated first-save approval, exact installed callback and numeric keyboard operation."
+    },
+    "testOnlyFollowup": {
+      "coveredCheckout": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+      "observation": "Screenshot 06e repeated a test-only success annotation after a UI redraw. The isolated transport accepted exactly one save. This annotation never appears in the production UI.",
+      "retest": "Move observer disconnection before asynchronous checks. Mobile WebKit and Chromium on both /Anime/ and /Anime/index.html showed one sign-in annotation, one sync annotation, one read and one save. Native follow-up results are tracked on PR #50."
+    },
+    "priorAcceptanceCheckout": {
+      "sha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+      "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+      "changedFiles": [
+        "HANDOFF.md",
+        "qa/handoff-state.json",
+        "tests/ios-pwa/HomeScreenTests.swift",
+        "tests/ios-pwa/email-probe.cjs",
+        "tests/ios-pwa/standalone-email.cjs"
+      ],
+      "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+      "proof": "Only the test and handoff files listed here differ. Both iPhone reports served the candidate worktree and recorded the exact root HTML with zero preparation requests. Native assertions require the installed entry, no transfer at login, direction and owner before native approval, one confirmed save and offline recovery."
+    },
+    "earlierAcceptanceRuns": {
+      "checkout": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+      "iosSafari": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "previewRevision": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "productBytesEqual": true,
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "device": "iPhone 17",
+        "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-2",
+        "xcode": "Xcode 26.3\nBuild version 17C529",
+        "arch": "arm64",
+        "passed": 11,
+        "total": 11,
+        "syncEntry": {
+          "unexpected": 0,
+          "reads": 1,
+          "confirmations": 1,
+          "taps": 1,
+          "trusted": 0,
+          "account": "isolated SDK replay",
+          "unconfiguredVisible": true,
+          "inFlightVisible": true,
+          "unchanged": true,
+          "unbound": true
+        },
+        "button": {
+          "selector": "[data-sync=\"sync\"]",
+          "method": "DOM click",
+          "reason": "no WebDriver click reached control after three attempts",
+          "blocked": []
+        },
+        "screenshots": [
+          "simctl",
+          "simctl"
+        ],
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636437968/artifacts/17370169407",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50636437968/attempts/2",
+        "attempt": 2,
+        "interactionScope": "The WebDriver control used a DOM click. The separate XCTest Safari tap in the Home Screen suite supplies the trusted interaction and cancellation evidence."
+      },
+      "iosHomeScreen": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "previewRevision": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "productBytesEqual": true,
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "8929486e5e85c50d44476cb87adb3c79fb7816fa61f25dbd60b0bf96251ea8c7",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "standaloneEmail": {
+          "status": "passed",
+          "actor": "XCTest native input and trusted taps",
+          "provider": "local sign-in and cloud fixture, no live email",
+          "originalProgressKept": true,
+          "readOrWriteAtLogin": 0,
+          "systemDialog": "accepted",
+          "reads": 1,
+          "writes": 1,
+          "revision": 1,
+          "firstSyncWritesBeforeConsent": 0,
+          "ownerAndDirectionChecked": true,
+          "installedPath": "/Anime/index.html"
+        },
+        "safariSyncTap": {
+          "status": "passed",
+          "device": "iPhone Simulator",
+          "method": "XCTest native tap",
+          "trusted": 1,
+          "reads": 1,
+          "writes": 0,
+          "bound": false,
+          "systemDialog": "cancelled",
+          "retryEnabled": true
+        },
+        "installed": true,
+        "standalone": true,
+        "offlineReopen": true,
+        "syncEntry": "passed",
+        "originStopped": true,
+        "device": "iPhone 17",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942/artifacts/17371106890",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50636437942",
+        "attempt": 1
+      },
+      "webCloud": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636438053/artifacts/17371305622",
+        "sha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50636438053",
+        "productBytesEqual": true,
+        "quotaRecovered": true,
+        "settingsTests": 10,
+        "attempt": 1
+      },
+      "browser": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636438053/artifacts/17371305622",
+        "passed": 468,
+        "total": 468,
+        "environment": "Linux Chromium desktop/touch, Firefox, mobile WebKit",
+        "flaky": 0,
+        "skipped": 0
+      },
+      "serviceWorkerUpgrade": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636438053/artifacts/17371305622",
+        "version": "159.0.4402.72",
+        "engine": "edge",
+        "passed": 48,
+        "total": 48
+      },
+      "node": {
+        "status": "passed",
+        "checkoutSha": "ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50636438053/artifacts/17369399170",
+        "passed": 760,
+        "total": 760,
+        "environment": "v24.22.3 GitHub Actions",
+        "previewRoutes": 265
+      }
+    },
+    "preReadyAcceptance": {
+      "checkout": "5696fac0f9122123d08c515879d7db86438f8a57",
+      "webCloud": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "5696fac0f9122123d08c515879d7db86438f8a57",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50638821876/artifacts/17371911764",
+        "sha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/50638821876",
+        "productBytesEqual": true,
+        "quotaRecovered": true,
+        "settingsTests": 10
+      },
+      "browser": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "5696fac0f9122123d08c515879d7db86438f8a57",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50638821876/artifacts/17371911764",
+        "passed": 468,
+        "total": 468,
+        "environment": "Linux Chromium desktop/touch, Firefox, mobile WebKit",
+        "flaky": 0,
+        "skipped": 0
+      },
+      "node": {
+        "status": "passed",
+        "checkoutSha": "5696fac0f9122123d08c515879d7db86438f8a57",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50638821876/artifacts/17371526004",
+        "passed": 760,
+        "total": 760,
+        "environment": "v24.22.3 GitHub Actions",
+        "previewRoutes": 265
+      },
+      "serviceWorkerUpgrade": {
+        "status": "passed",
+        "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+        "checkoutSha": "5696fac0f9122123d08c515879d7db86438f8a57",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/50638821876/artifacts/17371911764",
+        "version": "159.0.4402.72",
+        "engine": "edge",
+        "passed": 48,
+        "total": 48
+      }
+    },
+    "finalSimulatorNotes": "MobileSafari 11/11 and a separate native XCTest cancel with no write. The v7 reference required a screenshot retry. The candidate Home Screen run reopened once during each launch check, with v45 already visible in the earlier screenshots. The earlier equivalent product run passed on the first launch. The final 06e receipt shows one save."
+  },
+  "previousV45Approval": {
+    "status": "released",
+    "date": "2026-12-20",
+    "pullRequest": 50,
+    "productSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+    "candidateSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+    "mergeSha": "607fe532100b961c27539867ae141a07730f6f65",
+    "publishedAt": "2026-12-20T15:42:11Z",
+    "productionGitHubPagesUpdate": true,
+    "scope": "Update both authentication templates with a code, keep both links, merge PR #50, and verify v45 on Pages. PR #45 and PR #49 are separate."
+  },
+  "previousV45Gates": {
+    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/50/checks",
+    "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
+    "latestVerifiedIsolatedRelease": "series-storage-integration-12",
+    "physicalIPhoneSafari": "not-tested-for-v45",
+    "physicalIPhoneHomeScreen": "not-tested-for-v45",
+    "productionReleaseApproved": true,
+    "currentSimulatorSafariRun": "https://github.com/Easonlin1018/Anime/actions/runs/50638821861",
+    "currentSimulatorHomeScreenRun": "https://github.com/Easonlin1018/Anime/actions/runs/50638821882",
+    "latestHomeScreenEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50638821882/artifacts/17371841525",
+    "latestVerifiedWebRun": "https://github.com/Easonlin1018/Anime/actions/runs/50643335738",
+    "latestVerifiedWebSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+    "latestVerifiedWebResult": "760 Node, 468 browser, 48 Edge upgrade cases, cover, quota and settings passed.",
+    "simulatorSafariCandidateEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50638821861/artifacts/17371402170",
+    "latestVerifiedWebCheckoutSha": "5696fac0f9122123d08c515879d7db86438f8a57",
+    "simulatorSafariNativeTapEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/50638821882/artifacts/17371841525"
+  },
+  "previousV45UserExperience": {
+    "agentPath": "/root/usability",
+    "role": "user_experience",
+    "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+    "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+    "candidateSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+    "status": "passed",
+    "evidence": [
+      "Anime-Scout-v45-home-otp-cf33a6c/result.json",
+      "Anime-Scout-v45-home-otp-cf33a6c/same-home-app-via-home/result.json",
+      "Anime-Scout-v45-home-otp-cf33a6c/restart-with-existing-code-via-home/result.json",
+      "Anime-Scout-v45-home-otp-cf33a6c/reject-mismatched-account-via-home/result.json"
+    ],
+    "checkedSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+    "scope": "Scout passed 320 and 390px Home Screen modes including a full restart, rejection of a mismatched email after lookup, verification across tabs, cancelling and confirming first sync, and reopening after a successful transfer. Isolated server only. Also confirmed that an inconsistent user ID stays signed out after relaunch.",
+    "blockingFindings": []
+  },
+  "previousV45VisualDesign": {
+    "agentPath": "/root/art",
+    "role": "visual_design",
+    "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
+    "profile": ".codex/agents/palette.toml",
+    "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+    "candidateSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+    "checkedSha": "cf33a6c66b925273c3026507c72e5969e7b5f390",
+    "status": "passed",
+    "scope": "Palette rechecked 320×500 paper after the login change. All three controls visible, including during a delayed identity lookup. Login is saved only when the lookup succeeds. Three other visual configurations reused from 8057704, with unchanged CSS and notices.",
+    "blockingFindings": [],
+    "evidence": [
+      "Anime-Palette-v45-cf33a6c/notes.md",
+      "Anime-Palette-v45-cf33a6c/result.json"
+    ]
+  },
+  "previousV45Defects": [
+    {
+      "id": "startup-worker-audit-latency",
+      "status": "open",
+      "scope": "Shared website entry in v38 and v39",
+      "affected": "Cold start when an active Service Worker needs more than two seconds to report verified cache state.",
+      "code": "index.html prepareRelease() and auditWorker()",
+      "reproduction": "Execute the exact inline startup code with an activated worker and a healthy audit response delayed 2500 ms. The page sends only one audit, does not reload and shows the 15-second timeout. The user retry sends a second audit and reloads. A 100 ms response reloads on the first audit in both versions.",
+      "nativeResult": "The fifth Home Screen attempt showed the existing 15-second timeout after all required assets returned 200. No worker or cache timings were captured to identify the cause of that native attempt.",
+      "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
+      "productionBaselineSha": "85d744dc7a3ba9b8ed4a0095469a49a53e831a36",
+      "candidateSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
+      "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/49295243827/artifacts/16759292202"
+    }
+  ],
+  "previousV44ProductionBaseline": {
+    "release": "series-storage-integration-43",
+    "productSha": "f2a758e1aa9ce4ca906ba15ff1a6836c76a62ca6",
+    "mergeSha": "5746d4005d9670a957dcf82360a610cdab1dc8af",
+    "url": "https://easonlin1018.github.io/Anime/",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/50553535407",
+    "publishedAt": "2026-12-19T23:26:18Z",
+    "pagesSha": "5746d4005d9670a957dcf82360a610cdab1dc8af",
+    "runtimeProof": {
+      "verifiedAt": "2026-12-19T23:26:48.230Z",
+      "verifiedResourceCount": 16,
+      "rootSha256": "fa95c8c8e4e924627877ee2622c531680a484906f394f800a24313557fe802e0",
+      "workerSha256": "c52bdf7f1a8d19302111c53b2da95624c82ef12fac077b62b06bf17d3e5c6765",
+      "eventsSha256": "f88e2368f98ea8c49f8b3367e449f2694209c9f73d9ec9ecede21001041b315d",
+      "syncConfigSha256": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+      "resources": {
+        "icons/app-icon.svg": "662405018be573f4399086a2d0ac11c6f0193f852eb21a04b5e51cde4600c71a",
+        "manifest.webmanifest": "ae92ca0ebd465c39a48665d8d1a31458f7d99822e9ac291ba946f2636047d2ed",
+        "sw.js": "c52bdf7f1a8d19302111c53b2da95624c82ef12fac077b62b06bf17d3e5c6765",
+        "index.html": "fa95c8c8e4e924627877ee2622c531680a484906f394f800a24313557fe802e0",
+        "releases/series-storage-integration-43/v11-styles.css": "045f0cc1c20b0f5671f2bcb8f2b91705295275744f535024b688c9a4e0fde076",
+        "sync-config.js": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+        "/": "fa95c8c8e4e924627877ee2622c531680a484906f394f800a24313557fe802e0",
+        "spotify-config.js": "3fdc7423eba79a77ce7c9332e752a68460c2f267a2afd5b306ebb2c02b2b0392",
+        "releases/series-storage-integration-43/v11-core.js": "caf66c5899fe409520cafb864cb53fb3b9d67606daf58da5b8bbcc9b67c53724",
+        "releases/series-storage-integration-43/cross-media.js": "5d0a67f70e76eaeb32e972d0008171d530f1e8674787da67b8415df7a09f58a1",
+        "releases/series-storage-integration-43/v11-ui.js": "af0fa54be019afdd21ae6e900ca0e144aa0c6c9d54a190de20cd1aebd74f9a95",
+        "releases/series-storage-integration-43/index.html": "e9ced2a9a339d55b09a4ee1673c55cc2c5ba4a534c6047e3e442a757b7252b1e",
+        "releases/series-storage-integration-43/spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
+        "events.json": "f88e2368f98ea8c49f8b3367e449f2694209c9f73d9ec9ecede21001041b315d",
+        "social-preview.png": "cc5d96d3198897e207323f4c891aa4fe389fd331f98e7c2929ec276ee687b043",
+        "releases/series-storage-integration-43/vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8"
+      },
+      "syncConfig": "configured"
+    },
+    "publicNavigation": {
+      "chromium": {
+        "engine": "chromium 159.0.8154.6",
+        "width": 390,
+        "firstLoadWithoutRefresh": true,
+        "online": {
+          "url": "https://easonlin1018.github.io/Anime/",
+          "shell": "series-storage-integration-43",
+          "ui": "series-storage-integration-43",
+          "controller": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-43",
+          "cache": [
+            "anime-tracker-v11-series-storage-integration-43-shell",
+            "anime-tracker-runtime-v1"
+          ],
+          "tabs": [
+            "我的動漫",
+            "正在看",
+            "漫畫",
+            "輕小說",
+            "活動",
+            "資料管理"
+          ],
+          "active": "anime",
+          "online": true
+        },
+        "selected": "novels",
+        "publicLookup": {
+          "id": "Q48751907",
+          "display": "日版文庫已出 16 卷",
+          "offlineDisplay": "日版文庫已出 16 卷"
+        },
+        "offline": {
+          "url": "https://easonlin1018.github.io/Anime/",
+          "shell": "series-storage-integration-43",
+          "ui": "series-storage-integration-43",
+          "controller": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-43",
+          "cache": [
+            "anime-tracker-v11-series-storage-integration-43-shell",
+            "anime-tracker-runtime-v1"
+          ],
+          "tabs": [
+            "我的動漫",
+            "正在看",
+            "漫畫",
+            "輕小說",
+            "活動",
+            "資料管理"
+          ],
+          "active": "novels",
+          "online": false
+        },
+        "errors": [],
+        "verifiedAt": "2026-12-19T23:27:05.048Z"
+      },
+      "webkit": {
+        "engine": "webkit 27.2",
+        "width": 390,
+        "firstLoadWithoutRefresh": true,
+        "online": {
+          "url": "https://easonlin1018.github.io/Anime/",
+          "shell": "series-storage-integration-43",
+          "ui": "series-storage-integration-43",
+          "controller": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-43",
+          "cache": [
+            "anime-tracker-v11-series-storage-integration-43-shell",
+            "anime-tracker-runtime-v1"
+          ],
+          "tabs": [
+            "我的動漫",
+            "正在看",
+            "漫畫",
+            "輕小說",
+            "活動",
+            "資料管理"
+          ],
+          "active": "anime",
+          "online": true
+        },
+        "selected": "novels",
+        "publicLookup": {
+          "id": "Q48751907",
+          "display": "日版文庫已出 16 卷",
+          "offlineDisplay": "日版文庫已出 16 卷"
+        },
+        "offline": {
+          "url": "https://easonlin1018.github.io/Anime/",
+          "shell": "series-storage-integration-43",
+          "ui": "series-storage-integration-43",
+          "controller": "https://easonlin1018.github.io/Anime/sw.js?v=series-storage-integration-43",
+          "cache": [
+            "anime-tracker-v11-series-storage-integration-43-shell",
+            "anime-tracker-runtime-v1"
+          ],
+          "tabs": [
+            "我的動漫",
+            "正在看",
+            "漫畫",
+            "輕小說",
+            "活動",
+            "資料管理"
+          ],
+          "active": "novels",
+          "online": false
+        },
+        "errors": [],
+        "verifiedAt": "2026-12-19T23:27:22.349Z"
+      }
+    },
+    "latestMaintenanceDeployment": {
+      "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/50583462022",
+      "pagesSha": "b6cbdc71ede39512f4e716f0dd63f3e1860cf01b",
+      "publishedAt": "2026-12-20T04:59:44Z",
+      "verifiedAt": "2026-12-20T06:29:58.179Z",
+      "verifiedResourceCount": 16,
+      "changedSinceRelease": [
+        "events.json"
+      ],
+      "eventsSha256": "e871e52767370753960c0f90194a1e5ba47ae4e5758ad7bc8b50573703b038f5",
+      "unchangedRelease": "series-storage-integration-43"
+    }
   }
 }

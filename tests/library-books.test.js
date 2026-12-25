@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const Books = require("../releases/series-storage-integration-44/library-books.js");
+const Books = require("../releases/series-storage-integration-46/library-books.js");
 
 const tw = "9786264453592";
 const jp = "9784074618767";
@@ -131,7 +131,7 @@ test("new activity uses only freshly verified Taiwan sources and excludes cancel
     let vaultData, fetches = 0;
     const stubs = {
         animeStorageVault:{get:async () => vaultData},
-        AnimeTrackerV11:require("../releases/series-storage-integration-44/v11-core.js"),
+        AnimeTrackerV11:require("../releases/series-storage-integration-46/v11-core.js"),
         navigator:{onLine:false},
         fetch:async () => { fetches++; throw Error("test network unavailable"); }
     };
@@ -207,7 +207,7 @@ test("a finished source manga keeps its verified Taiwan print activity without r
     const snapshots = examples.map(([qid,isbn],revision) => ({qid,id:qid,kind:"manga",checkedAt,revision:1200+revision,
         rows:[{region:"TW",edition:"一般版",format:"paper",volume:2,isbn,date:"2026-04-07"}]}));
     mockEnvironment(t,{
-        AnimeTrackerV11:require("../releases/series-storage-integration-44/v11-core.js"),
+        AnimeTrackerV11:require("../releases/series-storage-integration-46/v11-core.js"),
         animeStorageVault:{get:async()=>({version:1,records:snapshots})}, navigator:{onLine:false},
         fetch:async()=>assert.fail("Finished-manga restore must work offline")
     });
@@ -239,7 +239,7 @@ test("publication refresh distinguishes full or partial provider outages from em
     let mode = "full-outage", wikiCalls = 0;
     const observed = [];
     mockEnvironment(t,{
-        AnimeTrackerV11:require("../releases/series-storage-integration-44/v11-core.js"),
+        AnimeTrackerV11:require("../releases/series-storage-integration-46/v11-core.js"),
         animeStorageVault:{get:async()=>undefined},navigator:{onLine:true},
         LibraryStudio:{observeBookSource(entity) { observed.push(entity.id); throw Error("Observer isolation"); }},
         fetch:async value => {
@@ -284,7 +284,7 @@ test("truncated same-ID claims and malformed bibliography never advance a succes
     let mode = "missing-claims", wikiCalls = 0, started;
     const observed = [];
     mockEnvironment(t,{
-        AnimeTrackerV11:require("../releases/series-storage-integration-44/v11-core.js"),
+        AnimeTrackerV11:require("../releases/series-storage-integration-46/v11-core.js"),
         animeStorageVault:{get:async()=>({version:1,records:[stable]})},navigator:{onLine:true},
         LibraryStudio:{observeBookSource(entity,at) { observed.push({entity,at,started}); }},
         fetch:async value => {

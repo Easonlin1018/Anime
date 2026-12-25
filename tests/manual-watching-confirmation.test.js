@@ -213,7 +213,8 @@ function runtime(list = [legacy()], options = {}) {
     }
     return { api:context, localStorage, trace, migratedCalls, syncStatus, timers,
         flushSync:async () => {
-            for (const [id, callback] of timers) { timers.delete(id); callback(); }
+            // Fire the existing debounce only. A newly armed auth timeout is still 15 seconds away.
+            for (const [id, callback] of [...timers]) { timers.delete(id); callback(); }
             await new Promise(resolve => setImmediate(resolve));
         }
     };

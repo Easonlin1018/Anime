@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const Explore = require("../releases/series-storage-integration-44/library-explore.js");
+const Explore = require("../releases/series-storage-integration-46/library-explore.js");
 
 const record = (id, kind, rest = {}) => ({ id, kind, title: "合成項目 " + id, ...rest });
 const state = (...entries) => ({ entries });

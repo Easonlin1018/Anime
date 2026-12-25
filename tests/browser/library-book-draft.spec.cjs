@@ -1,7 +1,7 @@
 "use strict";
 const { test, expect } = require("@playwright/test");
 const { appReady } = require("./series-category-audit.cjs");
-const V = require("../../releases/series-storage-integration-44/v11-core.js");
+const V = require("../../releases/series-storage-integration-46/v11-core.js");
 
 const stamp = "2026-05-22T02:00:00.000Z";
 const novelQid = "Q48751907";

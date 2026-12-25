@@ -14,6 +14,10 @@ final class HomeScreenTests: XCTestCase {
         let candidates = [webApp, safari]
         let heading = "全自動動漫追番基地"
         let verified = "正在運行 \(homeScreenExpectedRelease) · 快取及 JS 已驗證"
+        let releaseNumber = Int(homeScreenExpectedRelease.split(separator: "-").last ?? "") ?? 0
+        // The historical v45 synchronization release did not include the v44 library.
+        let librarySupported = releaseNumber == 44 || releaseNumber >= 46
+        let syncSupported = releaseNumber >= 45
 
         safari.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         safari.launch()
@@ -95,6 +99,9 @@ final class HomeScreenTests: XCTestCase {
         print("ANIME_QA_STANDALONE \(verifiedShell.label)")
         XCTAssertTrue(readyApp.buttons["資料管理"].firstMatch.waitForExistence(timeout: 10))
         attach("06-online-standalone-shell")
+        if syncSupported {
+            try verifyStandaloneEmail(in: readyApp)
+        }
 
         terminateSessions(candidates)
         await stopOrigin()
@@ -115,7 +122,6 @@ final class HomeScreenTests: XCTestCase {
         XCTAssertTrue(offlineShell.waitForExistence(timeout: 30))
         print("ANIME_QA_OFFLINE \(offlineShell.label)")
         offline.buttons["資料管理"].firstMatch.tap()
-        let librarySupported = (Int(homeScreenExpectedRelease.split(separator: "-").last ?? "0") ?? 0) >= 44
         let exportTitle = librarySupported ? "匯出主收藏 JSON" : "匯出完整 JSON 備份"
         XCTAssertTrue(offline.buttons[exportTitle].firstMatch.waitForExistence(timeout: 10))
         attach("08-offline-standalone-relaunch")
@@ -127,7 +133,127 @@ final class HomeScreenTests: XCTestCase {
             XCTAssertTrue(offline.buttons["足跡"].firstMatch.exists)
             print("ANIME_QA_LIBRARY_OFFLINE \(homeScreenExpectedRelease)")
             attach("09-offline-library")
+            if syncSupported {
+                offline.buttons["資料管理"].firstMatch.tap()
+            }
         }
+        if syncSupported {
+            let entry = offline.buttons["前往雲端同步"].firstMatch
+            XCTAssertTrue(entry.waitForExistence(timeout: 10))
+            entry.tap()
+            let notice = webLabel(containing: "尚未設定雲端同步", in: offline)
+            _ = try XCTUnwrap(notice.waitForExistence(timeout: 10) ? notice : nil, offline.debugDescription)
+            XCTAssertFalse(offline.buttons["立即同步"].firstMatch.exists)
+            let retained = webLabel(containing: "QA offline: original progress retained", in: offline)
+            _ = try XCTUnwrap(retained.waitForExistence(timeout: 10) ? retained : nil, offline.debugDescription)
+            print("ANIME_QA_HOME_RETAINED \(retained.label)")
+            print("ANIME_QA_SYNC_ENTRY \(notice.label)")
+            attach("09-offline-sync-entry")
+            try verifySafariSyncTap(in: safari, verified: verified)
+        }
+    }
+
+    // The local mail service starts signed out. Native typing drives the
+    // product's real verifyOtp call in the installed Web app, not in Safari.
+    @MainActor
+    private func verifyStandaloneEmail(in app: XCUIApplication) throws {
+        let page = app.webViews.firstMatch
+        let data = page.buttons["資料管理"].firstMatch
+        data.tap()
+        let entry = page.buttons["前往雲端同步"].firstMatch
+        _ = try XCTUnwrap(entry.waitForExistence(timeout: 10) ? entry : nil, app.debugDescription)
+        entry.tap()
+        let unsigned = webLabel(containing: "尚未登入", in: app)
+        _ = try XCTUnwrap(unsigned.waitForExistence(timeout: 10) ? unsigned : nil, app.debugDescription)
+        XCTAssertFalse(page.buttons["立即同步"].firstMatch.exists)
+        attach("06a-Home-email-signed-out")
+        try typeLoginField(in: app, label: "主站帳號信箱", id: "v11-sync-email", value: "home@example.invalid")
+        try tapLoginButton("寄送登入信", in: app)
+        let sent = webLabel(containing: "登入信已寄出", in: app)
+        if !sent.waitForExistence(timeout: 15) {
+            attach("06b-Home-mail-request-failed")
+            XCTFail(app.debugDescription)
+            return
+        }
+        XCTAssertTrue(sent.label.contains("別點連結"))
+        attach("06b-Home-email-code")
+        try typeLoginField(in: app, label: "信箱驗證碼", id: "v11-sync-code", value: "01234567")
+        try tapLoginButton("驗證並登入", in: app)
+        let proof = webLabel(containing: "QA email: verified in app, 0 library requests", in: app)
+        _ = try XCTUnwrap(proof.waitForExistence(timeout: 15) ? proof : nil, app.debugDescription)
+        XCTAssertTrue(displayMode("standalone", in: app).exists)
+        print("ANIME_QA_HOME_LOGIN \(proof.label)")
+        attach("06c-Home-verified-no-transfer")
+        let sync = page.buttons["立即同步"].firstMatch
+        _ = try XCTUnwrap(sync.waitForExistence(timeout: 10) && sync.isEnabled ? sync : nil, app.debugDescription)
+        sync.tap()
+        let prompt = label(containing: "要開始同步嗎", in: app)
+        _ = try XCTUnwrap(prompt.waitForExistence(timeout: 15) ? prompt : nil, app.debugDescription)
+        let container = app.alerts.firstMatch.exists ? app.alerts.firstMatch : app
+        let accept = container.buttons.matching(NSPredicate(format: "label IN %@", ["OK", "確定", "確認"])).firstMatch
+        _ = try XCTUnwrap(accept.waitForExistence(timeout: 10) && accept.isHittable ? accept : nil, app.debugDescription)
+        attach("06d-Home-first-sync-confirmation")
+        accept.tap()
+        let saved = webLabel(containing: "QA email: 3 trusted taps, confirmed, 1 read, 1 save", in: app)
+        _ = try XCTUnwrap(saved.waitForExistence(timeout: 15) ? saved : nil, app.debugDescription)
+        XCTAssertTrue(webLabel(containing: "同步完成", in: app).exists)
+        print("ANIME_QA_HOME_SAVED \(saved.label)")
+        attach("06e-Home-upload-complete")
+    }
+
+    @MainActor
+    private func tapLoginButton(_ title: String, in app: XCUIApplication) throws {
+        let page = app.webViews.firstMatch
+        let button = page.buttons[title].firstMatch
+        _ = try XCTUnwrap(button.waitForExistence(timeout: 10) && button.isEnabled ? button : nil, app.debugDescription)
+        // The numeric keyboard can cover the action without a Done accessory.
+        // Keep a native tap even then. The test rejects programmatic clicks.
+        if !button.isHittable && app.keyboards.firstMatch.exists {
+            let start = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.44))
+            let end = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22))
+            start.press(forDuration: 0.08, thenDragTo: end)
+        }
+        XCTAssertTrue(button.isHittable, app.debugDescription)
+        button.tap()
+    }
+
+    @MainActor
+    private func typeLoginField(in app: XCUIApplication, label: String, id: String, value: String) throws {
+        let page = app.webViews.firstMatch
+        let field = page.textFields.matching(NSPredicate(format: "label CONTAINS %@ OR identifier == %@", label, id)).firstMatch
+        _ = try XCTUnwrap(field.waitForExistence(timeout: 10) ? field : nil, app.debugDescription)
+        field.tap()
+        field.typeText(value)
+        // Some iOS runtimes keep the keyboard above the next control.
+        let done = app.toolbars.buttons.matching(NSPredicate(format: "label IN %@", ["Done", "完成"])).firstMatch
+        if app.keyboards.firstMatch.exists && done.exists && done.isHittable { done.tap() }
+    }
+
+    // WebDriver can fall back to a programmatic click. Exercise the real
+    // Safari control and the system confirmation with one native tap instead.
+    @MainActor
+    private func verifySafariSyncTap(in safari: XCUIApplication, verified: String) throws {
+        safari.launch()
+        safari.open(URL(string: "http://127.0.0.1:43279/Anime/#v11-sync-controls")!)
+        let shell = webLabel(containing: verified, in: safari)
+        _ = try XCTUnwrap(shell.waitForExistence(timeout: 45) ? shell : nil, safari.debugDescription)
+        try dismissSafariTip(in: safari)
+        let sync = safari.buttons["立即同步"].firstMatch
+        _ = try XCTUnwrap(sync.waitForExistence(timeout: 20) && sync.isEnabled ? sync : nil, safari.debugDescription)
+        XCTAssertTrue(sync.isHittable, safari.debugDescription)
+        attach("10-Safari-sync-action")
+        sync.tap()
+        let cancel = safari.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "取消"])).firstMatch
+        _ = try XCTUnwrap(cancel.waitForExistence(timeout: 15) ? cancel : nil, safari.debugDescription)
+        attach("11-Safari-first-sync-prompt")
+        cancel.tap()
+        let result = webLabel(containing: "已取消首次同步", in: safari)
+        _ = try XCTUnwrap(result.waitForExistence(timeout: 15) ? result : nil, safari.debugDescription)
+        let proof = webLabel(containing: "QA sync tap: trusted, 1 read, 0 writes, unbound", in: safari)
+        _ = try XCTUnwrap(proof.waitForExistence(timeout: 10) ? proof : nil, safari.debugDescription)
+        XCTAssertTrue(sync.isEnabled)
+        print("ANIME_QA_SAFARI_SYNC_TAP \(proof.label)")
+        attach("12-Safari-sync-cancelled")
     }
 
     @MainActor
@@ -310,7 +436,20 @@ final class HomeScreenTests: XCTestCase {
             attach("01-Safari-share-empty-before-reopen")
             safari.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: window.width / 2, dy: (panel.minY - window.minY) / 2)).tap()
-            guard popover.waitForNonExistence(timeout: 5) else { break }
+            if !popover.waitForNonExistence(timeout: 5) {
+                // A first tap can be ignored while the native share service is
+                // starting. Never drag a populated panel or act on its items.
+                if action.exists && action.isHittable { return action }
+                guard remote.exists, popover.exists, !action.exists,
+                    ![XCUIElement.ElementType.button, .cell, .staticText]
+                        .contains(where: { remote.descendants(matching: $0).firstMatch.exists }) else { break }
+                attach("01-Safari-share-empty-before-dismiss")
+                let grabber = popover.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.025))
+                grabber.press(forDuration: 0.1, thenDragTo: popover.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+                guard popover.waitForNonExistence(timeout: 5) else { break }
+            }
+            guard !remote.exists && safariMoreButton(in: safari).isHittable else { break }
+            print("ANIME_QA_SAFARI_REOPEN_EMPTY_SHARE")
         }
         return try XCTUnwrap(action.isHittable ? action : nil, safari.debugDescription)
     }

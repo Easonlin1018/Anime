@@ -2,7 +2,7 @@
 const { test, expect } = require("@playwright/test");
 const { appReady } = require("./series-category-audit.cjs");
 const { studioResponses, sequel, publication } = require("./ios-library-studio-fixture.cjs");
-const V = require("../../releases/series-storage-integration-44/v11-core.js");
+const V = require("../../releases/series-storage-integration-46/v11-core.js");
 const keys = [V.STORAGE_KEY,V.WORKS_KEY,V.HISTORY_KEY,V.MANGA_HISTORY_KEY];
 const time = "2026-07-20T00:00:00.000Z";
 const title = "秋庭郵局";
