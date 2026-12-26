@@ -579,18 +579,23 @@ window.animeUiReady = (async function () {
     function dataPage() {
         return `<section class="section v11-page" data-v11-page-group="data" hidden>
             <h2 class="section-title workspace-section-title">資料管理</h2>
-            <dl class="data-status-list">
-                <div><dt>儲存位置</dt><dd>這台裝置的瀏覽器</dd></div>
-                <div class="data-sync-row"><dt><button type="button" data-v11-go-to="sync" aria-label="前往雲端同步">雲端同步<span aria-hidden="true">›</span></button></dt><dd id="v11-data-sync-status"></dd></div>
-                <div><dt>主收藏最近匯出</dt><dd id="v11-last-export" role="status"></dd></div>
-                <div class="data-sync-row"><dt><button type="button" data-library-backup aria-label="前往書房備份">書房備份<span aria-hidden="true">›</span></button></dt><dd>僅存於這台裝置</dd></div>
-            </dl>
+            <div class="data-status-list">
+                <div><span>儲存位置</span><span>這台裝置的瀏覽器</span></div>
+                <button type="button" class="data-sync-row" data-v11-go-to="sync" aria-label="前往雲端同步" aria-describedby="v11-data-sync-status">
+                    <span>雲端同步<span aria-hidden="true">›</span></span><span id="v11-data-sync-status"></span>
+                </button>
+                <div><span>主收藏最近匯出</span><span id="v11-last-export" role="status"></span></div>
+                <button type="button" class="data-sync-row" data-library-backup aria-label="前往書房備份" aria-describedby="v11-data-library-status">
+                    <span>書房備份<span aria-hidden="true">›</span></span><span id="v11-data-library-status">僅存於這台裝置</span>
+                </button>
+            </div>
             <p class="tiny-note">雲端同步與主收藏備份包含動畫、漫畫、輕小說和進度。使用書房時，請另外備份藏書、書籤、探索與好友。</p>
             <div class="data-backup-actions">
                 <button id="v11-export" type="button">匯出主收藏 JSON</button>
                 <button id="v11-import" type="button">匯入主收藏 JSON</button>
                 <input id="v11-import-file" type="file" accept="application/json,.json" hidden>
             </div>
+            <p id="v11-import-error" class="main-import-error" role="alert" hidden></p>
             <div id="v11-restores"></div>
             <details id="v11-backup-tools" class="collection-tools">
                 <summary class="collection-tools-title">進階備份工具</summary>
@@ -856,6 +861,8 @@ window.animeUiReady = (async function () {
         if (page !== (state.currentPage || "anime")) {
             state.selected.clear();
             if (document.getElementById("toast-box")?.dataset?.pageOnly !== undefined) closeToast();
+            // A slow file from the previous page must not open a preview here.
+            if (state.mainImport) resetMainImport();
         }
         state.currentPage = page;
         globalThis.animeStarterGuide?.pageChanged(page);
@@ -2123,19 +2130,38 @@ window.animeUiReady = (async function () {
         }
         return inspect(value);
     }
-    let importRead = 0;
+    function resetMainImport() {
+        const notice = state.mainImport?.notice;
+        state.mainImport = null;
+        if (notice) {
+            notice.hidden = true;
+            notice.textContent = "";
+        }
+    }
+    function reportMainImportError(notice, message) {
+        if (!notice || notice.parentElement.closest("[hidden]")) {
+            return showToast(escapeHtml(message), 6500, { pageOnly:true });
+        }
+        notice.textContent = message;
+        notice.hidden = false;
+        const box = notice.getBoundingClientRect();
+        if (box.bottom > innerHeight || box.top < 0) notice.scrollIntoView({ block:"nearest", behavior:"instant" });
+    }
     async function readImport(event) {
         const file = event.target.files[0];
         event.target.value = "";
         if (!file) return;
-        const request = ++importRead;
+        resetMainImport();
+        const notice = document.getElementById(state.currentPage === "data" ? "v11-import-error" : "anime-first-import-error");
+        const request = { notice };
+        state.mainImport = request;
         const modal = document.getElementById("v11-import-modal");
         modal.hidden = true;
         pendingImport = null;
-        if (file.size > 10*1024*1024) return showToast("匯入檔案不可超過 10 MB");
+        if (file.size > 10*1024*1024) return reportMainImportError(notice, "匯入檔案不可超過 10 MB");
         try {
             const content = await file.text();
-            if (request !== importRead) return;
+            if (request !== state.mainImport) return;
             const validation = readMainBackup(content, V.validateBackup);
             if (!validation.valid) throw Error(validation.error);
             const { preview:p, missing } = validation;
@@ -2158,7 +2184,7 @@ window.animeUiReady = (async function () {
             pendingImport = validation;
             modal.hidden = false;
         } catch (error) {
-            if (request === importRead) showToast(`匯入失敗：${escapeHtml(error.message)}`, 6500);
+            if (request === state.mainImport) reportMainImportError(notice, `匯入失敗：${error.message}`);
         }
     }
     function applyImport(mode) {

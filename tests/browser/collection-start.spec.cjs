@@ -67,11 +67,12 @@ test("the first import and file checker identify shelf backups and friend lists 
             const picker = pickers[index];
             expect(await picker.element().getAttribute("id")).toBe("v11-import-file");
             await picker.setFiles(file);
-            await expect(page.locator("#toast-msg")).toContainText(paths[index]);
-            await expect(page.locator("#toast-msg")).not.toContainText(/anime_list|測試讀者|測試作品/);
+            const notice = page.locator("#anime-first-import-error");
+            await expect(notice).toBeVisible();
+            await expect(notice).toContainText(paths[index]);
+            await expect(notice).not.toContainText(/anime_list|測試讀者|測試作品/);
             await expect(page.locator("#v11-import-modal")).toBeHidden();
             expect(await snapshot()).toEqual(before);
-            await page.locator("#toast-box button").click();
             await expect(page.locator("#toast-box")).toBeHidden();
         }
     } finally {

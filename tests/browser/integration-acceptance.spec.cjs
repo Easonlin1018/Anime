@@ -735,7 +735,10 @@ test("legacy 400-title, 4,000-history, three-point migration preserves export, r
         compareCollection(first, data);
 
         await importBackup(page, "{synthetic invalid JSON");
-        await expect(page.locator("#toast-msg")).toContainText("匯入失敗");
+        await expect(page.locator("#v11-import-error")).toBeVisible();
+        await expect(page.locator("#v11-import-error")).toContainText("匯入失敗");
+        await expect(page.locator("#toast-box")).toBeHidden();
+        await expect(page.locator("#v11-import-modal")).toBeHidden();
         compareCollection(await exportBackup(page), first);
 
         await expect(page.locator('[data-restore-id="legacy-point-0"]')).toBeVisible();

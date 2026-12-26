@@ -219,6 +219,106 @@ test("verified sequel, source ranges, duration and manual links survive offline 
     expect(await stored(page)).toEqual(before);
 });
 
+// Dispatch at the visible position. A locator click would wait for an overlay to go away.
+async function pressAtCenter(page, target, touch, scroll = true) {
+    if (scroll) await target.scrollIntoViewIfNeeded();
+    const box = await target.boundingBox();
+    expect(box).toBeTruthy();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    expect(y).toBeGreaterThan(0);
+    expect(y).toBeLessThan(page.viewportSize().height);
+    if (touch) await page.touchscreen.tap(x,y);
+    else await page.mouse.click(x,y);
+}
+
+test("data status rows open sync and library from their visible values",async({page,context,hasTouch})=>{
+    await boot(page,context,shelf(),false);
+    const before = await stored(page);
+    const data = page.locator('button[data-v11-page="data"]').first();
+    for (const [width,height] of [[390,844],[320,500],[1024,768]]) {
+        await page.setViewportSize({width,height});
+        await data.click();
+        await pressAtCenter(page,page.locator("#v11-data-sync-status"),hasTouch);
+        await expect(page.locator("#v11-sync-controls")).toBeVisible({timeout:3500});
+        await data.click();
+        await pressAtCenter(page,page.locator(".data-status-list").getByText("僅存於這台裝置",{exact:true}),hasTouch);
+        await expect(hub(page,"download")).toBeVisible({timeout:3500});
+    }
+    expect(await stored(page)).toEqual(before);
+});
+
+test("a rejected main import never covers immediate retry or follows the reader to sync",async({page,context,hasTouch})=>{
+    await page.setViewportSize({width:320,height:500});
+    await boot(page,context,shelf());
+    const before = await stored(page);
+    const download = async button => {
+        const [file] = await Promise.all([page.waitForEvent("download"),button.click()]);
+        return {name:"backup.json",mimeType:"application/json",buffer:require("node:fs").readFileSync(await file.path())};
+    };
+    const data = page.locator('button[data-v11-page="data"]').first();
+    await data.click();
+    const main = await download(page.locator("#v11-export"));
+    await page.locator("[data-library-backup]").click();
+    const wrong = await download(hub(page,"download"));
+    await data.click();
+    const retry = page.locator("#v11-import");
+    const notice = page.locator("#v11-import-error");
+    const modal = page.locator("#v11-import-modal");
+    const choose = async (file,scroll) => {
+        const [picker] = await Promise.all([
+            page.waitForEvent("filechooser",{timeout:5000}),pressAtCenter(page,retry,hasTouch,scroll)
+        ]);
+        await picker.setFiles(file);
+    };
+    for (const [width,height] of [[320,500],[390,844]]) {
+        await page.setViewportSize({width,height});
+        await choose(wrong,true);
+        await expect(page.getByText(/匯入失敗/)).toBeVisible();
+        await expect(page.locator("#toast-box")).toBeHidden({timeout:500});
+        await expect(notice).toContainText("書房");
+        await expect(notice).toBeInViewport({ratio:0.95});
+        await expect(modal).toBeHidden();
+        await choose(main,false);
+        await expect(modal).toBeVisible();
+        await expect(notice).toBeHidden();
+        await modal.locator("[data-close-modal]").click();
+        await choose(wrong,true);
+        await expect(notice).toBeVisible();
+        await pressAtCenter(page,page.locator("#v11-data-sync-status"),hasTouch,width===320);
+        await expect(page.locator("#v11-sync-controls")).toBeVisible({timeout:3500});
+        await expect(page.locator("#toast-box")).toBeHidden();
+        await data.click();
+        await expect(notice).toBeHidden();
+        expect(await stored(page)).toEqual(before);
+    }
+
+    // Finish the file read only after leaving and re-entering the original page.
+    await page.evaluate(()=>{
+        const read = File.prototype.text;
+        File.prototype.text = async function() {
+            const text = await read.call(this);
+            if (this.name === "slow-main.json") await new Promise(resolve=>{ window.finishMainRead=resolve; });
+            return text;
+        };
+    });
+    for (const file of [main,wrong]) {
+        await choose({...file,name:"slow-main.json"},true);
+        await page.waitForFunction(()=>typeof window.finishMainRead==="function");
+        await page.locator('[data-v11-go-to="sync"]').click();
+        await expect(page.locator("#v11-sync-controls")).toBeVisible();
+        await data.click();
+        await page.evaluate(async()=>{
+            window.finishMainRead();
+            delete window.finishMainRead;
+            await new Promise(requestAnimationFrame);
+        });
+        await expect(modal).toBeHidden();
+        await expect(notice).toBeHidden();
+        await expect(page.locator("#toast-box")).toBeHidden();
+        expect(await stored(page)).toEqual(before);
+    }
+});
+
 test("a partial library archive cannot replace the shelf and a valid restore can be undone",async({page,context})=>{
     await boot(page,context,shelf());
     const panel=studio(page);

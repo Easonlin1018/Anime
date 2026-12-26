@@ -1250,7 +1250,12 @@ async function acceptLocal(safari, preview, server) {
         assert.deepEqual(matches,["category-audit-f-2"]);
         await safari.domClick(nav("data"),"leave the focused search field without invoking native text selection",true);
         await chooseImport(safari,"{invalid JSON");
-        await waitFor("invalid JSON toast",async () => (await safari.text("#toast-msg")).includes("匯入失敗"));
+        await waitFor("inline invalid JSON rejection",() => safari.js(`
+            const notice = document.querySelector("#v11-import-error");
+            return notice?.getClientRects().length > 0 && notice.innerText.includes("匯入失敗") &&
+                !document.querySelector("#toast-box").getClientRects().length &&
+                document.querySelector("#v11-import-modal").hidden;
+        `));
         assert.deepEqual(await storage(safari),original);
         await importBackup(safari,importSource);
         const duplicate = await storage(safari);

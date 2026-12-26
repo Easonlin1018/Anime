@@ -4,7 +4,7 @@
 .v11-nav button { width:auto; margin:0; padding:8px 10px; font-size:12px; min-height:44px; touch-action:manipulation; }
 .v11-nav button.active { background:#7c3aed; }
 /* Keep navigation and sync taps out of the iOS text selection menu. */
-.v11-nav button, .data-sync-row button, [data-sync="sync"] {
+.v11-nav button, button.data-sync-row, [data-sync="sync"] {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
@@ -1556,17 +1556,35 @@ html[data-has-appearance-photo] .appearance-choice[data-preview-theme="photo"] .
     border-radius: 10px;
 }
 
-.data-status-list > div { padding-block: 8px; }
+.data-status-list > * {
+    display: grid;
+    min-width: 0;
+    padding: 8px 0;
+    align-content: start;
+}
 
-.data-status-list dt {
+.data-status-list > * > span:first-child {
     color: var(--text-muted);
     font-size: .8125rem;
 }
 
-.data-status-list dd {
+.data-status-list > * > span:last-child {
     margin: 1px 0 0;
     font-weight: 650;
     overflow-wrap: anywhere;
+}
+
+.main-import-error {
+    margin: 8px 0;
+    padding: 8px 10px;
+    border-inline-start: 3px solid var(--danger-line);
+    border-radius: 6px;
+    background: var(--danger-soft);
+    color: var(--danger-text);
+    font-size: .875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    scroll-margin-block: 8px;
 }
 
 .data-backup-actions {
@@ -1652,35 +1670,41 @@ html[data-has-appearance-photo] .appearance-choice[data-preview-theme="photo"] .
 
 @media (max-width: 480px) {
     .data-status-list { grid-template-columns: minmax(0, 1fr); }
-    .data-status-list > div {
-        display: grid;
+    .data-status-list > * {
         grid-template-columns: 6em minmax(0, 1fr);
         padding-block: 5px;
         align-items: baseline;
         gap: 8px;
     }
-    .data-status-list > div + div { border-block-start: 1px solid var(--surface-line); }
+    .data-status-list > * + * { border-block-start: 1px solid var(--surface-line); }
 }
 
 
 /* The data summary is also the shortest path to the account and sync controls. */
-.data-status-list .data-sync-row { position: relative; align-items: center; }
-.data-sync-row button {
-    display: inline-flex;
+button.data-sync-row {
     align-items: center;
+    width: 100%;
     min-height: 44px;
-    width: auto;
-    gap: 4px;
-    padding: 0;
     margin: 0;
-    color: var(--accent-text);
+    border: none;
+    border-radius: 0;
+    color: var(--text-main);
     background: transparent;
+    font: inherit;
     text-align: start;
+    touch-action: manipulation;
+}
+.data-status-list .data-sync-row > span:first-child {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    min-height: 34px;
+    color: var(--accent-text);
     font-size: .875rem;
+    font-weight: 650;
     white-space: nowrap;
 }
-.data-sync-row button::after { content: ""; position: absolute; inset: 0; }
-.data-sync-row button span { font-size: 1.25rem; }
+.data-sync-row [aria-hidden] { font-size: 1.25rem; }
 #v11-sync-controls {
     margin: 0 0 16px;
     padding: 14px;
