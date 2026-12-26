@@ -1,0 +1,86 @@
+"use strict";
+
+const {test,expect}=require("@playwright/test");
+const {appReady}=require("./series-category-audit.cjs");
+const V=require(require("../release-path.cjs")("v11-core.js"));
+const release="series-storage-integration-46";
+const at="2026-12-01T00:00:00Z";
+const keySet=[V.STORAGE_KEY,V.WORKS_KEY,V.HISTORY_KEY,V.MANGA_HISTORY_KEY];
+const stored=page=>page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),keySet);
+const library="/Anime/library/";
+const main="/Anime/";
+
+async function inRoom(page){
+    await expect(page).toHaveURL(/\/Anime\/library\/$/u);
+    await expect(page).toHaveTitle("我的書房｜Anime Tracker");
+    await expect(page.locator("body")).toHaveClass(/library-mode/u);
+    await expect(page.locator(".v11-nav")).toBeHidden();
+    await expect(page.getByRole("heading",{level:1,name:"我的書房"})).toBeVisible();
+    await expect(page.locator("#library-studio [data-panel]")).toBeVisible();
+    await expect(page.locator("#library-studio [data-tab]")).toHaveCount(5);
+    const info=await page.evaluate(async()=>({
+        base:new URL(document.baseURI).pathname,scope:new URL((await navigator.serviceWorker.ready).scope).pathname,
+        manifest:new URL(document.querySelector('link[rel=manifest]').href).pathname,
+        verified:(await window.AnimeLiveCategoryAudit.version()).verified
+    }));
+    expect(info).toEqual({base:main,scope:main,manifest:"/Anime/manifest.webmanifest",verified:true});
+}
+
+test.beforeEach(async({context})=>{
+    await context.route(u=>u.hostname!=="127.0.0.1",route=>route.abort());
+});
+
+test("New bookmark opens the standalone library, shares one app root and reopens offline",async({page,context})=>{
+    const failures=[];
+    page.on("pageerror",error=>failures.push(error.message));
+    await page.goto(library,{waitUntil:"commit"});
+    await inRoom(page);
+    await page.getByRole("button",{name:"回主站"}).click();
+    await expect(page.locator(".v11-nav")).toBeVisible();
+    await expect(page).toHaveURL(/\/Anime\/$/u);
+    await page.goBack();
+    await inRoom(page);
+    await page.getByRole("button",{name:"資料管理",exact:true}).click();
+    await expect(page.locator('[data-v11-page="data"]')).toHaveAttribute("aria-current","page");
+    await page.getByRole("button",{name:"前往雲端同步",exact:true}).click();
+    await expect(page).toHaveURL(/\/Anime\/#v11-sync-controls$/u);
+    // Interception bypasses native worker navigation on Firefox. Drop it only once offline.
+    await context.setOffline(true);
+    await context.unrouteAll({behavior:"wait"});
+    await page.goto(library);
+    await inRoom(page);
+    await page.reload();
+    await inRoom(page);
+    await page.locator('[data-tab="books"]').click();
+    await expect(page.locator('[data-panel="books"]')).toBeVisible();
+    await page.getByRole("button",{name:"回主站"}).click();
+    await expect(page.locator(".v11-nav")).toBeVisible();
+    expect(failures).toEqual([]);
+});
+
+test("Library address keeps private titles, searches and notes out of history URLs and preserves the source collection",async({page})=>{
+    await page.addInitScript(({k,anime})=>{
+        if(!localStorage.getItem(k)) localStorage.setItem(k,JSON.stringify([anime]));
+    },{k:V.STORAGE_KEY,anime:V.migrateAnime({id:"route-private",title:"星空資料室",category:"watching",
+        currentEpisode:4,watched:4,totalEpisodes:12,notes:"私人備註",rating:9,createdAt:at,updatedAt:at},at)});
+    await page.goto(main);
+    await appReady(page,release);
+    await page.waitForFunction(()=>window.LibraryStudio?.ready);
+    await page.evaluate(()=>window.CrossMediaTracker?.initialReferencesReady);
+    const before=await stored(page);
+    await page.locator('button[data-v11-page="library"]').click();
+    await inRoom(page);
+    await page.locator('[data-tab="works"]').click();
+    await expect(page.locator('[data-panel="works"]')).toContainText("星空資料室");
+    await expect(page).toHaveURL(/\/Anime\/library\/$/u);
+    await page.goBack();
+    await expect(page.locator('[data-panel="feed"]')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator(".v11-nav")).toBeVisible();
+    await page.goForward();
+    await inRoom(page);
+    expect(await stored(page)).toEqual(before);
+    await page.reload();
+    await inRoom(page);
+    expect(await stored(page)).toEqual(before);
+});

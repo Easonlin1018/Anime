@@ -84,7 +84,7 @@ function runtime(list = [], options = {}) {
             if (options.renderFailure) throw Error("Synthetic render failure");
         },
         toTraditionalAnimeTitle:V.toTraditionalChinese,
-        renderReminders:() => {}, renderCalendar:() => {}, renderRestorePoints:() => {}, renderSyncStatus:() => {},
+        updateLibraryFrame:() => {}, renderReminders:() => {}, renderCalendar:() => {}, renderRestorePoints:() => {}, renderSyncStatus:() => {},
         saveAndRender:() => {}, updateProgress:() => {},
         handleSync:(action, config) => traces.uploads.push({ action, config:clone(config) }),
         checkAndAddSequel:item => traces.sequel.push(item.id), canConfirmAnimeWatching:() => false,

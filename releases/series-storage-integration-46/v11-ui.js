@@ -589,7 +589,7 @@ window.animeUiReady = (async function () {
                     <span>書房備份<span aria-hidden="true">›</span></span><span id="v11-data-library-status">僅存於這台裝置</span>
                 </button>
             </div>
-            <p class="tiny-note">雲端同步與主收藏備份包含動畫、漫畫、輕小說和進度。使用書房時，請另外備份藏書、書籤、探索與好友。</p>
+            <p class="tiny-note">主收藏包含動畫、漫畫、輕小說和進度。藏書、支出與書籤可另開同步。使用書房時，請另外備份想看清單、探索和好友。</p>
             <div class="data-backup-actions">
                 <button id="v11-export" type="button">匯出主收藏 JSON</button>
                 <button id="v11-import" type="button">匯入主收藏 JSON</button>
@@ -627,7 +627,7 @@ window.animeUiReady = (async function () {
             <h2 class="section-title workspace-section-title">設定／同步</h2>
             <section id="v11-sync-controls" aria-labelledby="v11-sync-title">
                 <h3 id="v11-sync-title">雲端同步<span id="v11-sync-account" hidden></span></h3>
-                <p class="tiny-note" id="v11-sync-scope" hidden>僅同步主收藏，書房請另行備份。</p>
+                <p class="tiny-note" id="v11-sync-scope" hidden>僅同步主收藏　<button type="button" data-library-settings>書房同步 ›</button></p>
                 <div id="v11-sync-status" role="status" aria-atomic="true">正在檢查同步設定…</div>
                 <div id="v11-sync-signed" hidden>
                     <button data-sync="sync" aria-describedby="v11-sync-status v11-sync-scope" type="button">立即同步</button>
@@ -650,7 +650,27 @@ window.animeUiReady = (async function () {
                 </div>
                 <button data-sync="verify" class="sync-quiet" type="button" hidden>重新核對登入</button>
                 <button type="button" data-sync-reload class="sync-quiet" hidden>重新載入同步工具</button>
+                <section id="book-sync-controls" aria-labelledby="book-sync-title" hidden>
+                    <h3 id="book-sync-title">書房同步</h3>
+                    <p class="tiny-note">同步藏書、購書支出、缺冊目標、書籤與筆記連結。提醒、探索和好友只存於本機。</p>
+                    <p id="book-sync-status" role="status" aria-atomic="true">讀取書房中…</p>
+                    <button type="button" data-book-sync="now" aria-describedby="book-sync-status" hidden>開啟書房同步</button>
+                    <button type="button" data-book-sync="pause" class="sync-quiet" hidden>暫停書房同步</button>
+                    <div class="book-sync-links">
+                        <button type="button" data-sync-main class="sync-quiet">主收藏同步</button>
+                        <button type="button" data-v11-go-to="library" class="sync-quiet">回到我的書房</button>
+                    </div>
+                </section>
             </section>
+            <dialog id="book-sync-conflict" aria-labelledby="book-sync-choice" aria-describedby="book-sync-label">
+                <form method="dialog">
+                    <h2 id="book-sync-choice"></h2>
+                    <p id="book-sync-label"></p>
+                    <button value="local">保留此裝置<span></span></button>
+                    <button value="remote">保留雲端<span></span></button>
+                    <button value="cancel" autofocus>取消同步</button>
+                </form>
+            </dialog>
             <details id="v11-sync-diagnostics" class="collection-tools" hidden>
                 <summary class="collection-tools-title">同步診斷</summary>
                 <p id="v11-sync-error"></p>
@@ -857,6 +877,19 @@ window.animeUiReady = (async function () {
     function detailModal() { return '<div id="v11-detail-modal" class="v11-modal" hidden><div class="v11-modal-panel" role="dialog" aria-modal="true" aria-labelledby="v11-detail-title"><div class="v11-modal-head"><h2 id="v11-detail-title">動漫詳細資料</h2><button data-close-modal aria-label="關閉詳細資料">關閉</button></div><div id="v11-detail-body"></div></div></div>'; }
     function importModal() { return '<div id="v11-import-modal" class="v11-modal" hidden><div class="v11-modal-panel" role="dialog" aria-modal="true"><div class="v11-modal-head"><h2>匯入預覽</h2><button data-close-modal>關閉</button></div><div id="v11-import-preview"></div><div class="v11-toolbar"><button data-import-mode="merge">合併</button><button data-import-mode="replace" class="btn-del">完全覆蓋</button></div></div></div>'; }
 
+    const mainTitle = document.title;
+    const appRoot = new URL("./",document.baseURI);
+    const libraryPath = new URL("library/",appRoot).pathname;
+    const isLibraryURL = () => location.pathname === libraryPath || location.pathname === libraryPath + "index.html"
+        || location.pathname === libraryPath.slice(0,-1) || new URL(location.href).searchParams.get("view") === "library";
+    function updateLibraryFrame() {
+        const library = state.currentPage === "library";
+        document.title = library ? "我的書房｜Anime Tracker" : mainTitle;
+        // Keep the main navigation usable even if the storage vault failed.
+        document.body.classList.toggle("library-mode",library && window.LibraryStudio?.ready === true);
+    }
+    window.addEventListener("anime:library-ready",updateLibraryFrame);
+
     function showPage(page) {
         if (page !== (state.currentPage || "anime")) {
             state.selected.clear();
@@ -873,6 +906,7 @@ window.animeUiReady = (async function () {
             if (active) button.setAttribute("aria-current", "page");
             else button.removeAttribute("aria-current");
         });
+        updateLibraryFrame();
         window.LibraryStudio?.visibility(page === "library");
         if (page === "anime") renderList();
         if (page === "manga") window.CrossMediaTracker?.renderMangaPage();
@@ -928,6 +962,7 @@ window.animeUiReady = (async function () {
         try { id = decodeURIComponent(value.replace(/^#/, "")); } catch { return null; }
         if (!id) return null;
         if (id === "sync") id = "v11-sync-controls";
+        if (id === "library") return {page:"library",id:null};
         const group = document.getElementById(id)?.closest("[data-v11-page-group]");
         if (group && navigationPages.has(group.dataset.v11PageGroup)) return { id, page:group.dataset.v11PageGroup };
         if (id.startsWith("watch-series-")) return { id, page:"currently-watching" };
@@ -938,6 +973,14 @@ window.animeUiReady = (async function () {
     function writeNavigationHistory(method, page, detail = null, fragment = undefined) {
         const url = new URL(location.href);
         if (fragment !== undefined) url.hash = fragment ? encodeURIComponent(fragment) : "";
+        if (page === "library") {
+            url.pathname = libraryPath;
+            url.search = "";
+            url.hash = "";
+        } else if (isLibraryURL()) {
+            url.pathname = appRoot.pathname;
+            url.searchParams.delete("view");
+        }
         try {
             history[method]({ ...history.state, [NAVIGATION_HISTORY_KEY]:{ page, detail } }, "", url);
         } catch { /* Browsers can temporarily reject History API writes. */ }
@@ -948,7 +991,7 @@ window.animeUiReady = (async function () {
         if (navigationScrollFrame !== null) cancelAnimationFrame(navigationScrollFrame);
         navigationScrollFrame = requestAnimationFrame(() => {
             navigationScrollFrame = null;
-            const anchor = id && document.getElementById(id);
+            const anchor = id && document.getElementById(id === "book-sync-controls" ? "v11-sync-controls" : id);
             if (anchor?.getClientRects?.().length) {
                 if (anchor.tagName === "DETAILS") anchor.open = true;
                 const navHeight = document.querySelector(".v11-nav")?.offsetHeight || 0;
@@ -980,8 +1023,8 @@ window.animeUiReady = (async function () {
         pendingBookPage = null;
         const apply = () => {
             rememberPagePosition();
-            showPage(page);
             state.navigationFragment = fragment || null;
+            showPage(page);
             saveNavigation({ lastPage:page });
             restorePagePosition(page, fragment);
         };
@@ -1016,7 +1059,7 @@ window.animeUiReady = (async function () {
     function restoreNavigationFromHistory() {
         const fragment = navigationFragment();
         const entry = history.state?.[NAVIGATION_HISTORY_KEY];
-        const page = fragment?.page || (navigationPages.has(entry?.page) ? entry.page : launchPage());
+        const page = fragment?.page || (isLibraryURL() ? "library" : navigationPages.has(entry?.page) ? entry.page : launchPage());
         const changed = Boolean(pendingBookPage) || state.currentPage !== page || state.navigationFragment !== (fragment?.id || null);
         const detail = entry?.page === page && entry.detail;
         if (!changed && detail && !document.getElementById("v11-detail-modal").hidden
@@ -1051,7 +1094,8 @@ window.animeUiReady = (async function () {
         const fragment = navigationFragment();
         const returningPage = performance.getEntriesByType("navigation")[0]?.type === "back_forward"
             ? history.state?.[NAVIGATION_HISTORY_KEY]?.page : null;
-        const page = syncLoginCallback ? "sync" : fragment?.page || (navigationPages.has(returningPage) ? returningPage : launchPage());
+        const page = syncLoginCallback ? "sync" : fragment?.page ||
+            (isLibraryURL() ? "library" : navigationPages.has(returningPage) ? returningPage : launchPage());
         writeNavigationHistory("replaceState", page);
         if (page === "manga") {
             showPage("anime");
@@ -1122,6 +1166,10 @@ window.animeUiReady = (async function () {
             return revealProgressTarget({ kind:"anime", mediaId });
         }
         if (event.target.closest("[data-guide-end]")) return endStarterGuide(true);
+        if (event.target.closest("[data-library-settings]")) return navigatePage("sync","book-sync-controls");
+        if (event.target.closest("[data-sync-main]")) return navigatePage("sync","v11-sync-controls");
+        const bookAction = event.target.closest("[data-book-sync]");
+        if (bookAction) return void syncBooks(bookAction.dataset.bookSync);
         const destination = event.target.closest("[data-v11-go-to]");
         if (destination) return navigatePage(destination.dataset.v11GoTo, destination.dataset.v11GoTo === "sync" ? "v11-sync-controls" : null);
         if (event.target.closest("[data-sync-reload]")) return location.reload();
@@ -2447,6 +2495,155 @@ window.animeUiReady = (async function () {
     function onlineState(){const offline=!navigator.onLine;document.getElementById("v11-offline")?.classList.toggle("show",offline);document.getElementById("work-event-btn")?.toggleAttribute("disabled",offline);if(!offline&&typeof loadEvents==="function")loadEvents();}
 
     let syncClient;
+    let bookSyncState;
+    let bookSyncProblem = "";
+    let bookSyncNote = "";
+    let readingBooks = 0;
+    let bookTimer;
+    let queuedBooks = false;
+    let bookWaitForLogin = Boolean(syncLoginCallback);
+
+    function renderBookSync() {
+        const status = document.getElementById("book-sync-status");
+        if (!status) return;
+        const enabled = bookSyncState?.enabled;
+        const dirty = bookSyncState?.dirty;
+        const signed = syncAccount && !activeAuthChange?.timedOut && syncConfigured();
+        const working = syncAction === "books";
+        const blocked = window.__ANIME_STARTUP_STORAGE__?.recoveryPending;
+        const ready = Boolean(bookSyncState && window.LibraryStudio?.ready);
+        const paused = !enabled && bookSyncState?.owner;
+        let text = paused ? "書房同步已暫停，這台裝置的變更尚未傳送。" : "尚未開啟。書房資料保存在這台裝置。";
+        let link = paused ? "書房同步已暫停" : "設定書房同步";
+        if (blocked || bookSyncProblem) {
+            text = blocked ? "本機資料保護中，書房同步已暫停。" : bookSyncProblem;
+            link = "書房同步待檢查";
+        } else if (!ready) {
+            text = "尚未讀取書房，請先確認本機資料。";
+        } else if (working) {
+            text = "正在核對藏書、支出和書籤…";
+            link = "書房同步中…";
+        } else if (!syncConfigured()) {
+            text = "雲端服務尚未就緒，請先保留書房備份。";
+            link = "書房同步設定";
+        } else if (!navigator.onLine) {
+            text = enabled ? "離線中。連線並登入後會再次核對。" : "目前離線，書房資料仍在本機。";
+            link = enabled ? "書房待連線" : "書房同步設定";
+        } else if (!signed) {
+            text = "請先在上方登入原本的主站帳號。" + (enabled ? "已暫停同步。" : "");
+            if (enabled) link = "書房同步待登入";
+        } else if (bookSyncNote) {
+            text = bookSyncNote;
+            link = "書房同步待確認";
+        } else if (enabled) {
+            const time = bookSyncState.checkedAt ? new Date(bookSyncState.checkedAt).toLocaleString("zh-TW",{hour12:false}) : "";
+            text = bookWaitForLogin ? "請按「同步書房」重新核對這個帳號。" :
+                dirty ? "有尚未同步的變更。" : "已開啟自動同步。";
+            if (time) text += " 上次核對 " + time;
+            link = bookWaitForLogin ? "書房同步待登入核對" : dirty ? "書房待同步" : "書房已同步";
+        }
+        status.textContent = text;
+        const shortcut = document.querySelector("[data-library-sync]");
+        if (shortcut) {
+            shortcut.hidden = false;
+            shortcut.textContent = link + " ›";
+        }
+        const row = document.getElementById("v11-data-library-status");
+        if (row) row.textContent = enabled || paused || bookSyncProblem ? link + " · 完整備份另存" : "僅存於這台裝置";
+        const now = document.querySelector('[data-book-sync="now"]');
+        now.hidden = !signed || !ready;
+        now.textContent = enabled ? "同步書房" : paused ? "恢復書房同步" : "開啟書房同步";
+        now.disabled = Boolean(syncAction || blocked || !navigator.onLine);
+        const pause = document.querySelector('[data-book-sync="pause"]');
+        pause.hidden = !enabled;
+        pause.disabled = Boolean(syncAction || blocked);
+    }
+
+    async function refreshBookSync({schedule=false} = {}) {
+        const version = ++readingBooks;
+        if (!window.LibraryStudio?.ready) return renderBookSync();
+        try {
+            const info = window.LibraryCloud.inspect(await window.LibraryStudio.cloud.cloudSnapshot());
+            if (version !== readingBooks) return;
+            bookSyncState = info;
+            bookSyncProblem = "";
+            if (schedule && info.enabled) queueBookSync();
+        } catch {
+            if (version !== readingBooks) return;
+            bookSyncState = null;
+            bookSyncProblem = "書房資料或同步紀錄無法核對，請先重新開啟書房。";
+        }
+        renderBookSync();
+    }
+    function queueBookSync() {
+        clearTimeout(bookTimer);
+        if (bookWaitForLogin || !bookSyncState?.enabled || !syncConfigured() ||
+            !navigator.onLine || !syncAccount || document.hidden) return;
+        bookTimer = setTimeout(()=>void syncBooks("auto"),1000);
+    }
+    async function syncBooks(action) {
+        const automatic = action === "auto";
+        const db = window.LibraryStudio?.cloud;
+        if (!db || !window.LibraryStudio.ready || !bookSyncState) return;
+        if (syncAction) {
+            if (automatic) queuedBooks = true;
+            return;
+        }
+        if (automatic && (!bookSyncState.enabled || bookWaitForLogin || document.hidden)) return;
+        if (action !== "pause" && (!syncConfigured() || !navigator.onLine || !syncAccount)) return renderBookSync();
+        clearTimeout(bookTimer);
+        bookSyncNote = "";
+        syncAction = "books";
+        renderSyncStatus();
+        try {
+            requireSyncWritable();
+            const outcome = await navigator.locks.request("anime-tracker-cloud-sync",{ifAvailable:true},async lock => {
+                if (!lock) return "busy";
+                if (action === "pause") {
+                    await window.LibraryCloud.pause(db,requireSyncWritable);
+                    return "paused";
+                }
+                const {client,origin} = getSyncClient();
+                const user = await verifiedSyncAccount(client);
+                if (!user || user.id !== syncAccount?.id || queuedLoginCheck) {
+                    queuedLoginCheck = true;
+                    return "account";
+                }
+                const owner = {origin,userId:user.id};
+                function guard(applying = false) {
+                    requireSyncWritable();
+                    if (queuedLoginCheck || syncAccount?.id !== user.id || getSyncClient().origin !== origin ||
+                        !navigator.onLine || pendingCodeLogin) throw Error("登入或連線已變更，請重新核對。");
+                    if (applying && !db.canApply()) throw Error("書房仍有編輯或還原預覽，請處理完再同步。");
+                }
+                const verify = async()=>{
+                    await requireSyncAccount(client,user);
+                    guard();
+                };
+                const binding = await window.animeStorageVault.get(syncLibraryBindingKey);
+                const consent = (local,cloud) => confirm("要開啟書房自動同步嗎？\n帳號 " + (user.email || user.id) +
+                    "\n這台裝置　" + local + "\n雲端　" + cloud +
+                    "\n會合併藏書、購買日期與實付金額、缺冊目標、書籤筆記及連結。登出後資料仍在本機，僅原帳號可同步。");
+                const result = await window.LibraryCloud.synchronize({db,client,owner,binding,automatic,guard,verify,
+                    consent,choose:window.LibraryCloud.choose});
+                if (!automatic && ["uploaded","downloaded","current","merged"].includes(result)) bookWaitForLogin = false;
+                return result;
+            });
+            bookSyncNote = ({conflict:"兩邊有不同修改，請按「同步書房」選擇要保留的內容。",
+                cancelled:"已取消。兩邊資料仍保留。",retry:"書房持續更新，請稍後再同步。",
+                busy:"另一分頁正在同步，請稍後再試。",account:"登入已變更，請重新核對。"})[outcome] || "";
+        } catch (error) {
+            const safe = /^(書房版本或內容|這台裝置已綁定|雲端尚未開通|未能核對書房|登入或連線已變更|書房仍有編輯|書房已在其他操作|書房資料超過|藏書同步資料不可)/u;
+            bookSyncNote = error?.name === "QuotaExceededError" ? "空間不足，請先下載書房備份。" :
+                safe.test(error?.message) ? error.message : "未完成書房同步，請檢查連線或登入後重試。";
+        } finally {
+            await refreshBookSync();
+            syncAction = "";
+            renderSyncStatus();
+            resumeQueuedSync();
+        }
+    }
+
     let syncStatus = "";
     let syncProblem = "";
     const syncTimeoutMs = 15000;
@@ -2475,7 +2672,8 @@ window.animeUiReady = (async function () {
     }
     function syncReconnected() {
         renderSyncStatus();
-        if (state.currentPage === "sync" && !syncAccount) void showSyncLoginStatus();
+        if ((state.currentPage === "sync" || bookSyncState?.enabled) && !syncAccount) void showSyncLoginStatus();
+        else queueBookSync();
     }
     const hasSyncEndpoint = () => Boolean(window.ANIME_SYNC_CONFIG?.supabaseUrl && window.ANIME_SYNC_CONFIG?.anonKey);
     const loginTimeout = "帳號核對逾時，請檢查連線後重試。";
@@ -2639,6 +2837,7 @@ window.animeUiReady = (async function () {
             const user = await confirmSyncLogin(client);
             if (queuedLoginCheck) return;
             syncAccount = user;
+            if (user) queueBookSync();
             renderSyncStatus(user && callback ? "已登入此瀏覽器。看得到原收藏才按「立即同步」。若收藏在主畫面 App，請回原 App 重寄登入信，用驗證碼登入。"
                 : user ? "已登入。請按「立即同步」核對收藏。" : "尚未登入。請用有收藏的帳號登入後再同步。");
         } catch (error) {
@@ -2681,8 +2880,11 @@ window.animeUiReady = (async function () {
             account.textContent = syncAccount?.email ? " · " + syncAccount.email.replace(/^(.).*@/u,"$1•••@") : "";
             document.getElementById("v11-sync-signin").hidden = !configured || signed || verifying || recovery;
             const showSigned = configured && signed && !recovery;
-            document.getElementById("v11-sync-signed").hidden = !showSigned;
-            document.getElementById("v11-sync-scope").hidden = !showSigned;
+            const viewingBooks = showSigned && state.navigationFragment === "book-sync-controls";
+            document.getElementById("v11-sync-signed").hidden = !showSigned || viewingBooks;
+            document.getElementById("v11-sync-scope").hidden = !showSigned || viewingBooks;
+            document.getElementById("book-sync-controls").hidden = !viewingBooks;
+            box.hidden = viewingBooks;
             const verifyButton = controls.querySelector('[data-sync="verify"]');
             verifyButton.hidden = !configured || signed || verifying || recovery;
             const reload = controls.querySelector("[data-sync-reload]");
@@ -2709,8 +2911,13 @@ window.animeUiReady = (async function () {
             if (window.__ANIME_STARTUP_STORAGE__?.recoveryPending) box.textContent = "原始資料復原尚未完成，目前只能查看或匯出備份。";
         }
         renderDataStatus();
+        renderBookSync();
     }
     function resumeQueuedSync() {
+        if (queuedBooks) {
+            queuedBooks = false;
+            queueBookSync();
+        }
         if (queuedLoginCheck) {
             queuedLoginCheck = false;
             if (navigator.onLine && syncConfigured()) {
@@ -2793,7 +3000,10 @@ window.animeUiReady = (async function () {
         const vault = window.animeStorageVault;
         const binding = await vault.get(syncLibraryBindingKey);
         let matchesBinding = binding?.origin === clientId && binding?.userId === user.id;
-        if (binding !== undefined && !matchesBinding) {
+        // Do not bind an otherwise unused main collection to a different shelf account.
+        const shelfOwner = (await vault.get("library-studio-v1"))?.cloud?.owner;
+        if ((binding !== undefined && !matchesBinding) ||
+            (shelfOwner && (shelfOwner.origin !== clientId || shelfOwner.userId !== user.id))) {
             return renderSyncStatus("這台裝置的收藏已綁定其他雲端帳號或專案。請使用原帳號同步，收藏仍保留在本機。");
         }
         const checkpointKey = "sync:revision-v1:" + clientId + ":" + user.id;
@@ -3000,6 +3210,8 @@ window.animeUiReady = (async function () {
                         return renderSyncStatus("無法核對登入信箱。請重新核對登入。");
                     }
                     syncAccount = user;
+                    bookWaitForLogin = true;
+                    bookSyncNote = "";
                     return renderSyncStatus("已登入。請按「立即同步」核對收藏。");
                 }
                 codeField.value = "";
@@ -3019,6 +3231,8 @@ window.animeUiReady = (async function () {
                 renderSyncStatus("正在登出…");
                 if (!await submitAuthChange("logout",() => client.auth.signOut())) return;
                 syncAccount = null;
+                bookWaitForLogin = true;
+                bookSyncNote = "";
                 return renderSyncStatus("已登出。收藏仍在這台裝置。");
             }
             renderSyncStatus("正在核對本機與雲端版本…");
@@ -3089,6 +3303,13 @@ window.animeUiReady = (async function () {
     if (syncStandalone) {
         document.getElementById("v11-sync-code-guide").textContent = "主畫面 App 請用驗證碼登入。別點信中連結，以免開到其他瀏覽器。";
     }
+    window.addEventListener("anime:library-ready",()=>void refreshBookSync({schedule:true}));
+    window.addEventListener("anime:books-checkpoint",()=>void refreshBookSync());
+    window.addEventListener("anime:books-changed",()=>{
+        bookSyncNote = "";
+        void refreshBookSync({schedule:true});
+    });
+    document.addEventListener("visibilitychange",()=>{ if (!document.hidden) queueBookSync(); });
     syncUIReady = true;
     void showSyncLoginStatus(true);
     window.addEventListener("offline", () => renderSyncStatus());
@@ -3103,6 +3324,8 @@ window.animeUiReady = (async function () {
         // Another tab may have completed the email link, or signed out.
         pendingCodeLogin = null;
         if (event.newValue && !syncAccount) waitForManualSyncAfterLogin = true;
+        if (!event.newValue || !syncAccount) bookWaitForLogin = true;
+        if (syncAction === "books") document.getElementById("book-sync-conflict")?.close("cancel");
         if (syncAction === "logout" || syncAction === "code") activeAuthChange?.controller.abort();
         if (syncAction) queuedLoginCheck = true;
         else void showSyncLoginStatus();

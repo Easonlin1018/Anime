@@ -1459,6 +1459,12 @@
         };
     }
 
-    return {mount,clearDrafts,normalize,withoutCatalog,updates,publicationSummaries,readTrustedPublicCatalog,refresh,isbn13,monthlySpending,missingVolumes,decodeScanline,decodeBookPhoto,scanPhoto,
+    function editingBooks(panel) {
+        if ([...bookDrafts.values()].some(draft=>draft.forms?.some(form=>form.id))) return true;
+        return Boolean(panel && [...panel.querySelectorAll("[data-books-form]")].some(form =>
+            form.dataset.booksId || [...form.elements].some(changedControl)));
+    }
+
+    return {mount,clearDrafts,editingBooks,normalize,withoutCatalog,updates,publicationSummaries,readTrustedPublicCatalog,refresh,isbn13,monthlySpending,missingVolumes,decodeScanline,decodeBookPhoto,scanPhoto,
         preciseBookDate,publicationTable,parsePublicationResponse,parseNDL,lookupISBN};
 });

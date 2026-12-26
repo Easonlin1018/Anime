@@ -37,7 +37,16 @@
         modules.books.clearDrafts();
     }
     const db = window.LibraryStore.create(vault,modules,{writable:()=>!recovery(),
-        onChange:revision=>broadcast?.postMessage(revision),onReplacement:clearReplacedDrafts});
+        onChange(revision,{source,changed}) {
+            if (source === "cloud") {
+                if (changed && active && mode.tab === "books") draw();
+                if (changed) publicationChanged();
+                broadcast?.postMessage({cloud:revision,changed});
+            } else {
+                if (changed) window.dispatchEvent(new Event("anime:books-changed"));
+                broadcast?.postMessage(revision);
+            }
+        },onReplacement:clearReplacedDrafts});
     let broadcast;
     try { broadcast = new BroadcastChannel(window.LibraryStore.KEY); } catch { /* IDB still guards writes across tabs. */ }
     const mode = {tab:"feed",filter:"new",works:"library",selection:"",focusKey:"",search:"",kind:"all",budget:0,pick:"",count:10};
@@ -397,13 +406,14 @@
     }
 
     function showBadge(rows) {
-        const badge=document.querySelector(".lib-unread-badge");
-        if (!badge) return;
         const seen=new Set(data().read);
         const total=rows.filter(x=>!seen.has(x.id)).length;
-        badge.hidden=!total;
-        badge.textContent=total>99?"99+":total?String(total):"";
-        badge.parentElement.title=total ? "我的書房 · "+total+" 則未讀動態" : "我的書房";
+        for (const badge of document.querySelectorAll(".lib-unread-badge")) {
+            badge.hidden=!total;
+            badge.textContent=total>99?"99+":total?String(total):"";
+            const title = badge.closest("[data-tab]") ? "新動態" : "我的書房";
+            badge.parentElement.title=total ? title+" · "+total+" 則未讀動態" : title;
+        }
     }
     function privateSummary(row) {
         const score=row.rating ? "評分 "+row.rating+" / 10" : "";
@@ -693,9 +703,9 @@
         const previous = db.previous;
         pane.innerHTML = `<section class="lib-section">
             ${head("書房備份",button("tab","回新動態","feed","lib-quiet"))}
-            <p>書房的連結、想看清單、藏書、書籤、探索與好友只存於此裝置，不會隨主收藏同步。</p>
+            <p>書房備份包含整個書房。藏書、購書支出、缺冊目標及書籤可另行開啟雲端同步。想看清單、作品連結、提醒、探索和好友只保存在這台裝置。</p>
             <p class="lib-meta">換裝置前請分別匯出書房及主收藏。先在資料管理還原主收藏，再回來匯入書房。備份可能包含私人資料，請妥善保存。</p>
-            <div class="lib-actions">${button("download","下載書房備份","","lib-primary")}${button("visit","資料管理","data")}</div>
+            <div class="lib-actions">${button("download","下載書房備份","","lib-primary")}<button type="button" class="lib-btn" data-library-settings>書房同步</button></div>
             <article class="lib-card"><label>匯入書房備份<input type="file" accept=".json,application/json" data-library-file></label>
             <p class="lib-meta">選擇檔案後會先預覽。還原只替換書房資料，會保留前一次書房內容。</p>
             <div data-library-preview class="lib-stack" role="status" tabindex="-1"></div></article>
@@ -1078,8 +1088,17 @@
         section.querySelector("[data-lib-offline]").hidden=!visible || navigator.onLine;
         document.getElementById("v11-offline")?.toggleAttribute("data-lib-inline",visible);
     }
+    const appearanceButton = document.querySelector(".app-brand .appearance-launch");
+    const appearanceHome = appearanceButton?.parentElement;
+
+    function placeAppearanceButton(visible) {
+        const target = visible ? section.querySelector("[data-library-appearance]") : appearanceHome;
+        if (target && appearanceButton && appearanceButton.parentElement !== target) target.append(appearanceButton);
+    }
+
     async function visibility(visible) {
         offlineStatus(visible);
+        placeAppearanceButton(visible);
         if (visible === active && ready) return;
         active=visible;
         if (!visible) {
@@ -1096,15 +1115,30 @@
             stale=false;
             if (!active) return;
             ready=true;
+            window.dispatchEvent(new Event("anime:library-ready"));
             draw();
             void refresh();
         } catch(error) { showError(error); }
     }
 
-    section.innerHTML = `<header class="lib-hero"><div><span class="lib-kicker">個人圖書館</span>
-        <h2>我的書房</h2><p data-shelf-count></p><span data-lib-offline role="status" hidden>目前離線</span></div>${button("tab","備份","backup","lib-quiet")}</header>
+    section.setAttribute("aria-labelledby", "library-studio-title");
+    section.innerHTML = `<header class="lib-shell">
+        <div class="lib-context">
+            <button type="button" class="lib-btn lib-return" data-v11-go-to="anime"><span aria-hidden="true">←</span> 回主站</button>
+            <div class="lib-context-actions">
+                <button type="button" class="lib-btn lib-quiet" data-v11-go-to="data">資料管理</button>
+                <span data-library-appearance></span>
+            </div>
+        </div>
+        <div class="lib-hero"><div>
+            <h1 id="library-studio-title" tabindex="-1">我的書房</h1>
+            <p data-shelf-count></p>
+            <span data-lib-offline role="status" hidden>目前離線</span>
+            <button type="button" data-library-settings data-library-sync hidden></button>
+        </div>${button("tab","備份","backup","lib-quiet lib-shelf-backup")}</div>
         <nav class="lib-tabs" aria-label="書房">${tabs.map(([id,label,path])=>
-            `<button type="button" data-tab="${id}">${svg(path)}${label}</button>`).join("")}</nav>
+            `<button type="button" data-tab="${id}">${svg(path)}<span>${label}</span>${id==="feed"?'<span class="lib-unread-badge" aria-hidden="true" hidden></span>':""}</button>`).join("")}</nav>
+        </header>
         <p class="lib-status" data-library-status hidden role="alert"></p><div data-library-body></div>`;
     section.addEventListener("click",async event=>{
         const trigger = event.target.closest("button[data-tab],button[data-hub]");
@@ -1164,7 +1198,27 @@
             pane?.dispatchEvent(new Event("library-shelf-changed"));
         }
     }
-    if (broadcast) broadcast.onmessage=event=>{
+    if (broadcast) broadcast.onmessage=async event=>{
+        if (Number.isSafeInteger(event.data?.cloud)) {
+            // Metadata-only checks never invalidate a local editor or a backup preview.
+            if (!event.data.changed && !db.revision && event.data.cloud === 1) {
+                await db.load().catch(()=>{});
+            }
+            window.dispatchEvent(new Event("anime:books-checkpoint"));
+            if (!event.data.changed || event.data.cloud <= db.revision) return;
+            if (!active || mode.tab !== "books" || !modules.books.editingBooks(pane)) {
+                try {
+                    await db.load();
+                    if (active && mode.tab === "books") draw();
+                    publicationChanged();
+                    window.dispatchEvent(new Event("anime:books-checkpoint"));
+                    return;
+                } catch { /* Retain the existing view and surface the stale write guard. */ }
+            }
+            stale=true;
+            showError(Error("另一分頁已同步書房。請先記下未儲存的變更，再切頁回來。"));
+            return;
+        }
         if (Number.isSafeInteger(event.data?.replacedAt)) {
             clearReplacedDrafts(event.data.replacedAt);
             return;
@@ -1224,10 +1278,17 @@
         pendingView={tab:"backup",selection:""};
         window.navigateLibraryPage("library");
     });
-    window.LibraryStudio = {visibility,publicationChanged,observeBookSource};
+    window.LibraryStudio = {visibility,publicationChanged,observeBookSource,get ready(){return ready;},
+        cloud: {
+            cloudSnapshot:db.cloudSnapshot,
+            saveCloud:db.saveCloud,
+            canApply:()=>ready && !stale && !importPreview && !modules.books.editingBooks(active && mode.tab === "books" ? pane : null)
+        }
+    };
     try {
         await Promise.all([loadCache(),db.load(),modules.books.readTrustedPublicCatalog()]);
         ready=true;
+        window.dispatchEvent(new Event("anime:library-ready"));
         if (!section.hidden) { active=false;await visibility(true); }
         // Build the local projection even before a first visit, offline or paused.
         // Reuse the main keys, never seed an empty library or rewrite the shelf.

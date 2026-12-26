@@ -39,7 +39,7 @@ async function boot(page,context,seed = null,enter = true) {
             })
         }]}};
         await context.addInitScript(({responses,coverage})=>{
-            if (location.pathname!=="/Anime/") return;
+            if (!["/Anime/","/Anime/library/"].includes(location.pathname)) return;
             const native = window.fetch.bind(window);
             window.studioProbes = [];
             window.fetch = async function(uri,opts) {
@@ -149,7 +149,7 @@ test("verified sequel, source ranges, duration and manual links survive offline 
     const before = await stored(page);
     const notice = panel.locator("[data-notice]").filter({hasText:sequel.title});
     await expect(notice).toBeVisible({timeout:20000});
-    const indicator=entry(page).locator(".lib-unread-badge");
+    const indicator=tab(page,"feed").locator(".lib-unread-badge");
     await expect(indicator).toBeVisible();
     const unread=Number(await indicator.textContent());
     await notice.locator('[data-hub="save-later"]').click();
@@ -235,7 +235,7 @@ async function pressAtCenter(page, target, touch, scroll = true) {
 test("data status rows open sync and library from their visible values",async({page,context,hasTouch})=>{
     await boot(page,context,shelf(),false);
     const before = await stored(page);
-    const data = page.locator('button[data-v11-page="data"]').first();
+    const data = page.getByRole("button",{name:"資料管理",exact:true});
     for (const [width,height] of [[390,844],[320,500],[1024,768]]) {
         await page.setViewportSize({width,height});
         await data.click();
@@ -256,7 +256,7 @@ test("a rejected main import never covers immediate retry or follows the reader 
         const [file] = await Promise.all([page.waitForEvent("download"),button.click()]);
         return {name:"backup.json",mimeType:"application/json",buffer:require("node:fs").readFileSync(await file.path())};
     };
-    const data = page.locator('button[data-v11-page="data"]').first();
+    const data = page.getByRole("button",{name:"資料管理",exact:true});
     await data.click();
     const main = await download(page.locator("#v11-export"));
     await page.locator("[data-library-backup]").click();
@@ -334,7 +334,7 @@ test("a partial library archive cannot replace the shelf and a valid restore can
     const before=await stored(page);
     await hub(page,"save-later").click();
     await expect(panel.getByText("移出想看")).toBeVisible();
-    await page.locator('button[data-v11-page="data"]').first().click();
+    await page.getByRole("button",{name:"資料管理",exact:true}).click();
     await expect(page.locator("#v11-export")).toHaveText("匯出主收藏 JSON");
     await expect(page.getByText(/使用書房時，請另外備份/)).toBeVisible();
     await page.locator("[data-library-backup]").click();
@@ -449,7 +449,7 @@ function novelShelf() {
 
 async function stubBook(context,seed,link) {
     await context.addInitScript(({responses,pub,sourceId})=>{
-        if (location.pathname!=="/Anime/") return;
+        if (!["/Anime/","/Anime/library/"].includes(location.pathname)) return;
         const native=window.fetch.bind(window);
         const claim=value=>({rank:"normal",mainsnak:{snaktype:"value",datavalue:{value}}});
         const book={id:pub.qid,type:"item",sitelinks:responses.sitelinks,claims:{P31:[claim({id:"Q104213567"})],
@@ -642,7 +642,7 @@ for (const [change,hold] of [["delete","/api/edge/mappings"],["pause","/api/edge
 test("first library upgrade projects notices offline, reconnects automatically, and honors pause on later starts",async({page,context})=>{
     const seed=shelf();
     await context.addInitScript(()=>{
-        if (location.pathname!=="/Anime/") return;
+        if (!["/Anime/","/Anime/library/"].includes(location.pathname)) return;
         Object.defineProperty(navigator,"onLine",{configurable:true,get:()=>false});
     });
     const release=await boot(page,context,seed,false);
@@ -664,7 +664,7 @@ test("first library upgrade projects notices offline, reconnects automatically, 
     await expect(hub(page,"refresh")).toBeHidden();
     // Remove only the disposable public cache so the paused check cannot pass due to freshness.
     await page.evaluate(()=>animeStorageVault.update(LibraryStore.CACHE,()=>({entries:[],sources:[],guides:[]})));
-    await page.locator("button[data-v11-page=anime]").first().click();
+    await page.getByRole("button",{name:"回主站",exact:true}).click();
     await page.reload({waitUntil:"domcontentloaded"});
     await appReady(page,release);
     await expect(entry(page).locator(".lib-unread-badge")).toBeVisible();
@@ -721,7 +721,7 @@ test("a verified novel and its Taiwan edition appear in the anime center, includ
             await link.scrollIntoViewIfNeeded();
             await link.click({trial:true});
             await expect(link).toHaveAttribute("href","https://mangabaka.org/about/data-license");
-            await page.locator('button[data-v11-page="anime"]').first().click();
+            await page.getByRole("button",{name:"回主站",exact:true}).click();
             await expect(page.locator("#v11-offline")).toBeVisible();
         }
         expect(await stored(page)).toEqual(before);
@@ -732,7 +732,7 @@ test("a withdrawn original stays withdrawn when an older tab finishes later, eve
     const {seed,link}=novelShelf();
     const qid=publication.qid, sourceId=String(link.node.id);
     const lookup=async (p,older)=>p.addInitScript(({qid,sourceId,older})=>{
-        if (location.pathname!=="/Anime/") return;
+        if (!["/Anime/","/Anime/library/"].includes(location.pathname)) return;
         const native=window.fetch.bind(window);
         window.fetch=async (uri,opts)=>{
             const url=new URL(uri instanceof Request ? uri.url : uri,location.href);

@@ -168,7 +168,7 @@ test("a private copy draft survives the current tab, switching books and Back fr
     await save(page);
     await expect(form(page).getByRole("status")).toContainText("這筆書架作品已變更");
     expect(await archive(page)).toEqual(committed);
-    await page.locator('button[data-v11-page="anime"]').first().click();
+    await page.getByRole("button",{name:"回主站",exact:true}).click();
     await page.locator('button[data-v11-page="library"]').first().click();
     await expect(title(page)).not.toHaveValue("替換前尚未儲存的藏書");
     await expect(item(page)).toHaveValue(options[1]);
@@ -267,7 +267,7 @@ test("an equivalent restore in another tab clears a parked copy draft without Br
     const before = await archive(page);
 
     await fillCopy(page,"離開前的私人草稿");
-    await page.locator('button[data-v11-page="anime"]').first().click();
+    await page.getByRole("button",{name:"回主站",exact:true}).click();
     await expect(pane(page)).toHaveCount(0);
 
     const other = await context.newPage();

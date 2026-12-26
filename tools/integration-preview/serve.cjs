@@ -53,6 +53,8 @@ function buildPreview() {
     }
     add(base,read("index.html"));
     add(base + "index.html", files[base].body);
+    add(base + "library/",read("library/index.html"));
+    add(base + "library/index.html",files[base + "library/"].body);
     add(base + "sw.js",worker);
     add(base + "icons/app-icon.svg",read("icons/app-icon.svg"));
     const integrity = Object.fromEntries(Object.entries(hashes).filter(([file]) => file.endsWith(".js"))
@@ -125,7 +127,7 @@ function respond(preview, method, url) {
     const workerRelease = url.search.match(/^\?v=(series-storage-integration-[1-9]\d*)$/u)?.[1];
     const supportedWorkerVersion = workerRelease && Object.hasOwn(preview.files, "/Anime/releases/" + workerRelease + "/index.html");
     if (url.search && !(workerRequest && supportedWorkerVersion)) return {status:404,headers,body:null};
-    if (url.pathname === "/Anime") return {status:308,headers:{...headers,Location:"/Anime/"},body:null};
+    if (url.pathname === "/Anime" || url.pathname === "/Anime/library") return {status:308,headers:{...headers,Location:url.pathname+"/"},body:null};
     const asset = Object.hasOwn(preview.files,url.pathname) ? preview.files[url.pathname] : null;
     if (!asset) return {status:404,headers,body:null};
     headers["Content-Type"] = asset.type;
@@ -136,8 +138,12 @@ function respond(preview, method, url) {
             .replace("worker-src 'self'", "worker-src 'none'") + "; sandbox allow-scripts"
         : null;
     const currentShellHtml = url.pathname === `/Anime/releases/${preview.release}/index.html`;
+    // Only the verified app shell may anchor its paths at the same app root
+    // while moving between /Anime/ and /Anime/library/. Keep audit pages isolated.
+    const shellPolicy = appPolicy.replace("base-uri 'none'", "base-uri " + url.origin + "/Anime/");
     headers["Content-Security-Policy"] = auditPolicy || (workerRequest ? workerPolicy
-        : url.pathname === "/" ? initializerPolicy : currentShellHtml || entryPaths.includes(url.pathname) ? appPolicy : browserPolicy);
+        : url.pathname === "/" ? initializerPolicy : currentShellHtml ? shellPolicy
+        : entryPaths.includes(url.pathname) ? appPolicy : browserPolicy);
     if (asset.type.startsWith("text/html")) headers["Content-Disposition"] = "inline";
     if (/\/fixture(?:-six|-relations)?\.json$/u.test(url.pathname)) {
         headers["Content-Disposition"] = 'attachment; filename="anime-integration-synthetic.json"';

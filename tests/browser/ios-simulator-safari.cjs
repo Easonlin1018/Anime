@@ -1021,7 +1021,7 @@ const studioTab = name => `${studio} .lib-tabs [data-tab="${name}"]`;
 async function openStudio(safari) {
     await safari.domClick(nav("library"),"open My Library from the main navigation",true);
     await waitFor("My Library ready",() => safari.js(`
-        const heading = document.querySelector("#library-studio h2");
+        const heading = document.querySelector("#library-studio h1, #library-studio h2");
         const panel = document.querySelector("#library-studio [data-panel]");
         return heading?.textContent === "我的書房" && Boolean(panel?.getClientRects().length);
     `),15_000);

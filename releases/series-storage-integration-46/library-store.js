@@ -67,6 +67,8 @@
             const replacedAt = record.replacedAt === undefined ? 0 : record.replacedAt;
             if (!Number.isSafeInteger(replacedAt) || replacedAt < 0 || replacedAt > record.revision) error();
             const state = {schema:SCHEMA,revision:record.revision,replacedAt,data:normalize(record.data)};
+            // Opaque to local reading and backups. Validate this checkpoint only when syncing.
+            if (Object.hasOwn(record,"cloud")) state.cloud = record.cloud;
             if (record.previous !== undefined) {
                 const {data,savedAt} = record.previous ?? {};
                 if (typeof savedAt !== "string" || !Number.isFinite(Date.parse(savedAt))) error();
@@ -93,7 +95,7 @@
             if (!current || !sections.includes(section)) error();
             return copy(current.data[section]);
         }
-        function commit(job) {
+        function commit(job,source) {
             const action = async () => {
                 if (!writable()) throw Error("本機資料仍待修復，書房暫停寫入。");
                 const result = await vault.update(KEY,stored => {
@@ -101,11 +103,15 @@
                     const live = read(stored);
                     if (!current || live.revision !== current.revision || live.replacedAt !== current.replacedAt || !same(live.data,current.data)) conflict();
                     const next = job(live);
-                    if (!Number.isSafeInteger(live.revision + 1)) error();
-                    return {...next,schema:SCHEMA,revision:live.revision+1};
+                    // Only changes to user data invalidate backup previews and editors.
+                    const metadataOnly = source === "cloud" && live.revision && same(next.data,live.data);
+                    const revision = metadataOnly ? live.revision : live.revision + 1;
+                    if (!Number.isSafeInteger(revision)) error();
+                    return {...live,...next,schema:SCHEMA,revision};
                 });
+                const changed = !same(current.data.books,result.data.books);
                 adopt(result);
-                try { onChange(current.revision); } catch { /* The write is already committed. */ }
+                try { onChange(current.revision,{source,changed}); } catch { /* The write is already committed. */ }
                 return current.revision;
             };
             const done = queue.then(action);
@@ -157,7 +163,38 @@
                 return {data:live.previous.data,replacedAt:live.revision+1,previous:{savedAt:new Date().toISOString(),data:live.data}};
             });
         }
-        return {load,save,state,preview,backup,restore,undo,
+        async function cloudSnapshot() {
+            await queue;
+            const live = read(await vault.get(KEY));
+            if (!current || live.revision !== current.revision || !same(live.data,current.data)) conflict();
+            return {revision:live.revision,books:copy(live.data.books),checkpoint:live.cloud};
+        }
+        // Compare both versions in one IDB transaction. A cloud response cannot
+        // overwrite an edit, restore, pause or different account made during a request.
+        function saveCloud(snapshot,checkpoint,rows,guard) {
+            return commit(live=>{
+                if (live.revision !== snapshot.revision || !same(live.cloud,snapshot.checkpoint)) conflict();
+                guard();
+                let data = live.data;
+                if (rows) {
+                    const books = {...live.data.books};
+                    for (const section of ["copies","bookmarks","ranges"]) {
+                        const remaining = new Map(rows[section].map(row=>[row.id,row]));
+                        const next = [];
+                        for (const row of books[section]) {
+                            if (!remaining.has(row.id)) continue;
+                            next.push(remaining.get(row.id));
+                            remaining.delete(row.id);
+                        }
+                        books[section] = next.concat([...remaining.values()]);
+                    }
+                    data = {...data,books:modules.books.normalize(books)};
+                    checkSize(data);
+                }
+                return {data,cloud:copy(checkpoint)};
+            },"cloud");
+        }
+        return {load,save,state,preview,backup,restore,undo,cloudSnapshot,saveCloud,
             get revision(){return current?.revision;},get previous(){return current?.previous?.savedAt;}};
     }
     return {create,KEY,CACHE,SCHEMA};
