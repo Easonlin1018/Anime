@@ -18,9 +18,7 @@ proofInput.addEventListener("change",async () => {
     finally { proofInput.disabled = false; proofInput.value = ""; }
 });
 void publicProof.read().then(showProof,error => { proofStatus.textContent = error.message; })
-    // The evidence status above Prepare can wrap to several lines. A pointer
-    // released after that layout change would miss the button it pressed.
-    .finally(() => { proofInput.disabled = false; prepare.disabled = false; });
+    .finally(() => { proofInput.disabled = false; });
 
 async function withDeadline(promise, delay) {
     let timer;
@@ -106,3 +104,5 @@ prepare.addEventListener("click",async () => {
         prepare.disabled = false;
     }
 });
+// Optional evidence is below both controls so a slow lookup cannot delay or move them.
+prepare.disabled = false;

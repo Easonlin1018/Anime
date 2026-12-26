@@ -255,22 +255,24 @@ test("offline preparation retains same-origin access to a private preview's runt
         server.listen(0,"127.0.0.1");
         try {
             await once(server,"listening");
-            // Hold only the optional evidence lookup, so the first tap cannot
-            // race a status line change above the offline preparation control.
+            // Never resolve the optional evidence lookup. First tap and offline
+            // launch must work independently of this unrelated cache.
             await page.addInitScript(() => {
                 if (location.pathname !== "/") return;
                 const has = caches.has.bind(caches);
-                const ready = new Promise(resolve => { window.finishEvidenceLookup = resolve; });
-                caches.has = async key => { await ready; return has(key); };
+                caches.has = key => key === window.AnimePreviewProviderEvidence?.cacheName
+                    ? new Promise(() => {}) : has(key);
             });
             await page.goto(`http://127.0.0.1:${server.address().port}/`,{ waitUntil:"domcontentloaded" });
-            await expect(page.locator("#prepare")).toBeDisabled();
-            await page.evaluate(() => window.finishEvidenceLookup());
+            const optionalEvidence = page.locator("#provider-evidence");
+            await expect(optionalEvidence).toBeDisabled();
+            await expect(page.locator("#prepare")).toBeEnabled();
             await page.locator("#prepare").click();
             const status = page.locator("#status");
             await expect(status).toContainText(/離線資源已就緒|離線資源不完整/u,{ timeout:55_000 });
             await expect(status).toContainText("離線資源已就緒",{ timeout:1000 });
             await expect(page.locator("#open-app")).toBeVisible();
+            await expect(optionalEvidence).toBeDisabled();
             expect(authenticated).toEqual(runtimeFiles);
             await page.locator("#open-app").click();
             await appReady(page,preview.release);
