@@ -114,6 +114,7 @@
             await verify();
             guard(apply);
             if (upload) {
+                S.checkUploadText(payload);
                 const pending = prior && prior.expected === remote.revision && S.equal(prior.local,local) &&
                     S.equal(prior.payload,payload) ? prior :
                     {expected:remote.revision,local,payload,mutation:crypto.randomUUID()};

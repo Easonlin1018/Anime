@@ -14,7 +14,7 @@ const READY_URL = releaseUrl(".shell-ready");
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
     "vendor/supabase-2.120.1.js": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246",
-    "index.html": "7e80722074686a9d9863fa58dcb1d3dfbb1a9e4a5641166364c323def3853684",
+    "index.html": "95fa8cdd8a684f2309be52a694e65b6f721ca24d8edc6eb8de7fc9774c2daa2c",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "1d35ee0f0c37e687610202b92418a86b5e31fea49a9e00a748f67f2d104509ce",
     "v11-ui.js": "c316c12a406c795935681134a03b3922c19b3889e1e3a81a9f1d55620441a602",
@@ -25,8 +25,8 @@ const SHELL_HASHES = {
     "library-sources.js": "3eb0566c31cfddfc8dad7d5ef7ce6f1c2b16a8b68a7839924514925c2da55036",
     "library-store.js": "a2ff69bf3d87cfe28f19d2744704b1b78dac8f6a9597582ee5299bfef15ee4fe",
     "library-books.js": "24ed07a79b9f17cf6db9788e3487c168a653a96985a5e5c86602ed4d120be532",
-    "library-sync.js": "32d29a8850317428678df5a070ac4c97f8e89d460c125ac171037f07cb6e3617",
-    "library-cloud.js": "bb7fd5e941630f346d9fbc4431799c8defcafe9f4630288566e2336d77ba497a",
+    "library-sync.js": "3760ab7acd1957cacb2649e6100ec2dfde70ef25a21475c6ad22b6a33203c060",
+    "library-cloud.js": "c53e21b4eadf75e3fdee5b0223bea75da9f3f254eb57ca560230c622af592e82",
     "library-reader.js": "0b9394233b7389cf2922b952613a2848c8d20d119f15544a6600aaad2b991a87",
     "library-explore.js": "87490c14e76375821935dcb8777fdf3c53862e0c4bc70712a92aebe652b8f295",
     "library-studio.js": "9f4437c1ad1a541fc96d6e9d9a988e17579efd92d58282b050691aac250ee83e"

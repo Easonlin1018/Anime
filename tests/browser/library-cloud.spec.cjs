@@ -289,3 +289,38 @@ test("Consent, faults, lost replies, pause and a switched account never silently
         expect(errors).toEqual([]);
     } finally {await server.close();}
 });
+
+test("An imported note unsupported by jsonb remains local with an actionable warning until corrected",async({browser})=>{
+    test.setTimeout(80000);
+    const server=await database();
+    try {
+        const {page,errors}=await launch(browser,server,{width:320,height:500});
+        await addPair(page);
+        await shelf(page).getByRole("button",{name:"備份",exact:true}).tap();
+        const file=page.waitForEvent("download");
+        await shelf(page).locator('[data-hub="download"]').tap();
+        const backup=JSON.parse(readFileSync(await (await file).path(),"utf8"));
+        const broken="原樣\u0000保存";
+        backup.data.books.bookmarks[0].note=broken;
+        await page.locator("[data-library-file]").setInputFiles({name:"book-shelf.json",mimeType:"application/json",
+            buffer:Buffer.from(JSON.stringify(backup))});
+        page.once("dialog",d=>d.accept());
+        await page.locator('[data-hub="restore"]').tap();
+        await expect(page.locator('[data-hub="undo"]')).toBeVisible();
+        await settings(page);
+        page.once("dialog",d=>d.accept());
+        await now(page).tap();
+        await expect(notice(page)).toContainText("「紅茶時間」的書籤筆記");
+        await expect(notice(page)).toContainText("本機原文已保留");
+        expect(await server.inspect()).toBeUndefined();
+        expect((await snapshot(page)).checkpoint).toBeUndefined();
+        expect((await books(page)).bookmarks[0].note).toBe(broken);
+        await back(page);
+        await edit(page,"bookmarks",{note:"📚 繼續看"},true);
+        await enable(page);
+        const row=await server.inspect();
+        expect(row.revision).toBe(1);
+        expect(row.payload.bookmarks[0].note).toBe("📚 繼續看");
+        expect(errors).toEqual([]);
+    } finally {await server.close();}
+});

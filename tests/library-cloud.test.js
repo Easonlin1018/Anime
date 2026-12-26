@@ -256,3 +256,25 @@ test("Inline preview checkpoints migrate atomically. A detached checkpoint never
     assert.equal(x.writes.length,1);
     assert.deepEqual(x.row.payload.deleted.copies,[]);
 });
+
+test("Invalid imported text stays editable and exportable without a pending upload, and emoji round-trip",async()=>{
+    const x=await fixture();
+    await x.save([copy("origin")]);
+    await x.run();
+    const original=structuredClone(x.row);
+    const bookmark={id:"note",title:"舊書房",region:"TW",edition:"一般版",position:"page",location:"4"};
+    const change=note=>x.db.save("books",{...x.db.state("books"),bookmarks:[{...bookmark,note}]});
+    for (const bad of ["a\u0000b","x\ud800y","\udc00"]) {
+        await change(bad);
+        await assert.rejects(x.run({automatic:true}),/「舊書房」的書籤筆記/);
+        assert.deepEqual(x.row,original);
+        assert.equal(x.vault.cloud.pending,null);
+        assert.equal(x.db.preview(JSON.stringify(x.db.backup())).data.books.bookmarks[0].note,bad);
+        assert.equal((await x.display()).dirty,true);
+    }
+    await change("📚 讀到花開 🌸");
+    assert.equal(await x.run({automatic:true}),"uploaded");
+    assert.equal(x.row.payload.bookmarks[0].note,"📚 讀到花開 🌸");
+    assert.equal(x.row.revision,2);
+    assert.equal(x.writes.length,2);
+});

@@ -169,18 +169,25 @@ final class HomeScreenTests: XCTestCase {
             offline = try await standaloneContent(in: candidates, screenshot: "07-offline-web-app-missing-content")
         }
         let offlineShell = webLabel(containing: verified, in: offline)
-        XCTAssertTrue(offlineShell.waitForExistence(timeout: 30))
-        print("ANIME_QA_OFFLINE \(offlineShell.label)")
+        let shellVerified = offlineShell.waitForExistence(timeout: 30)
+        if !shellVerified {
+            attach("07-offline-shell-not-verified")
+        }
+        let verifiedOffline = try XCTUnwrap(shellVerified ? offlineShell : nil, offline.debugDescription)
+        print("ANIME_QA_OFFLINE \(verifiedOffline.label)")
         if requireFirstWindow { print("ANIME_QA_FIRST_WINDOW_OFFLINE") }
         if homeScreenHasLibraryRoute {
             try verifyLibraryRoom(in: offline)
             print("ANIME_QA_LIBRARY_OFFLINE \(homeScreenExpectedRelease)")
             attach("09-offline-library")
-            try tapLibraryControl("備份", in: offline)
-            XCTAssertTrue(offline.webViews.firstMatch.buttons["下載書房備份"].firstMatch.waitForExistence(timeout: 15))
+            try tapLibraryControl("備份", in: offline, centered: true)
+            try verifyLibraryGesture("backup", in: offline)
+            let backup = offline.webViews.firstMatch.buttons["下載書房備份"].firstMatch
+            _ = try XCTUnwrap(backup.waitForExistence(timeout: 15) ? backup : nil, offline.debugDescription)
             try verifyLibraryRoute("/Anime/library/", in: offline)
             print("ANIME_QA_LIBRARY_BACKUP_OFFLINE")
-            try tapLibraryControl("回主站", in: offline)
+            try tapLibraryControl("回主站", in: offline, centered: true)
+            try verifyLibraryGesture("backup/return", in: offline)
             try verifyLibraryRoute("/Anime/", in: offline)
             print("ANIME_QA_LIBRARY_RETURN_TO_MAIN_OFFLINE")
         }
@@ -217,11 +224,33 @@ final class HomeScreenTests: XCTestCase {
     }
 
     @MainActor
-    private func tapLibraryControl(_ title: String, in app: XCUIApplication) throws {
-        let button = app.webViews.firstMatch.buttons[title].firstMatch
+    private func tapLibraryControl(_ title: String, in app: XCUIApplication, centered: Bool = false) throws {
+        let web = app.webViews.firstMatch
+        let button = web.buttons[title].firstMatch
         _ = try XCTUnwrap(button.waitForExistence(timeout: 15) && button.isEnabled && button.isHittable
             ? button : nil, app.debugDescription)
-        button.tap()
+        if centered {
+            // A foreground standalone WebView can expose a correct AX frame
+            // even when XCTest cannot deliver the element's activation point.
+            let frame = button.frame
+            let webFrame = web.frame
+            let center = CGPoint(x: frame.midX, y: frame.midY)
+            guard !frame.isEmpty, webFrame.intersection(app.frame).contains(center) else {
+                XCTFail("The \(title) button center is outside the visible web app.")
+                throw NSError(domain: "AnimeHomeScreenQA", code: 1)
+            }
+            web.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: center.x - webFrame.minX, dy: center.y - webFrame.minY)).tap()
+        } else {
+            button.tap()
+        }
+    }
+
+    @MainActor
+    private func verifyLibraryGesture(_ sequence: String, in app: XCUIApplication) throws {
+        let receipt = app.webViews.firstMatch.staticTexts["QA library tap " + sequence].firstMatch
+        _ = try XCTUnwrap(receipt.waitForExistence(timeout: 10) ? receipt : nil, app.debugDescription)
+        print("ANIME_QA_LIBRARY_GESTURE \(receipt.label)")
     }
 
     @MainActor

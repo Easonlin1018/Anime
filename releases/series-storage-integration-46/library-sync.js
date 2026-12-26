@@ -86,6 +86,25 @@
         return result;
     }
 
+    // JSON backups are lossless, but PostgreSQL jsonb cannot represent NUL or
+    // an unpaired UTF-16 surrogate. Keep the original editable and exportable.
+    function checkUploadText(payload) {
+        const unsupported = /[\u0000\uD800-\uDFFF]/u;
+        for (const section of sections) {
+            for (const row of payload[section]) {
+                for (const [key,value] of Object.entries(row)) {
+                    if (typeof value !== "string" || !unsupported.test(value)) continue;
+                    const label = fieldLabels[key] ?? "識別碼";
+                    const name = unsupported.test(row.title) ? sectionLabels[section] : "「" + Array.from(row.title).slice(0,24).join("") + "」";
+                    throw Error("藏書同步資料不可含空字元或不完整的文字。請檢查" + name + "的" + label + "，本機原文已保留。");
+                }
+            }
+            if (payload.deleted[section].some(id => unsupported.test(id))) {
+                throw Error("藏書同步資料不可含無效的刪除識別碼。請先備份書房，本機紀錄已保留。");
+            }
+        }
+    }
+
     function equal(a,b) {
         const left = validate(a), right = validate(b);
         return JSON.stringify(left) === JSON.stringify(right);
@@ -170,5 +189,5 @@
         return {payload:conflicts.length ? null : validate(payload),conflicts};
     }
 
-    return {empty,validate,project,merge,equal};
+    return {empty,validate,project,checkUploadText,merge,equal};
 });
