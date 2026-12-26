@@ -82,7 +82,7 @@ control.listen(43278,host);
 if (acceptSync) {
     const { installSyncProbe } = require("./sync-probe.cjs");
     const isolated = { ...preview, files:{ ...preview.files,
-        "/Anime/sync-config.js":{ ...config, body:config.body + ";(" + installSyncProbe.toString() + ")(true);\n" }
+        "/Anime/sync-config.js":{ ...config, body:config.body + ";(" + installSyncProbe.toString() + ")(true,true);\n" }
     } };
     createServer((request,response) => {
         const url = new URL(request.url,"http://" + host);

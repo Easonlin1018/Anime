@@ -2,7 +2,7 @@
 // request. No real account is used and no write is accepted.
 "use strict";
 
-function installSyncProbe(nativePrompt = false) {
+function installSyncProbe(nativePrompt = false, waitForBusyFrame = false) {
     if (location.hostname !== "127.0.0.1" || window.ANIME_SYNC_CONFIG || window.simSyncProbe) {
         throw Error("Not an isolated preview");
     }
@@ -18,6 +18,19 @@ function installSyncProbe(nativePrompt = false) {
             if (url.pathname === "/rest/v1/anime_tracker_payloads" && url.searchParams.get("user_id") === "eq." + user.id) {
                 probe.reads++;
                 if (!nativePrompt) await new Promise(resolve => probe.resolve = resolve);
+                if (waitForBusyFrame) {
+                    // A same-turn reply can open Safari's modal while XCTest
+                    // is still delivering the touch. Let WebKit paint the
+                    // product's actual busy state before returning this read.
+                    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+                    const action = document.querySelector('[data-sync="sync"]');
+                    const status = document.getElementById("v11-sync-status");
+                    if (!action?.disabled || !action.innerText.includes("同步中") ||
+                        !status?.innerText.includes("正在核對") || probe.confirmations) {
+                        probe.unexpected++;
+                        throw Error("Missing first sync busy state");
+                    }
+                }
                 return Response.json([]);
             }
         }

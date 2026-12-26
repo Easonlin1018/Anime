@@ -191,10 +191,22 @@ final class HomeScreenTests: XCTestCase {
     @MainActor
     private func verifyStandaloneEmail(in app: XCUIApplication) throws {
         let page = app.webViews.firstMatch
+        let ready = webLabel(containing: "QA data ready", in: app)
+        _ = try XCTUnwrap(ready.waitForExistence(timeout: 25) ? ready : nil, app.debugDescription)
         let data = page.buttons["資料管理"].firstMatch
+        XCTAssertTrue(data.isEnabled && data.isHittable, app.debugDescription)
         data.tap()
+        let gesture = webLabel(containing: "QA data touchstart/touchend/click", in: app)
         let entry = page.buttons["前往雲端同步"].firstMatch
-        _ = try XCTUnwrap(entry.waitForExistence(timeout: 10) ? entry : nil, app.debugDescription)
+        guard gesture.waitForExistence(timeout: 10) && entry.waitForExistence(timeout: 10) else {
+            attach("06a-data-entry-failed")
+            let state = webLabel(containing: "QA data ", in: app)
+            print("ANIME_QA_DATA_FAILURE \(state.exists ? state.label : "no page signal")")
+            XCTFail(app.debugDescription)
+            return
+        }
+        XCTAssertEqual(gesture.label, "QA data touchstart/touchend/click")
+        print("ANIME_QA_DATA_TAP \(gesture.label)")
         entry.tap()
         let unsigned = webLabel(containing: "尚未登入", in: app)
         _ = try XCTUnwrap(unsigned.waitForExistence(timeout: 10) ? unsigned : nil, app.debugDescription)
@@ -276,10 +288,16 @@ final class HomeScreenTests: XCTestCase {
         XCTAssertTrue(sync.isHittable, safari.debugDescription)
         attach("10-Safari-sync-action")
         sync.tap()
-        let cancel = safari.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "取消"])).firstMatch
-        _ = try XCTUnwrap(cancel.waitForExistence(timeout: 15) ? cancel : nil, safari.debugDescription)
+        let message = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
+                                  "要開始同步嗎", "local@example.invalid")
+        let prompt = safari.descendants(matching: .any).matching(message).firstMatch
+        _ = try XCTUnwrap(prompt.waitForExistence(timeout: 20) ? prompt : nil, safari.debugDescription)
+        let cancel = safari.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "取消"])).element
+        _ = try XCTUnwrap(cancel.waitForExistence(timeout: 15) && cancel.isHittable ? cancel : nil, safari.debugDescription)
         attach("11-Safari-first-sync-prompt")
         cancel.tap()
+        XCTAssertTrue(prompt.waitForNonExistence(timeout: 10), safari.debugDescription)
+        print("ANIME_QA_SAFARI_FIRST_PROMPT_CLOSED")
         let result = webLabel(containing: "已取消首次同步", in: safari)
         _ = try XCTUnwrap(result.waitForExistence(timeout: 15) ? result : nil, safari.debugDescription)
         let proof = webLabel(containing: "QA sync tap: trusted, 1 read, 0 writes, unbound", in: safari)
