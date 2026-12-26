@@ -130,56 +130,69 @@ class Safari {
         await this.domClick(selector,"no WebDriver click reached control after three attempts");
     }
 
-    // On iOS the restored scroll position and Safari toolbar can move a
-    // control after WebDriver has calculated its tap coordinates. Wait for
-    // two matching hit tests. An acknowledged command can also deliver its
-    // DOM event later, so never click again after any page activation.
+    // Restored scroll and Safari's toolbar can shift a control. Two stable
+    // hit tests precede a short tap inside its padding, away from selectable
+    // text. A failed transport or a click on anything else must stop the test.
     async clickWhenStable(selector) {
-        let previous;
         for (let attempt = 1; attempt <= 2; attempt++) {
+            let previous;
             const target = await waitFor("stable hit target " + selector, async () => {
                 const sample = await this.js(`
                     const node = document.querySelector(arguments[0]);
                     if (document.querySelector("dialog[open]")) throw Error("Unexpected open dialog");
                     if (!node || node.disabled || !node.getClientRects().length) return null;
                     const rect = node.getBoundingClientRect();
-                    const x = rect.x + rect.width/2, y = rect.y + rect.height/2;
+                    const x = Math.round(rect.left + rect.width/2);
+                    const inset = Math.min(8,rect.height/4);
+                    const y = Math.round(arguments[1] === 1 ? rect.bottom-inset : rect.top+inset);
                     if (!node.contains(document.elementFromPoint(x,y))) {
                         node.scrollIntoView({block:"center",behavior:"instant"});
                         return null;
                     }
-                    return [x, y, scrollY, visualViewport?.offsetTop, visualViewport?.height];
-                `,selector);
+                    return [x, y, scrollY, window.visualViewport?.offsetTop, window.visualViewport?.height];
+                `,selector,attempt);
                 const stable = sample && JSON.stringify(previous) === JSON.stringify(sample);
                 previous = sample;
                 return stable && sample;
             },8_000);
-            if (attempt === 1) {
-                await this.js(`
-                    const node = document.querySelector(arguments[0]);
+            const [x,y] = target;
+            const activation = await this.js(`
+                const [selector,x,y,attempt] = arguments;
+                const node = document.querySelector(selector);
+                if (!node?.contains(document.elementFromPoint(x,y)) || node.disabled)
+                    throw Error("Target moved before tap: " + selector);
+                if (attempt === 1) {
                     window.simSafariHit = null;
                     document.addEventListener("click", event => {
                         window.simSafariHit = node.contains(event.target)
                             ? event.isTrusted ? "trusted" : "untrusted"
                             : "miss";
                     },{once:true,capture:true});
-                `,selector);
-            }
-            const element = await this.element(selector);
-            let activation = await this.js("return window.simSafariHit;");
-            if (!activation) {
-                await this.command(element + "/click","POST",{});
-                for (let poll = 0; poll < 12 && !activation; poll++) {
+                }
+                return window.simSafariHit;
+            `,selector,x,y,attempt);
+            let delivered = activation;
+            if (!delivered) {
+                await this.command("/actions","POST",{actions:[{
+                    type:"pointer",id:"sync-pointer",parameters:{pointerType:"mouse"},
+                    actions:[
+                        {type:"pointerMove",origin:"viewport",x,y,duration:0},
+                        {type:"pointerDown",button:0},
+                        {type:"pause",duration:45},
+                        {type:"pointerUp",button:0}
+                    ]
+                }]});
+                // An acknowledged WebDriver request may precede the DOM event.
+                for (let poll = 0; poll < 12 && !delivered; poll++) {
                     await delay(125);
-                    activation = await this.js("return window.simSafariHit;");
+                    delivered = await this.js("return window.simSafariHit;");
                 }
             }
-            report.interactions.push({ selector, method:"WebDriver click", target, activation, attempt });
-            if (activation) {
-                assert.equal(activation,"trusted","Expected a native click on " + selector);
+            report.interactions.push({ selector, method:"WebDriver actions", target, activation:delivered, attempt });
+            if (delivered) {
+                assert.equal(delivered,"trusted","Expected a native click on " + selector);
                 return;
             }
-            previous = null;
         }
         throw Error("WebDriver sent no click to " + selector);
     }
@@ -1389,13 +1402,31 @@ async function acceptSyncEntry(safari) {
     const status = '#v11-sync-status';
     const before = await storage(safari);
     const mediaBefore = await studioCollection(safari);
-    await safari.clickWhenStable(nav("data"));
+    const restorePoints = () => safari.asyncJs(async keys => {
+        const result = [];
+        for (const key of keys) {
+            const record = await window.animeStorageVault.get(key);
+            if (record == null) throw Error("Missing restore point");
+            const body = new TextEncoder().encode(JSON.stringify(record));
+            result.push(Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",body))));
+        }
+        return result;
+    },before.keys);
+    const pointsBefore = await restorePoints();
+    const openData = async () => {
+        await safari.clickWhenStable(nav("data"));
+        await waitFor("active Data Management and visible sync link", () => safari.js(`
+            return document.querySelector(arguments[0])?.getAttribute("aria-current") === "page" &&
+                document.querySelector(arguments[1])?.getClientRects().length > 0;
+        `,nav("data"),destination));
+    };
+    await openData();
     await safari.clickWhenStable(destination);
     await waitFor("unconfigured sync status", () => safari.js(`
         return document.querySelector("#v11-sync-status")?.innerText.includes("尚未設定雲端同步")
             && document.querySelector("#v11-sync-controls").getClientRects().length > 0;
     `));
-    await safari.clickWhenStable(nav("data"));
+    await openData();
     await safari.js("(" + installSyncProbe.toString() + ")();");
     await safari.clickWhenStable(destination);
     await waitFor("visible sync action after account verification",() => safari.js(`
@@ -1428,10 +1459,12 @@ async function acceptSyncEntry(safari) {
     assert.equal(trusted,1);
     assert.deepEqual(await storage(safari),before);
     assert.deepEqual(await studioCollection(safari),mediaBefore);
+    assert.deepEqual(await restorePoints(),pointsBefore);
     assert.equal(await safari.asyncJs(async () => Boolean(await window.animeStorageVault.get("sync:local-library-v1"))),false);
     await screenshot(safari,"07-sync-cancelled");
     await safari.js('localStorage.removeItem("sb-mobile-sync-auth-token");');
-    return {...stats,account:"isolated SDK replay",unconfiguredVisible:true,inFlightVisible:true,unchanged:true,unbound:true};
+    return {...stats,account:"isolated SDK replay",unconfiguredVisible:true,inFlightVisible:true,
+        unchanged:true,restorePointsVerified:pointsBefore.length,unbound:true};
 }
 
 async function startSafariDriver() {

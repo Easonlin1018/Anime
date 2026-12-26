@@ -977,10 +977,77 @@
         "lateReadGuard": true,
         "unchangedOnCancel": true,
         "undo": true
+      },
+      "browser": {
+        "status": "passed",
+        "productSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+        "checkoutSha": "7d47c19cd8be2b31fee4b62830797c51c4fc13fe",
+        "productBytesEqual": true,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/51871603204",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/51871603204/artifacts/17882563842",
+        "passed": 600,
+        "total": 600,
+        "skipped": 0,
+        "flaky": 0,
+        "byProject": {
+          "chromium": 150,
+          "chromium-touch": 150,
+          "firefox": 150,
+          "webkit-mobile": 150
+        },
+        "playwright": "Version 1.65.2"
+      },
+      "serviceWorkerUpgrade": {
+        "status": "passed",
+        "productSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+        "checkoutSha": "7d47c19cd8be2b31fee4b62830797c51c4fc13fe",
+        "productBytesEqual": true,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/51871603204",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/51871603204/artifacts/17882563842",
+        "passed": 50,
+        "total": 50,
+        "engine": "edge",
+        "version": "159.0.4402.72",
+        "upgradeFrom": [
+          44,
+          45
+        ],
+        "interruptedInstall": true,
+        "verifiedOfflineData": true
+      },
+      "webCloud": {
+        "status": "passed",
+        "productSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+        "checkoutSha": "7d47c19cd8be2b31fee4b62830797c51c4fc13fe",
+        "productBytesEqual": true,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/51871603204",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/51871603204/artifacts/17882563842",
+        "sha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+        "passed": 600,
+        "total": 600,
+        "packageArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/51871603204/artifacts/17881723901",
+        "resourcesVerified": 18,
+        "releaseTree": "9a49ecf8133b1be32f629782e345387780da63d5",
+        "nodePassed": 816,
+        "upgradePassed": 50,
+        "quotaVerified": true,
+        "posterScenarios": 5,
+        "settingsPassed": 10,
+        "runtimeProof": "兩次隔離打包的首頁、worker、圖示及全部 15 個發行資源逐檔與 git blob SHA-256 相符。工具修正只涉及兩項測試。"
+      },
+      "webRerun": {
+        "previousArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/51868921777/artifacts/17882070591",
+        "previousPassed": 598,
+        "previousTotal": 600,
+        "checkoutSha": "7d47c19cd8be2b31fee4b62830797c51c4fc13fe",
+        "localRetest": 16,
+        "independentRetest": 2,
+        "sentinel": "01a24b97-153e-7322-acae-f1d798c92423",
+        "scope": "Firefox 離線重開與書房備份重新選檔。原有資料與還原檢查保留，增加斷線、Service Worker 與快取狀態驗證。"
       }
     },
     "pendingAcceptance": [
-      "核對本版本完整 Web、iPhone 模擬器 Safari 及主畫面工作。",
+      "同版 iPhone 模擬器 Safari、主畫面安裝與離線重開仍在重測。",
       "原實體 iPhone 的收信、首次同步與分級站收件，鍵盤、VoiceOver、相機、系統分享和檔案存取未驗。"
     ],
     "contributors": {
@@ -993,7 +1060,8 @@
     },
     "testSourceCommits": {
       "ios": "7905f833ce0b2470cd042740ccabdf8642b52088",
-      "upgrade": "42b3b59fe01fc3c8b6243906157bcd7beb045d21"
+      "upgrade": "42b3b59fe01fc3c8b6243906157bcd7beb045d21",
+      "web": "7d47c19cd8be2b31fee4b62830797c51c4fc13fe"
     },
     "releaseTree": "9a49ecf8133b1be32f629782e345387780da63d5",
     "acceptanceCheckout": "bb90cdc8282a4cecb800a29d60ad78702d534935",

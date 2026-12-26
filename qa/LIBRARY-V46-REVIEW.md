@@ -80,3 +80,16 @@
 [Safari 同步操作](../tests/browser/ios-simulator-safari.cjs) 在兩次連續讀到穩定位置及命中目標後才送出點擊，確認事件送達。若點到其他按鈕、出現其他對話框或操作結果不明就停止。同步流程要求可信點擊一次、讀取一次、取消後零寫入、未綁定、原有收藏與書房不變。兩種瀏覽器均測了正常操作和延後送達，隔離測試共 12/12 通過。這組本機結果與 Apple 模擬器結果分開計算。
 
 兩份模擬器工作流程允許額外兩個瀏覽器測試檔及此驗收文件的差異。仍須確認產品為祖先提交，從原提交另建工作樹、檢查版本資源雜湊，並核對模擬器實際執行的產品與首個路徑。
+
+## 完整重測
+
+- [四組瀏覽器完整重測](https://github.com/Easonlin1018/Anime/actions/runs/51871603204/artifacts/17882563842) 在工具 `7d47c19cd8be2b31fee4b62830797c51c4fc13fe` 通過 600/600。Chromium 桌面、Chromium 觸控、Firefox 及行動 WebKit 各 150 項。報告沒有略過、不穩定或失敗的案例。Edge 50/50 升級、五項封面儲存、十項設定與備份均通過。配額不足後回復原值、大型匯入、過大檔案拒絕、離線重開及撤銷後的作品和歷史均已核對。
+- 在行動 WebKit 另測六個點擊時序情境。若阻擋、誤中其他按鈕、收到非可信事件或傳輸錯誤，檢查會停止。事件延後送達時只送出一次。模擬原生提示吃掉第一次點擊時，只有在網頁尚未收到事件的情況下再試。
+- [主畫面第二輪](https://github.com/Easonlin1018/Anime/actions/runs/51868921748/artifacts/17882671714) 在全新模擬器依舊沒有取得首頁標題。這次本機服務只記錄了首頁，XCTest 顯示 Safari 仍在載入且原生起始頁卡片尚在，該輪截圖未成功輸出。
+- [Safari 更換主機](https://github.com/Easonlin1018/Anime/actions/runs/51873457893/artifacts/17882284167) 鎖定產品與工具 `73c5b16f14ff213935e0308ff0fadb156a718471`。Intel 模擬器在作業系統資料遷移階段啟動逾時，未操作網站。
+- [驗收調整 `bd87d1be9bd2e08e96df8176f6fa78986282fd42`](https://github.com/Easonlin1018/Anime/commit/bd87d1be9bd2e08e96df8176f6fa78986282fd42) 只在首次導覽前處理原生 Safari 自訂起始頁卡片，限制在該卡片內的關閉按鈕，沿用 40 秒標題門檻。新增伺服器回應完成或中斷紀錄，可另選 Intel 主機。仍驗證首頁雜湊、第一次路徑、快取、原生安裝、獨立開啟與關站後重開。
+- [Safari 送出點擊但進入文字選取](https://github.com/Easonlin1018/Anime/actions/runs/51874368073/artifacts/17883801093) 的 11 項已通過，最後從「我的書房」進入資料管理時，兩次座標一致，網頁都未收到點擊。截圖顯示「資料」反白及複製選單。未進入同步前就失敗。此後改在按鈕內避開字形的位置使用明確的短按手勢，並核對「資料管理」的作用中狀態和同步入口。仍要求可信點擊，加驗 3 個還原點在取消前後的內容摘要。兩種引擎的本機觸控驗證 12/12，含模擬延遲送達。另以完整同步檢查測試 402 與 320 寬，4/4 通過。
+
+### 歷史對照
+
+- v7 固定為 `6a102a42fb0a4194acba6a6fec389c6490dd86fc`。[Safari 準備離線資源逾時](https://github.com/Easonlin1018/Anime/actions/runs/51868921826/artifacts/17880743934)，再由[另一台主機](https://github.com/Easonlin1018/Anime/actions/runs/51873457893/artifacts/17883002225)通過 HTTPS、版本與資源檢查。v7 主畫面[第一輪](https://github.com/Easonlin1018/Anime/actions/runs/51868921748/artifacts/17882537139)在獨立模式未取得驗證標籤，[第二輪](https://github.com/Easonlin1018/Anime/actions/runs/51868921748/artifacts/17881479957)完成安裝、獨立開啟及停止服務後重開。這些結果單獨保留，均不計入 v46。
