@@ -240,10 +240,14 @@ test("a partial library archive cannot replace the shelf and a valid restore can
     await page.setViewportSize({width:320,height:500});
     const field = panel.locator("[data-library-file]");
     const preview = panel.locator("[data-library-preview]");
-    const importFile = async content => {
-        // A user can tap the field at the bottom edge while the result is still off screen.
+    const touch = await page.evaluate(()=>navigator.maxTouchPoints > 0);
+    const importFile = async (content, retry=false) => {
+        // Desktop: click the chooser, then retry by keyboard instead of
+        // synthesizing two rapid clicks at identical coordinates. Touch uses two taps.
+        if (retry && !touch) await field.focus();
         await field.evaluate(input => input.scrollIntoView({block:"end",behavior:"instant"}));
-        const [picker] = await Promise.all([page.waitForEvent("filechooser"),field.click()]);
+        const activate = () => touch ? field.tap() : retry ? field.press("Enter") : field.click();
+        const [picker] = await Promise.all([page.waitForEvent("filechooser",{timeout:15000}),activate()]);
         await page.evaluate(() => showToast("已儲存。",15000,{pageOnly:true}));
         await expect(page.locator("#toast-box")).toBeVisible();
         await picker.setFiles({name:"library-backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(content))});
@@ -266,7 +270,7 @@ test("a partial library archive cannot replace the shelf and a valid restore can
     await expect(hub(page,"restore")).toHaveCount(0);
     const good=structuredClone(saved);
     good.data.hub.saved=[];
-    await importFile(good);
+    await importFile(good,true);
     await expect(preview).toContainText("想看 0 部");
     await expect(field).toHaveValue(/library-backup\.json$/);
     await expect(preview).toBeFocused();

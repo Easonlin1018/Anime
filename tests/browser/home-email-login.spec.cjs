@@ -360,9 +360,18 @@ test("confirming a Home Screen backup syncs the original collection and leaves t
         expect(JSON.stringify(remote)).not.toContain("317.75");
         expect(await page.evaluate(()=>[emailProbe.writes,emailProbe.unexpected])).toEqual([1,0]);
         expect(await copies()).toEqual(saved);
+        // Firefox routes bypass native worker navigation. Go offline before
+        // removing the test's external-request guard so no service can be reached.
         await home.setOffline(true);
+        await home.unrouteAll({behavior:"wait"});
         await page.reload();
         await expect(status).toContainText("離線");
+        const offline=await page.evaluate(async()=>({
+            online:navigator.onLine,
+            controller:new URL(navigator.serviceWorker.controller.scriptURL).pathname,
+            shell:(await window.AnimeLiveCategoryAudit.version()).verified
+        }));
+        expect(offline).toEqual({online:false,controller:"/Anime/sw.js",shell:true});
         expect(await copies()).toEqual(saved);
         expect(await page.evaluate(k=>localStorage.getItem(k),V.STORAGE_KEY)).toBe(before);
     }finally{await home.close();}
