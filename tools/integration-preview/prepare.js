@@ -104,3 +104,5 @@ prepare.addEventListener("click",async () => {
         prepare.disabled = false;
     }
 });
+// Optional evidence is below both controls so a slow lookup cannot delay or move them.
+prepare.disabled = false;

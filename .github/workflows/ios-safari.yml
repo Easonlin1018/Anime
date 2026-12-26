@@ -8,6 +8,10 @@ on:
       - 'IOS.md'
   workflow_dispatch:
     inputs:
+      macos_26:
+        description: Run with the same Xcode and simulator on macOS 26
+        type: boolean
+        default: false
       apple_silicon:
         description: Use the Home Screen simulator host for the candidate
         type: boolean
@@ -24,7 +28,7 @@ jobs:
   safari:
     name: MobileSafari (${{ matrix.label }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 24
+    timeout-minutes: 38
     strategy:
       fail-fast: false
       matrix:
@@ -33,7 +37,7 @@ jobs:
             label: candidate
             # Prefer the Home Screen host for pull requests. The Intel simulator
             # remains available via manual dispatch for a second environment.
-            runner: ${{ (github.event_name == 'pull_request' || inputs.apple_silicon) && 'macos-15' || 'macos-15-intel' }}
+            runner: ${{ inputs.macos_26 && 'macos-26' || (github.event_name == 'pull_request' || inputs.apple_silicon) && 'macos-15' || 'macos-15-intel' }}
           - target: hosted-v7
             label: hosted v7 reference
             runner: macos-26
@@ -54,7 +58,8 @@ jobs:
         if: matrix.target == 'candidate'
         shell: bash
         run: |
-          test "$(uname -m)" = "${{ matrix.runner == 'macos-15' && 'arm64' || 'x86_64' }}"
+          printf 'ANIME_SIMULATOR_IOS=26.2\n' >> "$GITHUB_ENV"
+          test "$(uname -m)" = "${{ matrix.runner == 'macos-15-intel' && 'x86_64' || 'arm64' }}"
           printf 'DEVELOPER_DIR=%s\n' /Applications/Xcode_26.3.app/Contents/Developer >> "$GITHUB_ENV"
       - name: Record the Safari simulator toolchain
         shell: bash
@@ -72,20 +77,31 @@ jobs:
             git diff --quiet "$recorded_sha" "$ANIME_EXPECTED_SHA" -- . \
               ':(exclude).github/workflows/ios-safari.yml' ':(exclude)tests/browser/ios-simulator-safari.cjs' \
               ':(exclude).github/workflows/ios-pwa-home-screen.yml' ':(exclude)tests/browser/integration-acceptance.spec.cjs' \
+              ':(exclude)tests/browser/home-email-login.spec.cjs' ':(exclude)tests/browser/library-studio.spec.cjs' \
+              ':(exclude)qa/LIBRARY-V46-REVIEW.md' \
               ':(exclude)tests/ios-pwa' ':(exclude)HANDOFF.md' ':(exclude)qa/handoff-state.json'; then
             preview_worktree="$RUNNER_TEMP/anime-safari-product"
             git worktree add --detach "$preview_worktree" "$recorded_sha"
             node "$preview_worktree/scripts/update-shell-hashes.cjs" --check
             printf 'ANIME_SAFARI_PREVIEW_WORKTREE=%s\nANIME_SAFARI_PREVIEW_SHA=%s\n' "$preview_worktree" "$recorded_sha" >> "$GITHUB_ENV"
           fi
+      - name: Prepare the native Safari tap test
+        if: matrix.target == 'candidate'
+        run: HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
       - name: Enable Apple WebDriver
         shell: bash
         run: |
           mkdir -p "$ANIME_SAFARI_RESULTS"
           sudo /usr/bin/safaridriver --enable 2>&1 | tee "$ANIME_SAFARI_RESULTS/safaridriver-enable.log"
       - name: Operate MobileSafari on iPhone Simulator
-        timeout-minutes: 20
+        timeout-minutes: 32
         run: node tests/browser/ios-simulator-safari.cjs
+      - name: Export native sync screenshots
+        if: always() && matrix.target == 'candidate'
+        run: |
+          if [ -d "$ANIME_SAFARI_RESULTS/SafariSync.xcresult" ]; then
+            xcrun xcresulttool export attachments --path "$ANIME_SAFARI_RESULTS/SafariSync.xcresult" --output-path "$ANIME_SAFARI_RESULTS/native-attachments"
+          fi
       - name: Save simulator evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

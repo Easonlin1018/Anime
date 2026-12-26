@@ -156,7 +156,12 @@ function runtime(list = [legacy()], options = {}) {
         const checkpoints = new Map();
         const pending = new Map();
         trace.pendingSync = pending;
+        context.window.LibraryStore = require(appSourcePath("library-store.js"));
         context.window.animeStorageVault = {
+            getMany:async keys => {
+                assert.deepEqual(keys,["library-studio-v1","sync:library-studio-v1"]);
+                return options.shelfOwner ? [{revision:1},{owner:options.shelfOwner}] : [undefined,undefined];
+            },
             get:async key => {
                 if (key === "sync:local-library-v1") return {origin:"https://example.invalid",userId:"synthetic-user"};
                 return key.endsWith(":pending") ? pending.get(key) : checkpoints.get(key) ?? {revision:0,payload:null};
@@ -802,3 +807,12 @@ for (const phase of ["before debounce", "while awaiting cloud auth"]) {
         });
     }
 }
+
+test("main auto-sync cannot claim a shelf owned by another login, even if the inline checkpoint is absent",async()=>{
+    const run=runtime([legacy()],{enableSync:true,shelfOwner:{origin:"https://example.invalid",userId:"other-reader"}});
+    assert.equal(run.api.confirmAnimeWatching("local-101"),true);
+    await run.flushSync();
+    assert.equal(run.trace.uploads.length,0);
+    assert.equal(run.trace.checkpoints.length,0);
+    assert.match(run.syncStatus.textContent,/其他雲端帳號/);
+});

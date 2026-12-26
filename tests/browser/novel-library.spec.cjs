@@ -85,7 +85,8 @@ async function prepare(page,context,{holdOlder = false,library} = {}) {
             const language = url.searchParams.get("language");
             const ids = url.searchParams.get("ids")?.split("|") || [];
             const props = url.searchParams.get("props")?.split("|") || [];
-            fixture.calls.push({method,action,query,language,ids,props});
+            const sitefilter=url.searchParams.get("sitefilter");
+            fixture.calls.push({method,action,query,language,ids,props,sitefilter});
             if (method !== "GET") throw Error("Unexpected Wikidata method " + method);
             if (action === "wbsearchentities") {
                 if (query === failed) return Response.json({error:{info:"Fixture unavailable"}},{status:503});
@@ -100,13 +101,15 @@ async function prepare(page,context,{holdOlder = false,library} = {}) {
                 });
             }
             if (action === "wbgetentities") {
-                if (props.includes("sitelinks") && fixture.pauseVolume) {
+                const volume=props.includes("sitelinks") && sitefilter==="jawiki";
+                if (volume && fixture.pauseVolume) {
                     fixture.pending=true;
                     await olderGate;
                 }
-                if (props.includes("sitelinks") && fixture.failVolume) return new Response(null,{status:503});
+                if (volume && fixture.failVolume) return new Response(null,{status:503});
                 for (const id of ids) {
                     const claim = entities[id]?.claims?.P2635?.[0];
+                    if (props.includes("sitelinks") && entities[id]) entities[id].sitelinks ||= {};
                     if (claim) claim.mainsnak.datavalue.value = {amount:"+"+(fixture.nextCount || 7),unit:"http://www.wikidata.org/entity/Q1238720"};
                 }
                 return Response.json({
@@ -372,8 +375,16 @@ test("stored novels check published volumes automatically, keeping personal fiel
     await expect(info).toContainText("未讀 4 卷");
     const state = await snapshot(page);
     expect(novels(state)[0]).toMatchObject({currentVolume:3,totalVolumes:15,notes:"仍在讀第三卷",rating:8,title:"只在自己書架上的名稱"});
-    const lookups = () => page.evaluate(()=>window.novelCatalogFixture.calls.filter(call=>call.props?.includes("sitelinks")));
-    expect(await lookups()).toEqual([expect.objectContaining({ids:[novel.id],query:null})]);
+    // The shelf checks Japanese volumes. My Library independently checks
+    // Chinese publication links. Assert the exact multiset, including late calls.
+    const lookups = () => page.evaluate(async()=>{
+        await navigator.locks.request("anime-library-source-check",()=>{});
+        return window.novelCatalogFixture.calls.filter(call=>call.props?.includes("sitelinks"))
+            .sort((a,b)=>String(a.sitefilter).localeCompare(String(b.sitefilter)));
+    });
+    const source = sitefilter=>expect.objectContaining({action:"wbgetentities",ids:[novel.id],query:null,sitefilter,method:"GET"});
+    const volumes=source("jawiki"), editions=source("zhwiki");
+    await expect.poll(lookups,{timeout:12000}).toEqual([volumes,editions]);
     await collection(page).locator("[data-open-work]").click();
     const form = page.locator("#v11-detail-body .cross-media-generic-form");
     await expect(form.locator("[data-volume-detail]")).toContainText("日版已出 7 卷");
@@ -388,12 +399,14 @@ test("stored novels check published volumes automatically, keeping personal fiel
     await expect(info).toContainText("已出 9 卷");
     await expect(form.locator("[data-volume-detail]")).toContainText("未讀 6 卷");
     await expect(form.locator('[name="notes"]')).toHaveValue("這段還沒送出");
-    expect((await lookups()).length).toBe(2);
+    // No Chinese page in this fixture. Its missing-link retry is due again after seven hours.
+    await expect.poll(lookups).toEqual([volumes,volumes,editions,editions]);
     expect(await snapshot(page)).toEqual(state);
     await page.evaluate(()=>{window.novelCatalogFixture.failVolume=true;const now=Date.now;Date.now=()=>now()+7*3600_000;
         window.dispatchEvent(new Event("online"));});
     await expect(info).toContainText("上次查到");
     await expect(info).toContainText("已出 9 卷");
+    await expect.poll(lookups).toEqual([volumes,volumes,volumes,editions,editions,editions]);
     expect(await snapshot(page)).toEqual(state);
     await page.evaluate(()=>{const now=Date.now;Date.now=()=>now()-14*3600_000;});
 });

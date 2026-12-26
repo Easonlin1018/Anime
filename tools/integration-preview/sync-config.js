@@ -32,6 +32,7 @@ async function categoryAuditVersion() {
     const appRoot = new URL("/Anime/",location.href);
     const registration = await workers?.getRegistration(appRoot.href).catch(() => null);
     const cached = await categoryAuditCache();
+    const workerReply = cached ? cached.error ? "error" : "report" : controller ? "unanswered" : "uncontrolled";
     const shell = document.querySelector('meta[name="anime-shell-release"]')?.content || null;
     const ui = document.documentElement.dataset.animeUiRelease || null;
     const cacheVersion = cached?.cacheVersion || document.documentElement.dataset.swCacheVersion || null;
@@ -62,7 +63,7 @@ async function categoryAuditVersion() {
     return { shell, ui, revision:integrationAuditBuild.revision, controller:controller?.scriptURL || null, cacheVersion, cacheNames:cached?.cacheNames || [],
         registration:{active:registration?.active?.state || null, waiting:registration?.waiting?.state || null,
             installing:registration?.installing?.state || null},
-        loadedScriptUrls:runtimeScripts.map(script => script.src), assets, errors, verified:errors.length === 0 };
+        loadedScriptUrls:runtimeScripts.map(script => script.src), workerReply, assets, errors, verified:errors.length === 0 };
 }
 
 async function snapshotLiveCategoryAudit() {
@@ -115,6 +116,10 @@ document.addEventListener("DOMContentLoaded", () => {
             const version = await categoryAuditVersion();
             status.textContent = version.verified ? `正在運行 ${version.shell} · 快取及 JS 已驗證`
                 : `正在運行 ${version.shell || "未知版本"} · 更新待確認，請開啟稽核查看`;
+            if (!version.verified && window.__ANIME_QA_HOME_SHELL_AUDIT__ === true) {
+                const count = version.assets.filter(asset => asset.status === "verified").length;
+                status.textContent += ` · QA worker: ${version.workerReply} · ${count}/${version.assets.length} 資源`;
+            }
         } catch {
             status.textContent = "無法驗證目前運行版本，請從驗收首頁開啟 App";
         }

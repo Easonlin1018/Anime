@@ -21,7 +21,7 @@
     <meta name="theme-color" content="#0f172a">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/app-icon.svg" type="image/svg+xml">
-    <meta name="anime-startup-release" content="series-storage-integration-45">
+    <meta name="anime-startup-release" content="series-storage-integration-46">
     <style>
         :root { color-scheme: dark; }
         body {
@@ -63,29 +63,26 @@
         const script = new URL("sw.js", scope);
         script.searchParams.set("v", startupRelease);
 
-        function auditWorker(worker) {
-            return new Promise((resolve, reject) => {
+        function auditWorker(worker, signal, waitMs) {
+            return new Promise(resolve => {
                 const channel = new MessageChannel();
-                const timeout = setTimeout(() => {
-                    channel.port1.close();
-                    reject(new Error("無法確認網站版本。請關閉本站其他分頁與主畫面 App，再重新開啟。"));
-                }, 2000);
-                channel.port1.onmessage = event => {
+                const finish = audit => {
                     clearTimeout(timeout);
+                    signal.removeEventListener("abort", cancel);
                     channel.port1.close();
-                    resolve(event.data);
+                    resolve(audit);
                 };
+                const cancel = () => finish(null);
+                const timeout = setTimeout(cancel, waitMs);
+                signal.addEventListener("abort", cancel, { once:true });
+                channel.port1.onmessage = event => finish(event.data);
                 try {
                     worker.postMessage({ type:"GET_ACTIVE_SHELL_AUDIT" }, [channel.port2]);
-                } catch (error) {
-                    clearTimeout(timeout);
-                    channel.port1.close();
-                    reject(error);
-                }
+                } catch { cancel(); }
             });
         }
 
-        async function prepareRelease(signal) {
+        async function prepareRelease(signal, onFirstInstall) {
             const workers = navigator.serviceWorker;
             if (!workers) throw new Error("此瀏覽器目前無法啟用離線功能。請在 Safari、Chrome 或 Edge 開啟網站。");
             const registered = await workers.getRegistration(scope.href);
@@ -95,18 +92,29 @@
             const registration = registered?.scope === scope.href && existingUrl?.origin === script.origin
                 && existingUrl.pathname === script.pathname
                 ? registered : await workers.register(script.href, { scope:scope.href, updateViaCache:"none" });
+            if (signal.aborted) return;
+            // Only a new installer for this exact scope and version gets extra time.
+            // An unresponsive active worker or an older update keeps the usual limit.
+            const firstInstall = !workers.controller && !registration.active &&
+                registration.scope === scope.href && registration.installing?.scriptURL === script.href;
+            if (firstInstall) onFirstInstall();
             if (registration.active || !registration.installing) {
                 void registration.update().catch(() => {});
             }
-            let audited;
+            let otherReleaseWorker;
             while (!signal.aborted) {
                 const active = registration.active;
-                if (active?.state === "activated" && active !== audited) {
-                    audited = active;
-                    const audit = await auditWorker(active).catch(() => null);
-                    if (audit?.release === startupRelease) {
-                        if (audit.verified === true && audit.cacheVersion === "anime-tracker-v11-" + startupRelease) return;
-                        throw new Error("網站資源下載未完成，請確認連線後再試。");
+                // WebKit can leave a second tab's active worker marked "activating".
+                // Only its own successful audit can open the verified shell.
+                if (active && active !== otherReleaseWorker) {
+                    const audit = await auditWorker(active, signal, firstInstall ? 8000 : 4000);
+                    if (signal.aborted) return;
+                    if (registration.active === active) {
+                        if (audit?.release === startupRelease) {
+                            if (audit.verified === true && audit.cacheVersion === "anime-tracker-v11-" + startupRelease) return true;
+                            throw new Error("網站資源下載未完成，請確認連線後再試。");
+                        }
+                        if (typeof audit?.release === "string") otherReleaseWorker = active;
                     }
                 }
                 if (registration.waiting && workers.controller) {
@@ -123,11 +131,31 @@
             statusMessage.textContent = "正在開啟 Anime Tracker…";
             retryButton.hidden = true;
             const timeout = new AbortController();
+            const start = performance.now();
+            let deadline = start + 15000;
+            const onFirstInstall = () => {
+                if (timeout.signal.aborted || performance.now() >= deadline) return;
+                deadline = start + 32000;
+                statusMessage.textContent = "首次開啟，正在下載並檢查離線檔案…";
+            };
+            const timeoutError = new Error("網站下載逾時，請確認連線後再試。");
             let timer;
             try {
-                await Promise.race([prepareRelease(timeout.signal), new Promise((_, reject) => {
-                    timer = setTimeout(() => reject(new Error("網站下載逾時，請確認連線後再試。")), 15000);
-                })]);
+                const expiry = new Promise((_, reject) => {
+                    const expire = () => {
+                        const remaining = deadline - performance.now();
+                        if (remaining > 0) {
+                            timer = setTimeout(expire, remaining);
+                            return;
+                        }
+                        reject(timeoutError);
+                        timeout.abort();
+                    };
+                    timer = setTimeout(expire, deadline - start);
+                });
+                const prepared = await Promise.race([prepareRelease(timeout.signal, onFirstInstall), expiry]);
+                if (timeout.signal.aborted || performance.now() >= deadline) throw timeoutError;
+                if (!prepared) return;
                 if (sessionStorage.getItem(attemptKey) === startupRelease) {
                     throw new Error("網站未能開啟，請重試。");
                 }

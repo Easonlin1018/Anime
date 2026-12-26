@@ -20,7 +20,7 @@ test("backup verification counts IDs, tombstones, history and works without chan
     const result = V.verifyAnimeBackup(raw);
     assert.equal(result.valid, true);
     assert.deepEqual(result.preview, {
-        format:"完整備份", schemaVersion:11, exportedAt:time, animeCount:3,
+        format:"部分備份", schemaVersion:11, exportedAt:time, animeCount:3,
         distinctIdCount:1, missingIdCount:1, duplicateIdCount:1, tombstoneCount:1,
         hasWorks:true, hasWatchHistory:true, workCount:1, mangaCount:0, mangaHistoryCount:0,
         overrideCount:0, historyCount:1, requiresEmptyConfirmation:false
@@ -257,4 +257,153 @@ test("series projection leaves four insufficient provider claims unconfirmed wit
     assert.deepEqual(loaded.watchHistory,history);
     assert.deepEqual(loaded,preProjection);
     assert.deepEqual(backup,original);
+});
+
+test("a missing export section is never interpreted as an explicit reset, including after preview", () => {
+    const read = {id:"reading-keep",workId:"w1",deltaChapters:3,timestamp:time};
+    const current = {animeList:[oldAnime],watchHistory:[oldEvent],mangaReadHistory:[read],
+        eventOverrides:{first:{venue:"場館"}},eventAnimeOverrides:{second:["a"]},
+        preferences:{showDetails:true},settings:{filters:{year:"2026"}},reminders:{one:true}};
+    const archive = V.createBackup({animeList:[oldAnime]});
+    const replacements = {watchHistory:"watchHistory",[V.MANGA_HISTORY_KEY]:"mangaReadHistory",
+        eventOverrides:"eventOverrides",eventAnimeOverrides:"eventAnimeOverrides",preferences:"preferences",
+        settings:"settings",reminders:"reminders"};
+    const snapshot = structuredClone(current);
+    for (const [key,target] of Object.entries(replacements)) {
+        const damaged = structuredClone(archive);
+        delete damaged[key];
+        const inspected = V.validateBackup(JSON.stringify(damaged));
+        assert.equal(inspected.valid,true,key);
+        for (const file of [damaged,inspected.normalized,JSON.stringify(inspected.normalized)]) {
+            const replaced = V.importBackup(current,file,"replace");
+            assert.deepEqual(replaced[target],current[target],key);
+        }
+        assert.equal(inspected.preview.format,"部分備份",key);
+        assert.ok(inspected.missing.length > 0);
+        assert.deepEqual(V.verifyAnimeBackup(damaged).missing,inspected.missing);
+        assert.deepEqual(V.importBackup(current,damaged,"merge")[target],current[target],key);
+        const reset = V.importBackup(current,archive,"replace");
+        assert.deepEqual(reset[target],archive[key],key);
+    }
+    assert.deepEqual(V.validateBackup(archive).missing,[]);
+    assert.equal(V.validateBackup(archive).preview.format,"完整備份");
+    assert.deepEqual(current,snapshot);
+});
+
+test("legacy anime-only replacement retains the book library and never revives a removed anime", () => {
+    const linked = {...oldAnime,mediaType:"anime"};
+    const authored = {workId:"kept",title:"自己的書名",titleManuallyEdited:true,
+        mediaEntries:[linked,{id:"volume",title:"漫畫",mediaType:"manga",notes:"手寫",relationLocked:true},
+            {id:"novel",title:"小說",mediaType:"novel",currentVolume:2}]};
+    const current = {animeList:[oldAnime],works:[authored],watchHistory:[oldEvent]};
+    const fresh = {...oldAnime,id:10082,title:"另一部"};
+    for (const file of [[fresh],{[V.STORAGE_KEY]:JSON.stringify([fresh])}]) {
+        const result = V.importBackup(current,V.validateBackup(file).normalized,"replace");
+        const book = result.works.find(item=>item.workId === "kept");
+        assert.deepEqual(result.animeList.map(item=>item.id),[fresh.id]);
+        assert.equal(book.title,"自己的書名");
+        assert.deepEqual(book.mediaEntries.map(entry=>entry.id),["volume","novel"]);
+        assert.equal(book.mediaEntries[0].relationLocked,true);
+        assert.equal(book.mediaEntries[0].notes,"手寫");
+        assert.equal(book.mediaEntries[1].currentVolume,2);
+        assert.deepEqual(result.watchHistory,[oldEvent]);
+    }
+});
+
+test("wrong types in protected object sections cannot be downgraded into an empty reset", () => {
+    const file = V.createBackup({animeList:[oldAnime]});
+    for (const field of ["eventOverrides","eventAnimeOverrides","settings","preferences","reminders"]) {
+        for (const bad of [null,false,"wrong",[]]) {
+            const damaged = {...file,[field]:bad};
+            assert.equal(V.validateBackup(damaged).valid,false,field);
+            assert.throws(()=>V.importBackup({animeList:[]},damaged,"replace"));
+        }
+    }
+});
+
+test("a partial replacement cannot inherit another work's book links or viewing history by reusing a local ID", () => {
+    for (const seed of [9800003,9800331]) {
+        const anime = (origin,extra={}) => V.migrateAnime({id:"same-"+seed,title:"同名",source:"anilist",
+            sourceId:String(origin),anilistId:origin,updatedAt:time,createdAt:time,...extra},time);
+        const original = anime(seed);
+        const manga = {id:"owned-"+seed,title:"手動連結",mediaType:"manga",notes:"保留",relationLocked:true};
+        const work = V.normalizeWork({workId:"manual-"+seed,mediaEntries:[{...original,mediaType:"anime"},manga]},time);
+        const current = {animeList:[original],works:[work],watchHistory:[{...oldEvent,animeId:original.id}]};
+        const before = structuredClone(current);
+        for (const file of [[anime(seed+1)], [anime(seed+1,{workId:work.workId})],
+            [anime(seed+1,{anilistId:seed})], [anime(seed),anime(seed+1)],
+            [anime(seed+1,{id:"unrelated-"+seed,workId:work.workId})]]) {
+            assert.throws(()=>V.importBackup(current,file,"replace"),/身分|衝突/u);
+        }
+        const same = V.importBackup(current,[anime(seed,{title:"自訂名"})],"replace");
+        assert.equal(same.works[0].workId,work.workId);
+        assert.deepEqual(same.works[0].mediaEntries.map(item=>item.id),[original.id,manga.id]);
+        assert.equal(same.works[0].mediaEntries[1].notes,"保留");
+        assert.deepEqual(same.watchHistory,current.watchHistory);
+        const full = V.createBackup({animeList:[anime(seed+1)]});
+        assert.deepEqual(V.importBackup(current,full,"replace").watchHistory,[]);
+        assert.deepEqual(current,before);
+    }
+});
+
+test("a damaged work tree or contradicting mirrors cannot be validated as a complete archive", () => {
+    const manga = {id:"m-b",mediaType:"manga",title:"子項目",note:"原文",updatedAt:time,createdAt:time};
+    const work = {workId:"group-b",title:"自訂作品名",titleManuallyEdited:true,mediaEntries:[manga],updatedAt:time,createdAt:time};
+    const current = {animeList:[oldAnime],works:[work],watchHistory:[oldEvent]};
+    const full = V.createBackup(current,{preserveStoredRecords:true});
+    for (const damage of [
+        file=>{delete file.works[0].mediaEntries;},file=>{file.works=[];},
+        file=>{file.works[0].mediaEntries=[];},file=>{file.mediaEntries[0].workId="other";},
+        file=>{file.mediaEntries[0].note="conflict";},file=>{file[V.HISTORY_KEY]=[];}
+    ]) {
+        const file = structuredClone(full);
+        damage(file);
+        assert.equal(V.verifyAnimeBackup(file).valid,false,damage.toString());
+        assert.equal(V.validateBackup(file).valid,false,damage.toString());
+        for (const mode of ["replace","merge"]) assert.throws(()=>V.importBackup(current,file,mode),undefined,damage.toString());
+    }
+    const reordered = obj=>Object.fromEntries(Object.entries(obj).reverse());
+    const equivalent = {...full,[V.HISTORY_KEY]:[reordered(oldEvent)],mediaEntries:full.mediaEntries.map(reordered)};
+    assert.equal(V.validateBackup(equivalent).valid,true);
+    const flat = structuredClone(full);
+    delete flat.works;
+    for (const mode of ["replace","merge"]) {
+        const restored = V.importBackup(current,flat,mode);
+        const owner = restored.works.find(item=>item.workId===work.workId);
+        assert.equal(owner.title,work.title);
+        assert.equal(owner.titleManuallyEdited,true);
+        assert.equal(owner.mediaEntries[0].id,manga.id);
+        const newDevice = V.importBackup({animeList:[]},flat,mode);
+        assert.equal(newDevice.works.find(item=>item.workId===work.workId).mediaEntries[0].id,manga.id);
+    }
+});
+
+test("typed book IDs cannot transfer retained history, reading progress or notes to a conflicting source", () => {
+    for (const seed of [8800137,8808394]) for (const mediaType of ["manga","novel"]) {
+        const workId = "container-"+seed, id = "local-"+seed;
+        const source = mediaType==="manga" ? "anilist" : "wikidata";
+        const book = (key,notes) => ({id,mediaType,source,sourceId:(mediaType==="manga"?"":"Q")+key,
+            currentChapter:12,currentVolume:3,notes,title:"同名",createdAt:time,updatedAt:time});
+        const data = entry => ({animeList:[],works:[{workId,title:"自訂群組",titleManuallyEdited:true,createdAt:time,
+            updatedAt:time,mediaEntries:[entry]}]});
+        const history = mediaType==="manga" ? [{id:"read",workId,mediaId:id,deltaChapters:1,timestamp:time}] : [];
+        const current = {...data(book(seed,"A 的筆記")),mangaReadHistory:history};
+        const before = structuredClone(current);
+        const file = key => V.createBackup(data(book(key,"B 的筆記")),{preserveStoredRecords:true});
+        const full = file(seed+1);
+        assert.deepEqual(V.importBackup(current,full,"replace").mangaReadHistory,[]);
+        for (const flat of [false,true]) for (const mode of ["merge","replace"]) {
+            const partial = key => {
+                const archive = file(key);
+                delete archive[V.MANGA_HISTORY_KEY];
+                if (flat) delete archive.works;
+                return V.validateBackup(JSON.stringify(archive)).normalized;
+            };
+            assert.throws(()=>V.importBackup(current,partial(seed+1),mode),/身分|衝突/u);
+            const result = V.importBackup(current,partial(seed),mode);
+            assert.deepEqual(result.mangaReadHistory,history);
+            assert.equal(result.works[0].mediaEntries[0].sourceId,before.works[0].mediaEntries[0].sourceId);
+        }
+        assert.deepEqual(current,before);
+    }
 });

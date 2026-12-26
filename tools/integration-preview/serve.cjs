@@ -2,16 +2,16 @@
 
 const { execFileSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
-const { readFileSync } = require("node:fs");
+const { existsSync, readFileSync } = require("node:fs");
 const { createServer } = require("node:http");
 const path = require("node:path");
 const { buildAuditFrame } = require("./category-audit-renderer.cjs");
 const { readCategoryAuditDom } = require("./category-audit-dom.cjs");
 
 const repo = path.resolve(__dirname, "../..");
-const currentRelease = "series-storage-integration-45";
+const currentRelease = "series-storage-integration-46";
 const workAuditBaseline = "series-storage-integration-5";
-const previousReleases = ["series-storage-integration-43","series-storage-integration-42","series-storage-integration-41","series-storage-integration-39","series-storage-integration-38","series-storage-integration-37","series-storage-integration-35","series-storage-integration-34","series-storage-integration-30","series-storage-integration-23","series-storage-integration-22","series-storage-integration-21","series-storage-integration-20","series-storage-integration-19","series-storage-integration-18","series-storage-integration-17","series-storage-integration-16","series-storage-integration-15","series-storage-integration-14","series-storage-integration-13","series-storage-integration-12","series-storage-integration-11","series-storage-integration-10","series-storage-integration-9","series-storage-integration-8","series-storage-integration-7","series-storage-integration-6",workAuditBaseline,"series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
+const previousReleases = ["series-storage-integration-45","series-storage-integration-44","series-storage-integration-43","series-storage-integration-42","series-storage-integration-41","series-storage-integration-39","series-storage-integration-38","series-storage-integration-37","series-storage-integration-35","series-storage-integration-34","series-storage-integration-30","series-storage-integration-23","series-storage-integration-22","series-storage-integration-21","series-storage-integration-20","series-storage-integration-19","series-storage-integration-18","series-storage-integration-17","series-storage-integration-16","series-storage-integration-15","series-storage-integration-14","series-storage-integration-13","series-storage-integration-12","series-storage-integration-11","series-storage-integration-10","series-storage-integration-9","series-storage-integration-8","series-storage-integration-7","series-storage-integration-6",workAuditBaseline,"series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
 const base = "/Anime/";
 const mime = {
     ".css":"text/css; charset=utf-8",
@@ -45,14 +45,16 @@ function buildPreview() {
         if (digest !== expected) throw Error("Integration shell hash mismatch: " + file);
         add(base + versionRoot + file,body);
         for (const previous of previousReleases) {
-            // Earlier immutable releases used a remote sync client.
-            if (file === "vendor/supabase-2.120.1.js") continue;
             const previousFile = `releases/${previous}/${file}`;
+            // Book tools first shipped with the v44 candidate. The local sign-in client arrived in v45.
+            if ((file.startsWith("library-") || file.startsWith("vendor/supabase-")) && !existsSync(path.join(repo,previousFile))) continue;
             add(base + previousFile,read(previousFile));
         }
     }
     add(base,read("index.html"));
     add(base + "index.html", files[base].body);
+    add(base + "library/",read("library/index.html"));
+    add(base + "library/index.html",files[base + "library/"].body);
     add(base + "sw.js",worker);
     add(base + "icons/app-icon.svg",read("icons/app-icon.svg"));
     const integrity = Object.fromEntries(Object.entries(hashes).filter(([file]) => file.endsWith(".js"))
@@ -125,7 +127,7 @@ function respond(preview, method, url) {
     const workerRelease = url.search.match(/^\?v=(series-storage-integration-[1-9]\d*)$/u)?.[1];
     const supportedWorkerVersion = workerRelease && Object.hasOwn(preview.files, "/Anime/releases/" + workerRelease + "/index.html");
     if (url.search && !(workerRequest && supportedWorkerVersion)) return {status:404,headers,body:null};
-    if (url.pathname === "/Anime") return {status:308,headers:{...headers,Location:"/Anime/"},body:null};
+    if (url.pathname === "/Anime" || url.pathname === "/Anime/library") return {status:308,headers:{...headers,Location:url.pathname+"/"},body:null};
     const asset = Object.hasOwn(preview.files,url.pathname) ? preview.files[url.pathname] : null;
     if (!asset) return {status:404,headers,body:null};
     headers["Content-Type"] = asset.type;
@@ -136,8 +138,12 @@ function respond(preview, method, url) {
             .replace("worker-src 'self'", "worker-src 'none'") + "; sandbox allow-scripts"
         : null;
     const currentShellHtml = url.pathname === `/Anime/releases/${preview.release}/index.html`;
+    // Only the verified app shell may anchor its paths at the same app root
+    // while moving between /Anime/ and /Anime/library/. Keep audit pages isolated.
+    const shellPolicy = appPolicy.replace("base-uri 'none'", "base-uri " + url.origin + "/Anime/");
     headers["Content-Security-Policy"] = auditPolicy || (workerRequest ? workerPolicy
-        : url.pathname === "/" ? initializerPolicy : currentShellHtml || entryPaths.includes(url.pathname) ? appPolicy : browserPolicy);
+        : url.pathname === "/" ? initializerPolicy : currentShellHtml ? shellPolicy
+        : entryPaths.includes(url.pathname) ? appPolicy : browserPolicy);
     if (asset.type.startsWith("text/html")) headers["Content-Disposition"] = "inline";
     if (/\/fixture(?:-six|-relations)?\.json$/u.test(url.pathname)) {
         headers["Content-Disposition"] = 'attachment; filename="anime-integration-synthetic.json"';

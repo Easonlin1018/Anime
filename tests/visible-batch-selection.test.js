@@ -60,7 +60,7 @@ function runtime(list, options = {}) {
         renderList:(_series, visible) => rendered.push(visible.map(item => item.id)),
         toTraditionalAnimeTitle:V.toTraditionalChinese,
         renderCurrentlyWatching:() => {}, renderEvents:() => {}, refreshV11:() => {},
-        renderReminders:() => {}, renderCalendar:() => {}, renderStats:() => {}, renderRestorePoints:() => {}, renderSyncStatus:() => {},
+        updateLibraryFrame:() => {}, renderReminders:() => {}, renderCalendar:() => {}, renderStats:() => {}, renderRestorePoints:() => {}, renderSyncStatus:() => {},
         openAnimeDetail:() => {}, activeWorkSearch:{ animeId:"" },
         saveEventLocalData:() => { localStorage.setItem("anime_event_overrides_v10", JSON.stringify(context.eventOverrides)); localStorage.setItem("anime_event_anime_overrides_v11", JSON.stringify(context.eventAnimeOverrides)); }
     });

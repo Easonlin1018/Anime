@@ -2,7 +2,7 @@
 
 const {test,expect}=require("@playwright/test");
 const {installEmailProbe}=require("../ios-pwa/email-probe.cjs");
-const V=require("../../releases/series-storage-integration-45/v11-core.js");
+const V=require("../../releases/series-storage-integration-46/v11-core.js");
 const email="home@example.invalid";
 const key="sb-email-check-auth-token";
 const code="01234567";
@@ -312,5 +312,67 @@ for(const variant of ["mismatch","another window","reopen"])test("unconfirmed lo
         }
         await expect(page.locator('[data-sync="sync"]')).toBeHidden();
         await checkIdle(page,before);
+    }finally{await home.close();}
+});
+
+test("confirming a Home Screen backup syncs the original collection and leaves the private bookshelf on the device",async({browser})=>{
+    const home=await isolated(browser);
+    try {
+        const stamp="2026-12-01T03:00:00.000Z";
+        const works=V.migrateWorks([], [{workId:"shelf-work",title:"漫畫收藏",createdAt:stamp,updatedAt:stamp,
+            mediaEntries:[{id:"shelf-manga",mediaType:"manga",title:"漫畫收藏",createdAt:stamp,updatedAt:stamp}]}],stamp);
+        await home.addInitScript(({key,works})=>{
+            if (location.hostname==="127.0.0.1" && localStorage.getItem(key)===null) localStorage.setItem(key,JSON.stringify(works));
+        },{key:V.WORKS_KEY,works});
+        const {page,status,before}=await open(home);
+        const privateTitle="僅存本機的第六卷";
+        const shelf=page.locator("#library-studio");
+        const copies=()=>page.evaluate(async()=> (await window.animeStorageVault.get(window.LibraryStore.KEY))?.data.books.copies);
+        await page.locator('button[data-v11-page="library"]').first().tap();
+        await shelf.locator('[data-tab="books"]').tap();
+        await shelf.locator('[data-books-page="collection"]').tap();
+        const form=shelf.locator('[data-books-form="copies"]');
+        if (!await form.isVisible()) await form.locator("xpath=ancestor::details[1]").locator("summary").tap();
+        await form.locator('[name="title"]').fill(privateTitle);
+        await form.locator('[name="volume"]').fill("6");
+        await form.locator('[name="purchasedOn"]').fill("2026-12-01");
+        await form.locator('[name="cost"]').fill("317.75");
+        await form.getByRole("button",{name:"儲存藏書",exact:true}).tap();
+        await expect.poll(async()=> (await copies())?.length).toBe(1);
+        const saved=await copies();
+        expect(saved[0].title).toBe(privateTitle);
+        await page.getByRole("button",{name:"資料管理",exact:true}).tap();
+        await expect(page.getByText(/使用書房時，請另外備份/)).toBeVisible();
+        await page.getByRole("button",{name:"前往雲端同步"}).tap();
+        await request(page);
+        await page.locator("#v11-sync-code").fill(code);
+        await page.getByRole("button",{name:"驗證並登入"}).tap();
+        await expect(status).toContainText("已登入");
+        await expect(page.locator("#v11-sync-scope")).toContainText("僅同步主收藏");
+        await checkIdle(page,before);
+        page.once("dialog",dialog=>dialog.accept());
+        await page.getByRole("button",{name:"立即同步",exact:true}).tap();
+        await expect(status).toContainText("同步完成");
+        const remote=await page.evaluate(()=>emailProbe.remote.payload);
+        expect(remote[V.STORAGE_KEY]).toEqual(JSON.parse(before));
+        expect(JSON.stringify(remote.works)).toContain("shelf-manga");
+        expect(JSON.stringify(remote)).not.toContain(privateTitle);
+        expect(JSON.stringify(remote)).not.toContain("317.75");
+        expect(await page.evaluate(()=>[emailProbe.writes,emailProbe.unexpected])).toEqual([1,0]);
+        expect(await copies()).toEqual(saved);
+        // Firefox routes bypass native worker navigation. Go offline before
+        // removing the test's external-request guard so no service can be reached.
+        await home.setOffline(true);
+        await home.unrouteAll({behavior:"wait"});
+        await page.reload();
+        await expect(status).toContainText("離線");
+        const offline=await page.evaluate(async()=>({
+            online:navigator.onLine,
+            controller:new URL(navigator.serviceWorker.controller.scriptURL).pathname,
+            shell:(await window.AnimeLiveCategoryAudit.version()).verified
+        }));
+        expect(offline).toEqual({online:false,controller:"/Anime/sw.js",shell:true});
+        expect(await copies()).toEqual(saved);
+        expect(await page.evaluate(k=>localStorage.getItem(k),V.STORAGE_KEY)).toBe(before);
     }finally{await home.close();}
 });

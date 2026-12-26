@@ -41,7 +41,7 @@ const production = [
 // Execute the production v11 initializer, including its persistence guard.
 // Stop before unrelated progress/delete event handlers; keep its closure variables.
 const bootstrap = `${ui.slice(0, ui.indexOf("    updateProgress = function"))}\n` +
-    `${between(ui, "function exportBackup()", "function readImport")}\n` +
+    `${between(ui, "function exportBackup()", "async function readImport")}\n` +
     `${between(ui, "function animeCategoryLabel(", "function currentlyWatchingPage()")}\n` +
     `${between(ui, "function renderCurrentlyWatching(", "function addShell()")}\n` +
     `${between(ui, "const ANIME_POSTER_PLACEHOLDER", "function renderReminders")}\n` +
@@ -492,6 +492,35 @@ test("malformed pending-journal shapes and unknown keys never overwrite stored o
         assert.equal(run.api.window.__ANIME_STARTUP_STORAGE__.recoveryPending, true);
         assert.equal(store.trace.filter(entry => entry.committed).length, 0);
         assert.equal(store.getItem("unknown_storage_key"), "preserve unknown");
+    }
+});
+
+test("only a missing collection migrates legacy records, and cleared collections stay empty across reopens", () => {
+    const legacyKey="anime_list_v8_7", legacy=JSON.stringify([anime(774)]);
+    const initial={ [legacyKey]:legacy };
+    const data=storage(initial);
+    runtime(data).api.loadStoredAnime();
+    assert.equal(JSON.parse(data.getItem(V.STORAGE_KEY))[0].id,JSON.parse(legacy)[0].id);
+    data.setItem(V.STORAGE_KEY,"[]");
+    for (let tab=0;tab<2;tab++) {
+        const {api}=runtime(data);
+        api.loadStoredAnime();
+        assert.equal(api.window.__ANIME_STARTUP_STORAGE__.persisted,true);
+        assert.deepEqual(copy(api.animeList),[]);
+        assert.equal(data.getItem(V.STORAGE_KEY),"[]");
+        assert.equal(data.getItem(legacyKey),legacy);
+    }
+});
+
+test("bad current collections cannot be replaced by an older shelf or migrated to empty", () => {
+    for (const value of ["null","not-json","{}","[null]"]) {
+        const initial=seed([anime()],{[V.STORAGE_KEY]:value,anime_list_v8_7:JSON.stringify([anime(887)])});
+        const data=storage(initial), {api}=runtime(data);
+        api.loadStoredAnime();
+        assert.equal(api.window.__ANIME_STARTUP_STORAGE__.recoveryPending,true);
+        assert.ok(api.window.__ANIME_STARTUP_STORAGE__.invalidKeys.includes(V.STORAGE_KEY));
+        assert.deepEqual(copy(api.animeList),[]);
+        originalKeysUnchanged(data,initial);
     }
 });
 

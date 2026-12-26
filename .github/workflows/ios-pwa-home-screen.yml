@@ -12,6 +12,15 @@ on:
       - 'manifest.webmanifest'
       - 'sw.js'
   workflow_dispatch:
+    inputs:
+      macos_26:
+        description: Run with the same Xcode and simulator on macOS 26
+        type: boolean
+        default: false
+      intel:
+        description: Run the candidate on an Intel Mac with the same iOS 26.2 simulator
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,14 +32,16 @@ concurrency:
 jobs:
   home-screen:
     name: Home Screen (${{ matrix.target }})
-    runs-on: macos-15
-    timeout-minutes: 26
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: candidate
+            runner: ${{ inputs.macos_26 && 'macos-26' || inputs.intel && 'macos-15-intel' || 'macos-15' }}
           - target: v7-loopback
+            runner: ${{ inputs.macos_26 && 'macos-26' || 'macos-15' }}
             # Exact app SHA served by the historical HTTPS site. The later handoff adds documentation only.
             historical_sha: 6a102a42fb0a4194acba6a6fec389c6490dd86fc
             historical_release: series-storage-integration-7
@@ -54,7 +65,7 @@ jobs:
         env:
           XCODE_DIR: /Applications/Xcode_26.3.app/Contents/Developer
         run: |
-          test "$(uname -m)" = arm64
+          test "$(uname -m)" = "${{ matrix.runner == 'macos-15-intel' && 'x86_64' || 'arm64' }}"
           DEVELOPER_DIR="$XCODE_DIR" xcodebuild -version
           printf 'DEVELOPER_DIR=%s\n' "$XCODE_DIR" >> "$GITHUB_ENV"
       - name: Pin the product and prepare the XCTest target
@@ -74,6 +85,8 @@ jobs:
                 ':(exclude)tests/ios-simulator.cjs' ':(exclude)tests/browser/ios-simulator-safari.cjs' \
                 ':(exclude)tests/browser/integration-acceptance.spec.cjs' \
                 ':(exclude).gitignore' ':(exclude)HANDOFF.md' ':(exclude)AGENTS.md' \
+                ':(exclude)tests/browser/home-email-login.spec.cjs' ':(exclude)tests/browser/library-studio.spec.cjs' \
+                ':(exclude)qa/LIBRARY-V46-REVIEW.md' \
                 ':(exclude)qa/handoff-state.json'; then
               preview_sha="$recorded_sha"
             fi
@@ -90,7 +103,7 @@ jobs:
           printf 'ANIME_PWA_PREVIEW_RELEASE=%s\n' "$preview_release" >> "$GITHUB_ENV"
           mkdir -p tests/ios-pwa/Generated
           node tests/ios-pwa/production-entry.cjs "$preview_worktree" "$preview_release" > tests/ios-pwa/Generated/ExpectedProduct.swift
-          brew install xcodegen
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
           xcodegen generate --spec tests/ios-pwa/Project.yml
       - name: Select an available iPhone Simulator
         timeout-minutes: 5

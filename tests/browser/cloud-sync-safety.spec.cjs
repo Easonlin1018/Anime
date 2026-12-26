@@ -2,7 +2,7 @@
 
 const {test,expect} = require("@playwright/test");
 const {appReady} = require("./series-category-audit.cjs");
-const V = require("../../releases/series-storage-integration-45/v11-core.js");
+const V = require("../../releases/series-storage-integration-46/v11-core.js");
 
 const account = {id:"00000000-0000-4000-8000-000000000001"};
 const otherAccount = {id:"00000000-0000-4000-8000-000000000002"};
@@ -505,6 +505,36 @@ test("a later legacy cloud download preserves the already generated local Work I
         expect(server.rpcRevisions).toEqual([]);
     } finally {
         await device.context.close();
+    }
+});
+
+test("a partial cloud archive cannot clear local histories, update the checkpoint or upload a replacement",async ({browser})=>{
+    const server = oldCloudBackup();
+    server.record.payload.watchHistory = [{id:"log-a",animeId:fixtureId,at:downloadTime,delta:1,episode:5}];
+    server.record.payload[V.MANGA_HISTORY_KEY] = [{id:"log-m",mediaId:"m",workId:"w",timestamp:downloadTime,deltaChapters:1}];
+    const {page,context} = await openDevice(browser,server,[]);
+    const snapshot = () => page.evaluate(async ({keys,bindingKey}) => ({
+        values:keys.map(key=>localStorage.getItem(key)),
+        checkpoint:await window.animeStorageVault.get(bindingKey)
+    }),{keys:[V.STORAGE_KEY,V.WORKS_KEY,V.HISTORY_KEY,V.MANGA_HISTORY_KEY],bindingKey});
+    try {
+        await synchronize(page);
+        const before = await snapshot();
+        expect(JSON.parse(before.values[2])).toEqual(server.record.payload.watchHistory);
+        expect(JSON.parse(before.values[3])).toEqual(server.record.payload[V.MANGA_HISTORY_KEY]);
+        const intact = structuredClone(server.record.payload);
+        const startWrites = server.writes;
+        for (const key of ["watchHistory",V.MANGA_HISTORY_KEY,"works"]) {
+            const partial = structuredClone(intact);
+            delete partial[key];
+            server.record = {revision:server.record.revision+1,payload:partial};
+            await synchronize(page,/尚未完成同步/);
+            expect(await snapshot()).toEqual(before);
+            expect(server.writes).toBe(startWrites);
+            expect(server.record.payload).toEqual(partial);
+        }
+    } finally {
+        await context.close();
     }
 });
 

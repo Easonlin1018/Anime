@@ -19,7 +19,7 @@ test("first use directly offers searchable anime and the protected JSON picker",
     await expect(page.getByText(/收藏第一部動畫/)).toBeVisible();
     await expect(page.getByText(/找不到符合條件的動漫/)).toBeHidden();
     const pickerPromise = page.waitForEvent("filechooser");
-    await page.getByRole("button",{name:"匯入 JSON 備份"}).click();
+    await page.getByRole("button",{name:"匯入主收藏備份"}).click();
     const picker = await pickerPromise;
     expect(await picker.element().getAttribute("id")).toBe("v11-import-file");
 
@@ -27,6 +27,64 @@ test("first use directly offers searchable anime and the protected JSON picker",
     await page.getByRole("textbox",{name:"搜尋要新增的動畫"}).fill("電影搜尋");
     await page.locator("#search-btn").click();
     await expect(page.locator("#anime-add-search-status")).toHaveText(/目前離線/);
+});
+
+test("the first import and file checker identify shelf backups and friend lists without changing the collection", async ({page}) => {
+    await launch(page);
+    const packets = await page.evaluate(async () => {
+        const db = window.LibraryStore.create(window.animeStorageVault,{
+            hub:window.LibraryCore, books:window.LibraryBooks, reader:window.LibraryReader, explore:window.LibraryExplore
+        });
+        await db.load();
+        const friend = window.LibraryReader.createExchange(
+            {id:crypto.randomUUID(),name:"測試讀者",revision:1},
+            [{key:"one",work:{kind:"anime",provider:"anilist",id:"125",title:"測試作品"}}],
+            new Set(["one"]),new Set()
+        );
+        return [db.backup(),friend];
+    });
+    const snapshot = () => page.evaluate(async () => {
+        const V = window.AnimeTrackerV11;
+        return {
+            main:[V.STORAGE_KEY,V.WORKS_KEY,V.HISTORY_KEY,V.MANGA_HISTORY_KEY].map(key => localStorage.getItem(key)),
+            library:await window.animeStorageVault.get(window.LibraryStore.KEY)
+        };
+    });
+    const before = await snapshot();
+    const files = packets.map(value => ({
+        name:"backup.json",mimeType:"application/json",buffer:Buffer.from("\uFEFF"+JSON.stringify(value))
+    }));
+    const paths = ["「我的書房」→「備份」","「我的書房」→「足跡」→「好友書單」"];
+    // Keep one subscription while the user chooses two files in succession.
+    // Removing the last listener between clicks toggles browser interception.
+    const pickers = [];
+    const capture = picker => pickers.push(picker);
+    page.on("filechooser",capture);
+    try {
+        for (const [index,file] of files.entries()) {
+            await page.locator("[data-anime-first-import]").click();
+            await expect.poll(() => pickers.length).toBe(index + 1);
+            const picker = pickers[index];
+            expect(await picker.element().getAttribute("id")).toBe("v11-import-file");
+            await picker.setFiles(file);
+            const notice = page.locator("#anime-first-import-error");
+            await expect(notice).toBeVisible();
+            await expect(notice).toContainText(paths[index]);
+            await expect(notice).not.toContainText(/anime_list|測試讀者|測試作品/);
+            await expect(page.locator("#v11-import-modal")).toBeHidden();
+            expect(await snapshot()).toEqual(before);
+            await expect(page.locator("#toast-box")).toBeHidden();
+        }
+    } finally {
+        page.off("filechooser",capture);
+    }
+    await page.locator('button[data-v11-page="data"]').first().click();
+    await page.locator("#v11-backup-tools summary").click();
+    for (const [index,file] of files.entries()) {
+        await page.locator("#v11-backup-verify").setInputFiles(file);
+        await expect(page.locator("#v11-backup-report")).toContainText(paths[index]);
+        expect(await snapshot()).toEqual(before);
+    }
 });
 
 test("a filtered collection can clear the filter without showing first-use guidance", async ({page}) => {
@@ -125,8 +183,7 @@ test("a reader with saved manga only can reopen the guide offline without a firs
     await expect(page.getByRole("button",{name:"改用手動新增"})).toBeVisible();
 });
 
-test("the dynamic anime guide follows a real anime addition and only that title’s stored progress", async ({page}) => {
-    const title = "導覽動畫案例";
+async function mockAnimeSearch(page, title) {
     const media = { id:84031, type:"ANIME", format:"TV", status:"FINISHED", episodes:12,
         title:{ native:title }, startDate:{ year:2024 }, endDate:{ year:2024 }, relations:{ edges:[] } };
     await page.addInitScript(row => {
@@ -148,6 +205,78 @@ test("the dynamic anime guide follows a real anime addition and only that title�
             return Response.json({ data });
         };
     },media);
+}
+
+test("first anime on a short screen can retry, reach its own progress and leave without dismissing notices", async ({page}) => {
+    await page.setViewportSize({width:320,height:500});
+    const title = "秋日信箱";
+    await mockAnimeSearch(page, title);
+    await launch(page,"[]");
+    // Measure the product's actual first screen without the local QA-only revision header.
+    await page.locator("#integration-preview-banner").evaluate(banner => banner.hidden = true);
+    const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+    const press = element => touch ? element.tap() : element.click();
+    const unobstructed = async element => {
+        await expect(element).toBeInViewport({ratio:1});
+        await expect.poll(() => element.evaluate(node => {
+            const r = node.getBoundingClientRect();
+            return node.contains(document.elementFromPoint(r.left + r.width/2,r.top + r.height/2));
+        })).toBe(true);
+    };
+    const input = page.getByRole("textbox",{name:"搜尋要新增的動畫"});
+    const search = page.locator("#search-btn");
+    const status = page.locator("#anime-add-search-status");
+    const notice = page.locator("#toast-box");
+    await press(search);
+    await expect(status).toContainText("請先輸入");
+    await input.fill("拼錯的名稱");
+    await press(search);
+    await expect(status).toContainText("找不到相符");
+    expect(await notice.isVisible()).toBe(false);
+    await unobstructed(input);
+    await unobstructed(search);
+    await press(input);
+    await input.fill(title);
+    await press(search);
+    const add = page.locator('[data-add-single-anime-search-result="84031"]');
+    await unobstructed(add);
+    await press(add);
+    const jump = page.getByRole("button",{name:"已加入 · 前往作品"});
+    await unobstructed(jump);
+    expect(await notice.isVisible()).toBe(false);
+    await expect(add).toHaveCount(0);
+    await press(jump);
+    const progress = page.locator(".anime-item").filter({hasText:title}).getByRole("button",{name:/看了 1 集/});
+    await unobstructed(progress);
+    const read = () => page.evaluate(() => ({
+        anime:JSON.parse(localStorage.getItem("anime_list_v8_8")),
+        history:JSON.parse(localStorage.getItem("anime_tracker_watch_history_v1") || "[]")
+    }));
+    const first = await read();
+    expect(first.anime).toHaveLength(1);
+    expect(first.anime[0].watched).toBe(0);
+    expect(first.history).toHaveLength(0);
+    await press(progress);
+    await expect(notice).toContainText("正在看");
+    await press(page.getByRole("button",{name:"我的書房",exact:true}));
+    await expect(page.locator("#library-studio")).toBeVisible();
+    expect(await notice.isVisible()).toBe(false);
+    const saved = await read();
+    expect(saved.anime).toHaveLength(1);
+    expect(saved.anime[0].watched).toBe(1);
+    expect(saved.history).toHaveLength(1);
+    expect(String(saved.history[0].animeId)).toBe(String(first.anime[0].id));
+    // The dedicated room replaces the main navigation with its own header.
+    await expect(page.locator(".v11-nav")).toBeHidden();
+    const data = page.locator("#library-studio").getByRole("button",{name:"資料管理",exact:true});
+    await unobstructed(data);
+    await press(data);
+    await unobstructed(page.getByRole("button",{name:"前往書房備份"}));
+});
+
+test("the dynamic anime guide follows a real anime addition and only that title’s stored progress", async ({page}) => {
+    const title = "導覽動畫案例";
+    await mockAnimeSearch(page, title);
     await launch(page,JSON.stringify([{ id:"before-guide",title:"另一部動畫", category:"backlog", watched:0,totalEpisodes:12 }]));
     async function start() {
         await page.locator(".app-nav-secondary summary").click();

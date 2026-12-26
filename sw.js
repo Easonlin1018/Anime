@@ -1,25 +1,35 @@
-const SHELL_RELEASE = "series-storage-integration-45";
-const CACHE_VERSION = "anime-tracker-v11-series-storage-integration-45";
+const SHELL_RELEASE = "series-storage-integration-46";
+const CACHE_VERSION = "anime-tracker-v11-series-storage-integration-46";
 const SHELL_CACHE_PREFIX = `${CACHE_VERSION}-shell-`;
 const LEGACY_CACHE = "anime-tracker-v11-currently-watching-1";
 const DATA_CACHE = "anime-tracker-runtime-v1";
 const APP_SCOPE = new URL("./", self.location.href);
 const appUrl = path => new URL(path, APP_SCOPE).href;
 const releaseUrl = file => appUrl(`releases/${SHELL_RELEASE}/${file}`);
-const HTML_PATHS = new Set([APP_SCOPE.pathname, new URL(appUrl("index.html")).pathname]);
+const HTML_PATHS = new Set(["","index.html","library","library/","library/index.html"]
+    .map(path => new URL(appUrl(path)).pathname));
 const EVENTS_URL = appUrl("events.json");
 const READY_URL = releaseUrl(".shell-ready");
 
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
     "vendor/supabase-2.120.1.js": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246",
-    "index.html": "a1a3473299983359bb032ad4b833a41a743a673630f7e6aada93ba8429b4b460",
+    "index.html": "79a085652391d6f7160bdf7251e5ef900cdf285df3320425f7fb61a5c3eac179",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
-    "v11-core.js": "caf66c5899fe409520cafb864cb53fb3b9d67606daf58da5b8bbcc9b67c53724",
-    "v11-ui.js": "d8df0162c610fb95a1a27af5e845a397ddb26998b6e7f326c575818c0064b145",
-    "v11-styles.css": "059b6849774474c9cb120d6bc718cbe6427495b7e7edc63844a284f4bf3f3b68",
-    "cross-media.js": "5d0a67f70e76eaeb32e972d0008171d530f1e8674787da67b8415df7a09f58a1",
-    "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10"
+    "v11-core.js": "1d35ee0f0c37e687610202b92418a86b5e31fea49a9e00a748f67f2d104509ce",
+    "v11-ui.js": "c316c12a406c795935681134a03b3922c19b3889e1e3a81a9f1d55620441a602",
+    "v11-styles.css": "de43001edc96829ff2cd88e4bcc882081002e9baa26751b08a9deaf203d1c67b",
+    "cross-media.js": "5366e91377ac972820824b5bb4fa5cf2f8b3421ae5bb6a33d79e0d33e93e4404",
+    "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
+    "library-core.js": "ecebbae5d0554b6ba7e4b449b9f30d27bc2b34805b35a7ae684ba29f5bbe3c4c",
+    "library-sources.js": "3eb0566c31cfddfc8dad7d5ef7ce6f1c2b16a8b68a7839924514925c2da55036",
+    "library-store.js": "a2ff69bf3d87cfe28f19d2744704b1b78dac8f6a9597582ee5299bfef15ee4fe",
+    "library-books.js": "24ed07a79b9f17cf6db9788e3487c168a653a96985a5e5c86602ed4d120be532",
+    "library-sync.js": "3760ab7acd1957cacb2649e6100ec2dfde70ef25a21475c6ad22b6a33203c060",
+    "library-cloud.js": "c53e21b4eadf75e3fdee5b0223bea75da9f3f254eb57ca560230c622af592e82",
+    "library-reader.js": "0b9394233b7389cf2922b952613a2848c8d20d119f15544a6600aaad2b991a87",
+    "library-explore.js": "87490c14e76375821935dcb8777fdf3c53862e0c4bc70712a92aebe652b8f295",
+    "library-studio.js": "34d26b9611b0d3fc633d3ee1c5090d09cb91ab5e06f705973cf7a28a76c8aed7"
 };
 
 const shellFiles = Object.keys(SHELL_HASHES);
@@ -55,16 +65,37 @@ async function fetchShellAsset(file) {
     return [url, new Response(text, { status:response.status, headers })];
 }
 
-async function findCompleteRelease() {
+async function assetHash(file, response) {
+    if (!response || response.status !== 200 || response.redirected || !hasExpectedType(file, response)) return null;
+    const digest = await crypto.subtle.digest("SHA-256", await response.arrayBuffer());
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,"0")).join("");
+}
+
+async function inspectCache(cache) {
+    const assets = await Promise.all(shellFiles.map(async file => {
+        const url = releaseUrl(file);
+        let sha256 = null;
+        try { sha256 = await assetHash(file,await cache?.match(url)); }
+        catch { /* Unreadable bytes must fail verification too. */ }
+        return { file, url, expectedSha256:SHELL_HASHES[file], sha256 };
+    }));
+    return { cache, assets, verified:assets.every(asset => asset.sha256 === asset.expectedSha256) };
+}
+
+// A ready marker identifies a candidate, not proof that its bytes are still intact.
+// This inspection never downloads, repairs or deletes anything.
+async function inspectRelease() {
     const names = (await caches.keys()).filter(name => name.startsWith(SHELL_CACHE_PREFIX)).sort().reverse();
+    let damaged;
     for (const name of names) {
         const cache = await caches.open(name);
-        const marker = await cache.match(READY_URL);
-        if (!marker || await marker.text() !== shellFingerprint) continue;
-        const files = await Promise.all(shellFiles.map(file => cache.match(releaseUrl(file))));
-        if (files.every(Boolean)) return cache;
+        const marker = await cache.match(READY_URL).catch(() => null);
+        if (!marker || await marker.text().catch(() => "") !== shellFingerprint) continue;
+        const report = await inspectCache(cache);
+        if (report.verified) return report;
+        damaged ??= report;
     }
-    return null;
+    return damaged || inspectCache(null);
 }
 
 async function stageRelease() {
@@ -74,7 +105,12 @@ async function stageRelease() {
     const name = `${SHELL_CACHE_PREFIX}${Date.now()}-${random}`;
     try {
         const cache = await caches.open(name);
-        for (const [url, response] of entries) await cache.put(url, response);
+        // Write distinct verified files together. Do not publish the marker or
+        // discard the staging cache until every outstanding write has settled.
+        const writes = await Promise.allSettled(entries.map(async ([url, response]) => cache.put(url, response)));
+        const failed = writes.find(write => write.status === "rejected");
+        if (failed) throw failed.reason;
+        if (!(await inspectCache(cache)).verified) throw new Error("Incomplete staged release");
         await cache.put(READY_URL, new Response(shellFingerprint));
         return cache;
     } catch (error) {
@@ -83,9 +119,11 @@ async function stageRelease() {
     }
 }
 
+let servingCache;
 function ensureRelease() {
     if (!preparingRelease) {
-        preparingRelease = findCompleteRelease().then(cache => cache || stageRelease())
+        preparingRelease = inspectRelease().then(found => found.verified ? found.cache : stageRelease())
+            .then(cache => { servingCache = cache; return cache; })
             .finally(() => { preparingRelease = undefined; });
     }
     return preparingRelease;
@@ -97,10 +135,23 @@ function shellUnavailable() {
     });
 }
 
+async function verifiedAsset(cache,file) {
+    try {
+        const response = await cache.match(releaseUrl(file));
+        if (response && await assetHash(file,response.clone()) === SHELL_HASHES[file]) return response;
+    } catch { /* Try a complete repair before giving up. */ }
+    return null;
+}
+
 async function serveRelease(file) {
     try {
-        const cache = await ensureRelease();
-        return await cache.match(releaseUrl(file)) || shellUnavailable();
+        // Recheck the full set for each document, including a browser-activated
+        // waiting worker. Verify just the requested bytes for each script/style.
+        if (file !== "index.html" && servingCache) {
+            const cached = await verifiedAsset(servingCache,file);
+            if (cached) return cached;
+        }
+        return await verifiedAsset(await ensureRelease(),file) || shellUnavailable();
     } catch { return shellUnavailable(); }
 }
 
@@ -123,20 +174,51 @@ async function storageClientsAreSafe(sender) {
 }
 
 async function getActiveShellAudit() {
-    const cache = await findCompleteRelease();
-    const assets = await Promise.all(shellFiles.map(async file => {
-        const response = await cache?.match(releaseUrl(file));
-        const digest = response && await crypto.subtle.digest("SHA-256", await response.arrayBuffer());
-        return {
-            file, url:releaseUrl(file), expectedSha256:SHELL_HASHES[file],
-            sha256:digest ? Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,"0")).join("") : null
-        };
-    }));
-    const verified = assets.every(asset => asset.sha256 === asset.expectedSha256);
-    return { release:SHELL_RELEASE, cacheVersion:CACHE_VERSION, verified, cacheNames:await caches.keys(), assets };
+    const {verified,assets} = await inspectRelease();
+    return { release:SHELL_RELEASE, cacheVersion:CACHE_VERSION, verified, libraryEntry:true, cacheNames:await caches.keys(), assets };
+}
+
+// The v45 worker does not recognize /library/. It gives this static, data-free
+// entry to the network but would serve its old home page on a redirect. Only
+// the entry by itself may finish this upgrade. Never claim another tab.
+function isLibraryEntry(client) {
+    if (client?.type !== "window" || !client.id || client.frameType !== "top-level") return false;
+    const url = new URL(client.url);
+    return url.origin === APP_SCOPE.origin &&
+        ["library/","library/index.html"].some(file => url.pathname === new URL(appUrl(file)).pathname);
+}
+
+async function entryBlocker(sender,activating) {
+    if (!isLibraryEntry(sender) || (activating && self.registration.waiting?.state !== "installed")) return "unavailable";
+    const windows = await self.clients.matchAll({type:"window",includeUncontrolled:true});
+    if (!windows.some(client => client.id === sender.id && isLibraryEntry(client))) return "unavailable";
+    if (activating && windows.some(client => {
+        const url = new URL(client.url);
+        return client.id !== sender.id && url.origin === APP_SCOPE.origin && url.pathname.startsWith(APP_SCOPE.pathname);
+    })) return "other-page";
+    return null;
+}
+
+async function prepareLibraryEntry(sender,activating) {
+    const blocked = await entryBlocker(sender,activating);
+    if (blocked) return blocked;
+    await ensureRelease();
+    // A repair can take long enough for another editor to open.
+    const changed = await entryBlocker(sender,activating);
+    if (changed) return changed;
+    if (!activating) return "ready";
+    await self.skipWaiting();
+    return "activating";
 }
 
 self.addEventListener("message", event => {
+    const type = event.data?.type;
+    if ((type === "OPEN_LIBRARY_ENTRY" || type === "REPAIR_LIBRARY_ENTRY") && event.ports?.[0]) {
+        const port = event.ports[0];
+        event.waitUntil(prepareLibraryEntry(event.source,type === "OPEN_LIBRARY_ENTRY").then(state => port.postMessage(state),
+            () => port.postMessage("unavailable")));
+        return;
+    }
     if (event.data?.type === "GET_ACTIVE_SHELL_AUDIT" && event.ports?.[0]) {
         const port = event.ports[0];
         event.waitUntil(getActiveShellAudit().then(report => port.postMessage(report),

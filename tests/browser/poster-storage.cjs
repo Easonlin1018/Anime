@@ -7,14 +7,15 @@ const path = require("node:path");
 const { chromium, webkit } = require(process.env.POSTER_PLAYWRIGHT || "playwright");
 
 const repo = path.resolve(process.env.POSTER_TEST_REPO || path.join(__dirname, "../.."));
-const release = "series-storage-integration-45";
+const release = "series-storage-integration-46";
 const releasePath = "releases/" + release;
 const V = require(path.join(repo, releasePath, "v11-core.js"));
 const scope = "/Anime/";
 const now = "2026-10-07T00:00:00.000Z";
-const appFiles = ["index.html","v11-core.js","v11-ui.js","v11-styles.css","cross-media.js","spotify-themes.js",
-    "vendor/opencc-js-1.4.1-full.js"];
-const files = new Set([releasePath + "/vendor/supabase-2.120.1.js", ...appFiles, ...appFiles.map(file => releasePath + "/" + file),
+const worker = fs.readFileSync(path.join(repo,"sw.js"),"utf8");
+const appFiles = Object.keys(JSON.parse(worker.match(/^const SHELL_HASHES = (\{[\s\S]*?^\});/m)[1]));
+assert.ok(appFiles.includes("index.html") && appFiles.includes("library-studio.js") && appFiles.includes("vendor/supabase-2.120.1.js"));
+const files = new Set(["index.html", ...appFiles.map(file => releasePath + "/" + file),
     "sw.js","manifest.webmanifest","icons/app-icon.svg"]);
 const fixture = id => V.migrateAnime({
     id:"fixture-" + id, source:"anilist", sourceId:id, anilistId:id, anilistIdentitySource:"anilist-api",

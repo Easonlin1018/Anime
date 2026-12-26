@@ -78,6 +78,54 @@ function standaloneEmailFlow(installProbe) {
             addProof("QA email: 3 trusted taps, confirmed, 1 read, 1 save");
         });
         observer.observe(status,{childList:true,subtree:true});
+
+        // A synthesized tap in the XCTest log does not prove it reached
+        // WebKit. Observe the first navigation gesture without dispatching
+        // events or changing the page's hit targets.
+        const data = document.querySelector('nav [data-v11-page="data"]');
+        const receipt = document.createElement("span");
+        receipt.style.cssText = "position:fixed;bottom:env(safe-area-inset-bottom,0px);left:0;font:11px sans-serif;pointer-events:none;background:#142030;color:white;z-index:1000";
+        const events = [];
+        let report;
+        const observe = event => {
+            if (event.target.closest?.('[data-v11-go-to="sync"]')) {
+                if (event.type === "click") {
+                    clearTimeout(report);
+                    receipt.remove();
+                    for (const type of types) document.removeEventListener(type,observe,true);
+                }
+                return;
+            }
+            events.push((event.isTrusted && data.contains(event.target) ? "" : "miss-") + event.type);
+            clearTimeout(report);
+            // Never redraw between touchstart and the corresponding click.
+            report = setTimeout(() => {
+                receipt.textContent = "QA data " + events.join("/");
+            },event.type === "click" ? 0 : 750);
+        };
+        const types = ["touchstart","touchend","touchcancel","click"];
+        await document.fonts.ready;
+        await window.CrossMediaTracker?.initialReferencesReady;
+        const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+        const deadline = performance.now()+15000;
+        let previous = null;
+        while (performance.now() < deadline) {
+            await frame();
+            const r = data.getBoundingClientRect();
+            const center = document.elementFromPoint(r.left + r.width/2,r.top + r.height/2);
+            const box = [r.left,r.top,r.width,r.height].join();
+            if (!document.hidden && !data.disabled && data.contains(center)) {
+                if (previous === box) {
+                    for (const type of types) document.addEventListener(type,observe,{capture:true,passive:true});
+                    receipt.textContent = "QA data ready";
+                    document.body.append(receipt);
+                    return;
+                }
+                previous = box;
+            } else previous = null;
+        }
+        receipt.textContent = "QA data not hittable";
+        document.body.append(receipt);
     },{once:true});
 }
 

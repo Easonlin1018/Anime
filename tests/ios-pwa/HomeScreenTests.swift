@@ -1,5 +1,6 @@
 import CoreGraphics
 import Network
+import UIKit
 import XCTest
 
 final class HomeScreenTests: XCTestCase {
@@ -14,9 +15,29 @@ final class HomeScreenTests: XCTestCase {
         let candidates = [webApp, safari]
         let heading = "全自動動漫追番基地"
         let verified = "正在運行 \(homeScreenExpectedRelease) · 快取及 JS 已驗證"
+        let releaseNumber = Int(homeScreenExpectedRelease.split(separator: "-").last ?? "") ?? 0
+        // The historical v45 synchronization release did not include the v44 library.
+        let librarySupported = releaseNumber == 44 || releaseNumber >= 46
+        let syncSupported = releaseNumber >= 45
+        let requireFirstWindow = homeScreenEntryPath != "/"
 
         safari.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         safari.launch()
+        // The native start-page introduction can still be visible when Safari
+        // receives its first URL. Handle it before navigating. Do not open a
+        // preparation page or reload the candidate if the cold launch fails.
+        if homeScreenEntryPath != "/" {
+            let card = safari.collectionViews["StartPageCollectionView"]
+                .cells["onboardingItemIdentifierContent-CustomizeStartPage"].firstMatch
+            if card.waitForExistence(timeout: 5) {
+                let close = card.buttons["close"].firstMatch
+                if close.waitForExistence(timeout: 3), close.isEnabled, close.isHittable {
+                    close.tap()
+                    print("ANIME_QA_START_TIP_DISMISSED")
+                }
+                XCTAssertTrue(card.waitForNonExistence(timeout: 8), "Safari start page tip still visible")
+            }
+        }
         let browserHeading = webLabel(containing: heading, in: safari)
         safari.open(URL(string: homeScreenEntryPath, relativeTo: origin)!.absoluteURL)
         if homeScreenEntryPath == "/" {
@@ -26,7 +47,13 @@ final class HomeScreenTests: XCTestCase {
                 safari.open(origin.appendingPathComponent("Anime", isDirectory: true))
             }
         }
-        _ = try XCTUnwrap(browserHeading.waitForExistence(timeout: 40) ? browserHeading : nil, safari.debugDescription)
+        guard browserHeading.waitForExistence(timeout: 40) else {
+            let loading = safari.buttons["StopButton"].firstMatch.exists
+            print("ANIME_QA_MISSING_HEADING loading=\(loading)")
+            attach("00-Safari-missing-heading")
+            XCTFail("Missing first-launch heading. " + safari.debugDescription)
+            return
+        }
         let browserMode = displayMode("browser", in: safari)
         _ = try XCTUnwrap(browserMode.waitForExistence(timeout: 30) ? browserMode : nil, safari.debugDescription)
         let browserShell = webLabel(containing: verified, in: safari)
@@ -43,19 +70,32 @@ final class HomeScreenTests: XCTestCase {
             addToHome.tap()
         }
         _ = try XCTUnwrap(openAsWebApp.waitForExistence(timeout: 55) ? openAsWebApp : nil, safari.debugDescription)
+        try await dismissQuickPathOnboarding(in: safari)
         if openAsWebApp.value as? String == "0" { openAsWebApp.tap() }
-        XCTAssertEqual(openAsWebApp.value as? String, "1")
+        _ = try XCTUnwrap(openAsWebApp.value as? String == "1" ? openAsWebApp : nil, safari.debugDescription)
 
-        let addButton = safari.buttons["Add"].firstMatch
-        let addDeadline = Date().addingTimeInterval(15)
-        while Date() < addDeadline && !(addButton.exists && addButton.isEnabled && addButton.isHittable) {
-            try await Task.sleep(nanoseconds: 300_000_000)
-        }
-        let readyAddButton = try XCTUnwrap(
-            addButton.exists && addButton.isEnabled && addButton.isHittable ? addButton : nil, safari.debugDescription
-        )
+        let installBar = safari.navigationBars["Add to Home Screen"].firstMatch
+        let addButton = installBar.buttons["Add"].firstMatch
         attach("02-install-as-web-app")
-        readyAddButton.tap()
+        try await tapStableNativeControl(addButton, within: installBar, in: safari)
+        // Once the native sheet disappears Safari may hand off to SpringBoard.
+        // Querying that dismissed sheet again can stall the accessibility service.
+        if !installBar.waitForNonExistence(timeout: 10) {
+            if safari.state == .runningForeground, installBar.exists, openAsWebApp.value as? String == "1" {
+                try await dismissQuickPathOnboarding(in: safari)
+                if installBar.exists {
+                    _ = try XCTUnwrap(openAsWebApp.value as? String == "1" ? openAsWebApp : nil, safari.debugDescription)
+                    print("ANIME_QA_INSTALL_RETRY native Add sheet is still open")
+                    try await tapStableNativeControl(addButton, within: installBar, in: safari)
+                }
+            }
+            guard installBar.waitForNonExistence(timeout: 12) else {
+                attach("02-native-install-sheet-did-not-close")
+                XCTFail("The native Add to Home Screen sheet did not close. " + safari.debugDescription)
+                return
+            }
+        }
+        print("ANIME_QA_INSTALL_SHEET_CLOSED")
         try await launchFromHome(in: springboard, candidates: candidates,
             iconScreenshot: "03-installed-home-screen-icon", windowScreenshot: "04-first-web-app-window")
 
@@ -63,8 +103,13 @@ final class HomeScreenTests: XCTestCase {
         let readyApp: XCUIApplication
         if let first, webLabel(containing: verified, in: first).waitForExistence(timeout: 15) {
             readyApp = first
+        } else if requireFirstWindow {
+            // A single AX query can outlast the polling deadline. Inspect that
+            // same foreground window again, without a second launch or reload.
+            attach("04-first-window-recheck")
+            readyApp = try await standaloneContent(in: candidates, screenshot: "04-first-window-missing-content")
         } else {
-            // Allow one online relaunch when the new Web view is blank or the worker is not controlling it yet.
+            // Preserve the historical v7 control's online relaunch allowance.
             attach("04-first-web-app-not-ready")
             terminateSessions(candidates)
             try await launchFromHome(in: springboard, candidates: candidates,
@@ -75,10 +120,29 @@ final class HomeScreenTests: XCTestCase {
         let verifiedShell = webLabel(containing: verified, in: readyApp)
         _ = try XCTUnwrap(verifiedShell.waitForExistence(timeout: 30) ? verifiedShell : nil, readyApp.debugDescription)
         print("ANIME_QA_STANDALONE \(verifiedShell.label)")
+        if requireFirstWindow { print("ANIME_QA_FIRST_WINDOW_ONLINE") }
         XCTAssertTrue(readyApp.buttons["資料管理"].firstMatch.waitForExistence(timeout: 10))
         attach("06-online-standalone-shell")
-        if let number = Int(homeScreenExpectedRelease.split(separator: "-").last ?? ""), number >= 45 {
+        if syncSupported {
             try verifyStandaloneEmail(in: readyApp)
+        }
+        if homeScreenHasLibraryRoute {
+            try tapLibraryControl("我的書房", in: readyApp)
+            try verifyLibraryRoom(in: readyApp)
+            let settings = readyApp.webViews.firstMatch.buttons.matching(
+                NSPredicate(format: "label BEGINSWITH %@", "設定書房同步")).firstMatch
+            _ = try XCTUnwrap(settings.waitForExistence(timeout: 15)
+                && settings.isEnabled && settings.isHittable ? settings : nil, readyApp.debugDescription)
+            settings.tap()
+            try verifyLibraryRoute("/Anime/#book-sync-controls", in: readyApp)
+            let enableBooks = readyApp.webViews.firstMatch.buttons["開啟書房同步"].firstMatch
+            XCTAssertTrue(enableBooks.waitForExistence(timeout: 15))
+            XCTAssertTrue(webLabel(containing: "尚未開啟。書房資料保存在這台裝置", in: readyApp).exists)
+            XCTAssertFalse(readyApp.webViews.firstMatch.buttons["立即同步"].firstMatch.exists)
+            print("ANIME_QA_LIBRARY_SYNC_SEPARATE")
+            try tapLibraryControl("回到我的書房", in: readyApp)
+            try verifyLibraryRoom(in: readyApp)
+            print("ANIME_QA_LIBRARY_ONLINE")
         }
 
         terminateSessions(candidates)
@@ -88,8 +152,11 @@ final class HomeScreenTests: XCTestCase {
         let offline: XCUIApplication
         if let first = try await waitForStandalone(in: candidates) {
             offline = first
+        } else if requireFirstWindow {
+            attach("07-offline-window-recheck")
+            offline = try await standaloneContent(in: candidates, screenshot: "07-offline-window-missing-content")
         } else {
-            // SpringBoard or WebKit can leave the first relaunch unready. The origin stays stopped.
+            // Only the historical control may launch a second time offline.
             attach("07-offline-first-launch-unready")
             terminateSessions(candidates)
             try await launchFromHome(in: springboard, candidates: candidates,
@@ -97,12 +164,45 @@ final class HomeScreenTests: XCTestCase {
             offline = try await standaloneContent(in: candidates, screenshot: "07-offline-web-app-missing-content")
         }
         let offlineShell = webLabel(containing: verified, in: offline)
-        XCTAssertTrue(offlineShell.waitForExistence(timeout: 30))
-        print("ANIME_QA_OFFLINE \(offlineShell.label)")
+        let shellVerified = offlineShell.waitForExistence(timeout: 30)
+        if !shellVerified {
+            attach("07-offline-shell-not-verified")
+        }
+        let verifiedOffline = try XCTUnwrap(shellVerified ? offlineShell : nil, offline.debugDescription)
+        print("ANIME_QA_OFFLINE \(verifiedOffline.label)")
+        if requireFirstWindow { print("ANIME_QA_FIRST_WINDOW_OFFLINE") }
+        if homeScreenHasLibraryRoute {
+            try verifyLibraryRoom(in: offline)
+            print("ANIME_QA_LIBRARY_OFFLINE \(homeScreenExpectedRelease)")
+            attach("09-offline-library")
+            try tapLibraryControl("備份", in: offline, centered: true)
+            try verifyLibraryGesture("backup", in: offline)
+            let backup = offline.webViews.firstMatch.buttons["下載書房備份"].firstMatch
+            _ = try XCTUnwrap(backup.waitForExistence(timeout: 15) ? backup : nil, offline.debugDescription)
+            try verifyLibraryRoute("/Anime/library/", in: offline)
+            print("ANIME_QA_LIBRARY_BACKUP_OFFLINE")
+            try tapLibraryControl("回主站", in: offline, centered: true)
+            try verifyLibraryGesture("backup/return", in: offline)
+            try verifyLibraryRoute("/Anime/", in: offline)
+            print("ANIME_QA_LIBRARY_RETURN_TO_MAIN_OFFLINE")
+        }
         offline.buttons["資料管理"].firstMatch.tap()
-        XCTAssertTrue(offline.buttons["匯出完整 JSON 備份"].firstMatch.waitForExistence(timeout: 10))
+        let exportTitle = librarySupported ? "匯出主收藏 JSON" : "匯出完整 JSON 備份"
+        XCTAssertTrue(offline.buttons[exportTitle].firstMatch.waitForExistence(timeout: 10))
         attach("08-offline-standalone-relaunch")
-        if let number = Int(homeScreenExpectedRelease.split(separator: "-").last ?? ""), number >= 45 {
+        if librarySupported && !homeScreenHasLibraryRoute {
+            let library = offline.buttons["我的書房"].firstMatch
+            XCTAssertTrue(library.waitForExistence(timeout: 10))
+            library.tap()
+            XCTAssertTrue(offline.buttons["重新檢查"].firstMatch.waitForExistence(timeout: 15))
+            XCTAssertTrue(offline.buttons["足跡"].firstMatch.exists)
+            print("ANIME_QA_LIBRARY_OFFLINE \(homeScreenExpectedRelease)")
+            attach("09-offline-library")
+            if syncSupported {
+                offline.buttons["資料管理"].firstMatch.tap()
+            }
+        }
+        if syncSupported {
             let entry = offline.buttons["前往雲端同步"].firstMatch
             XCTAssertTrue(entry.waitForExistence(timeout: 10))
             entry.tap()
@@ -118,15 +218,71 @@ final class HomeScreenTests: XCTestCase {
         }
     }
 
+    @MainActor
+    private func tapLibraryControl(_ title: String, in app: XCUIApplication, centered: Bool = false) throws {
+        let web = app.webViews.firstMatch
+        let button = web.buttons[title].firstMatch
+        _ = try XCTUnwrap(button.waitForExistence(timeout: 15) && button.isEnabled && button.isHittable
+            ? button : nil, app.debugDescription)
+        if centered {
+            // A foreground standalone WebView can expose a correct AX frame
+            // even when XCTest cannot deliver the element's activation point.
+            let frame = button.frame
+            let webFrame = web.frame
+            let center = CGPoint(x: frame.midX, y: frame.midY)
+            guard !frame.isEmpty, webFrame.intersection(app.frame).contains(center) else {
+                XCTFail("The \(title) button center is outside the visible web app.")
+                throw NSError(domain: "AnimeHomeScreenQA", code: 1)
+            }
+            web.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: center.x - webFrame.minX, dy: center.y - webFrame.minY)).tap()
+        } else {
+            button.tap()
+        }
+    }
+
+    @MainActor
+    private func verifyLibraryGesture(_ sequence: String, in app: XCUIApplication) throws {
+        let receipt = app.webViews.firstMatch.staticTexts["QA library tap " + sequence].firstMatch
+        _ = try XCTUnwrap(receipt.waitForExistence(timeout: 10) ? receipt : nil, app.debugDescription)
+        print("ANIME_QA_LIBRARY_GESTURE \(receipt.label)")
+    }
+
+    @MainActor
+    private func verifyLibraryRoute(_ path: String, in app: XCUIApplication) throws {
+        let address = app.webViews.firstMatch.staticTexts["QA route " + path].firstMatch
+        _ = try XCTUnwrap(address.waitForExistence(timeout: 20) ? address : nil, app.debugDescription)
+        XCTAssertTrue(displayMode("standalone", in: app).exists)
+    }
+
+    @MainActor
+    private func verifyLibraryRoom(in app: XCUIApplication) throws {
+        try verifyLibraryRoute("/Anime/library/", in: app)
+        XCTAssertTrue(app.webViews.firstMatch.buttons["重新檢查"].firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.webViews.firstMatch.buttons["足跡"].firstMatch.exists)
+    }
+
     // The local mail service starts signed out. Native typing drives the
     // product's real verifyOtp call in the installed Web app, not in Safari.
     @MainActor
     private func verifyStandaloneEmail(in app: XCUIApplication) throws {
         let page = app.webViews.firstMatch
+        let ready = webLabel(containing: "QA data ready", in: app)
+        _ = try XCTUnwrap(ready.waitForExistence(timeout: 25) ? ready : nil, app.debugDescription)
         let data = page.buttons["資料管理"].firstMatch
+        XCTAssertTrue(data.isEnabled && data.isHittable, app.debugDescription)
         data.tap()
+        let gesture = webLabel(containing: "QA data touchstart/touchend/click", in: app)
         let entry = page.buttons["前往雲端同步"].firstMatch
-        _ = try XCTUnwrap(entry.waitForExistence(timeout: 10) ? entry : nil, app.debugDescription)
+        guard gesture.waitForExistence(timeout: 10) && entry.waitForExistence(timeout: 10) else {
+            attach("06a-data-entry-failed")
+            let state = webLabel(containing: "QA data ", in: app)
+            print("ANIME_QA_DATA_FAILURE \(state.exists ? state.label : "no page signal")")
+            XCTFail(app.debugDescription)
+            return
+        }
+        XCTAssertEqual(gesture.label, "QA data touchstart/touchend/click")
+        print("ANIME_QA_DATA_TAP \(gesture.label)")
         entry.tap()
         let unsigned = webLabel(containing: "尚未登入", in: app)
         _ = try XCTUnwrap(unsigned.waitForExistence(timeout: 10) ? unsigned : nil, app.debugDescription)
@@ -208,10 +364,16 @@ final class HomeScreenTests: XCTestCase {
         XCTAssertTrue(sync.isHittable, safari.debugDescription)
         attach("10-Safari-sync-action")
         sync.tap()
-        let cancel = safari.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "取消"])).firstMatch
-        _ = try XCTUnwrap(cancel.waitForExistence(timeout: 15) ? cancel : nil, safari.debugDescription)
+        let message = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
+                                  "要開始同步嗎", "local@example.invalid")
+        let prompt = safari.descendants(matching: .any).matching(message).firstMatch
+        _ = try XCTUnwrap(prompt.waitForExistence(timeout: 20) ? prompt : nil, safari.debugDescription)
+        let cancel = safari.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "取消"])).element
+        _ = try XCTUnwrap(cancel.waitForExistence(timeout: 15) && cancel.isHittable ? cancel : nil, safari.debugDescription)
         attach("11-Safari-first-sync-prompt")
         cancel.tap()
+        XCTAssertTrue(prompt.waitForNonExistence(timeout: 10), safari.debugDescription)
+        print("ANIME_QA_SAFARI_FIRST_PROMPT_CLOSED")
         let result = webLabel(containing: "已取消首次同步", in: safari)
         _ = try XCTUnwrap(result.waitForExistence(timeout: 15) ? result : nil, safari.debugDescription)
         let proof = webLabel(containing: "QA sync tap: trusted, 1 read, 0 writes, unbound", in: safari)
@@ -222,18 +384,159 @@ final class HomeScreenTests: XCTestCase {
     }
 
     @MainActor
+    private func dismissQuickPathOnboarding(in safari: XCUIApplication) async throws {
+        let message = NSPredicate(format: "label BEGINSWITH %@", "Speed up your typing by sliding your finger")
+        // Match only the keyboard onboarding, not another Safari Continue button.
+        guard safari.staticTexts.matching(message).firstMatch.exists else { return }
+        let tutorial = safari.otherElements["UIContinuousPathIntroductionView"].firstMatch
+        let prompt = tutorial.staticTexts.matching(message).firstMatch
+        _ = try XCTUnwrap(prompt.waitForExistence(timeout: 5) ? prompt : nil, safari.debugDescription)
+        let proceed = tutorial.buttons["Continue"].firstMatch
+        for attempt in 1...2 {
+            try await tapStableNativeControl(proceed, within: tutorial, in: safari)
+            if tutorial.waitForNonExistence(timeout: 8) {
+                print("ANIME_QA_QUICKPATH_DISMISSED attempts=\(attempt)")
+                return
+            }
+            // A native tap can be consumed while the keyboard sheet is animating.
+            // Retry only if this exact tutorial still covers the keyboard.
+            if !prompt.exists || !tutorial.frame.intersects(safari.frame) { break }
+        }
+        attach("02-quickpath-not-dismissed")
+        _ = try XCTUnwrap(nil as XCUIElement?, "The QuickPath tutorial did not dismiss. " + safari.debugDescription)
+    }
+
+    @MainActor
+    private func tapStableNativeControl(_ button: XCUIElement, within container: XCUIElement,
+                                        in safari: XCUIApplication) async throws {
+        let deadline = ProcessInfo.processInfo.systemUptime + 15
+        var previous = CGRect.null
+        repeat {
+            if container.exists, button.exists, button.isEnabled, button.isHittable {
+                let frame = button.frame
+                let window = safari.frame
+                let center = CGPoint(x: frame.midX, y: frame.midY)
+                if !frame.isEmpty, container.frame.intersection(window).contains(center) {
+                    if frame == previous {
+                        // The keyboard and install sheet are remote native views.
+                        // Tap the center confirmed by their stable AX geometry.
+                        safari.coordinate(withNormalizedOffset: .zero)
+                            .withOffset(CGVector(dx: center.x - window.minX, dy: center.y - window.minY)).tap()
+                        return
+                    }
+                    previous = frame
+                } else {
+                    previous = .null
+                }
+            } else {
+                previous = .null
+            }
+            try await Task.sleep(nanoseconds: 250_000_000)
+        } while ProcessInfo.processInfo.systemUptime < deadline
+        _ = try XCTUnwrap(nil as XCUIElement?, "The native sheet control was not stable and hittable. " + safari.debugDescription)
+    }
+
+    // Reading the WebView accessibility tree on the blank launch surface
+    // can block XCTest until "Failed to get matching snapshots". The QA
+    // preview already paints a blue status strip. Use it only to schedule
+    // the first AX query. All acceptance checks below still use the live UI.
+    @MainActor
+    private func previewStripIsVisible() -> Bool {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage,
+              let space = CGColorSpace(name: CGColorSpace.sRGB) else { return false }
+        let width = 80, height = 160
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        return pixels.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) -> Bool in
+            let info = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+            guard let context = CGContext(data: bytes.baseAddress, width: width, height: height,
+                                          bitsPerComponent: 8, bytesPerRow: width * 4,
+                                          space: space, bitmapInfo: info) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
+            // Match the preview banner (#1e3a54) across several rows, with
+            // room for color conversion and text. Exclude both system bars.
+            var rows = 0
+            for y in 10..<(height - 10) {
+                var matches = 0
+                for x in 5..<(width - 5) {
+                    let i = (y * width + x) * 4
+                    if abs(Int(bytes[i]) - 30) <= 13 && abs(Int(bytes[i+1]) - 58) <= 13
+                        && abs(Int(bytes[i+2]) - 84) <= 13 { matches += 1 }
+                }
+                if matches >= 32 { rows += 1 }
+                if rows >= 3 { return true }
+            }
+            return false
+        }
+    }
+
+    @MainActor
+    private func waitBeforeReadingWebView(_ screenshot: String) async throws -> Bool {
+        let start = ProcessInfo.processInfo.systemUptime
+        var frames = 0
+        repeat {
+            frames = previewStripIsVisible() ? frames + 1 : 0
+            if frames == 2 {
+                print("ANIME_QA_PAINTED \(screenshot) seconds=\(ProcessInfo.processInfo.systemUptime - start)")
+                attach("\(screenshot)-painted")
+                return true
+            }
+            try await Task.sleep(nanoseconds: 1_500_000_000)
+        } while ProcessInfo.processInfo.systemUptime - start < 75
+        // A restored scroll position can hide the strip. Preserve evidence
+        // and let the normal standalone, shell and control checks decide.
+        print("ANIME_QA_PAINT_NOT_OBSERVED \(screenshot)")
+        attach("\(screenshot)-before-content-check")
+        return false
+    }
+
+    @MainActor
+    private func requestStandaloneAccessibility(in installedApp: XCUIApplication, stage: String) {
+        guard installedApp.state == .runningForeground, installedApp.windows.count == 1 else { return }
+        let window = installedApp.windows.firstMatch
+        let frame = window.frame
+        guard window.exists, !frame.isEmpty,
+            !window.webViews.firstMatch.waitForExistence(timeout: 3),
+            installedApp.state == .runningForeground,
+            window.exists, window.frame == frame else { return }
+        // A painted iOS Web App can expose only its native window and no
+        // remote WebView in AX. Nudge that same foreground surface once.
+        // An upward drag cannot pull to refresh, and no control is tapped.
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.74))
+        start.press(forDuration: 0.08, thenDragTo: end)
+        print("ANIME_QA_STANDALONE_AX_REQUESTED \(stage)")
+    }
+
+    @MainActor
     private func launchFromHome(in springboard: XCUIApplication, candidates: [XCUIApplication],
                                 iconScreenshot: String? = nil, windowScreenshot: String) async throws {
-        for attempt in 0..<2 {
+        let maxLaunches = homeScreenEntryPath == "/" ? 2 : 1
+        for attempt in 0..<maxLaunches {
             try await tapHomeIcon(in: springboard, screenshot: attempt == 0 ? iconScreenshot : nil)
-            let deadline = Date().addingTimeInterval(12)
+            // Wait only for the OS handoff here. An installed app can spend
+            // most of the old 12 + 45 seconds waiting for a foreground process.
+            // The caller must still verify standalone mode and the exact shell
+            // in this same window, with its own full content wait.
+            let started = ProcessInfo.processInfo.systemUptime
+            let deadline = started + (maxLaunches == 1 ? 57.0 : 12.0)
+            var recordedDelay = false
             repeat {
                 if candidates.contains(where: { $0.state == .runningForeground }) {
+                    let elapsed = ProcessInfo.processInfo.systemUptime - started
+                    print("ANIME_QA_FOREGROUND \(windowScreenshot) seconds=\(elapsed)")
                     attach(windowScreenshot)
+                    let painted = try await waitBeforeReadingWebView(windowScreenshot)
+                    if maxLaunches == 1, painted, let installedApp = candidates.first {
+                        requestStandaloneAccessibility(in: installedApp, stage: windowScreenshot)
+                    }
                     return
                 }
+                if maxLaunches == 1 && !recordedDelay && ProcessInfo.processInfo.systemUptime - started >= 12 {
+                    recordedDelay = true
+                    attach("\(windowScreenshot)-foreground-pending")
+                }
                 try await Task.sleep(nanoseconds: 300_000_000)
-            } while Date() < deadline
+            } while ProcessInfo.processInfo.systemUptime < deadline
             attach("\(windowScreenshot)-wrong-foreground-\(attempt + 1)")
         }
         _ = try XCTUnwrap(nil as XCUIApplication?,

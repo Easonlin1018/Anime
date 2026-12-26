@@ -9,8 +9,8 @@ const { webcrypto } = require("node:crypto");
 
 const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-const RELEASE = "series-storage-integration-45";
-const VERSION = "anime-tracker-v11-series-storage-integration-45";
+const RELEASE = "series-storage-integration-46";
+const VERSION = "anime-tracker-v11-series-storage-integration-46";
 const LEGACY = "anime-tracker-v11-currently-watching-1";
 const base = "https://isolated.example/Anime/";
 const release = "releases/" + RELEASE + "/";
@@ -50,6 +50,7 @@ function runtime(options = {}) {
                 return entry ? new Response(entry.body, { status:entry.status, headers:entry.headers }) : undefined;
             },
             async put(request, response) {
+                if (options.beforePut) await options.beforePut(absolute(request));
                 if (options.quota?.(name, absolute(request))) throw new DOMException("Synthetic cache quota", "QuotaExceededError");
                 rows.set(absolute(request), { body:await response.text(), status:response.status, headers:response.headers });
             }
@@ -64,6 +65,7 @@ function runtime(options = {}) {
         URL, Request, Response, Headers, Promise, DOMException, TextDecoder, TextEncoder, crypto:webcrypto, caches, fetch, console:{ warn:() => {} },
         self:{ location:{ href:base + "sw.js?v=currently-watching-1", origin:new URL(base).origin },
             addEventListener:(name, handler) => listeners.set(name, handler),
+            registration:options.registration,
             skipWaiting:async () => { trace.skips++; },
             clients:{ claim:async () => { trace.claims++; },
                 matchAll:async filters => filters.includeUncontrolled
@@ -102,6 +104,160 @@ function runtime(options = {}) {
     };
 }
 
+async function requestRoom(run,source,type="OPEN_LIBRARY_ENTRY") {
+    let response;
+    await run.dispatch("message", { source, data:{type},
+        ports:[{postMessage:value=>{ response=value; }}] });
+    return response;
+}
+
+test("only a verified waiting worker can finish the standalone network entry's upgrade",async()=>{
+    const source = {type:"window",id:"entry",url:absolute("library/"),frameType:"top-level"};
+    const registration = {waiting:null};
+    const run = runtime({registration,uncontrolled:[source]});
+    await run.dispatch("install");
+    assert.equal(await requestRoom(run,source),"unavailable");
+    registration.waiting = {state:"installing"};
+    assert.equal(await requestRoom(run,source),"unavailable");
+    registration.waiting.state = "installed";
+    const [name] = run.shells();
+    const key = absolute(release+"library-sync.js");
+    const rows = run.stores.get(name), original = rows.get(key);
+    rows.set(key,{...original,body:"wrong release"});
+    run.options.offline = true;
+    assert.equal(await requestRoom(run,source),"unavailable");
+    assert.equal(run.trace.skips,0);
+    run.options.offline = false;
+    assert.equal(await requestRoom(run,source),"activating");
+    assert.equal(run.shells().length,2);
+    assert.equal(rows.get(key).body,"wrong release","the failed download was not written over");
+    assert.equal(await (await run.fetch(key)).response.text(),shellText("library-sync.js"));
+    assert.equal(run.trace.skips,1);
+    assert.equal(run.trace.claims,0);
+    assert.deepEqual(run.trace.storage,[]);
+    assert.deepEqual(run.storedUserData,run.originalUserData);
+});
+
+test("an automatically activated damaged release refuses bad bytes offline and repairs once on reconnect",async()=>{
+    const source = {type:"window",id:"entry",url:absolute("library/"),frameType:"top-level"};
+    const run = runtime({registration:{waiting:null},uncontrolled:[source]});
+    run.seed(LEGACY,"./index.html","LEGACY");
+    await run.dispatch("install");
+    const [broken] = run.shells();
+    const file = release + "library-sync.js";
+    run.seed(broken,file,"/* corrupt */",{"Content-Type":"text/javascript"});
+    run.options.offline = true;
+    for (const page of ["./","library/","library/index.html"]) {
+        assert.equal((await run.fetch(page,"navigate")).response.status,503);
+    }
+    assert.equal((await run.fetch(file)).response.status,503);
+    assert.equal(await requestRoom(run,source,"REPAIR_LIBRARY_ENTRY"),"unavailable");
+    run.options.offline = false;
+    const requests = run.trace.requests.length;
+    const [entry,home,script] = await Promise.all([
+        requestRoom(run,source,"REPAIR_LIBRARY_ENTRY"),run.fetch("./","navigate"),run.fetch(file)
+    ]);
+    assert.equal(entry,"ready");
+    assert.equal(await home.response.text(),shellText("index.html"));
+    assert.equal(await script.response.text(),shellText("library-sync.js"));
+    assert.equal(run.trace.requests.length - requests,run.config.shellFiles.length);
+    run.options.offline = true;
+    assert.equal(await (await run.fetch("library/","navigate")).response.text(),shellText("index.html"));
+    assert.equal(await (await run.fetch(file)).response.text(),shellText("library-sync.js"));
+    assert.equal(await (await (await run.open(LEGACY)).match("./index.html")).text(),"LEGACY");
+    assert.equal(run.trace.skips,0);
+    assert.equal(run.trace.claims,0);
+    assert.deepEqual(run.trace.deleted,[]);
+    assert.deepEqual(run.trace.storage,[]);
+    assert.deepEqual(run.storedUserData,run.originalUserData);
+});
+
+test("the room entry never takes over a second tab, editor or older app in the same scope",async()=>{
+    const source = {type:"window",id:"entry",url:absolute("library/index.html"),frameType:"top-level"};
+    const registration = {waiting:{state:"installed"}};
+    const run = runtime({registration,uncontrolled:[source]});
+    await run.dispatch("install");
+    for (const file of ["", "index.html#edit","library/","data/","releases/old/"]) {
+        const second = {type:"window",id:"other",url:absolute(file),frameType:"top-level"};
+        run.options.uncontrolled = [source,second];
+        assert.equal(await requestRoom(run,source),"other-page",file);
+    }
+    assert.equal(run.trace.skips,0);
+    run.options.uncontrolled = [source,{id:"elsewhere",url:absolute("../Other/")}];
+    assert.equal(await requestRoom(run,source),"activating");
+    assert.equal(run.trace.skips,1);
+    assert.equal(run.trace.claims,0);
+    assert.deepEqual(run.trace.storage,[]);
+});
+
+test("a missing, changed, unrelated or framed client cannot request an early library upgrade",async()=>{
+    const source = {type:"window",id:"entry",url:absolute("library/"),frameType:"top-level"};
+    const run = runtime({registration:{waiting:{state:"installed"}},uncontrolled:[source]});
+    await run.dispatch("install");
+    for (const other of [null,{}, {...source,id:""}, {...source,type:"worker"}, {...source,frameType:"nested"},
+        {...source,url:absolute("")}, {...source,url:absolute("library/private")},
+        {...source,url:"https://other.example/Anime/library/"}, {...source,id:"closed"}]) {
+        assert.equal(await requestRoom(run,other),"unavailable");
+        assert.equal(await requestRoom(run,other,"REPAIR_LIBRARY_ENTRY"),"unavailable");
+    }
+    run.options.uncontrolled = [{...source,url:absolute("index.html")}];
+    assert.equal(await requestRoom(run,source),"unavailable");
+    assert.equal(run.trace.skips,0);
+    assert.equal(run.trace.claims,0);
+    assert.deepEqual(run.trace.storage,[]);
+});
+
+test("the library launcher checks an old registration even when this navigation has no controller",async()=>{
+    const {MessageChannel} = require("node:worker_threads");
+    const html = fs.readFileSync(path.join(root,"library/index.html"),"utf8");
+    const script = html.match(/<script>([\s\S]*?)<\/script>/u)[1];
+    const notice = {}, retry = { addEventListener(name,fn) { this[name]=fn; } };
+    const routes = [];
+    const registration = { scope:base,active:{scriptURL:absolute("sw.js?v=old")},update:async()=>{} };
+    const worker = {
+        scriptURL:absolute("sw.js?v=old"),state:"installed",
+        postMessage(data,[port]) {
+            if (data.type === "OPEN_LIBRARY_ENTRY") {
+                if (!allowed) return port.postMessage("other-page");
+                registration.waiting=null;
+                registration.active=worker;
+                worker.state="activated";
+                return port.postMessage("activating");
+            }
+            port.postMessage({verified:true,libraryEntry:true});
+        }
+    };
+    let allowed=false;
+    registration.waiting=worker;
+    await vm.runInNewContext(script,{
+        document:{querySelector:name=>name==="button"?retry:notice},
+        navigator:{serviceWorker:{controller:null,getRegistration:async()=>registration}},
+        location:{href:absolute("library/"),replace:url=>routes.push(url.href)},
+        URL,MessageChannel,setTimeout,clearTimeout,AbortController
+    });
+    assert.equal(retry.hidden,false);
+    assert.match(notice.textContent,/請先儲存並關閉/u);
+    assert.deepEqual(routes,[]);
+    allowed=true;
+    await retry.click();
+    assert.deepEqual(routes,[absolute("library/")]);
+
+    const calls=[];
+    let verified=false;
+    worker.postMessage=({type},[port])=>{
+        calls.push(type);
+        if (type==="REPAIR_LIBRARY_ENTRY") return port.postMessage("ready");
+        port.postMessage({verified:verified && calls.length===3,libraryEntry:true});
+    };
+    for (verified of [false,true]) {
+        calls.length=0;
+        await retry.click();
+        assert.deepEqual(calls,["GET_ACTIVE_SHELL_AUDIT","REPAIR_LIBRARY_ENTRY","GET_ACTIVE_SHELL_AUDIT"]);
+        assert.equal(routes.length,verified?2:1);
+    }
+    assert.equal(routes[1],absolute("#library"));
+});
+
 test("the root bootstrap starts only the current immutable release", () => {
     const run = runtime();
     assert.equal(run.config.CACHE_VERSION, VERSION);
@@ -116,6 +272,40 @@ test("the root bootstrap starts only the current immutable release", () => {
     }
     assert.match(html, /href="manifest\.webmanifest"/);
     assert.equal(JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8")).start_url, "./index.html");
+});
+
+test("staging waits for outstanding writes before publishing or discarding a cache", { timeout:5000 }, async () => {
+    for (const fail of [false, true]) {
+        const held = Promise.withResolvers();
+        const started = Promise.withResolvers();
+        let writes = 0, marked = false;
+        const run = runtime({
+            beforePut:async url => {
+                if (url.endsWith("/.shell-ready")) { marked = true; return; }
+                const number = ++writes;
+                if (writes === run.config.shellFiles.length) started.resolve();
+                if (number === 1) await held.promise;
+                if (number === 2 && fail) throw Error("Storage interrupted");
+            }
+        });
+        const install = run.dispatch("install");
+        await started.promise;
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(marked,false);
+        assert.deepEqual(run.trace.deleted,[]);
+        held.resolve();
+        if (fail) {
+            await assert.rejects(install,/Storage interrupted/);
+            assert.equal(marked,false);
+            assert.equal(run.trace.deleted.length,1);
+            assert.equal(run.shells().length,0);
+        } else {
+            await install;
+            assert.equal(marked,true);
+            assert.equal(run.shells().length,1);
+        }
+        assert.deepEqual(run.storedUserData,run.originalUserData);
+    }
 });
 
 test("the active Worker attests exact cache bytes and exposes a mixed payload without repairing it during the audit", async () => {

@@ -1,8 +1,58 @@
 # Anime Tracker 開發交接
 
-## PR #50 主畫面 App 驗證碼登入
+## v46 主站書房與跨裝置同步（PR #49 發布驗收）
 
-[PR #50](https://github.com/Easonlin1018/Anime/pull/50) 的 v45 產品候選為 `cf33a6c66b925273c3026507c72e5969e7b5f390`。正式站仍為 v43。從原主畫面寄信，點開連結後進入 Chrome，即使該瀏覽器登入，原 App 仍未登入。請保留原主畫面圖示，勿清除資料。新版讓使用者在同一個 App 內使用驗證碼，原瀏覽器連結仍可用。從信箱返回時若已重啟，按「已有驗證碼」接續，不需再寄信。原收藏和帳號核對後才開始首次同步。
+[PR #49](https://github.com/Easonlin1018/Anime/pull/49) 接續前輪書房與 v45 的登入機制。[正式站](https://easonlin1018.github.io/Anime/) 合併前核對版本 v45，[Pages](https://github.com/Easonlin1018/Anime/actions/runs/51905460083) 來源 `658257e9d384ae9aef99028773ea863235cf82c3`，16 份線上檔案相符。[交接索引](qa/handoff-state.json) 區分正式版本、候選與前輪驗收。
+
+從原 App 按「我的書房」，或於部署後造訪 `/Anime/library/`。主站收藏和進度直接沿用。從書房標題下「設定書房同步」登入並確認，兩端各開啟一次。藏書、金額、日期、缺冊目標與書籤另行核對。原主收藏同步與兩種備份仍在。詳見 [使用及部署說明](SYNC_SETUP.md)。
+
+產品 [`535594e624a6b85deb5349c51ba75e30bec5e662`](https://github.com/Easonlin1018/Anime/commit/535594e624a6b85deb5349c51ba75e30bec5e662)。書房同步加測 [`7d16f00bff8dbbf3c48795d6675d004e2b5d125c`](https://github.com/Easonlin1018/Anime/commit/7d16f00bff8dbbf3c48795d6675d004e2b5d125c) 在四個瀏覽器設定通過 24/24。Sentinel、Scout 與 Palette 已複驗，[本輪書房驗收](qa/LIBRARY-V46-CLOUD.md) 記錄各自實際操作的版本、結果及驗收工具差異。
+
+- [Node 與隔離套件](https://github.com/Easonlin1018/Anime/actions/runs/51927272461/artifacts/17903308293) 848/848。21 份產品檔案比對一致，含 17 份離線資源及書房入口。隔離預覽 298 條路徑，不含正式同步連線設定。
+- [瀏覽器及升級](https://github.com/Easonlin1018/Anime/actions/runs/51927272461/artifacts/17904477542) 664/664，Chromium、Chromium 觸控、Firefox 及手機 WebKit 各 166 項。跳過 0，重試後才通過 0。Edge 升級 54/54、設定備份 10/10、海報 5 項、容量不足與復原通過。本機 WebKit 升級另驗 53/53。
+- [iPhone 模擬器 Safari](https://github.com/Easonlin1018/Anime/actions/runs/51927272291/artifacts/17904008460) 13/13。iPhone 17，iOS 26.2。從主站冷啟動，核對 17 份檔案。書房直達、未設定同步、離線重開及回主站均通過。主收藏用隔離帳號驗證原生點按與取消。
+- [iPhone 模擬器主畫面](https://github.com/Easonlin1018/Anime/actions/runs/51927272337/artifacts/17904423548)。iPhone 17，iOS 26.2。安裝後從圖示啟動一次，確認獨立顯示與書房同步入口。停止來源服務後再次點圖示離線開啟。核對書房網址、原生點按備份及回主站、原進度仍在。
+
+隔離專案以兩個臨時識別完成資料庫驗收，兩個瀏覽器以本機 PostgreSQL、正式用戶端與測試身分驗收。正式專案新增獨立資料表，八項結構核對及三個匿名拒絕檢查通過。合併前的正式站為 v45。維護者已授權發布，正式書房資料表及存取權限已驗證。合併與 Pages 上線結果以 PR #49 的發布紀錄為準。未以真人信箱驗收遠端書房，也未驗收原 iPhone 的 Safari 與主畫面 App。PR #45 保持獨立。
+
+### 歷史交接 · 以下結論只屬於各節所列版本
+
+## 歷史 v46 我的書房與驗證碼登入（書房尚未接入雲端）
+
+[PR #49](https://github.com/Easonlin1018/Anime/pull/49) 接續原有書房功能及已發布的 [PR #50](https://github.com/Easonlin1018/Anime/pull/50)。[正式站](https://easonlin1018.github.io/Anime/) 仍為 v45，最近核對的 [Pages 部署](https://github.com/Easonlin1018/Anime/actions/runs/51905460083) 與 v45 發布時只相差活動檔。舊版驗收分別留在下方。PR #45 維持獨立。
+
+同一個網站或主畫面 App 直接沿用原有收藏，請保留原圖示與網站資料。從「資料管理 → 雲端同步」以驗證碼登入。主收藏沿用現有同步，書房的藏書、書籤與支出另由「前往書房備份」匯出。沒有改動登入服務、資料表或正式網站。
+
+產品提交 [`eb8674600f196ac6bed621e721bbec4fdd116590`](https://github.com/Easonlin1018/Anime/commit/eb8674600f196ac6bed621e721bbec4fdd116590)。Sentinel、Scout、Palette 複驗通過。完整 Web、iPhone 模擬器 Safari 與主畫面都通過。 [驗收紀錄](qa/LIBRARY-V46-REVIEW.md)、[交接索引](qa/handoff-state.json) 和 [26 項功能](qa/LIBRARY-V44.md) 分別保留平台證據、版本與範圍。
+
+本輪使用隔離測試資料，沒有讀取私人備份、寄信或操作正式帳號。原 iPhone 的收信、跨裝置同步、分級站收件、鍵盤、VoiceOver、相機、系統分享和檔案存取尚未驗收。PR #49 保持草稿，尚未授權合併或更新正式站。
+
+## v44 我的書房（整合 v45 前的歷史驗收）
+
+[PR #49](https://github.com/Easonlin1018/Anime/pull/49) 保留草稿，產品候選 `2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc`。從 `751bec0d43ff2916edea3d602514f294d821ee5e` 接續。當時正式站為 v43，發布合併 `5746d4005d9670a957dcf82360a610cdab1dc8af`。最近核對的 [Pages 部署](https://github.com/Easonlin1018/Anime/actions/runs/50583462022)為 `b6cbdc71ede39512f4e716f0dd63f3e1860cf01b`，公開 16 個資源均與該部署一致，比 v43 初次發布只變更 `events.json`。沒有修改或合併評分系統 PR #45。
+
+[26 項功能與使用方式](qa/LIBRARY-V44.md) · [原機免匯入升級](qa/LIBRARY-V44-UPGRADE.md) · [前輪手機操作走查](qa/LIBRARY-V44-UX.md) · [前輪審查](qa/LIBRARY-V44-REVIEW.md) · [當前索引](qa/handoff-state.json)
+
+- 上方「我的書房」包含新動態、作品、藏書、探索、足跡。出版、原作範圍與續作以各自的來源為準。只有資料足夠才提出接續建議。
+- 主收藏與書房分開備份。換機先還原主收藏，再還原書房。書房不在主收藏的雲端同步中。缺少歷史的主備份會保留本機該段，完整檔明列空歷史會在確認覆蓋後清空。書單只分享自行勾選的資料。
+- 在原有網站儲存空間第一次載入 v44 就會沿用舊收藏，從首頁自動核對書房來源。舊版可能先提示關閉並重開。已清空或損壞的收藏不以更早資料替代。
+- Scout 比對四份資料，升級前與進書房前後八項均相等。Palette 驗證小螢幕上的暫停與恢復。Sentinel 重測五個延遲回應案例，停用或刪除後未再查詢。
+- [Web](https://github.com/Easonlin1018/Anime/actions/runs/50593150026) 的工具提交 `e942b1a2b02cf5007aca2fa8f00d1f96c8fc85b8` 僅修改兩個驗收檔案。產品資源相同，Node 816/816、瀏覽器 516/516、Edge 升級 48/48，本機 WebKit 升級 47/47。iPhone 17 模擬器 iOS 26.2 [Safari](https://github.com/Easonlin1018/Anime/actions/runs/50593149957) 11/11，[主畫面](https://github.com/Easonlin1018/Anime/actions/runs/50593149956) 安裝、獨立啟動、離線重開與書房通過。失敗與重試另列於升級紀錄。
+- 尚未做實體 iPhone 鍵盤、VoiceOver、相機、系統分享及檔案存取驗收。開站期間才會批次更新，關站無推播。未連正式帳戶執行測試，也沒有將此版本部署至正式站。
+- 以 `node .codex/agent-registry.mjs current` 查看正式版與候選。核對 PR head 相對驗收通過的產品 `2ac0e2ef9862b3642e6b3808c662b481a1dfb3dc` 是否僅增加上述兩個驗收檔案的變更及交接紀錄，並以完整產品 SHA 執行 `check-review`、`check-release`。若後續要合併，需再取得本次發布授權，核對新的 main、活動檔、產品及回滾條件。
+
+## v45 主畫面 App 驗證碼登入已上線
+
+[PR #50](https://github.com/Easonlin1018/Anime/pull/50) 已合併。[正式站](https://easonlin1018.github.io/Anime/) 和 [GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/50645335150) 都已確認 v45。產品 `cf33a6c66b925273c3026507c72e5969e7b5f390`，驗收提交 `5696fac0f9122123d08c515879d7db86438f8a57`，合併與部署 `607fe532100b961c27539867ae141a07730f6f65`。
+
+- 正式服務的登入信和註冊確認信已加入 8 位數驗證碼，原本的連結與主旨保留。重新載入後已核對兩份範本。從有原收藏的主畫面圖示開啟，在「資料管理 → 雲端同步」寄信。回到同一個 App 輸入驗證碼。若 App 已重啟，按「已有驗證碼」並填入原信箱。請保留原圖示。
+- [Web 驗收](https://github.com/Easonlin1018/Anime/actions/runs/50643335738)、[Safari](https://github.com/Easonlin1018/Anime/actions/runs/50638821861/artifacts/17371402170) 及[主畫面](https://github.com/Easonlin1018/Anime/actions/runs/50638821882/artifacts/17371841525) 均已通過。Safari 11/11。主畫面的連線與離線辨識各重開一次。原生點按取消沒有寫入，確認首次同步只寫入一次。模擬器使用隔離登入服務。
+- 正式站 16 項資源和 3 個額外網址與合併版本一致。Chromium 和手機尺寸的 WebKit 在隔離環境開啟正式站，核對 8 個使用中的快取檔、驗證碼入口及離線重開。也以保留 v43 快取的瀏覽器驗證更新。
+- 尚待原 iPhone 實際收信、核對帳號與首次同步方向，顯示「同步完成」後再核對分級站收件。發布驗證未寄信或傳送私人收藏。保留 #45 和 #49。[操作說明](SYNC_SETUP.md) · [驗收索引](qa/handoff-state.json)。
+
+## PR #50 合併前的驗收紀錄（歷史）
+
+[PR #50](https://github.com/Easonlin1018/Anime/pull/50) 的 v45 產品候選為 `cf33a6c66b925273c3026507c72e5969e7b5f390`。當時正式站為 v43。從原主畫面寄信，點開連結後進入 Chrome，即使該瀏覽器登入，原 App 仍未登入。請保留原主畫面圖示，勿清除資料。新版讓使用者在同一個 App 內使用驗證碼，原瀏覽器連結仍可用。從信箱返回時若已重啟，按「已有驗證碼」接續，不需再寄信。原收藏和帳號核對後才開始首次同步。
 
 - iPhone 17 模擬器使用驗收工具 `ef5faddf0da11a4a3db7985dd22b81ff2e4dc7cc`，從同一份產品檔案開始。主畫面安裝後，從原 App 輸入測試信箱和驗證碼，登入時沒有讀寫收藏。確認建立第一份備份後寫入一次。停止來源後離線重開，原進度與筆記都保留。Safari 網頁自動化使用程式點擊，另有 XCTest 原生點按及系統取消對話框的驗收，取消後沒有綁定或上傳。[主畫面與 Safari 原生證據](https://github.com/Easonlin1018/Anime/actions/runs/50636437942) · [MobileSafari 11/11](https://github.com/Easonlin1018/Anime/actions/runs/50636437968/attempts/2)。
 - `f779f37d8765168e7ac784e09aca178b31b73818` 的跨頁登入先後順序和信箱不符問題由原 Sentinel 提出。該輪及續接失敗後，沿用已登記的獨立審查工作階段 `01a24b97-153e-7322-acae-f1d798c92423`。原始審查無法作為新候選通過證據。小手機的驗證步驟現已自動顯示。
@@ -10,7 +60,7 @@
 - 正式登入服務已有瀏覽器和安裝版的回跳網址。較早的模擬器測試服務只接受 `/Anime/`，原生安裝入口 `/Anime/index.html` 導致測試寄信失敗。現已精確比對當前入口並拒絕額外參數與重複回跳。先前 Safari 驅動啟動或建立連線逾時，改由另一台執行器重驗。歷史失敗仍保留於驗收索引。
 - 四種瀏覽器環境共 124 項針對登入及同步的測試通過。這些案例也包含於[完整 Web 驗收](https://github.com/Easonlin1018/Anime/actions/runs/50636438053)的 468 個瀏覽器案例。另有 Node 760 項及 Edge 升級 48 項通過。以兩個隔離瀏覽器重現舊版登入連結只登入外部瀏覽器，原主畫面 App 帶著原收藏升級，回 App 驗證並同步後，分級站僅收錄已完成的測試作品，重查不重複。
 - Sentinel 與 Scout 另行核對模擬器原始紀錄。Scout 在 06e 圖看見兩行相同的測試摘要。兩瀏覽器對照都證實送出一次、只存一次，第二行來自驗收程式在等候儲存結果時收到重繪通知。已調整測試摘要的產生時機，兩個入口的 WebKit 與 Chromium 本機重跑都只顯示一次。此調整不影響正式畫面或先前的產品驗收。
-- 尚待維護者同意更新兩份寄信範本及正式站。寄信範本需保留連結並加上數字驗證碼。兩種範本只做過本機預覽，沒有發送真實郵件。原 iPhone 需在更新後以原圖示操作，確認收藏和帳號再同步，最後核對接收端。PR #45 和 #49 分開保留。[設定與使用說明](SYNC_SETUP.md) · [驗收索引](qa/handoff-state.json)。
+- 當時尚待維護者同意更新兩份寄信範本及正式站。寄信範本需保留連結並加上數字驗證碼。兩種範本只做過本機預覽，沒有發送真實郵件。原 iPhone 需在更新後以原圖示操作，確認收藏和帳號再同步，最後核對接收端。PR #45 和 #49 分開保留。[設定與使用說明](SYNC_SETUP.md) · [驗收索引](qa/handoff-state.json)。
 
 ## PR #50 先前只提供連結的版本（歷史）
 

@@ -10,14 +10,16 @@ const { setTimeout: delay } = require("node:timers/promises");
 const { promisify } = require("node:util");
 const previewWorktree = process.env.ANIME_SAFARI_PREVIEW_WORKTREE || path.resolve(__dirname,"../..");
 const { buildPreview, respond } = require(path.resolve(previewWorktree,"tools/integration-preview/serve.cjs"));
-const { installSyncProbe } = require("../ios-pwa/sync-probe.cjs");
+const { runNativeSync } = require("../ios-pwa/safari-sync.cjs");
 const { backup, expected, groups } = require("./fixtures/series-category-audit.cjs");
 const { assertProductionColdStart, observeProductionEntry, productionEntryEvidence, usesProductionEntry } = require("../ios-pwa/production-entry.cjs");
+const { publication, sequel, studioResponses, withAnimeSourceEvidence } = require("./ios-library-studio-fixture.cjs");
 
 const hosted = "https://anime-series-storage-qa.belovedquail1.chatgpt.site";
 const hostedV7 = "6a102a42fb0a4194acba6a6fec389c6490dd86fc";
 const hostedRelease = "series-storage-integration-7";
 const appPath = "/Anime/";
+const libraryPath = appPath + "library/";
 const driverOrigin = "http://127.0.0.1:4444";
 const target = process.env.ANIME_SAFARI_TARGET ?? "candidate";
 const evidencePath = target === "hosted-v7" ? "test-results/ios-safari-hosted-v7" : "test-results/ios-safari";
@@ -27,6 +29,7 @@ const execFileAsync = promisify(execFile);
 const nav = page => `nav [data-v11-page="${page}"]`;
 const progress = "#v11-currently-list [data-progress-action=increment][data-anime-id=category-audit-b-2]";
 const watchedId = "category-audit-b-2";
+const includesLibraryStudio = version => version === 44 || version >= 46;
 
 function run(command, args, timeout = 45_000) {
     try {
@@ -191,11 +194,13 @@ async function iphoneSimulator() {
         .filter(([name]) => name.startsWith("com.apple.CoreSimulator.SimRuntime.iOS-"))
         .sort(([left],[right]) => right.localeCompare(left,"en",{numeric:true}));
     const deviceName = process.env.ANIME_SIMULATOR_NAME || "iPhone 17";
+    const requiredIOS = process.env.ANIME_SIMULATOR_IOS;
     for (const [runtime, devices] of runtimes) {
+        if (requiredIOS && !runtime.endsWith("iOS-" + requiredIOS.replaceAll(".","-"))) continue;
         const device = devices.find(entry => entry.isAvailable && entry.name === deviceName);
         if (device) return { runtime, ...device };
     }
-    throw Error("No available iOS Simulator named " + deviceName);
+    throw Error("No available iOS Simulator named " + deviceName + (requiredIOS ? " on iOS " + requiredIOS : ""));
 }
 
 function assertScreenshotPng(bytes) {
@@ -282,7 +287,7 @@ async function verifyHttp(origin, sha, release, productionEntry) {
     }
 }
 
-async function appReady(safari, origin, sha, release) {
+async function appReady(safari, origin, sha, release, pathname = appPath) {
     await waitFor("controlled MobileSafari App",() => safari.js(
         "return Boolean(window.animeUiReady && window.AnimeLiveCategoryAudit && navigator.serviceWorker.controller);"
     ),45_000);
@@ -299,7 +304,7 @@ async function appReady(safari, origin, sha, release) {
     assert.deepEqual(await safari.asyncJs(async () => {
         const registration = await navigator.serviceWorker.getRegistration();
         return { scope:registration.scope, path:location.pathname };
-    }),{ scope:origin + appPath, path:appPath });
+    }),{ scope:origin + appPath, path:pathname });
     return verified;
 }
 
@@ -323,7 +328,7 @@ async function openPreview(safari, origin, sha, release, productionEntry) {
     const readyScript = `
         const prepare = document.querySelector("#prepare");
         return location.href === arguments[0] && document.readyState !== "loading"
-            && !!prepare?.getClientRects().length && getComputedStyle(prepare).visibility === "visible";
+            && !!prepare?.getClientRects().length && !prepare.disabled && getComputedStyle(prepare).visibility === "visible";
     `;
     for (let attempt = 1; attempt <= 2; attempt++) {
         try {
@@ -429,7 +434,7 @@ function startServer(preview) {
         async listen(port = 0) {
             assert.equal(server,undefined);
             server = createServer((request,response) => {
-                const url = new URL(request.url,"http://127.0.0.1");
+                const url = new URL(request.url,"http://127.0.0.1:" + server.address().port);
                 observeProductionEntry(productionEntry,request,url);
                 const result = respond(preview,request.method,url);
                 response.writeHead(result.status,result.headers);
@@ -867,20 +872,135 @@ async function acceptAppearance(safari) {
     return {presets:12,lastOption:"photo",lightTheme:true,localPhoto:true,photoAfterReopen:true,removedPhoto:true,collectionUnchanged:true};
 }
 
+async function acceptPartialMainBackup(safari) {
+    if (await safari.js('return document.querySelector("#appearance-dialog").open;')) {
+        await safari.domClick("[data-appearance-close]","close the appearance gallery after its persistence check",true);
+    }
+    await safari.domClick(nav("data"),"open Data Management for the partial main collection backup",true);
+    // The manga check already wrote real reading history. Seed viewing history
+    // through the regular File import in this same isolated preview.
+    await importBackup(safari,backup,"seed viewing history through the normal merge preview");
+    const before = await storage(safari);
+    const mediaBefore = await studioCollection(safari);
+    const file = await safari.js(`
+        const V = window.AnimeTrackerV11;
+        const read = key => JSON.parse(localStorage.getItem(key) || "[]");
+        const exported = V.createBackup({
+            animeList:read(V.STORAGE_KEY), works:read(V.WORKS_KEY),
+            watchHistory:read(V.HISTORY_KEY), mangaReadHistory:read(V.MANGA_HISTORY_KEY)
+        },{preserveStoredRecords:true});
+        delete exported.watchHistory;
+        delete exported[V.MANGA_HISTORY_KEY];
+        return JSON.stringify(exported);
+    `);
+    await chooseImport(safari,file);
+    const modal = "#v11-import-modal";
+    await waitFor("partial backup File preview",() => safari.js(`
+        return !document.querySelector(arguments[0]).hidden;
+    `,modal),15_000);
+    const summary = await safari.text("#v11-import-preview");
+    assert.match(summary,/備份格式：部分備份/u);
+    assert.match(summary,/未包含觀看紀錄、漫畫閱讀紀錄。這些資料會保留在本機。/u);
+    assert.equal(await safari.text(modal + ' [data-import-mode="replace"]'),"只覆蓋檔內資料");
+    await safari.domClick(modal + " [data-close-modal]","cancel the real File preview without applying it",true);
+    assert.equal(await safari.js("return document.querySelector(arguments[0]).hidden;",modal),true);
+    assert.deepEqual(await storage(safari),before);
+    assert.deepEqual(await studioCollection(safari),mediaBefore);
+
+    // Exercise the same validation-to-replace handoff as the UI without
+    // accepting a system confirmation or committing the destructive result.
+    const replaced = await safari.js(`
+        const V = window.AnimeTrackerV11;
+        const read = key => JSON.parse(localStorage.getItem(key) || "[]");
+        const current = { animeList:read(V.STORAGE_KEY), works:read(V.WORKS_KEY),
+            watchHistory:read(V.HISTORY_KEY), mangaReadHistory:read(V.MANGA_HISTORY_KEY) };
+        const replace = contents => {
+            const checked = V.validateBackup(contents);
+            if (!checked.valid) throw Error(checked.error);
+            const result = V.importBackup(current,checked.normalized,"replace");
+            return [result.watchHistory,result.mangaReadHistory];
+        };
+        const cleared = {...JSON.parse(arguments[0]),watchHistory:[],[V.MANGA_HISTORY_KEY]:[]};
+        return { preserved:replace(arguments[0]), cleared:replace(JSON.stringify(cleared)) };
+    `,file);
+    const expectedHistories = [JSON.parse(before.history),JSON.parse(mediaBefore[1])];
+    assert.ok(expectedHistories.every(history => history.length > 0),"Both local histories must have records before replace");
+    assert.deepEqual(replaced.preserved,expectedHistories);
+    assert.deepEqual(replaced.cleared,[[],[]]);
+    return {partialPreview:true, cancelledWithoutWrites:true, omittedHistoriesPreserved:true, explicitEmptyHistoriesCleared:true};
+}
+
 async function acceptMangaInCleanPreview(safari, preview) {
     const server = startServer(preview);
     const port = await server.listen();
     try {
         await openPreview(safari,"http://127.0.0.1:" + port,preview.revision,preview.release,server.productionEntry);
         const result = await acceptMangaSource(safari,preview.release);
-        const storedTitles = Number(preview.release.split("-").at(-1)) >= 26 ? await acceptStoredMangaTitles(safari) : null;
+        const releaseNumber = Number(preview.release.split("-").at(-1));
+        const storedTitles = releaseNumber >= 26 ? await acceptStoredMangaTitles(safari) : null;
         if (storedTitles) result.storedTitles = storedTitles;
-        if (Number(preview.release.split("-").at(-1)) >= 27) result.mangaSchedule = await acceptMangaSchedule(safari);
-        if (Number(preview.release.split("-").at(-1)) >= 28) result.appearance = await acceptAppearance(safari);
+        if (releaseNumber >= 27) result.mangaSchedule = await acceptMangaSchedule(safari);
+        if (releaseNumber >= 28) result.appearance = await acceptAppearance(safari);
+        if (includesLibraryStudio(releaseNumber)) result.partialMainBackup = await acceptPartialMainBackup(safari);
         return server.productionEntry ? { ...result, productionEntry:server.productionEntry } : result;
     } finally {
         await server.stop();
     }
+}
+
+async function installNovelSourceFixture(safari, responses = null) {
+    await safari.js(`
+        const actual = window.fetch.bind(window);
+        const studio = arguments[0];
+        const publication = arguments[1];
+        const claim = id => [{rank:"normal",mainsnak:{snaktype:"value",datavalue:{value:{id}}}}];
+        const book = (id,type) => ({id,labels:{"zh-tw":{value:"銀燈旅記"},ja:{value:"銀灯の旅"}},
+            claims:{P31:claim(type),P495:claim("Q17"),P407:claim("Q5287"),P50:claim("Q900005007")}});
+        const entities = {
+            Q900005001:book("Q900005001","Q104213567"),
+            Q900005003:book("Q900005003","Q21198342"),
+            Q900005007:{id:"Q900005007",labels:{"zh-tw":{value:"秋山明"}}}
+        };
+        const novel = entities.Q900005001;
+        novel.sitelinks = studio?.sitelinks || {};
+        if (studio) {
+            novel.type = "item";
+            novel.claims.P8731 = [{rank:"normal",mainsnak:{snaktype:"value",datavalue:{value:publication.sourceId}}}];
+        }
+        novel.claims.P2635 = [{rank:"normal",mainsnak:{snaktype:"value",property:"P2635",datatype:"quantity",
+            datavalue:{type:"quantity",value:{amount:"+7",unit:"http://www.wikidata.org/entity/Q1238720"}}}}];
+        window.fetch = async (request,options) => {
+            const url = new URL(request.url || request,location.href);
+            const fields = url.searchParams;
+            if (studio && url.origin === "https://kitsu.io" && Object.hasOwn(studio.kitsu,url.pathname)) {
+                if (url.pathname === "/api/edge/mappings" && (fields.get("filter[externalSite]") !== "anilist/anime"
+                    || fields.get("filter[externalId]") !== studio.source)) throw Error("Unexpected Kitsu source mapping");
+                if (url.pathname === "/api/edge/mappings") window.studioAutomaticLookup = studio.source;
+                return Response.json(studio.kitsu[url.pathname]);
+            }
+            if (studio && url.origin === "https://api.mangabaka.org" && url.pathname === "/v1/source/anilist/"+publication.sourceId) {
+                if (options?.credentials !== "omit" || options?.referrerPolicy !== "no-referrer" || url.search) {
+                    throw Error("Unexpected original guide request");
+                }
+                return Response.json(studio.guide);
+            }
+            if (studio && url.origin === "https://zh.wikipedia.org" && url.pathname === "/w/api.php"
+                && fields.get("action") === "parse" && fields.get("page") === publication.title
+                && fields.get("variant") === "zh-tw") return Response.json(studio.book);
+            if (url.origin !== "https://www.wikidata.org") return actual(request,options);
+            if (fields.get("action") === "wbsearchentities" && fields.get("search") === "銀燈旅記") {
+                return Response.json({search:[{id:"Q900005001"},{id:"Q900005003"}]});
+            }
+            if (fields.get("action") === "wbgetentities") {
+                const ids = (fields.get("ids") || "").split("|");
+                // The shelf can load publication claims separately from the search and author labels.
+                if (ids.every(id => Object.hasOwn(entities,id))) {
+                    return Response.json({entities:Object.fromEntries(ids.map(id => [id,entities[id]]))});
+                }
+            }
+            throw Error("Unexpected light novel query");
+        };
+    `,responses,publication);
 }
 
 async function waitForPublishedNovelVolumes(safari) {
@@ -894,12 +1014,142 @@ async function waitForPublishedNovelVolumes(safari) {
     `),15_000);
 }
 
+const studio = "#library-studio";
+const sequelNotice = `${studio} [data-notice="related-${sequel.anilistId}"]`;
+const sequelAction = `[data-hub="save-later"][data-hub-key="${sequel.anilistId}"]`;
+const studioTab = name => `${studio} .lib-tabs [data-tab="${name}"]`;
+
+async function openStudio(safari, dedicated = false) {
+    const alreadyOpen = dedicated && await safari.js(
+        "return location.pathname === arguments[0];",libraryPath);
+    if (!alreadyOpen) await safari.domClick(nav("library"),"open My Library from the main navigation",true);
+    await waitFor("My Library ready",() => safari.js(`
+        const [dedicated, libraryPath] = arguments;
+        const heading = document.querySelector("#library-studio h1, #library-studio h2");
+        const panel = document.querySelector("#library-studio [data-panel]");
+        return heading?.textContent === "我的書房" && Boolean(panel?.getClientRects().length)
+            && (!dedicated || (location.pathname === libraryPath && !location.search && !location.hash
+                && document.title === "我的書房｜Anime Tracker"
+                && document.body.classList.contains("library-mode")
+                && !document.querySelector(".v11-nav").getClientRects().length));
+    `,dedicated,libraryPath),15_000);
+}
+
+async function returnFromStudio(safari) {
+    await safari.domClick(studio + ' [data-v11-go-to="anime"]',"return to the main site from the visible library header",true);
+    await waitFor("main site restored from My Library",() => safari.js(`
+        return location.pathname === arguments[0] && !location.hash
+            && !document.body.classList.contains("library-mode")
+            && document.querySelector(".v11-nav").getClientRects().length > 0;
+    `,appPath),15_000);
+}
+
+async function verifyStudioSyncEntry(safari) {
+    await safari.domClick(studio + " [data-library-sync]","open library sync from the visible library header",true);
+    await waitFor("library sync lands on the main account settings",() => safari.js(`
+        return location.pathname === arguments[0] && location.hash === "#book-sync-controls"
+            && document.querySelector("#v11-sync-controls").getClientRects().length > 0
+            && document.querySelector("#v11-sync-status").innerText.includes("尚未設定雲端同步")
+            && !document.querySelector('[data-book-sync="now"]').getClientRects().length;
+    `,appPath),15_000);
+}
+
+async function waitForStudioSequel(safari, actionLabel) {
+    await waitFor("verified Kitsu sequel and current Want to Watch action",() => safari.js(`
+        const [selector, related, action, label] = arguments;
+        const card = document.querySelector(selector);
+        return Boolean(card?.getClientRects().length && card.querySelector("h4")?.textContent === related.title
+            && card.querySelector(".lib-tag")?.textContent === "續作"
+            && card.querySelector("a")?.href === related.url
+            && card.querySelector(action)?.textContent === label);
+    `,sequelNotice,sequel,sequelAction,actionLabel),20_000);
+}
+
+async function verifySavedStudioItem(safari) {
+    await safari.domClick(studioTab("works"),"open the library Works tab",true);
+    await safari.domClick(`${studio} [data-hub="subpage"][data-hub-key="later"]`,"open Want to Watch",true);
+    await waitFor("the saved sequel in Want to Watch",() => safari.js(`
+        const [selector, related] = arguments;
+        const action = document.querySelector(selector);
+        const card = action?.closest("article");
+        return Boolean(card?.getClientRects().length && card.querySelector("h4")?.textContent === related.title
+            && card.querySelector("a")?.href === related.url && action.textContent === "移出想看");
+    `,`${studio} [data-works-content] ${sequelAction}`,sequel),15_000);
+}
+
+async function verifyNovelCenter(safari) {
+    await waitFor("saved-library confirmation cleared",() => safari.js(`
+        return !document.querySelector("#toast-box").getClientRects().length;
+    `),10_000);
+    await safari.domClick(`${studio} [data-hub="subpage"][data-hub-key="library"]`,"open the main shelf",true);
+    await safari.domClick(`${studio} [data-hub="media"][data-hub-key="novel"]`,"choose only light novels",true);
+    await safari.domClick(`${studio} [data-library-cards] [data-hub="center"]`,"open the original novel's work center",true);
+    await waitFor("verified original novel has its linked animation and both seasonal ranges",()=>safari.js(`
+        const root=document.querySelector("#library-studio .lib-center");
+        const group=root?.querySelector("[data-center-group]");
+        const ranges=root?.querySelectorAll(".lib-range strong");
+        const source=root?.querySelector('a[href="https://mangabaka.org/series/1900000997"]');
+        const license=root?.querySelector('a[href="https://mangabaka.org/about/data-license"]');
+        return Boolean(root?.querySelector(".lib-feature h3")?.textContent===arguments[0]
+            && group?.querySelector('[data-hub="center"]') && group.textContent.includes("台版")
+            && ranges?.length===2 && ranges[0].textContent.includes("第 4 卷") && ranges[1].textContent.includes("第 7 卷")
+            && source?.getClientRects().length && license?.getClientRects().length
+            && document.documentElement.scrollWidth<=window.innerWidth+1);
+    `,publication.title),20_000);
+}
+
+async function verifyStudioPublication(safari) {
+    await safari.domClick(studioTab("books"),"open publication lookup for the saved book",true);
+    await waitFor("Taiwan publication backed by the exact source revision",() => safari.js(`
+        const expected = arguments[0];
+        const group = document.querySelector("#library-studio [data-books-editions]");
+        const source = group?.querySelector('a[href="https://zh.wikipedia.org/w/index.php?oldid=' + expected.revision + '"]');
+        const item = document.querySelector("#library-studio [data-books-item]");
+        const card = [...(group?.querySelectorAll("article.lib-card") || [])]
+            .find(row => row.querySelector("h4")?.textContent === "台灣繁中版");
+        const entry = card?.querySelector('[data-books-use-publication="' + expected.isbn + '"]')?.closest(".lib-row");
+        return Boolean(group?.getClientRects().length && item?.selectedOptions[0]?.textContent === expected.title
+            && source?.textContent.includes("中文維基百科固定修訂") && entry?.textContent.includes(expected.date)
+            && entry.querySelector("strong")?.textContent === "第 " + expected.volume + " 冊");
+    `,publication),20_000);
+}
+
+async function studioCollection(safari) {
+    return safari.js(`
+        const core = window.AnimeTrackerV11;
+        return [localStorage.getItem(core.WORKS_KEY),localStorage.getItem(core.MANGA_HISTORY_KEY)];
+    `);
+}
+
+async function verifyStudioReopen(safari, baseline, original, dedicated) {
+    await openStudio(safari,dedicated);
+    await safari.domClick(studioTab("feed"),"reopen the library updates",true);
+    await safari.domClick(`${studio} [data-hub="filter"][data-hub-key="related"]`,"read the verified sequel feed",true);
+    await waitForStudioSequel(safari,"移出想看");
+    await verifySavedStudioItem(safari);
+    await verifyNovelCenter(safari);
+    await verifyStudioPublication(safari);
+    assert.deepEqual(await studioCollection(safari),baseline);
+    assert.deepEqual(await storage(safari),original);
+}
+
 async function acceptLocal(safari, preview, server) {
     const port = await server.listen();
     const origin = "http://127.0.0.1:" + port;
     const { revision, release } = preview;
+    const releaseNumber = Number(release.split("-").at(-1));
+    const checkNovels = releaseNumber >= 41;
+    const checkNovelPublication = releaseNumber >= 43;
+    const checkStudio = includesLibraryStudio(releaseNumber);
+    const checkLibraryRoute = Object.hasOwn(preview.files,libraryPath);
+    const importSource = checkStudio ? withAnimeSourceEvidence(backup,watchedId) : backup;
     await check("Same-SHA preview, cold launch, worker scope and shell integrity",async () => {
         const verified = await openPreview(safari,origin,revision,release,server.productionEntry);
+        if (checkStudio) {
+            // The studio can refresh as soon as the imported collection becomes available.
+            const anime = importSource.anime_list_v8_8.find(row => row.id === watchedId);
+            await installNovelSourceFixture(safari,studioResponses(anime));
+        }
         await detectPageErrors(safari);
         const view = await safari.js(`return {
             userAgent:navigator.userAgent, touch:navigator.maxTouchPoints,
@@ -917,10 +1167,10 @@ async function acceptLocal(safari, preview, server) {
     let original;
     await check("Legacy JSON import, all protected fields, cross-category groups and waiting cards",async () => {
         await safari.click(nav("data"));
-        await importBackup(safari);
+        await importBackup(safari,importSource);
         original = await storage(safari);
         const rows = JSON.parse(original.raw);
-        const input = backup.anime_list_v8_8;
+        const input = importSource.anime_list_v8_8;
         assert.deepEqual(rows.map(row => row.id).sort(),input.map(row => row.id).sort());
         const protectedFields = ["category","categorySource","categoryManuallyEdited","anilistId","sourceId",
             "watched","currentEpisode","reviewWatched","rating","note","favorite","deletedAt"];
@@ -963,9 +1213,14 @@ async function acceptLocal(safari, preview, server) {
         assert.deepEqual(matches,["category-audit-f-2"]);
         await safari.domClick(nav("data"),"leave the focused search field without invoking native text selection",true);
         await chooseImport(safari,"{invalid JSON");
-        await waitFor("invalid JSON toast",async () => (await safari.text("#toast-msg")).includes("匯入失敗"));
+        await waitFor("inline invalid JSON rejection",() => safari.js(`
+            const notice = document.querySelector("#v11-import-error");
+            return notice?.getClientRects().length > 0 && notice.innerText.includes("匯入失敗") &&
+                !document.querySelector("#toast-box").getClientRects().length &&
+                document.querySelector("#v11-import-modal").hidden;
+        `));
         assert.deepEqual(await storage(safari),original);
-        await importBackup(safari);
+        await importBackup(safari,importSource);
         const duplicate = await storage(safari);
         assert.deepEqual(JSON.parse(duplicate.raw),JSON.parse(original.raw));
         assert.deepEqual(JSON.parse(duplicate.history),JSON.parse(original.history));
@@ -1016,9 +1271,6 @@ async function acceptLocal(safari, preview, server) {
         return {active:active.length, raw:rows.length, history:history.length, restorePoints:updated.keys.length};
     });
 
-    const releaseNumber = Number(release.split("-").at(-1));
-    const checkNovels = releaseNumber >= 41;
-    const checkNovelPublication = releaseNumber >= 43;
     if (checkNovels) await check("Japanese light novel search, Traditional Chinese metadata and one-click save",async () => {
         if (releaseNumber >= 42) {
             const primary = '.app-nav-primary [data-v11-page="manga"] + [data-v11-page="novels"]';
@@ -1032,37 +1284,7 @@ async function acceptLocal(safari, preview, server) {
             await safari.domClick(nav("manga"),"open the library shortcut from Manga",true);
             await safari.domClick("[data-novel-shortcut]","open the light novel bookshelf",true);
         }
-        await safari.js(`
-            const actual = window.fetch.bind(window);
-            const claim = id => [{rank:"normal",mainsnak:{snaktype:"value",datavalue:{value:{id}}}}];
-            const book = (id,type) => ({id,labels:{"zh-tw":{value:"銀燈旅記"},ja:{value:"銀灯の旅"}},
-                claims:{P31:claim(type),P495:claim("Q17"),P407:claim("Q5287"),P50:claim("Q900005007")}});
-            const entities = {
-                Q900005001:book("Q900005001","Q104213567"),
-                Q900005003:book("Q900005003","Q21198342"),
-                Q900005007:{id:"Q900005007",labels:{"zh-tw":{value:"秋山明"}}}
-            };
-            const novel = entities.Q900005001;
-            novel.sitelinks = {};
-            novel.claims.P2635 = [{rank:"normal",mainsnak:{snaktype:"value",property:"P2635",datatype:"quantity",
-                datavalue:{type:"quantity",value:{amount:"+7",unit:"http://www.wikidata.org/entity/Q1238720"}}}}];
-            window.fetch = async (request,options) => {
-                const url = new URL(request.url || request,location.href);
-                if (url.origin !== "https://www.wikidata.org") return actual(request,options);
-                const fields = url.searchParams;
-                if (fields.get("action") === "wbsearchentities" && fields.get("search") === "銀燈旅記") {
-                    return Response.json({search:[{id:"Q900005001"},{id:"Q900005003"}]});
-                }
-                if (fields.get("action") === "wbgetentities") {
-                    const ids = (fields.get("ids") || "").split("|");
-                    // The shelf can load publication claims separately from the search and author labels.
-                    if (ids.every(id => Object.hasOwn(entities,id))) {
-                        return Response.json({entities:Object.fromEntries(ids.map(id => [id,entities[id]]))});
-                    }
-                }
-                throw Error("Unexpected light novel query");
-            };
-        `);
+        if (!checkStudio) await installNovelSourceFixture(safari);
         await safari.enterSearchFixture("#novel-catalog-form input","銀燈旅記");
         await safari.domClick("#novel-catalog-form button","submit the Japanese novel query",true);
         await waitFor("typed novel result",() => safari.js(`
@@ -1085,6 +1307,52 @@ async function acceptLocal(safari, preview, server) {
             ...(checkNovelPublication ? { publishedVolumes:7,currentVolume:0,totalVolumes:null } : {})};
     });
 
+    let studioBaseline;
+    if (checkStudio) await check("My Library verifies sequel and publication and saves Want to Watch",async () => {
+        studioBaseline = await studioCollection(safari);
+        await waitFor("automatic source check before opening My Library",()=>safari.js(`
+            return Boolean(window.studioAutomaticLookup && document.querySelector("#library-studio")?.hidden);
+        `),15_000);
+        await openStudio(safari,checkLibraryRoute);
+        await safari.domClick(`${studio} [data-hub="filter"][data-hub-key="related"]`,"show verified sequel notices",true);
+        await waitForStudioSequel(safari,"加入想看");
+        await safari.domClick(sequelNotice + " " + sequelAction,"save the verified sequel to Want to Watch",true);
+        await waitForStudioSequel(safari,"移出想看");
+        await verifySavedStudioItem(safari);
+        await verifyStudioPublication(safari);
+        await verifySavedStudioItem(safari);
+        await verifyNovelCenter(safari);
+        await screenshot(safari,"13-novel-work-center");
+        return { sourceTransport:"Kitsu, Wikidata/Chinese Wikipedia and MangaBaka fixture replay",
+            automaticLookupBeforeVisit:true,animeLinkedFromNovel:true,seasonContinuationVolumes:[4,7],
+            sequel:sequel.anilistId, publicationRevision:publication.revision, taiwanVolume:publication.volume };
+    });
+
+    if (checkStudio) await check("My Library retains saved items, editions and guides on online reload",async () => {
+        const pathname = checkLibraryRoute ? libraryPath : appPath;
+        await safari.navigate("about:blank");
+        await safari.navigate(origin + pathname);
+        await appReady(safari,origin,revision,release,pathname);
+        assert.equal(await safari.js('return Boolean(window.simSyncProbe || localStorage.getItem("sb-mobile-sync-auth-token"));'),false);
+        await verifyStudioReopen(safari,studioBaseline,updated,checkLibraryRoute);
+        if (checkLibraryRoute) {
+            await verifyStudioSyncEntry(safari);
+            await openStudio(safari,true);
+            await returnFromStudio(safari);
+            assert.deepEqual(await storage(safari),updated);
+            assert.deepEqual(await studioCollection(safari),studioBaseline);
+        }
+        return { wantToWatchRetained:true, collectionsAndHistoriesUnchanged:true, restorePointKeysUnchanged:true,
+            ...(checkLibraryRoute ? { directLibraryPath:pathname, librarySyncEntryUnconfigured:true, returnedToMain:true } : {}) };
+    });
+    if (releaseNumber >= 45) {
+        await safari.domClick(nav("novels"),"return to the Light Novel shelf before the existing offline check",true);
+        await waitFor("active Light Novel shelf before going offline",()=>safari.js(`
+            return document.querySelector(arguments[0])?.getAttribute("aria-current")==="page" &&
+                document.querySelector("#novel-list .novel-card")?.getClientRects().length > 0;
+        `,nav("novels")));
+    }
+
     await check("Offline navigation, IndexedDB persistence and return online",async () => {
         await safari.navigate("about:blank");
         await server.stop();
@@ -1099,68 +1367,38 @@ async function acceptLocal(safari, preview, server) {
         `),15_000);
         if (checkNovelPublication) await waitForPublishedNovelVolumes(safari);
         await screenshot(safari,"04-offline-reopen");
+        if (checkStudio) {
+            if (checkLibraryRoute) {
+                await safari.navigate("about:blank");
+                await safari.navigate(origin + libraryPath);
+                await appReady(safari,origin,revision,release,libraryPath);
+            }
+            await verifyStudioReopen(safari,studioBaseline,updated,checkLibraryRoute);
+            if (checkLibraryRoute) await returnFromStudio(safari);
+        }
         await server.listen(port);
         await verifyHttp(origin,revision,release);
+        await safari.navigate("about:blank");
         await safari.navigate(origin + appPath);
         await appReady(safari,origin,revision,release);
         assert.deepEqual(await storage(safari),updated);
         return { simulatedOutage:"loopback HTTP origin stopped for the offline navigation",
-            ...(checkNovelPublication ? { novelPublishedVolumesRetained:true } : {}) };
+            ...(checkNovelPublication ? { novelPublishedVolumesRetained:true } : {}),
+            ...(checkStudio ? { librarySequelPublicationAndSavedItemRetained:true, novelCenterEditionAndGuideRetained:true, libraryCollectionUnchanged:true } : {}),
+            ...(checkLibraryRoute ? { directLibraryPath:libraryPath, libraryReturnedToMainWhileOffline:true } : {}) };
     });
-    if (releaseNumber >= 45) await check("Open cloud sync from Data Management, tap once and cancel first sync",
-        () => acceptSyncEntry(safari));
-}
-
-// The isolated server never ships production sync credentials. Use the actual
-// bundled client with a loopback-only in-page replay; reject every non-read operation.
-async function acceptSyncEntry(safari) {
-    const destination = '[data-v11-go-to="sync"]';
-    const button = '[data-sync="sync"]';
-    const status = '#v11-sync-status';
-    const before = await storage(safari);
-    await safari.click(nav("data"));
-    await safari.click(destination);
-    await waitFor("unconfigured sync status", () => safari.js(`
-        return document.querySelector("#v11-sync-status")?.innerText.includes("尚未設定雲端同步")
-            && document.querySelector("#v11-sync-controls").getClientRects().length > 0;
-    `));
-    await safari.click(nav("data"));
-    await safari.js("(" + installSyncProbe.toString() + ")();");
-    await safari.click(destination);
-    await waitFor("visible sync action after account verification",() => safari.js(`
-        const b=document.querySelector(arguments[0]);
-        if (!b || b.disabled || b.textContent!=="立即同步") return false;
-        const rect=b.getBoundingClientRect();
-        return rect.height>=44 && rect.bottom<=innerHeight &&
-            b.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2));
-    `,button));
-    await delay(700); // Wait for WebKit to finish repositioning the page after navigation.
-    await safari.click(button);
-    await waitFor("pending sync and nearby feedback",() => safari.js(`
-        const b=document.querySelector(arguments[0]);
-        const notice=document.querySelector(arguments[1]);
-        return window.simSyncProbe.reads===1 && b.disabled && b.innerText.includes("同步中")
-            && notice.innerText.includes("正在核對") && notice.getBoundingClientRect().top >=
-                document.querySelector(".v11-nav").getBoundingClientRect().bottom - 1;
-    `,button,status));
-    await screenshot(safari,"06-sync-busy");
-    await safari.js("window.simSyncProbe.resolve();");
-    await waitFor("first-upload cancellation and enabled retry",() => safari.js(`
-        return document.querySelector(arguments[1]).innerText.includes("已取消首次同步")
-            && !document.querySelector(arguments[0]).disabled;
-    `,button,status));
-    const stats=await safari.js(`
-        const {reads,unexpected,confirmations,taps,trusted} = window.simSyncProbe;
-        return {reads,unexpected,confirmations,taps,trusted};
-    `);
-    const {trusted,...counts} = stats;
-    assert.deepEqual(counts,{reads:1,unexpected:0,confirmations:1,taps:1});
-    assert.ok([0,1].includes(trusted));
-    assert.deepEqual(await storage(safari),before);
-    assert.equal(await safari.asyncJs(async () => Boolean(await window.animeStorageVault.get("sync:local-library-v1"))),false);
-    await screenshot(safari,"07-sync-cancelled");
-    await safari.js('localStorage.removeItem("sb-mobile-sync-auth-token");');
-    return {...stats,account:"isolated SDK replay",unconfiguredVisible:true,inFlightVisible:true,unchanged:true,unbound:true};
+    if (releaseNumber >= 45) {
+        // The next stage opens normal Safari on the same simulator. Copy the
+        // test library and the actual restore records, never a fresh empty set.
+        const after=await storage(safari);
+        assert.deepEqual(after,updated);
+        assert.equal(after.keys.length,3);
+        const media=await studioCollection(safari);
+        if (checkStudio) assert.deepEqual(media,studioBaseline);
+        const points=await safari.asyncJs(async keys=>JSON.stringify(await Promise.all(
+            keys.map(async key=>[key,await window.animeStorageVault.get(key)]))),after.keys);
+        return {revision,release,data:[after.raw,after.history,...media],points:JSON.parse(points)};
+    }
 }
 
 async function startSafariDriver() {
@@ -1295,7 +1533,19 @@ async function main() {
                 await check(label,() =>
                     acceptMangaInCleanPreview(session.safari,preview));
             }
-            await acceptLocal(session.safari,preview,server);
+            const seed = await acceptLocal(session.safari,preview,server);
+            if (seed) {
+                // Do not drive a Safari window protected by a WebDriver session.
+                await session.safari.command("","DELETE");
+                session.driver.kill("SIGKILL");
+                session = null;
+                await server.stop();
+                await check("Open cloud sync from Data Management, tap once and cancel first sync", async () => {
+                    const result = await runNativeSync(preview,previewWorktree,seed,report.simulator.udid,evidence);
+                    report.interactions.push(...result.interactions);
+                    return result.details;
+                });
+            }
         } else {
             await check("Separately deployed v7 HTTPS preview and matching shell integrity",async () => {
                 const deployed = await openPreview(session.safari,hosted,hostedV7,hostedRelease);
@@ -1315,9 +1565,19 @@ async function main() {
         }
         await server?.stop();
         try {
-            const logs = run("xcrun",["simctl","spawn",report.simulator.udid,"log","show","--last","8m","--style","compact",
-                "--predicate",'process == "MobileSafari" OR process BEGINSWITH "com.apple.WebKit"'],25_000);
-            writeFileSync(path.join(evidence,"simulator-safari.log"),logs);
+            // The simulator log alone can exceed the command helper's 4 MiB
+            // buffer. Stream it to the evidence file, including partial diagnostics
+            // on timeout, without changing the result of the Safari checks.
+            const fd = openSync(path.join(evidence,"simulator-safari.log"),"w");
+            try {
+                execFileSync("xcrun",["simctl","spawn",report.simulator.udid,"log","show","--last","8m","--style","compact",
+                    "--predicate",'process == "MobileSafari" OR process BEGINSWITH "com.apple.WebKit"'],{
+                    // A busy simulator can need more than 25 seconds to read eight minutes of logs.
+                    timeout:90_000, killSignal:"SIGKILL", stdio:["ignore",fd,"pipe"]
+                });
+            } finally {
+                closeSync(fd);
+            }
         } catch (error) {
             writeFileSync(path.join(evidence,"simulator-log-error.txt"),String(error));
         }

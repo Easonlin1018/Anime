@@ -2,14 +2,14 @@
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const path = require("node:path");
-const V = require("../v11-core.js");
+const appSourcePath = require("../tests/release-path.cjs");
+const V = require(appSourcePath("v11-core.js"));
 
 const backupPath = process.argv[2];
 if (!backupPath) throw new Error("Usage: node scripts/audit-series-title-backup.js <backup.json>");
 const originalText = fs.readFileSync(backupPath, "utf8");
 const originalBackup = JSON.parse(originalText);
-const html = fs.readFileSync(path.resolve(__dirname, "..", "index.html"), "utf8");
+const html = fs.readFileSync(appSourcePath("index.html"), "utf8");
 const titleStart = html.indexOf("function stripDisplayYear");
 const titleEnd = html.indexOf("async function searchWikipedia", titleStart);
 const identityStart = html.indexOf("function getAniListMediaId");
@@ -116,9 +116,10 @@ function renderedTitleAudit(list) {
     };
 }
 
-const normalized = V.normalizeImportedBackup(originalBackup);
-const beforeList = normalized.anime_list_v8_8;
-const beforeWorks = normalized.works;
+const validation = V.validateBackup(originalBackup);
+assert.ok(validation.valid, validation.error);
+const { normalized, projectedWorks:beforeWorks } = validation;
+const beforeList = normalized[V.STORAGE_KEY];
 const state = {
     works:beforeWorks,
     watchHistory:normalized.watchHistory,
@@ -167,7 +168,7 @@ const checks = [
     ["anime count", migrated.list.length === 136],
     ["active count", active.length === 128],
     ["tombstone count", tombstones.length === 8],
-    ["watch history count", normalized.watchHistory.length === 67],
+    ["watch history count", (normalized.watchHistory || []).length === 67],
     ["identity recovered", migrated.list.every(item => V.getAnimeAniListIdentity(item))],
     ["external duplicates", explicitDuplicateCount(migrated.list) === 0],
     ["local ID collisions", localCollisionCount(migrated.list) === 0],
@@ -189,7 +190,7 @@ const report = {
     pass:checks.filter(([, ok]) => ok).length,
     total:checks.length,
     anime:{ before:beforeList.length, after:migrated.list.length, active:active.length, tombstones:tombstones.length },
-    watchHistory:normalized.watchHistory.length,
+    watchHistory:(normalized.watchHistory || []).length,
     identityRecovered:`${migrated.list.filter(item => V.getAnimeAniListIdentity(item)).length}/${migrated.list.length}`,
     externalDuplicates:explicitDuplicateCount(migrated.list),
     localIdCollisions:localCollisionCount(migrated.list),

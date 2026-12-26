@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#151527">
+    <title>我的書房｜Anime Tracker</title>
+    <link rel="canonical" href="https://easonlin1018.github.io/Anime/library/">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <link rel="icon" href="../icons/app-icon.svg" type="image/svg+xml">
+    <style>
+        :root { color-scheme:dark; font:1rem/1.65 system-ui,sans-serif; background:#151527; color:#f9f5ee }
+        body { margin:0; min-height:100svh; display:grid; place-items:center }
+        main { max-width:25rem; padding:1.5rem }
+        h1 { margin:0; font-size:1.5rem }
+        p { color:#ded9ee }
+        button { font:inherit; font-weight:600; min-height:44px; padding:.5rem 1.5rem;
+            border:1px solid #bba2f6; border-radius:.65rem; color:#fff; background:#593e98; cursor:pointer }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>我的書房</h1>
+        <p role="status">正在開啟書房…</p>
+        <button type="button" hidden>重試</button>
+        <noscript>請啟用 JavaScript 後再開啟書房。</noscript>
+    </main>
+    <script>
+        // New visits use the main bootstrap. An older installation can control
+        // this URL even though it cannot open the room yet. Never redirect it
+        // into the old home page, or replace an editor still open in another tab.
+        const root = new URL("../",location.href);
+        const statusLine = document.querySelector('[role="status"]');
+        const retry = document.querySelector("button");
+        function ask(worker,type) {
+            return new Promise(resolve => {
+                const channel = new MessageChannel();
+                const finish = value => {
+                    clearTimeout(timer);
+                    channel.port1.close();
+                    resolve(value);
+                };
+                const timer = setTimeout(() => finish(null),type === "GET_ACTIVE_SHELL_AUDIT" ? 6000 : 24000);
+                channel.port1.onmessage = event => finish(event.data);
+                try { worker.postMessage({type},[channel.port2]); }
+                catch { finish(null); }
+            });
+        }
+        async function prepare(signal) {
+            const workers = navigator.serviceWorker;
+            // Firefox can have a matching registration without a controller for this network page.
+            if (!workers) return "bootstrap";
+            const reg = await workers.getRegistration(root.href);
+            if (reg?.scope !== root.href || !reg.active) return "bootstrap";
+            const previous = reg.active;
+            const active = new URL(previous.scriptURL);
+            if (active.origin !== root.origin || active.pathname !== root.pathname + "sw.js") return "unavailable";
+            // A still older update may already be waiting. Refresh the registration
+            // before asking the worker whether it understands this entrance.
+            if (!reg.installing) {
+                try { await reg.update(); }
+                catch { if (!reg.waiting) return "unavailable"; }
+            }
+            while (!signal.aborted && reg.installing) await new Promise(resolve => setTimeout(resolve,100));
+            if (signal.aborted) return "unavailable";
+            if (reg.waiting) {
+                const state = await ask(reg.waiting,"OPEN_LIBRARY_ENTRY");
+                if (state === "other-page") return state;
+                if (state !== "activating") return "unavailable";
+            }
+            while (!signal.aborted && (reg.waiting || reg.active?.state === "activating"))
+                await new Promise(resolve => setTimeout(resolve,100));
+            if (!reg.active || signal.aborted) return "unavailable";
+            const current = reg.active;
+            let audit = await ask(current,"GET_ACTIVE_SHELL_AUDIT");
+            // The browser may already have activated the damaged installation.
+            // Ask explicitly for repair, then require another independent audit.
+            if (!signal.aborted && reg.active === current && audit?.libraryEntry && !audit.verified) {
+                if (await ask(current,"REPAIR_LIBRARY_ENTRY") !== "ready") return "unavailable";
+                audit = await ask(current,"GET_ACTIVE_SHELL_AUDIT");
+            }
+            if (signal.aborted || reg.active !== current || !audit?.verified || !audit.libraryEntry) return "unavailable";
+            // Re-enter the same address only on a verified worker change. A
+            // browser that bypasses the worker again must not enter a reload loop.
+            return current !== previous ? "upgraded" : "bootstrap";
+        }
+        async function openRoom() {
+            retry.hidden = true;
+            const clock = new AbortController();
+            const limit = setTimeout(() => clock.abort(),40000);
+            statusLine.textContent = "正在開啟書房…";
+            let state;
+            try {
+                state = await Promise.race([prepare(clock.signal),new Promise(resolve =>
+                    clock.signal.addEventListener("abort",() => resolve("unavailable"),{once:true}))]);
+            } catch { state = "unavailable"; }
+            finally { clearTimeout(limit); }
+            if (state === "bootstrap" || state === "upgraded") {
+                location.replace(new URL(state === "upgraded" ? "library/" : "#library",root));
+                return;
+            }
+            statusLine.textContent = state === "other-page"
+                ? "書房已準備好。請先儲存並關閉其他 Anime Tracker 分頁和主畫面 App，再回到這裡重試。"
+                : "暫時無法開啟新版書房。請確認網路連線後重試。原有收藏仍保留在這台裝置。";
+            retry.hidden = false;
+        }
+        retry.addEventListener("click",openRoom);
+        openRoom();
+    </script>
+</body>
+</html>

@@ -133,8 +133,22 @@ test("fresh isolated launch is responsive and controlled by the verified worker"
         const anime = page.locator(nav("anime"));
         const data = page.locator(nav("data"));
         if (hasTouch) {
-            await data.tap();
-            await expect(page.locator("#v11-export")).toBeVisible();
+            const sync = page.getByRole("button",{name:"前往雲端同步",exact:true});
+            for (let visit = 0; visit < 2; visit++) {
+                await data.tap();
+                await expect(page.locator("#v11-export")).toBeVisible();
+                for (const control of [data,sync]) {
+                    expect(await control.evaluate(node => {
+                        const style = getComputedStyle(node);
+                        return style.webkitUserSelect || style.userSelect;
+                    })).toBe("none");
+                }
+                await sync.tap();
+                await expect(page.locator("#v11-sync-controls")).toBeVisible();
+                await expect(page.locator("#appearance-dialog")).toBeHidden();
+                expect(await page.locator("#v11-sync-status").evaluate(node =>
+                    getComputedStyle(node).userSelect === "none")).toBe(false);
+            }
             await anime.tap();
         } else {
             await data.click();
@@ -142,7 +156,7 @@ test("fresh isolated launch is responsive and controlled by the verified worker"
             await anime.click();
         }
         await expect(page.locator("#search-input")).toBeVisible();
-        await expect(page.getByRole("button",{name:"匯入 JSON 備份"})).toBeVisible();
+        await expect(page.getByRole("button",{name:"匯入主收藏備份"})).toBeVisible();
         const state = await page.evaluate(async () => {
             const registration = await navigator.serviceWorker.getRegistration();
             return {
@@ -160,6 +174,45 @@ test("fresh isolated launch is responsive and controlled by the verified worker"
         expect(errors).toEqual([]);
         await report(info, "fresh-launch", { navigations, touchInputRequested: hasTouch, ...state });
         await screenshot(info, page, "fresh-launch");
+    });
+
+test("a slow first install waits for verified assets without a manual reload",
+    async ({ page }) => {
+        const preview = buildPreview();
+        const navigations = [];
+        let releaseAsset;
+        let held = false;
+        const gate = new Promise(resolve => { releaseAsset = resolve; });
+        const server = createServer(async (request,response) => {
+            const url = new URL(request.url,"http://127.0.0.1");
+            const { status,headers,body } = respond(preview,request.method,url);
+            if (url.pathname === "/Anime/releases/" + preview.release + "/v11-core.js") {
+                held = true;
+                await gate;
+            }
+            response.writeHead(status,headers).end(body);
+        });
+        page.on("response", response => {
+            if (response.request().isNavigationRequest()) navigations.push(response.fromServiceWorker());
+        });
+        server.listen(0,"127.0.0.1");
+        try {
+            await once(server,"listening");
+            await page.goto(`http://127.0.0.1:${server.address().port}/Anime/`,{waitUntil:"domcontentloaded"});
+            await expect.poll(() => held).toBe(true);
+            // Hold one required file beyond the former shared 15-second deadline.
+            await page.waitForFunction(() => performance.now() >= 16_500);
+            expect(navigations).toEqual([false]);
+            expect(await page.locator("#startup-retry").isVisible(),await page.locator("#startup-status").innerText()).toBe(false);
+            releaseAsset();
+            await appReady(page,preview.release);
+            expect(navigations).toEqual([false,true]);
+            expect(await page.evaluate(async () => (await window.AnimeLiveCategoryAudit.version()).verified)).toBe(true);
+        } finally {
+            releaseAsset();
+            server.closeAllConnections();
+            await new Promise(resolve => server.close(resolve));
+        }
     });
 
 test("tracked preview entry links redirect to the same working app",
@@ -202,12 +255,24 @@ test("offline preparation retains same-origin access to a private preview's runt
         server.listen(0,"127.0.0.1");
         try {
             await once(server,"listening");
+            // Never resolve the optional evidence lookup. First tap and offline
+            // launch must work independently of this unrelated cache.
+            await page.addInitScript(() => {
+                if (location.pathname !== "/") return;
+                const has = caches.has.bind(caches);
+                caches.has = key => key === window.AnimePreviewProviderEvidence?.cacheName
+                    ? new Promise(() => {}) : has(key);
+            });
             await page.goto(`http://127.0.0.1:${server.address().port}/`,{ waitUntil:"domcontentloaded" });
+            const optionalEvidence = page.locator("#provider-evidence");
+            await expect(optionalEvidence).toBeDisabled();
+            await expect(page.locator("#prepare")).toBeEnabled();
             await page.locator("#prepare").click();
             const status = page.locator("#status");
             await expect(status).toContainText(/離線資源已就緒|離線資源不完整/u,{ timeout:55_000 });
             await expect(status).toContainText("離線資源已就緒",{ timeout:1000 });
             await expect(page.locator("#open-app")).toBeVisible();
+            await expect(optionalEvidence).toBeDisabled();
             expect(authenticated).toEqual(runtimeFiles);
             await page.locator("#open-app").click();
             await appReady(page,preview.release);
@@ -682,7 +747,10 @@ test("legacy 400-title, 4,000-history, three-point migration preserves export, r
         compareCollection(first, data);
 
         await importBackup(page, "{synthetic invalid JSON");
-        await expect(page.locator("#toast-msg")).toContainText("匯入失敗");
+        await expect(page.locator("#v11-import-error")).toBeVisible();
+        await expect(page.locator("#v11-import-error")).toContainText("匯入失敗");
+        await expect(page.locator("#toast-box")).toBeHidden();
+        await expect(page.locator("#v11-import-modal")).toBeHidden();
         compareCollection(await exportBackup(page), first);
 
         await expect(page.locator('[data-restore-id="legacy-point-0"]')).toBeVisible();
