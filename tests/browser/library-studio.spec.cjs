@@ -465,6 +465,63 @@ async function stubBook(context,seed,link) {
     },{responses:studioResponses(seed[0][0]),pub:publication,sourceId:link.node.id});
 }
 
+test("first source check waits for derived work references without blocking the local shelf",async({page,context})=>{
+    await context.addInitScript(()=>{
+        // Queue a real writer ahead of the cross-media startup commit. Keep the first
+        // response pending so a premature snapshot would fail on the next request.
+        const request=navigator.locks.request.bind(navigator.locks);
+        navigator.locks.request=function(name,...args) {
+            if (name==="anime-tracker-v11-storage" && window.CrossMediaTracker && !window.releaseReferenceWrite) {
+                const gate=new Promise(resolve=>{window.releaseReferenceWrite=resolve;});
+                void request(name,()=>gate);
+            }
+            return request(name,...args);
+        };
+        window.holdStudioPath="/api/edge/mappings";
+    });
+    await boot(page,context,shelf());
+    await expect(studio(page).locator("[data-feed-list]")).toContainText(title);
+    await page.waitForFunction(()=>typeof window.releaseReferenceWrite==="function");
+    const before=await stored(page);
+    const early=await page.evaluate(async()=>{
+        const requests=window.studioProbes.length;
+        window.releaseReferenceWrite();
+        await navigator.locks.request("anime-tracker-v11-storage",()=>{});
+        return requests;
+    });
+    const after=await stored(page);
+    expect(after[1]).not.toBe(before[1]);
+    expect([after[0],...after.slice(2)]).toEqual([before[0],...before.slice(2)]);
+    expect(early).toBe(0);
+    await page.waitForFunction(()=>typeof window.releaseStudioRequest==="function");
+    await page.evaluate(()=>window.releaseStudioRequest());
+    await expect(hub(page,"save-later")).toBeVisible();
+    await expect(studio(page).locator("[data-feed-list]")).toContainText(sequel.title);
+    expect(await stored(page)).toEqual(after);
+});
+
+test("a failed reference write keeps the shelf readable and skips automatic requests",async({page,context})=>{
+    await context.addInitScript(()=>{
+        const request=navigator.locks.request.bind(navigator.locks);
+        navigator.locks.request=function(name,...args) {
+            if (name==="anime-tracker-v11-storage" && window.CrossMediaTracker && !window.rejectedReferenceWrite) {
+                window.rejectedReferenceWrite=true;
+                return Promise.reject(new DOMException("storage unavailable","AbortError"));
+            }
+            return request(name,...args);
+        };
+    });
+    const seed=shelf();
+    await boot(page,context,seed);
+    await expect(studio(page).locator("[data-feed-list]")).toContainText(title);
+    await expect(studio(page).locator("[data-refresh-state]")).toContainText("作品資料尚未儲存");
+    expect(await page.evaluate(()=>window.studioProbes)).toEqual([]);
+    const [anime,works,,history]=(await stored(page)).map(value=>JSON.parse(value));
+    expect(anime[0]).toMatchObject({id:"test-a",watched:2,notes:seed[0][0].notes,rating:8});
+    expect(works).toEqual(seed[1]);
+    expect(history).toEqual(seed[3]);
+});
+
 test("an existing shelf gets local notices and verified updates before the first library visit",async({page,context})=>{
     const {seed,link}=novelShelf();
     await stubBook(context,seed,link);

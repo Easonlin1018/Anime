@@ -1012,6 +1012,14 @@
         if (!force && Date.now()-lastRefresh < 60000) return;
         const signal=backgroundSignal.signal;
         const check = async () => {
+            // The first cross-media commit can change the work references. Keep
+            // the local shelf interactive, but take the lookup snapshot only after it settles.
+            const referencesReady = await window.CrossMediaTracker?.initialReferencesReady;
+            if (signal.aborted || stale || !available()) return;
+            if (referencesReady === false) {
+                message="作品資料尚未儲存，已停止來源核對。請檢查儲存狀態後重新開啟。";
+                return;
+            }
             if (!active) {
                 // An idle tab may have missed a pause or restore from another tab.
                 await Promise.all([db.load(),loadCache()]);

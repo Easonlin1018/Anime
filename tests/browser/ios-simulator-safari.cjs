@@ -1339,7 +1339,7 @@ async function acceptLocal(safari, preview, server) {
     });
 
     let studioBaseline;
-    if (checkStudio) await check("My Library verifies sequel and publication, saves Want to Watch, and survives reload",async () => {
+    if (checkStudio) await check("My Library verifies sequel and publication and saves Want to Watch",async () => {
         studioBaseline = await studioCollection(safari);
         await waitFor("automatic source check before opening My Library",()=>safari.js(`
             return Boolean(window.studioAutomaticLookup && document.querySelector("#library-studio")?.hidden);
@@ -1354,16 +1354,40 @@ async function acceptLocal(safari, preview, server) {
         await verifySavedStudioItem(safari);
         await verifyNovelCenter(safari);
         await screenshot(safari,"13-novel-work-center");
+        return { sourceTransport:"Kitsu, Wikidata/Chinese Wikipedia and MangaBaka fixture replay",
+            automaticLookupBeforeVisit:true,animeLinkedFromNovel:true,seasonContinuationVolumes:[4,7],
+            sequel:sequel.anilistId, publicationRevision:publication.revision, taiwanVolume:publication.volume };
+    });
+
+    // Exercise the native controls on the live page, before navigating away
+    // or stopping the origin. A failed tap must still fail the full run.
+    let syncFailure;
+    if (releaseNumber >= 45) {
+        try {
+            await check("Open cloud sync from Data Management, tap once and cancel first sync",
+                () => acceptSyncEntry(safari));
+        } catch (error) {
+            syncFailure=error;
+            await screenshot(safari,"sync-entry-failure");
+        } finally {
+            await safari.js('localStorage.removeItem("sb-mobile-sync-auth-token");');
+        }
+    }
+    if (checkStudio) await check("My Library retains saved items, editions and guides on online reload",async () => {
         await safari.navigate("about:blank");
         await safari.navigate(origin + appPath);
         await appReady(safari,origin,revision,release);
+        assert.equal(await safari.js('return Boolean(window.simSyncProbe || localStorage.getItem("sb-mobile-sync-auth-token"));'),false);
         await verifyStudioReopen(safari,studioBaseline,updated);
-        await safari.domClick(nav("novels"),"return to the Light Novel shelf before the existing offline check",true);
-        return { sourceTransport:"Kitsu, Wikidata/Chinese Wikipedia and MangaBaka fixture replay",
-            automaticLookupBeforeVisit:true,animeLinkedFromNovel:true,seasonContinuationVolumes:[4,7],
-            sequel:sequel.anilistId, publicationRevision:publication.revision, taiwanVolume:publication.volume,
-            wantToWatchRetained:true, collectionsAndHistoriesUnchanged:true, restorePointKeysUnchanged:true };
+        return { wantToWatchRetained:true, collectionsAndHistoriesUnchanged:true, restorePointKeysUnchanged:true };
     });
+    if (releaseNumber >= 45) {
+        await safari.domClick(nav("novels"),"return to the Light Novel shelf before the existing offline check",true);
+        await waitFor("active Light Novel shelf before going offline",()=>safari.js(`
+            return document.querySelector(arguments[0])?.getAttribute("aria-current")==="page" &&
+                document.querySelector("#novel-list .novel-card")?.getClientRects().length > 0;
+        `,nav("novels")));
+    }
 
     await check("Offline navigation, IndexedDB persistence and return online",async () => {
         await safari.navigate("about:blank");
@@ -1382,6 +1406,7 @@ async function acceptLocal(safari, preview, server) {
         if (checkStudio) await verifyStudioReopen(safari,studioBaseline,updated);
         await server.listen(port);
         await verifyHttp(origin,revision,release);
+        await safari.navigate("about:blank");
         await safari.navigate(origin + appPath);
         await appReady(safari,origin,revision,release);
         assert.deepEqual(await storage(safari),updated);
@@ -1389,8 +1414,7 @@ async function acceptLocal(safari, preview, server) {
             ...(checkNovelPublication ? { novelPublishedVolumesRetained:true } : {}),
             ...(checkStudio ? { librarySequelPublicationAndSavedItemRetained:true, novelCenterEditionAndGuideRetained:true, libraryCollectionUnchanged:true } : {}) };
     });
-    if (releaseNumber >= 45) await check("Open cloud sync from Data Management, tap once and cancel first sync",
-        () => acceptSyncEntry(safari));
+    if (syncFailure) throw syncFailure;
 }
 
 // The isolated server never ships production sync credentials. Use the actual
@@ -1461,7 +1485,6 @@ async function acceptSyncEntry(safari) {
     assert.deepEqual(await restorePoints(),pointsBefore);
     assert.equal(await safari.asyncJs(async () => Boolean(await window.animeStorageVault.get("sync:local-library-v1"))),false);
     await screenshot(safari,"07-sync-cancelled");
-    await safari.js('localStorage.removeItem("sb-mobile-sync-auth-token");');
     return {...stats,account:"isolated SDK replay",unconfiguredVisible:true,inFlightVisible:true,
         unchanged:true,restorePointsVerified:pointsBefore.length,unbound:true};
 }

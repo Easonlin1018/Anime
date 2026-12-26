@@ -2127,9 +2127,10 @@
     window.CrossMediaTracker={libraryPublications,snapshot,replaceData,applyPersistedSnapshot,hydrateForAnimeWrite,renderMangaPage,renderNovelPage,renderSearchResults,enhanceAnimeDetail,openWorkDetail,findWorkByMediaId,snapshotAnimeDeletion,markAnimeDeleted,restoreAnime,restoreAnimeDeletionSnapshot,syncAnimeReferences,mediaBadgesForAnime(anime){const work=findWorkByMediaId(anime.id,false,"anime");return work?mediaBadges(work):'<span class="v11-badge" aria-label="動畫">🎬 動畫</span>';},appendContinueReading,appendMangaReminders,mangaCalendarItems,appendMangaStatistics,eventContext};
     // Keep derived work identities stable, without rewriting unchanged history at boot.
     if (window.__ANIME_STARTUP_STORAGE__?.persisted !== false && window.runAnimeStorageWrite) {
-        void window.runAnimeStorageWrite(() => {
+        window.CrossMediaTracker.initialReferencesReady = window.runAnimeStorageWrite(() => {
             const value = JSON.stringify(works);
             if (localStorage.getItem(V.WORKS_KEY) !== value) localStorage.setItem(V.WORKS_KEY, value);
+            return true;
         });
     }
     addShell();renderMangaPage();if(typeof renderList==="function")renderList();
