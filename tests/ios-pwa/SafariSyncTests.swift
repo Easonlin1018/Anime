@@ -41,10 +41,29 @@ final class SafariSyncTests: XCTestCase {
         try press("資料管理", "03-unconfigured")
         try press("前往雲端同步", "04-configured")
         try press("立即同步", "05-sync")
-        let cancel = safari.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel","取消"])).firstMatch
-        _ = try XCTUnwrap(cancel.waitForExistence(timeout: 20) ? cancel : nil, safari.debugDescription)
+        let message = NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
+                                  "要開始同步嗎", "local@example.invalid")
+        let text = safari.descendants(matching: .any).matching(message).firstMatch
+        _ = try XCTUnwrap(text.waitForExistence(timeout: 20) ? text : nil, safari.debugDescription)
+        // Only accept a native dialog containing both the specific first-sync
+        // prompt and a unique Cancel action. Never use a browser toolbar button.
+        let cancelLabel = NSPredicate(format: "label IN %@", ["Cancel", "取消"])
+        let okLabel = NSPredicate(format: "label IN %@", ["OK", "好", "確定"])
+        let dialogs = safari.alerts.allElementsBoundByIndex + safari.sheets.allElementsBoundByIndex
+            + safari.otherElements.containing(message).allElementsBoundByIndex
+        let matching = dialogs.filter { element in
+            (message.evaluate(with: ["label": element.label]) || element.descendants(matching: .any).matching(message).firstMatch.exists)
+                && element.buttons.matching(cancelLabel).count == 1 && element.buttons.matching(okLabel).count == 1
+        }
+        let dialog = try XCTUnwrap(matching.min { lhs, rhs in
+            lhs.frame.width * lhs.frame.height < rhs.frame.width * rhs.frame.height
+        }, safari.debugDescription)
+        let cancel = dialog.buttons.matching(cancelLabel).element
+        XCTAssertTrue(cancel.isEnabled && cancel.isHittable, safari.debugDescription)
         capture("06-first-sync-prompt")
         cancel.tap()
+        XCTAssertTrue(text.waitForNonExistence(timeout: 10), safari.debugDescription)
+        print("ANIME_QA_SAFARI_PROMPT_BOUND")
         try checkText("已取消首次同步")
         try checkText("QA native sync complete")
         XCTAssertTrue(web.buttons["立即同步"].firstMatch.isEnabled)
