@@ -1,5 +1,6 @@
 import CoreGraphics
 import Network
+import UIKit
 import XCTest
 
 final class HomeScreenTests: XCTestCase {
@@ -304,6 +305,58 @@ final class HomeScreenTests: XCTestCase {
         print("ANIME_QA_QUICKPATH_DISMISSED")
     }
 
+    // Reading the WebView accessibility tree on the blank launch surface
+    // can block XCTest until "Failed to get matching snapshots". The QA
+    // preview already paints a blue status strip. Use it only to schedule
+    // the first AX query. All acceptance checks below still use the live UI.
+    @MainActor
+    private func previewStripIsVisible() -> Bool {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage,
+              let space = CGColorSpace(name: CGColorSpace.sRGB) else { return false }
+        let width = 80, height = 160
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        return pixels.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) -> Bool in
+            let info = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+            guard let context = CGContext(data: bytes.baseAddress, width: width, height: height,
+                                          bitsPerComponent: 8, bytesPerRow: width * 4,
+                                          space: space, bitmapInfo: info) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
+            // Match the preview banner (#1e3a54) across several rows, with
+            // room for color conversion and text. Exclude both system bars.
+            var rows = 0
+            for y in 10..<(height - 10) {
+                var matches = 0
+                for x in 5..<(width - 5) {
+                    let i = (y * width + x) * 4
+                    if abs(Int(bytes[i]) - 30) <= 13 && abs(Int(bytes[i+1]) - 58) <= 13
+                        && abs(Int(bytes[i+2]) - 84) <= 13 { matches += 1 }
+                }
+                if matches >= 32 { rows += 1 }
+                if rows >= 3 { return true }
+            }
+            return false
+        }
+    }
+
+    @MainActor
+    private func waitBeforeReadingWebView(_ screenshot: String) async throws {
+        let start = ProcessInfo.processInfo.systemUptime
+        var frames = 0
+        repeat {
+            frames = previewStripIsVisible() ? frames + 1 : 0
+            if frames == 2 {
+                print("ANIME_QA_PAINTED \(screenshot) seconds=\(ProcessInfo.processInfo.systemUptime - start)")
+                attach("\(screenshot)-painted")
+                return
+            }
+            try await Task.sleep(nanoseconds: 1_500_000_000)
+        } while ProcessInfo.processInfo.systemUptime - start < 75
+        // A restored scroll position can hide the strip. Preserve evidence
+        // and let the normal standalone, shell and control checks decide.
+        print("ANIME_QA_PAINT_NOT_OBSERVED \(screenshot)")
+        attach("\(screenshot)-before-content-check")
+    }
+
     @MainActor
     private func launchFromHome(in springboard: XCUIApplication, candidates: [XCUIApplication],
                                 iconScreenshot: String? = nil, windowScreenshot: String) async throws {
@@ -322,6 +375,7 @@ final class HomeScreenTests: XCTestCase {
                     let elapsed = ProcessInfo.processInfo.systemUptime - started
                     print("ANIME_QA_FOREGROUND \(windowScreenshot) seconds=\(elapsed)")
                     attach(windowScreenshot)
+                    try await waitBeforeReadingWebView(windowScreenshot)
                     return
                 }
                 if maxLaunches == 1 && !recordedDelay && ProcessInfo.processInfo.systemUptime - started >= 12 {
