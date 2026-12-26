@@ -871,6 +871,17 @@ test("Back and the visible return control keep an expanded update or collection 
         const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
         return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(x,y));
     };
+    // Locator clicks can scroll a sticky element back towards its static position.
+    // Hit the center actually visible to the user, before any automatic scrolling.
+    const tapVisible = async target=>{
+        await expect.poll(()=>target.evaluate(reachable)).toBe(true);
+        const coords=await target.evaluate(el=>{
+            const r=el.getBoundingClientRect();
+            return [r.x+r.width/2,r.y+r.height/2];
+        });
+        if (hasTouch) await page.touchscreen.tap(...coords);
+        else await page.mouse.click(...coords);
+    };
     for (const area of ["feed","works"]) {
         const feed=area==="feed";
         if(feed) await hub(page,"filter","all").click();
@@ -899,21 +910,29 @@ test("Back and the visible return control keep an expanded update or collection 
             await expect(open).toBeFocused();
         }
         const home=studio(page).getByRole("button",{name:"書房首頁",exact:true});
-        // Both the deep card and the exit must be tappable before any automatic scrolling.
-        expect(await home.evaluate(reachable)).toBe(true);
-        // A locator click can scroll a sticky element back towards its static
-        // position before pointerdown. Tap the visible center exactly as a reader would.
-        const point=await home.evaluate(el=>{
-            const r=el.getBoundingClientRect();
-            return [r.x+r.width/2,r.y+r.height/2];
-        });
-        if (hasTouch) await page.touchscreen.tap(...point);
-        else await page.mouse.click(...point);
+        await tapVisible(home);
         await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
         await page.goBack();
         await expect(cards).toHaveCount(17);
         await expect.poll(()=>open.evaluate(reachable)).toBe(true);
         await expect.poll(()=>page.evaluate(prev=>Math.abs(scrollY-prev),y)).toBeLessThan(8);
+
+        // A Home Screen installation may not expose the browser Back button.
+        await tapVisible(home);
+        await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+        await tab(page,"reader").click();
+        await home.click();
+        await tab(page,area).click();
+        await expect(cards).toHaveCount(17);
+        await expect.poll(()=>page.evaluate(prev=>Math.abs(scrollY-prev),y)).toBeLessThan(8);
+        expect(await open.evaluate(reachable)).toBe(true);
+        await tapVisible(hub(page,"list-top"));
+        await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+        await expect(tab(page,area)).toBeFocused();
+        await expect(studio(page).locator(".lib-shelf-backup")).toBeVisible();
+        await home.click();
+        await tab(page,area).click();
+        await expect(cards).toHaveCount(10);
     }
     expect(await stored(page)).toEqual(before);
 });

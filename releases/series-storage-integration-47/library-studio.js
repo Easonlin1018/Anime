@@ -30,10 +30,12 @@
     const recovery = () => Boolean(window.__ANIME_STARTUP_STORAGE__?.recoveryPending);
     const vault = window.animeStorageVault;
     const client = S.createClient();
+    const listPositions = new Map();
     let clearedAt = 0;
     function clearReplacedDrafts(revision) {
         if (!Number.isSafeInteger(revision) || revision <= clearedAt) return;
         clearedAt = revision;
+        listPositions.clear();
         modules.books.clearDrafts();
     }
     const db = window.LibraryStore.create(vault,modules,{writable:()=>!recovery(),
@@ -281,6 +283,7 @@
             else if (mode.tab === "backup") renderBackup();
             else cleanup = modules[mode.tab].mount(pane,ctx(mode.tab,raw,panel,mode.focusKey));
             mode.focusKey = "";
+            watchListHeader(panel);
             if (scroll) {
                 const offset = section.getBoundingClientRect().top - (document.querySelector(".v11-nav")?.offsetHeight || 0) - 8;
                 if (offset < 0) window.scrollBy(0,offset);
@@ -292,6 +295,53 @@
         if (!tabs.some(([id])=>id === tab) && tab !== "backup" && tab !== "home") return;
         navigateState({tab,selection:"",focusKey:"",count:10,...changes},"pushState",returnKey);
         draw({scroll:true,refocus:true});
+    }
+
+    // Keep at most one anchor per long list for this visit. No personal
+    // details, searches or new settings are written to storage or the URL.
+    const listControls = () => pane.querySelectorAll(mode.tab==="feed"
+        ? '[data-feed-list] [data-hub="notice"]' : '[data-library-cards] [data-hub="center"]');
+    function rememberList() {
+        if (!["feed","works"].includes(mode.tab)) return;
+        listPositions.delete(mode.tab);
+        if (pane.getBoundingClientRect().top >= 0) return;
+        const header = Math.max(0,section.querySelector(".lib-hero").getBoundingClientRect().bottom);
+        const middle = (header+innerHeight)/2;
+        let anchor;
+        for (const control of listControls()) {
+            const rect = control.getBoundingClientRect();
+            if (rect.top >= innerHeight) break;
+            if (rect.top < header || rect.bottom > innerHeight) continue;
+            if (!anchor || Math.abs(rect.top-middle)<Math.abs(anchor.y-middle)) {
+                anchor = {key:control.dataset.hubKey,y:rect.top,count:mode.count,filter:mode.filter};
+            }
+        }
+        if (anchor) listPositions.set(mode.tab,anchor);
+    }
+    function openDestination(tab) {
+        const home = mode.tab==="home";
+        const position = home && listPositions.get(tab);
+        listPositions.delete(tab);
+        const changes = {works:"library",count:position?.count || 10};
+        if (home && tab==="feed") changes.filter=position?.filter || "new";
+        switchPanel(tab,changes,home?tab:"");
+        if (!position || pane.dataset.panel!==tab) return;
+        const control = [...listControls()].find(el=>el.dataset.hubKey===position.key);
+        if (!control) return; // A changed collection can remove the old anchor.
+        const top = Math.min(position.y,Math.max(64,innerHeight-control.offsetHeight-16));
+        window.scrollBy({top:control.getBoundingClientRect().top-top,behavior:"instant"});
+        control.focus({preventScroll:true});
+    }
+    function watchListHeader(panel) {
+        if (!window.IntersectionObserver || !pane.querySelector("[data-feed-list],[data-library-cards]")) return;
+        const observer = new IntersectionObserver(([entry])=>{
+            if (visiblePanel(panel)) section.toggleAttribute("data-deep-list",entry.boundingClientRect.bottom<=0);
+        });
+        observer.observe(section.querySelector(".lib-tabs"));
+        panel.signal.addEventListener("abort",()=>{
+            observer.disconnect();
+            section.removeAttribute("data-deep-list");
+        },{once:true});
     }
 
     function activityRows(currentItems=items) {
@@ -879,7 +929,16 @@
         const action = trigger.dataset.hub, key = trigger.dataset.hubKey, panel = currentPanel;
         const item = itemByKey(key);
         if (action!=="back-list" && trigger.closest(".lib-center") && !currentCenter()) return;
-        if (action === "tab") return switchPanel(key);
+        if (action === "tab") {
+            if (key==="home") rememberList();
+            return switchPanel(key);
+        }
+        if (action === "list-top") {
+            listPositions.delete(mode.tab);
+            window.scrollTo({top:0,behavior:"instant"});
+            section.querySelector("[aria-current=page]")?.focus({preventScroll:true});
+            return;
+        }
         if (action === "works") return switchPanel("works",{works:"library"});
         if (action === "visit") return window.navigateLibraryPage(key);
         if (action === "center") return switchPanel("works",{selection:key},key);
@@ -1206,6 +1265,7 @@
         active=visible;
         navigationReady(false);
         if (!visible) {
+            listPositions.clear();
             closePanel();
             section.querySelector("[data-library-body]")?.replaceChildren();
             return;
@@ -1255,7 +1315,9 @@
             <p data-shelf-count></p>
             <span data-lib-offline role="status" hidden>目前離線</span>
             <button type="button" data-library-settings data-library-sync hidden></button>
-        </div>${button("tab","備份","backup","lib-quiet lib-shelf-backup")}</div>
+        </div>${button("tab","備份","backup","lib-quiet lib-shelf-backup")}
+            ${button("list-top","↑ 回頂端","","lib-quiet lib-list-top")}
+        </div>
         <nav class="lib-tabs" aria-label="書房" hidden></nav>
         </header>
         <p class="lib-status" data-library-status hidden role="alert"></p><div data-library-body></div>`;
@@ -1265,10 +1327,7 @@
         if (!trigger || !section.contains(trigger) || trigger.disabled || !ready) return;
         trigger.disabled=true;
         try {
-            if (trigger.dataset.tab) {
-                const startFeed=mode.tab==="home" && trigger.dataset.tab==="feed";
-                switchPanel(trigger.dataset.tab,{works:"library",...(startFeed?{filter:"new"}:{})},trigger.dataset.tab);
-            }
+            if (trigger.dataset.tab) openDestination(trigger.dataset.tab);
             else await act(trigger);
         } catch(error) { if (error.name!=="AbortError") showError(error); }
         finally { trigger.disabled=false; }

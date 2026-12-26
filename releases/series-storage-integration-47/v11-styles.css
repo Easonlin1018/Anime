@@ -3623,6 +3623,8 @@ body.library-mode:has(#library-studio[data-view="home"]:not([hidden])) {
     margin-block-end: 0;
 }
 
+#library-studio .lib-list-top { display: none; }
+
 /* Only the short return row follows long lists. The header stays in the
    normal flow on forms, short viewports and narrow, enlarged-text layouts. */
 #library-studio:is([data-view="feed"], [data-view="works"]:has([data-library-cards])) {
@@ -3639,6 +3641,23 @@ body.library-mode:has(#library-studio[data-view="home"]:not([hidden])) {
             align-self: start;
             background: var(--page-ink);
             box-shadow: 0 1px 0 var(--surface-line);
+        }
+
+        /* Replace the utilities while the tabs are offscreen. Keep the
+           original geometry so the list never jumps under the reader. */
+        #library-studio[data-deep-list] .lib-hero :is(.lib-shelf-backup, [data-library-sync]) {
+            visibility: hidden;
+        }
+
+        #library-studio[data-deep-list] .lib-list-top {
+            display: inline-flex;
+            position: absolute;
+            inset-inline-end: 0;
+            align-self: center;
+            width: auto;
+            margin: 0;
+            border-color: transparent;
+            color: var(--accent-text);
         }
     }
 }
