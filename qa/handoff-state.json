@@ -3,7 +3,7 @@
   "branch": "feat/library-studio-v44",
   "pullRequest": 49,
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
-  "checkpointDate": "2026-12-25",
+  "checkpointDate": "2026-12-26",
   "verifiedCandidate": {
     "release": "series-storage-integration-37",
     "sha": "a6a57117c24cd1205e3aa0980c069d47148d1757",
@@ -33,8 +33,8 @@
       "sessionId": "01a24b97-153e-7322-acae-f1d798c92423",
       "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
       "agentPath": "/root/files_review",
-      "lastVerifiedDate": "2026-12-20",
-      "lastAction": "Resumed existing independent_review. Rejected 8057704 and rechecked the final candidate in two isolated browsers.",
+      "lastVerifiedDate": "2026-12-26",
+      "lastAction": "原工作階段依序審查整合、新手操作與書房選檔。以獨立瀏覽器確認資料寫入界線，最後複驗 bb90cdc。",
       "statusAtCheckpoint": "available-for-follow-up"
     },
     "candidateAndDeployment": {
@@ -44,14 +44,40 @@
       "production": "productionRelease.productSha"
     },
     "latestReview": {
-      "status": "pending",
-      "sha": null,
+      "status": "passed",
+      "sha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+      "reviewerSessionId": "01a24b97-153e-7322-acae-f1d798c92423",
       "blockingFindings": [],
-      "evidence": []
+      "evidence": [
+        "qa/LIBRARY-V46-REVIEW.md",
+        "tests/browser/library-studio.spec.cjs",
+        "tests/browser/library-book-draft.spec.cjs",
+        "tests/browser/home-email-login.spec.cjs",
+        "tests/browser/service-worker-upgrade.cjs"
+      ],
+      "reviewedAt": "2026-12-26",
+      "phases": [
+        {
+          "sha": "3491c68494f435b365f87815e58436c0d3b7779e",
+          "scope": "v44 及 v45 升降版、作品身分、兩裝置同步、缺段與錯檔、還原、隱私。22 筆瀏覽器與 133 項 Node 定向測試，另有兩條 WebKit 升級與獨立雙裝置回放。"
+        },
+        {
+          "sha": "e9b015dc21a12340b7249991a33097a184cd1b4b",
+          "scope": "檢查八檔變更。搜尋拒絕與重試、重複前往不寫入、單次進度一筆歷史、過期入口不復活、舊媒體補資料及明確重加。一次 Chromium 前置逾時後同候選及原基準各重跑兩次通過。"
+        },
+        {
+          "sha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+          "scope": "與上一輪相比只有書房選檔回饋、資源摘要及測試四檔。兩瀏覽器獨立檢查遲到讀取、同名重選、取消、確認與撤銷，主收藏四段原始欄位相同。另有 6/6 定向瀏覽器測試。"
+        }
+      ]
     },
-    "completedAcceptance": [],
+    "completedAcceptance": [
+      "原有手動歸屬、進度、筆記、歷史及刪除標記保留。",
+      "首次同步需同意，主收藏與書房資料分離。",
+      "壞檔、異類、缺段、延遲讀取、取消及撤銷已驗。"
+    ],
     "pendingIssues": [
-      "須在 v46 實際產品 SHA 複驗書房、資料保留及整合後的同步。"
+      "原 iPhone、正式登入與真實跨裝置資料未驗。"
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -868,10 +894,10 @@
   },
   "nextProductCandidate": {
     "release": "series-storage-integration-46",
-    "sha": null,
+    "sha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
     "baseSha": "bb4a0252e23b184e0465b8f084f2296c99d12b30",
     "pullRequest": 49,
-    "status": "integrating-draft",
+    "status": "draft-in-platform-verification",
     "releaseApproval": {
       "status": "not-requested",
       "pullRequest": 49,
@@ -879,26 +905,128 @@
       "scope": "整合 v45 到 PR #49，維持草稿並重新驗收。未授權合併至 main 或變更正式站。"
     },
     "priorPullRequestHead": "10ce7392a472a028db242fa83b6f16a7112e5e13",
-    "scope": "從 v44 書房和正式 v45 驗證碼登入合併，保留原收藏、離線升級及獨立書房備份。",
-    "verification": {},
+    "scope": "將 v44 我的書房與正式 v45 信箱驗證碼、主畫面登入和同步流程整合為 v46。保留原機資料與兩種獨立備份，修正短螢幕上的首部動畫、進度與書房選檔回饋。",
+    "verification": {
+      "node": {
+        "status": "passed",
+        "productSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+        "checkoutSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/51868921777/artifacts/17879634634",
+        "passed": 816,
+        "total": 816,
+        "environment": "v24.22.3 GitHub Actions",
+        "previewRoutes": 294,
+        "verifiedRuntimeResources": 18,
+        "releaseAssets": 15
+      },
+      "localWebKitUpgrade": {
+        "status": "passed",
+        "productSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+        "checkoutSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+        "engine": "webkit",
+        "version": "27.2",
+        "passed": 49,
+        "total": 49,
+        "sourceHashesMatch": 17,
+        "scope": "入口、worker 與全部 15 份發行資源雜湊一致。Windows 的圖示使用 CRLF，換行正規化後一致。",
+        "before": [
+          44,
+          45
+        ],
+        "offlineBefore": true,
+        "offlineAfter": true,
+        "rollbackAndResume": true,
+        "bookmarkCount": [
+          2,
+          1
+        ],
+        "storageIdentical": true
+      },
+      "sync": {
+        "status": "passed",
+        "productSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+        "checkoutSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+        "environment": "isolated profiles, replay auth and local SQL only",
+        "pairedApps": [
+          "Chromium",
+          "WebKit"
+        ],
+        "passed": 4,
+        "total": 4,
+        "upgradeFrom": "0447a39ae57c1fd52e0e38c7f1c4967059388c5e",
+        "upgradeBaselineProof": "與 v45 PR head 5696fac0f9122123d08c515879d7db86438f8a57 只相差 HANDOFF.md 及 qa/handoff-state.json。",
+        "cancelWrites": 0,
+        "writes": 1,
+        "duplicateWrites": 0,
+        "received": 2,
+        "otherAccountRows": 0,
+        "notesInRank": false,
+        "privateShelfInCloud": false,
+        "realAccountUsed": false
+      },
+      "archivePreview": {
+        "status": "passed",
+        "productSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+        "checkoutSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+        "passed": 16,
+        "total": 16,
+        "environment": "Chromium desktop and touch, Firefox, mobile WebKit",
+        "before": "e9b015dc21a12340b7249991a33097a184cd1b4b",
+        "originalVisibleRatio": 0,
+        "validNameRetained": true,
+        "lateReadGuard": true,
+        "unchangedOnCancel": true,
+        "undo": true
+      }
+    },
     "pendingAcceptance": [
-      "v46 通過獨立稽核、使用者、視覺、Web 和兩套 iPhone 模擬器驗收後才可考慮發布。",
+      "核對本版本完整 Web、iPhone 模擬器 Safari 及主畫面工作。",
       "原實體 iPhone 的收信、首次同步與分級站收件，鍵盤、VoiceOver、相機、系統分享和檔案存取未驗。"
     ],
     "contributors": {
       "coordinator": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
       "ios_simulator": "01a24a60-e1bb-71b0-a872-4cd4be398902",
-      "web_qa": "01a24a60-d284-7710-ac8b-762e427aea4c"
+      "web_qa": "01a24a60-d284-7710-ac8b-762e427aea4c",
+      "independent_review": "01a24b97-153e-7322-acae-f1d798c92423",
+      "user_experience": "01a25af0-d43a-74a3-8d40-c074640489ff",
+      "visual_design": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d"
     },
     "testSourceCommits": {
       "ios": "7905f833ce0b2470cd042740ccabdf8642b52088",
       "upgrade": "42b3b59fe01fc3c8b6243906157bcd7beb045d21"
-    }
+    },
+    "releaseTree": "9a49ecf8133b1be32f629782e345387780da63d5",
+    "acceptanceCheckout": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+    "acceptanceToolSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+    "evidence": "qa/LIBRARY-V46-REVIEW.md",
+    "superseded": [
+      {
+        "sha": "3491c68494f435b365f87815e58436c0d3b7779e",
+        "reason": "Scout 與 Palette 在 320 × 500 發現搜尋、加入與跨頁通知遮擋。原獨立稽核已通過。",
+        "web": "https://github.com/Easonlin1018/Anime/actions/runs/51866543513",
+        "safari": "https://github.com/Easonlin1018/Anime/actions/runs/51866543392",
+        "home": "https://github.com/Easonlin1018/Anime/actions/runs/51866543393",
+        "notes": "兩個候選模擬工作都未被 macOS 主機接取。網頁完整測試被新版接替。"
+      },
+      {
+        "sha": "e9b015dc21a12340b7249991a33097a184cd1b4b",
+        "reason": "書房選檔完成後預覽在畫面外且檔名被清除，另缺少主收藏錯檔的入口說明。",
+        "web": "https://github.com/Easonlin1018/Anime/actions/runs/51868231066",
+        "safari": "https://github.com/Easonlin1018/Anime/actions/runs/51868231071",
+        "home": "https://github.com/Easonlin1018/Anime/actions/runs/51868231125",
+        "notes": "先前網頁與 Safari 工作被新版接替。先前主畫面結果不算入新候選。"
+      }
+    ],
+    "limitations": [
+      "書房私人藏書、支出、書籤、探索與好友不會透過主收藏同步，換機需另存書房備份。",
+      "本機與模擬器使用隔離資料。未操作正式帳戶、寄送登入信或更改正式服務。",
+      "本輪目標為更新並驗收草稿。沒有合併或部署 v46 的授權。"
+    ]
   },
   "openDefects": [
     {
       "id": "startup-worker-audit-latency",
-      "status": "open",
+      "status": "fixed-in-candidate",
       "scope": "Shared website entry in v38 and v39",
       "affected": "Cold start when an active Service Worker needs more than two seconds to report verified cache state.",
       "code": "index.html prepareRelease() and auditWorker()",
@@ -907,7 +1035,17 @@
       "reviewerSessionId": "01a24a60-c3b3-7cc2-a5b2-a5e1e7f20923",
       "productionBaselineSha": "85d744dc7a3ba9b8ed4a0095469a49a53e831a36",
       "candidateSha": "df1f2968a4501fc000582d16a1d580197ae2c3f3",
-      "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/49295243827/artifacts/16759292202"
+      "evidence": "https://github.com/Easonlin1018/Anime/actions/runs/49295243827/artifacts/16759292202",
+      "fix": {
+        "sha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+        "productionPending": true,
+        "evidence": [
+          "tests/startup-worker-audit.test.js",
+          "https://github.com/Easonlin1018/Anime/actions/runs/51868921777/artifacts/17879634634",
+          "qa/LIBRARY-V46-REVIEW.md"
+        ],
+        "result": "延後 2500 ms 的正常回應可開啟。漏失可重送，兩分頁下啟用中的 worker 仍須通過同版本雜湊與快取驗證。未核實的舊版主畫面逾時原因維持歷史記錄。"
+      }
     }
   ],
   "hostedBaseline": {
@@ -2206,22 +2344,54 @@
     "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
     "agentPath": "/root/art",
     "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
-    "checkedSha": null,
-    "candidateSha": null,
-    "status": "pending",
+    "checkedSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+    "candidateSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+    "status": "passed",
     "blockingFindings": [],
-    "evidence": []
+    "evidence": [
+      "qa/LIBRARY-V46-REVIEW.md",
+      "tests/browser/collection-start.spec.cjs",
+      "tests/browser/library-studio.spec.cjs"
+    ],
+    "observations": [
+      "320 寬新增鈕 y552–597 調整到 y408–453。兩個尺寸的前往作品、記一集與書房顯示能直接操作。",
+      "最終版 4/4。320 的選檔欄放在底邊時正確預覽 y193–417，還原 y373–417，錯檔及正確入口同屏，取消可再試。"
+    ],
+    "previousWalkthrough": "e9b015dc21a12340b7249991a33097a184cd1b4b",
+    "scope": "從第二輪沿用未修改的新手與驗證碼流程。最後一輪以本機回放重新操作書房選檔、重試與確認。",
+    "viewports": [
+      "320x500",
+      "390x844"
+    ],
+    "environment": "WebKit touch simulation",
+    "checkedAt": "2026-12-26"
   },
   "userExperience": {
     "role": "user_experience",
     "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
     "agentPath": "/root/usability",
     "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
-    "checkedSha": null,
-    "candidateSha": null,
-    "status": "pending",
+    "checkedSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+    "candidateSha": "bb90cdc8282a4cecb800a29d60ad78702d534935",
+    "status": "passed",
     "blockingFindings": [],
-    "evidence": []
+    "evidence": [
+      "qa/LIBRARY-V46-REVIEW.md",
+      "tests/browser/collection-start.spec.cjs",
+      "tests/browser/library-studio.spec.cjs"
+    ],
+    "observations": [
+      "首次追番含故意查無。320 寬從 11 點、4 段捲動降到 9 點、1 段捲動。390 寬 9 點、免捲動。",
+      "最終版在 320×500 與 390×844 直接選對或先選錯，4/4。無額外捲動與關閉通知，取消不寫入，重選後可確認還原。"
+    ],
+    "previousWalkthrough": "e9b015dc21a12340b7249991a33097a184cd1b4b",
+    "scope": "從第二輪沿用未修改的新手與驗證碼流程。最後一輪以本機回放重新操作書房選檔、重試與確認。",
+    "viewports": [
+      "320x500",
+      "390x844"
+    ],
+    "environment": "WebKit touch simulation",
+    "checkedAt": "2026-12-26"
   },
   "previousV17VerifiedCandidate": {
     "release": "series-storage-integration-17",

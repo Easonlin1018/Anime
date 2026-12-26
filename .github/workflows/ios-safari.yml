@@ -72,6 +72,8 @@ jobs:
             git diff --quiet "$recorded_sha" "$ANIME_EXPECTED_SHA" -- . \
               ':(exclude).github/workflows/ios-safari.yml' ':(exclude)tests/browser/ios-simulator-safari.cjs' \
               ':(exclude).github/workflows/ios-pwa-home-screen.yml' ':(exclude)tests/browser/integration-acceptance.spec.cjs' \
+              ':(exclude)tests/browser/home-email-login.spec.cjs' ':(exclude)tests/browser/library-studio.spec.cjs' \
+              ':(exclude)qa/LIBRARY-V46-REVIEW.md' \
               ':(exclude)tests/ios-pwa' ':(exclude)HANDOFF.md' ':(exclude)qa/handoff-state.json'; then
             preview_worktree="$RUNNER_TEMP/anime-safari-product"
             git worktree add --detach "$preview_worktree" "$recorded_sha"

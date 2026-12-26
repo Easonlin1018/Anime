@@ -130,6 +130,60 @@ class Safari {
         await this.domClick(selector,"no WebDriver click reached control after three attempts");
     }
 
+    // On iOS the restored scroll position and Safari toolbar can move a
+    // control after WebDriver has calculated its tap coordinates. Wait for
+    // two matching hit tests. An acknowledged command can also deliver its
+    // DOM event later, so never click again after any page activation.
+    async clickWhenStable(selector) {
+        let previous;
+        for (let attempt = 1; attempt <= 2; attempt++) {
+            const target = await waitFor("stable hit target " + selector, async () => {
+                const sample = await this.js(`
+                    const node = document.querySelector(arguments[0]);
+                    if (document.querySelector("dialog[open]")) throw Error("Unexpected open dialog");
+                    if (!node || node.disabled || !node.getClientRects().length) return null;
+                    const rect = node.getBoundingClientRect();
+                    const x = rect.x + rect.width/2, y = rect.y + rect.height/2;
+                    if (!node.contains(document.elementFromPoint(x,y))) {
+                        node.scrollIntoView({block:"center",behavior:"instant"});
+                        return null;
+                    }
+                    return [x, y, scrollY, visualViewport?.offsetTop, visualViewport?.height];
+                `,selector);
+                const stable = sample && JSON.stringify(previous) === JSON.stringify(sample);
+                previous = sample;
+                return stable && sample;
+            },8_000);
+            if (attempt === 1) {
+                await this.js(`
+                    const node = document.querySelector(arguments[0]);
+                    window.simSafariHit = null;
+                    document.addEventListener("click", event => {
+                        window.simSafariHit = node.contains(event.target)
+                            ? event.isTrusted ? "trusted" : "untrusted"
+                            : "miss";
+                    },{once:true,capture:true});
+                `,selector);
+            }
+            const element = await this.element(selector);
+            let activation = await this.js("return window.simSafariHit;");
+            if (!activation) {
+                await this.command(element + "/click","POST",{});
+                for (let poll = 0; poll < 12 && !activation; poll++) {
+                    await delay(125);
+                    activation = await this.js("return window.simSafariHit;");
+                }
+            }
+            report.interactions.push({ selector, method:"WebDriver click", target, activation, attempt });
+            if (activation) {
+                assert.equal(activation,"trusted","Expected a native click on " + selector);
+                return;
+            }
+            previous = null;
+        }
+        throw Error("WebDriver sent no click to " + selector);
+    }
+
     async domClick(selector, reason, verifyHitTarget = false) {
         // Navigation restores scroll on the next frame. Only retry a blocked
         // hit test, never a click or an unacknowledged WebDriver command.
@@ -1335,15 +1389,15 @@ async function acceptSyncEntry(safari) {
     const status = '#v11-sync-status';
     const before = await storage(safari);
     const mediaBefore = await studioCollection(safari);
-    await safari.click(nav("data"));
-    await safari.click(destination);
+    await safari.clickWhenStable(nav("data"));
+    await safari.clickWhenStable(destination);
     await waitFor("unconfigured sync status", () => safari.js(`
         return document.querySelector("#v11-sync-status")?.innerText.includes("尚未設定雲端同步")
             && document.querySelector("#v11-sync-controls").getClientRects().length > 0;
     `));
-    await safari.click(nav("data"));
+    await safari.clickWhenStable(nav("data"));
     await safari.js("(" + installSyncProbe.toString() + ")();");
-    await safari.click(destination);
+    await safari.clickWhenStable(destination);
     await waitFor("visible sync action after account verification",() => safari.js(`
         const b=document.querySelector(arguments[0]);
         if (!b || b.disabled || b.textContent!=="立即同步") return false;
@@ -1351,8 +1405,7 @@ async function acceptSyncEntry(safari) {
         return rect.height>=44 && rect.bottom<=innerHeight &&
             b.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2));
     `,button));
-    await delay(700); // Wait for WebKit to finish repositioning the page after navigation.
-    await safari.click(button);
+    await safari.clickWhenStable(button);
     await waitFor("pending sync and nearby feedback",() => safari.js(`
         const b=document.querySelector(arguments[0]);
         const notice=document.querySelector(arguments[1]);
@@ -1372,7 +1425,7 @@ async function acceptSyncEntry(safari) {
     `);
     const {trusted,...counts} = stats;
     assert.deepEqual(counts,{reads:1,unexpected:0,confirmations:1,taps:1});
-    assert.ok([0,1].includes(trusted));
+    assert.equal(trusted,1);
     assert.deepEqual(await storage(safari),before);
     assert.deepEqual(await studioCollection(safari),mediaBefore);
     assert.equal(await safari.asyncJs(async () => Boolean(await window.animeStorageVault.get("sync:local-library-v1"))),false);
