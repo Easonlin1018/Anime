@@ -1286,7 +1286,7 @@
                 if (!active() || !form.isConnected) return;
                 if (editing?.type === list) editing = null;
                 render();
-                ctx.toast("已儲存。");
+                ctx.toast("已儲存。", { pageOnly:true });
             } catch (error) {
                 if (status.isConnected) status.textContent = error.message || "儲存未完成，請稍後再試。";
             } finally { controls.forEach(control => control.disabled = false); }
@@ -1308,7 +1308,7 @@
                         editing = null;
                     }
                     render();
-                    ctx.toast("已刪除紀錄。");
+                    ctx.toast("已刪除紀錄。", { pageOnly:true });
                 }
             } catch (error) { if (active()) ctx.toast(error.message || "刪除未完成。"); }
         }

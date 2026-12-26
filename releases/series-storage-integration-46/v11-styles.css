@@ -1540,7 +1540,7 @@ html[data-has-appearance-photo] .appearance-choice[data-preview-theme="photo"] .
 
 .data-status-list {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 12px;
     margin: 0 0 12px;
     padding: 4px 12px;
@@ -1639,11 +1639,16 @@ html[data-has-appearance-photo] .appearance-choice[data-preview-theme="photo"] .
     min-height: 44px;
 }
 
+@media (min-width: 760px) {
+    .data-status-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
 @media (max-width: 480px) {
     .data-status-list { grid-template-columns: minmax(0, 1fr); }
     .data-status-list > div {
         display: grid;
-        grid-template-columns: 5em minmax(0, 1fr);
+        grid-template-columns: 6em minmax(0, 1fr);
+        padding-block: 5px;
         align-items: baseline;
         gap: 8px;
     }

@@ -13,20 +13,20 @@ const READY_URL = releaseUrl(".shell-ready");
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
     "vendor/supabase-2.120.1.js": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246",
-    "index.html": "efe039e96ca9d376df756aa70bfc1246c72f78b180d050462f882589aadf7718",
+    "index.html": "ea94dec88f74c6216255ceb127fc4a61e0d92a9584a2695b7c63b02ee2b29e4e",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "ab24781eaf1faff26868cf1bfb95f5291b7547d963215fc685cbaeb0a41072b5",
-    "v11-ui.js": "ceb2aba93c1fa163ef519a45136144d7d13827f540517ccd7b22b251e8714753",
-    "v11-styles.css": "1d5b603e2e297868bfbeb44ca9c969522c5e87fe27f46f0a6008a3323e138f91",
+    "v11-ui.js": "ba6dff6f611158592a46cf75ec668ee35f35076970a2fa878add7ffa6dc3f667",
+    "v11-styles.css": "9c5c9b14f04e6daaf9d77aa8fa9d066e37e82c6ad7477e98f010d31bf0362d7f",
     "cross-media.js": "efe4a328411606c85d619b8dc22be29082e6855adcd0775fe0b10d99cdf2410b",
     "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
     "library-core.js": "ecebbae5d0554b6ba7e4b449b9f30d27bc2b34805b35a7ae684ba29f5bbe3c4c",
     "library-sources.js": "3eb0566c31cfddfc8dad7d5ef7ce6f1c2b16a8b68a7839924514925c2da55036",
     "library-store.js": "f23580e1c90df2b6a709b0ee9407e6fc4d2486354af77f1f7104e2986235ba96",
-    "library-books.js": "ab55e0de65580d180cff2ab2bbdeaaba566c3b4910bc77491735e653ce742689",
+    "library-books.js": "93bb55e127d0d6cfe295df2d80a2e8dc056131daab0fbac286dd9d0aabe2846c",
     "library-reader.js": "0b9394233b7389cf2922b952613a2848c8d20d119f15544a6600aaad2b991a87",
     "library-explore.js": "87490c14e76375821935dcb8777fdf3c53862e0c4bc70712a92aebe652b8f295",
-    "library-studio.js": "98823739b3b316125d0714eb680c1ead2db03330b0584941a8516810629963b4"
+    "library-studio.js": "20d77d3447a6d394dffdf6d14939dd14b8943475bb86da2963d2c2a457ab3652"
 };
 
 const shellFiles = Object.keys(SHELL_HASHES);

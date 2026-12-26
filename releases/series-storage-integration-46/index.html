@@ -597,6 +597,8 @@
             <input type="text" id="search-input" aria-label="搜尋要新增的動畫" placeholder="輸入動畫名稱">
             <button id="search-btn" onclick="searchAnime()">搜尋並新增</button>
         </div>
+        <p id="anime-add-search-status" role="status" class="tiny-note" hidden></p>
+        <div id="single-anime-search-result" class="single-anime-search-result" hidden></div>
         <div id="anime-first-use" class="collection-start" hidden>
             <p id="anime-first-use-message">搜尋並收藏第一部動畫，或匯入原本的備份。</p>
             <div class="collection-start-actions">
@@ -604,8 +606,6 @@
                 <button type="button" data-anime-first-import>匯入主收藏備份</button>
             </div>
         </div>
-        <p id="anime-add-search-status" role="status" class="tiny-note" hidden></p>
-        <div id="single-anime-search-result" class="single-anime-search-result" hidden></div>
         <details class="collection-tools" id="batch-add-section">
             <summary class="collection-tools-title">批次新增</summary>
             <div class="collection-tools-body">
@@ -1500,10 +1500,12 @@ function saveAndRender(options = {}) {
     renderList();
 }
 
-function showToast(message, duration = 3500) {
+function showToast(message, duration = 3500, { pageOnly = false } = {}) {
     clearTimeout(toastTimer);
     document.getElementById("toast-msg").innerHTML = message;
-    document.getElementById("toast-box").style.display = "block";
+    const box = document.getElementById("toast-box");
+    box.toggleAttribute?.("data-page-only", pageOnly);
+    box.style.display = "block";
     toastTimer = setTimeout(closeToast, duration);
 }
 
@@ -3386,7 +3388,7 @@ function searchDiscoveryRelationLabel(relationType) {
     })[String(relationType || "").toUpperCase()] || "相關作品";
 }
 
-function renderSingleAnimeSearchCandidate(pending = pendingSingleAnimeSearch) {
+function renderSingleAnimeSearchCandidate(pending = pendingSingleAnimeSearch, added = null) {
     const container = document.getElementById("single-anime-search-result");
     if (!container) return;
     const entries = Array.isArray(pending) ? pending : (pending?.media ? [pending] : []);
@@ -3401,7 +3403,7 @@ function renderSingleAnimeSearchCandidate(pending = pendingSingleAnimeSearch) {
     const directEntries = entries.filter(entry => entry.discoverySource !== "relation");
     const relatedEntries = entries.filter(entry => entry.discoverySource === "relation");
     summary.textContent = `找到 ${directEntries.length} 筆直接結果${relatedEntries.length ? `、${relatedEntries.length} 筆相關動畫` : ""}，請選擇要加入的單一作品。`;
-    container.append(summary);
+    if (entries.length > 1) container.append(summary);
 
     const appendGroup = (label, groupEntries, source) => {
         if (!groupEntries.length) return;
@@ -3438,9 +3440,14 @@ function renderSingleAnimeSearchCandidate(pending = pendingSingleAnimeSearch) {
             metadata.textContent = `${view.format}｜${view.episodes} 集`;
             const button = document.createElement("button");
             button.type = "button";
-            button.dataset.addSingleAnimeSearchResult = view.mediaId;
-            button.textContent = view.buttonLabel;
-            button.disabled = view.disabled;
+            if (entry === added?.entry) {
+                button.dataset.viewAddedAnime = added.id;
+                button.textContent = "已加入 · 前往作品";
+            } else {
+                button.dataset.addSingleAnimeSearchResult = view.mediaId;
+                button.textContent = view.buttonLabel;
+                button.disabled = view.disabled;
+            }
             article.append(titleRow, metadata);
             if (source === "relation") {
                 const discovery = document.createElement("div");
@@ -3468,6 +3475,7 @@ function addPendingAnimeSearchResult(mediaId) {
     if (!pending?.media) return false;
     const guideSaved = window.animeStarterGuide?.action("anime","save");
     return runAnimeStorageWrite(() => {
+        const firstUse = document.getElementById("anime-app")?.dataset.animeCollection === "first-use";
         const result = addOrRestoreSingleMedia(pending.media, animeList, {
             createAnime:media => buildAnimeRecordFromMedia(media, pending.context),
             onRestore:anime => window.CrossMediaTracker?.restoreAnime?.(anime.id),
@@ -3480,11 +3488,20 @@ function addPendingAnimeSearchResult(mediaId) {
         }
         saveAndRender();
         window.CrossMediaTracker?.syncAnimeReferences?.();
-        renderSingleAnimeSearchCandidate(pendingSingleAnimeSearch);
         const guideAdvanced = result.action !== "reconciled" && guideSaved?.(result.anime.id);
+        const offerJump = firstUse && !guideSaved && result.action === "created" && pendingSingleAnimeSearch.includes(pending);
+        renderSingleAnimeSearchCandidate(pendingSingleAnimeSearch, offerJump ? { entry:pending, id:result.anime.id } : null);
+        if (offerJump) {
+            const jump = document.querySelector("#single-anime-search-result [data-view-added-anime]");
+            if (jump?.getClientRects().length && document.activeElement === document.body) {
+                jump.focus({ preventScroll:true });
+                jump.closest(".anime-search-candidate").scrollIntoView({ block:"nearest" });
+            }
+            return true;
+        }
         if (!guideAdvanced) showToast(result.action === "reconciled"
             ? `✅ 已補齊：<b style="color:#60a5fa">《${escapeHtml(result.anime.title)}》</b> 的 AniList 資料`
-            : `🛰️ 成功加入：<b style="color:#60a5fa">《${escapeHtml(result.anime.title)}》</b>`);
+            : `🛰️ 成功加入：<b style="color:#60a5fa">《${escapeHtml(result.anime.title)}》</b>`, undefined, { pageOnly:true });
         return true;
     });
 }
@@ -3501,18 +3518,20 @@ async function searchAnime(
     const input = keyword || inputElement.value.trim();
     const isManual = !isQuiet && !targetId;
 
-    if (!input && !targetId) {
-        if (!isQuiet) showToast("⚠️ 請先輸入動漫名稱！");
-        return false;
-    }
-
-    const guideResults = isManual ? window.animeStarterGuide?.action("anime","search") : null;
     const status = isManual ? document.getElementById("anime-add-search-status") : null;
     function showSearchStatus(message) {
-        if (!status) return;
+        if (!status) {
+            if (!isQuiet && message) showToast(message);
+            return;
+        }
         status.hidden = !message;
         status.textContent = message;
     }
+    if (!input && !targetId) {
+        showSearchStatus("請先輸入動畫名稱。");
+        return false;
+    }
+    const guideResults = isManual ? window.animeStarterGuide?.action("anime","search") : null;
     if (isManual && !navigator.onLine) {
         showSearchStatus("目前離線，無法搜尋 AniList。原有收藏仍可使用。");
         return false;
@@ -3546,7 +3565,6 @@ async function searchAnime(
                 renderSingleAnimeSearchCandidate([]);
                 const failed = searchResult.requestErrors.length > 0;
                 showSearchStatus(failed ? "AniList 搜尋未能完成，請稍後再試。" : "找不到相符的動畫，請試試其他名稱。");
-                showToast(failed ? "❌ AniList 搜尋失敗，請稍後再試。" : `❌ 找不到《${escapeHtml(input)}》`);
                 return false;
             }
             pendingSingleAnimeSearch = await buildSingleAnimeSearchEntries(searchResult.entries, {
@@ -3625,12 +3643,11 @@ async function searchAnime(
         console.error("搜尋錯誤：", error);
 
         if (!isQuiet) {
+            if (isManual) {
+                pendingSingleAnimeSearch = [];
+                renderSingleAnimeSearchCandidate([]);
+            }
             showSearchStatus(error.name === "AbortError" ? "AniList 搜尋逾時，請稍後再試。" : "AniList 搜尋失敗，請稍後再試。");
-            showToast(
-                error.name === "AbortError"
-                    ? "❌ 搜尋逾時，請稍後再試。"
-                    : "❌ 搜尋失敗，請稍後再試。"
-            );
         }
 
         return false;
@@ -6536,16 +6553,16 @@ window.animeStorageReady = startAnimeStorage();
 </script>
 <script src="sync-config.js" onerror="window.animeSyncConfigUnavailable=true"></script>
 <script src="releases/series-storage-integration-46/vendor/supabase-2.120.1.js" integrity="sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-46/v11-ui.js" integrity="sha256-zrKrqTwfoWPvUZpFE2FE19E4J/VAUXzNeyKyUehxR1M=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-46/v11-ui.js" integrity="sha256-um3/b2ERWFkqRs917GaO4181B2lwovqHit1/+m3D9mc=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="spotify-config.js"></script>
 <script src="releases/series-storage-integration-46/spotify-themes.js" integrity="sha256-AtqHHZRVIJ1zLmZxT5w1CbEuEOeTrhokOZPF31Hi6hA=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/cross-media.js" integrity="sha256-7+SjKEEWBshdYZuNwivikILmhVrc0Hdf4LENmc3yQQs=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-core.js" integrity="sha256-7Ou65dBVS2un5LRJufMNJ7wrNIBbNaeuaEuin1u+PEw=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-sources.js" integrity="sha256-PrBWbDHP3fyNrX1e985vHCsWqLaKeDmSRRSSXC2lUDY=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-store.js" integrity="sha256-8jWA4ckN8ranCbDulAfm/E0khjVK938fcQTimGI1upY=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-46/library-books.js" integrity="sha256-q1Xg3mVYDRgM/yqyu96qulZsO0kQvHdJFzXmU850Jok=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-46/library-books.js" integrity="sha256-k7tV4SfQ1s/ild8tgKLo3AVhMdqrD7rCht2dCqvihGw=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-reader.js" integrity="sha256-C5OUIztzic8pIrlSYTooSMjSDRGfFVRKZgCqrSuZGoc=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-explore.js" integrity="sha256-h0kMFOdjdYIZNdy4d3/fPFOGLgxLxwcSqSrr5lK48pU=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-46/library-studio.js" integrity="sha256-mII3ObOzFhJdBxTraAwerS2wMzCwWElBqFFoEGKZY7Q=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-46/library-studio.js" integrity="sha256-INd9NEem05Tf/fbRSTndFLiUNHW7htopY9LCpFerNlI=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 </body>
 </html>

@@ -320,7 +320,7 @@ window.animeUiReady = (async function () {
             const guideCompleted = guideProgress?.();
             requestAnimeAutoSync({ persistedOnly:true });
             if (!guideCompleted && state.currentPage === "anime" && !V.isAnimeCurrentlyWatching(previous) && V.isAnimeCurrentlyWatching(result.anime)) {
-                showToast("已記錄進度，作品已移到「正在看」。");
+                showToast("已記錄進度，作品已移到「正在看」。", undefined, { pageOnly:true });
             }
             if (!isReview && !wasCompleted && result.anime.category === "completed") {
                 if (pending) setTimeout(() => checkAndAddSequel(result.anime, false), 0);
@@ -583,6 +583,7 @@ window.animeUiReady = (async function () {
                 <div><dt>儲存位置</dt><dd>這台裝置的瀏覽器</dd></div>
                 <div class="data-sync-row"><dt><button type="button" data-v11-go-to="sync" aria-label="前往雲端同步">雲端同步<span aria-hidden="true">›</span></button></dt><dd id="v11-data-sync-status"></dd></div>
                 <div><dt>主收藏最近匯出</dt><dd id="v11-last-export" role="status"></dd></div>
+                <div class="data-sync-row"><dt><button type="button" data-library-backup aria-label="前往書房備份">書房備份<span aria-hidden="true">›</span></button></dt><dd>僅存於這台裝置</dd></div>
             </dl>
             <p class="tiny-note">雲端同步與主收藏備份包含動畫、漫畫、輕小說和進度。使用書房時，請另外備份藏書、書籤、探索與好友。</p>
             <div class="data-backup-actions">
@@ -590,7 +591,6 @@ window.animeUiReady = (async function () {
                 <button id="v11-import" type="button">匯入主收藏 JSON</button>
                 <input id="v11-import-file" type="file" accept="application/json,.json" hidden>
             </div>
-            <button type="button" class="library-entry" data-library-backup>前往書房備份</button>
             <div id="v11-restores"></div>
             <details id="v11-backup-tools" class="collection-tools">
                 <summary class="collection-tools-title">進階備份工具</summary>
@@ -833,9 +833,7 @@ window.animeUiReady = (async function () {
         }
     }
 
-    function revealGuideProgress() {
-        const guide = starterSession;
-        if (guide?.step !== "progress") return;
+    function revealProgressTarget(guide) {
         let button = guideProgressButton(guide);
         for (let group = button?.closest("details:not([open])"); group; group = group.parentElement?.closest("details:not([open])")) group.open = true;
         if (!button?.getClientRects().length) {
@@ -844,8 +842,10 @@ window.animeUiReady = (async function () {
             button = guideProgressButton(guide,document.getElementById("v11-detail-modal"));
         }
         if (!button?.getClientRects().length) return;
-        guide.revealed = true;
-        renderStarterGuide();
+        if (guide === starterSession) {
+            guide.revealed = true;
+            renderStarterGuide();
+        }
         button.focus({ preventScroll:true });
         button.scrollIntoView({ block:"center" });
     }
@@ -853,7 +853,10 @@ window.animeUiReady = (async function () {
     function importModal() { return '<div id="v11-import-modal" class="v11-modal" hidden><div class="v11-modal-panel" role="dialog" aria-modal="true"><div class="v11-modal-head"><h2>匯入預覽</h2><button data-close-modal>關閉</button></div><div id="v11-import-preview"></div><div class="v11-toolbar"><button data-import-mode="merge">合併</button><button data-import-mode="replace" class="btn-del">完全覆蓋</button></div></div></div>'; }
 
     function showPage(page) {
-        if (page !== (state.currentPage || "anime")) state.selected.clear();
+        if (page !== (state.currentPage || "anime")) {
+            state.selected.clear();
+            if (document.getElementById("toast-box")?.dataset?.pageOnly !== undefined) closeToast();
+        }
         state.currentPage = page;
         globalThis.animeStarterGuide?.pageChanged(page);
         document.querySelectorAll("[data-v11-page-group]").forEach(element => element.hidden = element.dataset.v11PageGroup !== page);
@@ -1101,7 +1104,16 @@ window.animeUiReady = (async function () {
             document.querySelector(selectors.input)?.focus({ preventScroll:true });
             return;
         }
-        if (event.target.closest("[data-guide-view]")) return revealGuideProgress();
+        if (event.target.closest("[data-guide-view]") && starterSession?.step === "progress") return revealProgressTarget(starterSession);
+        const added = event.target.closest("[data-view-added-anime]");
+        if (added) {
+            const mediaId = added.dataset.viewAddedAnime;
+            if (animeList.filter(item => String(item.id) === mediaId && !item.deletedAt && item.category !== "_deleted").length !== 1) {
+                renderSingleAnimeSearchCandidate();
+                return showToast("清單已有變動，請重新確認作品。");
+            }
+            return revealProgressTarget({ kind:"anime", mediaId });
+        }
         if (event.target.closest("[data-guide-end]")) return endStarterGuide(true);
         const destination = event.target.closest("[data-v11-go-to]");
         if (destination) return navigatePage(destination.dataset.v11GoTo, destination.dataset.v11GoTo === "sync" ? "v11-sync-controls" : null);
@@ -2166,7 +2178,7 @@ window.animeUiReady = (async function () {
                 pendingImport = null;
                 closeV11Modals();
             }
-            showToast(`匯入完成：已處理 ${result.importedAnimeCount} 部動畫、${result.importedWorkCount} 個作品主體`);
+            showToast(`匯入完成：已處理 ${result.importedAnimeCount} 部動畫、${result.importedWorkCount} 個作品主體`, undefined, { pageOnly:true });
         });
     }
     async function applyLocalBackup(backup, mode, reason, commit) {

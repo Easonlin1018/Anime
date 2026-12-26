@@ -16,7 +16,7 @@
     const labels = {anime:"動畫",manga:"漫畫",novel:"輕小說",related:"續作",schedule:"排程",books:"出版",explore:"關注",event:"活動"};
     const formats = {TV:"電視動畫",TV_SHORT:"短篇",MOVIE:"劇場版",ONA:"網路動畫",OVA:"OVA",SPECIAL:"特別篇"};
     const esc = v => String(v ?? "").replace(/[&<>"']/gu,s=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[s]);
-    const toast = message => window.showToast(esc(message));
+    const toast = (message, options) => window.showToast(esc(message), undefined, options);
     const link = (url,text) => C.safeUrl(url) ? `<a class="lib-link" href="${esc(C.safeUrl(url))}" target="_blank" rel="noopener noreferrer">${esc(text)} ↗</a>` : "";
     const button = (action,label,key="",style="") => `<button type="button" class="lib-btn ${style}" data-hub="${action}" data-hub-key="${esc(key)}">${esc(label)}</button>`;
     const head = (label,side="") => `<header class="lib-head"><h3>${esc(label)}</h3>${side}</header>`;
@@ -707,6 +707,7 @@
     async function previewFile(input,panel) {
         const file = input.files?.[0];
         if (!file) return;
+        if (document.getElementById("toast-box")?.dataset?.pageOnly !== undefined) window.closeToast();
         const target = pane.querySelector("[data-library-preview]");
         target.textContent = "";
         input.value = "";
@@ -766,7 +767,7 @@
                 url:fields.url.trim(),notes:fields.notes.trim(),day:C.localDay(Date.now())});
             await saveHub({guides});
         } else return;
-        toast("已儲存到書房。");
+        toast("已儲存到書房。", { pageOnly:true });
         draw();
     }
     async function act(trigger) {
@@ -855,7 +856,7 @@
                 saved.unshift({id:row.id,kitsu:row.kitsu,title:row.title,added:C.localDay(Date.now())});
             }
             await saveHub({saved});
-            toast(saved.length > prior.length ? "已加入想看清單。" : "已從想看清單移除。");
+            toast(saved.length > prior.length ? "已加入想看清單。" : "已從想看清單移除。", { pageOnly:true });
         } else if (action === "restore" && importPreview || action === "undo") {
             if (stale || recovery()) throw Error("資料已變動，請重新開啟書房後再操作。");
             if (!confirm("確定替換目前的書房資料嗎？未儲存的藏書草稿會清除，主收藏與進度不受影響。")) return;
@@ -865,7 +866,7 @@
             else await db.undo();
             // The persistent marker covers missed notices. Ignore delayed, already handled notices.
             try { broadcast?.postMessage({replacedAt:db.revision}); } catch { /* Already committed. */ }
-            toast("書房已還原。");
+            toast("書房已還原。", { pageOnly:true });
         } else return;
         if (visiblePanel(panel)) draw();
     }

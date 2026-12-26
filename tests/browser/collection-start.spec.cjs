@@ -182,8 +182,7 @@ test("a reader with saved manga only can reopen the guide offline without a firs
     await expect(page.getByRole("button",{name:"改用手動新增"})).toBeVisible();
 });
 
-test("the dynamic anime guide follows a real anime addition and only that title’s stored progress", async ({page}) => {
-    const title = "導覽動畫案例";
+async function mockAnimeSearch(page, title) {
     const media = { id:84031, type:"ANIME", format:"TV", status:"FINISHED", episodes:12,
         title:{ native:title }, startDate:{ year:2024 }, endDate:{ year:2024 }, relations:{ edges:[] } };
     await page.addInitScript(row => {
@@ -205,6 +204,74 @@ test("the dynamic anime guide follows a real anime addition and only that title�
             return Response.json({ data });
         };
     },media);
+}
+
+test("first anime on a short screen can retry, reach its own progress and leave without dismissing notices", async ({page}) => {
+    await page.setViewportSize({width:320,height:500});
+    const title = "秋日信箱";
+    await mockAnimeSearch(page, title);
+    await launch(page,"[]");
+    // Measure the product's actual first screen without the local QA-only revision header.
+    await page.locator("#integration-preview-banner").evaluate(banner => banner.hidden = true);
+    const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+    const press = element => touch ? element.tap() : element.click();
+    const unobstructed = async element => {
+        await expect(element).toBeInViewport({ratio:1});
+        await expect.poll(() => element.evaluate(node => {
+            const r = node.getBoundingClientRect();
+            return node.contains(document.elementFromPoint(r.left + r.width/2,r.top + r.height/2));
+        })).toBe(true);
+    };
+    const input = page.getByRole("textbox",{name:"搜尋要新增的動畫"});
+    const search = page.locator("#search-btn");
+    const status = page.locator("#anime-add-search-status");
+    const notice = page.locator("#toast-box");
+    await press(search);
+    await expect(status).toContainText("請先輸入");
+    await input.fill("拼錯的名稱");
+    await press(search);
+    await expect(status).toContainText("找不到相符");
+    expect(await notice.isVisible()).toBe(false);
+    await unobstructed(input);
+    await unobstructed(search);
+    await press(input);
+    await input.fill(title);
+    await press(search);
+    const add = page.locator('[data-add-single-anime-search-result="84031"]');
+    await unobstructed(add);
+    await press(add);
+    const jump = page.getByRole("button",{name:"已加入 · 前往作品"});
+    await unobstructed(jump);
+    expect(await notice.isVisible()).toBe(false);
+    await expect(add).toHaveCount(0);
+    await press(jump);
+    const progress = page.locator(".anime-item").filter({hasText:title}).getByRole("button",{name:/看了 1 集/});
+    await unobstructed(progress);
+    const read = () => page.evaluate(() => ({
+        anime:JSON.parse(localStorage.getItem("anime_list_v8_8")),
+        history:JSON.parse(localStorage.getItem("anime_tracker_watch_history_v1") || "[]")
+    }));
+    const first = await read();
+    expect(first.anime).toHaveLength(1);
+    expect(first.anime[0].watched).toBe(0);
+    expect(first.history).toHaveLength(0);
+    await press(progress);
+    await expect(notice).toContainText("正在看");
+    await press(page.getByRole("button",{name:"我的書房",exact:true}));
+    await expect(page.locator("#library-studio")).toBeVisible();
+    expect(await notice.isVisible()).toBe(false);
+    const saved = await read();
+    expect(saved.anime).toHaveLength(1);
+    expect(saved.anime[0].watched).toBe(1);
+    expect(saved.history).toHaveLength(1);
+    expect(String(saved.history[0].animeId)).toBe(String(first.anime[0].id));
+    await press(page.locator('button[data-v11-page="data"]').first());
+    await unobstructed(page.getByRole("button",{name:"前往書房備份"}));
+});
+
+test("the dynamic anime guide follows a real anime addition and only that title’s stored progress", async ({page}) => {
+    const title = "導覽動畫案例";
+    await mockAnimeSearch(page, title);
     await launch(page,JSON.stringify([{ id:"before-guide",title:"另一部動畫", category:"backlog", watched:0,totalEpisodes:12 }]));
     async function start() {
         await page.locator(".app-nav-secondary summary").click();

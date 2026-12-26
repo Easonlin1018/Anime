@@ -242,7 +242,10 @@ test("a partial library archive cannot replace the shelf and a valid restore can
     });
     const bad=structuredClone(saved);
     delete bad.data.hub.saved;
+    await page.evaluate(() => showToast("已儲存。",15000,{pageOnly:true}));
+    await expect(page.locator("#toast-box")).toBeVisible();
     await importFile(bad);
+    expect(await page.locator("#toast-box").isVisible()).toBe(false);
     await expect(panel.locator("[data-library-preview]")).toContainText("完整");
     await expect(hub(page,"restore")).toHaveCount(0);
     const good=structuredClone(saved);
