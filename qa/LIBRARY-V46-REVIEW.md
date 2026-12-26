@@ -1,6 +1,6 @@
 # PR #49 我的書房與主畫面登入驗收
 
-本次產品為 `series-storage-integration-46`，產品提交 [`bb90cdc8282a4cecb800a29d60ad78702d534935`](https://github.com/Easonlin1018/Anime/commit/bb90cdc8282a4cecb800a29d60ad78702d534935)，發行目錄 Git tree 為 `9a49ecf8133b1be32f629782e345387780da63d5`。與[交接索引](handoff-state.json)及 [PR #49](https://github.com/Easonlin1018/Anime/pull/49) 對照。正式網站仍為 v45。保留 PR #45 獨立評分站的分工。
+本次產品為 `series-storage-integration-46`，產品提交 [`dd12a7a583d87daa49ce467da70daa99b3722ebd`](https://github.com/Easonlin1018/Anime/commit/dd12a7a583d87daa49ce467da70daa99b3722ebd)，發行目錄 Git tree 為 `fbd32c280e6b9ec1735d42fd6854c71c31f0d61d`。三位原審查者已通過，平台重測中。 [PR #49](https://github.com/Easonlin1018/Anime/pull/49) 保持草稿。[交接索引](handoff-state.json) 記錄產品、各平台測試提交及正式站。正式站仍為 v45，PR #45 另行處理。
 
 ## 升級與換機
 
@@ -9,7 +9,49 @@
 - 換機時先移轉主收藏。雲端同步或「資料管理」的主收藏 JSON 都可用。藏書、花費、書籤、想看、手動連結、探索與好友另存於原裝置，在「資料管理 → 書房備份」下載書房檔案，在新環境選檔、核對時間與筆數、確認還原。選檔只會預覽。書房還原會替換現有書房，可切回上一次還原前的內容。兩份備份都可能含私人資料。
 - 同機的主畫面 App 和另一個瀏覽器可能各自有本機資料。換機前請在原本有收藏的環境準備備份。
 
-## 可核對的版本
+## 這輪驗收
+
+[Node 與隔離打包](https://github.com/Easonlin1018/Anime/actions/runs/51879326887/artifacts/17885081631) 已通過 820/820，18 份執行資源與產品逐檔相符。完整 Web、Safari 與主畫面正在複驗。
+
+### 首輪平台驗收與修正
+
+- [網頁報告](https://github.com/Easonlin1018/Anime/actions/runs/51879326887/artifacts/17885434611) 共 611/612。Firefox 在原位換檔時未收到第二次選檔事件。截圖可見錯檔訊息在按鈕下，兩次滑鼠點按相隔約 161 ms，按鈕位置相同。本機原測試連跑六次沒有重現，無法單憑截圖判定根因。改成在整個選檔流程持續監聽，逐次核對按鈕命中、事件次數與檔案入口。四組瀏覽器各兩輪共 16/16。Edge 的升級 50/50、儲存配額、封面 5 項及設定備份 10/10 均已通過。
+- [Safari 報告](https://github.com/Easonlin1018/Anime/actions/runs/51879326826/artifacts/17885872488) 共 11/12。從書房進資料管理時，兩個滑鼠座標指令都未送達網頁，當時尚未按同步。改用原生元素點按，導覽及同步都核對可信事件，禁止以網頁腳本替代。原本的一次讀取、一次可信點按、一次確認後取消、未綁定與還原點前後比對均保留。
+- [主畫面首次測試](https://github.com/Easonlin1018/Anime/actions/runs/51879326978/artifacts/17885326753) 的 iPhone 17、iOS 26.2 已通過原生安裝、驗證碼登入與離線重開。首次視窗截圖已顯示獨立模式的 v46，但查詢無障礙元素超出等待期限，工具曾在線上重開一次。改為只檢查同一個視窗，候選線上與離線各限一次啟動。舊版 v7 仍採原流程。
+- 這一輪只修測試與交接。產品仍是 `dd12a7a583d87daa49ce467da70daa99b3722ebd`。
+
+## 獨立複驗與保留資料
+
+| 角色及原工作階段 | 確認範圍 | 結果 |
+| --- | --- | --- |
+| Sentinel · `01a24b97-153e-7322-acae-f1d798c92423` | 在 Chromium 與 WebKit 重選同名檔案，先輸入驗證碼再放行前頁慢檔，先顯示新預覽再放行舊錯檔。 | 通過。沒有舊預覽、覆寫或清空驗證碼。驗證後收藏零讀寫，取消首次同步一讀零寫，主收藏四段原文與私人書房未變。另有 8/8 定向瀏覽器、42/42 Node。 |
+| Scout · `01a25af0-d43a-74a3-8d40-c074640489ff` | 320×500 與 390×844，分別空收藏與有收藏。選錯主收藏後立即換檔，再從右側狀態進同步及書房。 | 4/4。預覽可見、提示留在原頁，進度、筆記及歷史不變。320px 從匯入區返回同步仍可能需向上捲動。 |
+| Palette · `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d` | 同兩種手機尺寸，以深色和淺色主題實際點按。 | 4/4。錯誤顯示在匯入按鈕下，窄螢幕可完整讀到，沒有橫向溢出，兩個狀態欄可直接點按。 |
+
+- **選錯檔與切頁**。在 [c71ca54](https://github.com/Easonlin1018/Anime/commit/c71ca548b6eebfa525f010a5ccea82fc6c1d6bdd) 的資料管理匯入書房備份，浮動通知在 320px 擋住匯入、390px 擋住同步。點擊右側狀態未切頁。手機 Chromium 和 WebKit 各失敗兩例。[修正](https://github.com/Easonlin1018/Anime/compare/c71ca548b6eebfa525f010a5ccea82fc6c1d6bdd...dd12a7a583d87daa49ce467da70daa99b3722ebd) 後以實際點按座標立即重選，核對讀取延後、跨頁、錯誤與預覽。四個瀏覽器設定 20/20，含首次匯入、書房缺欄及復原、400 部作品、4,000 筆歷史、三份還原點。
+- **跨版本與離線**。本機 WebKit 27.2 升級 49/49。從 v44、v45 各自只寫一次起始資料，模擬安裝中斷、離線重開、退回舊版再升級。兩組原始儲存內容相符，書籤各保留 2 筆、1 筆。手動分組、個人欄位、刪除標記、歷史及設定保留。驗證碼入口可用，沒有自動登入請求。首頁、worker 與 15 個發行資源的雜湊吻合，Windows 本機圖示換行正規化後相同。
+- **主站與獨立分級站**。Chromium 及 WebKit 用隔離帳號和本機資料庫做 v45 已登入升級與 v46 驗證碼登入，共 4/4。升級保留登入與綁定，不會自動上傳。每條路徑取消零寫入，確認後寫入一次，重試零重複，分級站收到兩筆，另一帳號零筆，筆記未送進分級站。使用本機驗證回應，未寄出信件。
+- **實體裝置**。未動正式帳號及資料。原 iPhone 收信與首次同步、實際跨裝置、系統選檔、相機、分享、鍵盤與 VoiceOver 仍待實機驗收。沒有部署或合併 v46。
+
+## 首次安裝與重測紀錄
+
+[較早的模擬器主畫面](https://github.com/Easonlin1018/Anime/actions/runs/51874235963/artifacts/17883928188) 曾在收到 15 個必要檔案後顯示「網站下載逾時」。阻擋一份必要檔案 16.5 秒，舊產品在 Chromium 與 WebKit 都停在重試。首次安裝沒有控制程式，且同一個範圍有正確版本安裝時，才延長到 32 秒。既有控制程式維持 15 秒。所有寫入完成再驗證，失敗不留下完成標記。原流程與延遲首開 8/8。Sentinel 在硬期限後才放行必要檔案，確認須按一次重試，原資料及離線重開一致。故障與配額另測 Edge 4/4、WebKit 3/3。
+
+[早期 Safari 重測](https://github.com/Easonlin1018/Anime/actions/runs/51875917587/artifacts/17884312024) 的原生選字仍會擋住連續點按。只限制導覽和同步按鈕的文字選取。保留一般說明文字選取和對實際事件、確認次數、資料寫入的檢查。
+
+[c71ca54 的主畫面候選](https://github.com/Easonlin1018/Anime/actions/runs/51877805765/artifacts/17885441390) 已通過安裝、原生點按、獨立開啟與離線重開。歷史參照工作沒有取得主機，整體工作流程未通過。[同輪 Web](https://github.com/Easonlin1018/Anime/actions/runs/51877805761) 和 [Safari](https://github.com/Easonlin1018/Anime/actions/runs/51877805723) 由下一候選接替。此處的結果僅屬該輪。
+
+## 本機重現
+
+1. 取得上方產品提交，執行 `node scripts/update-shell-hashes.cjs --check` 及 `node --test tests/*.test.js`。
+2. 安裝專案鎖定的測試依賴與瀏覽器後，執行 `npx playwright test library-studio.spec.cjs collection-start.spec.cjs integration-acceptance.spec.cjs --grep "first import and file|legacy 400-title|data status rows|rejected main import|a partial library archive"`，逐一核對四組瀏覽器及未寫入的斷言。
+3. 用 `npx playwright test integration-acceptance.spec.cjs --grep "fresh isolated launch|slow first install"` 核對冷啟動。比對各工作產物的產品提交、預覽版本、首航路徑及執行紀錄，再執行 `node .codex/agent-registry.mjs current` 查看目前部署與各平台。
+
+## 歷史驗收 · bb90cdc 及更早版本
+
+以下至文末為先前候選的證據與當時的待辦，僅供回查。
+
+### 可核對的版本
 
 | 階段 | 版本與核對內容 |
 | --- | --- |
@@ -19,7 +61,7 @@
 | 操作修正 | `e9b015dc21a12340b7249991a33097a184cd1b4b` 修正搜尋、首次收藏後的下一步、通知遮擋與書房備份入口。 |
 | 選檔修正 | `bb90cdc8282a4cecb800a29d60ad78702d534935` 調整書房預覽、狀態與捲動。相較上一輪只有書房介面、發行頁及 worker 的資源摘要、對應測試變動。這輪的產品版本以此提交為準。 |
 
-## 獨立走查與修復
+### 獨立走查與修復
 
 所有使用者走查採隔離資料及本機回放。下列操作數來自指定環境的測試，不用來推估實際使用率。Scout 與 Palette 先各自操作，再比對反例。資料審查與實作使用不同工作階段。
 
@@ -32,7 +74,7 @@
 | Scout | `01a25af0-d43a-74a3-8d40-c074640489ff` | 第一次使用及兩份備份換機，通過 |
 | Palette | `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d` | 從使用者視角核對可見性、點擊目標與回復，通過 |
 
-### 首次加入與進度
+#### 首次加入與進度
 
 1. 原整合版在 320 × 500 查無結果時，同一段訊息同時出現在欄位和浮窗。浮窗蓋到搜尋欄與按鈕。加入後與記進度後的通知會影響下一步。Scout 在包含一次拼錯的完整流程需 11 次點擊、4 段捲動和 3 次關閉通知。
 2. `e9b015d` 改用欄下文字，結果放在第一次使用的說明之前。第一次成功加入後原位置可選「已加入 · 前往作品」，點兩次都不會寫進度。只有按「看了 1 集」後才有一筆觀看歷史。切頁會收起該頁成功提示，保留儲存警告。320 與 390 寬度均用 9 次點擊完成，分別只需 1 段和 0 段手動捲動。320 的新增按鈕從畫面外的 y552–597 移至 y408–453。
@@ -40,21 +82,21 @@
 
 可重現測試在 [collection-start.spec.cjs](../tests/browser/collection-start.spec.cjs) 和 [library-privacy.spec.cjs](../tests/browser/library-privacy.spec.cjs)。量首屏時僅排除隔離預覽額外注入的版本橫幅。曾測得半個像素以內的按鈕裁切，已讓整張結果卡捲入可視範圍，保留完整可見與實際點擊命中檢查。
 
-### 備份、切頁與換機
+#### 備份、切頁與換機
 
 1. 整合初版把同步範圍說明放在操作後方，320 × 500 滑到底時狀態被導覽列擋住。調整後觸控 Chromium 和 WebKit 均能讀到同步狀態。資料管理摘要現在能分別前往雲端同步與書房備份。
 2. `e9b015d` 把選檔欄留在視窗底部，正確選檔後欄位顯示未選，320 × 500 的預覽可以完全落在畫面外。新測試在兩個觸控環境都量到可見比例 0。最終版保留有效檔名，清楚說明已讀取，選錯主收藏檔時提示資料管理入口。失敗後可重選同名檔。
 3. Scout 與 Palette 在 320 × 500、390 × 844 各走直接選對、先選錯再修正。兩人各通過四條路徑。還原鈕上緣分別由 y588 和 y839 移至 y373 和 y679，不需再向下找。取消不寫入且預覽仍在，第二次確認只恢復私人藏書。320 的正確預覽在 y193–417，選錯時也能看見重選欄。
 4. Sentinel 在最終版獨立驗證無檔、截斷／缺段、遲到的成功和失敗、使用者移開焦點、取消、確認與撤銷。四段主收藏原始儲存逐一相同。兩個瀏覽器的定向流程 6/6 通過。主控以四種瀏覽器驗證 16/16，涵蓋跨分頁草稿、還原與晚到的讀取。參見 [library-studio.spec.cjs](../tests/browser/library-studio.spec.cjs)、[library-book-draft.spec.cjs](../tests/browser/library-book-draft.spec.cjs)。
 
-### 帳號、離線及復原
+#### 帳號、離線及復原
 
 - `3491c68` 的 Sentinel 以本機攔截認證及同步端點，在兩個隔離環境測試。登入時主收藏零讀寫，首次同步取消零寫入，確認後一次寫入。接收端已有私人書房仍僅下載，沒有上傳。兩端藏書和金額都未送出。缺觀看歷史的較新雲端快照被拒絕，原內容保留，離線重開資料一致。其後兩輪均逐段核對未改動的身分、主收藏同步、書房儲存與還原核心。
 - 舊版備份的未列區段保留原值，明列的空陣列只清除指定區段。主收藏與書房檔交叉選擇均被拒。參見 [home-email-login.spec.cjs](../tests/browser/home-email-login.spec.cjs)、[backup-sections.spec.cjs](../tests/browser/backup-sections.spec.cjs)。
 - 最終版用隔離測試信箱及本機資料庫驗證 v45 已登入升級、新登入後同步至獨立評分站的待評分清單。WebKit 和 Chromium 共 4/4。取消零寫入、確認一次、重試沒有新增重複寫入，兩部符合條件的作品可接收，無跨帳戶資料及私人筆記。評分站與正式資料庫均未變更。
 - 最終版 WebKit 27.2 升級 49/49。包括 v44、v45 安裝中斷、離線繼續使用舊版、成功更新、離線回退和再次升級。原書籤與更新後新增書籤均可接續。延遲 2500 毫秒的正常快取回覆及漏失重試在 [startup-worker-audit.test.js](../tests/startup-worker-audit.test.js) 驗證，歷史主畫面逾時的原因仍未確認。
 
-### 保留的執行紀錄
+#### 保留的執行紀錄
 
 - 首輪隔離 WebKit 的兩次持久設定檔冷啟動逾時，改用兩個各自獨立的 WebKit 環境完成同組備份測試。第二輪 Chromium 先有一次在自動查詢前置步驟等不到加入想看，候選重跑 2/2、基準 2/2。此紀錄不計入新版通過數。
 - 初版 GitHub [Safari](https://github.com/Easonlin1018/Anime/actions/runs/51866543392) 與[主畫面](https://github.com/Easonlin1018/Anime/actions/runs/51866543393) 的候選工作未取得 macOS 執行主機，工作未開始。[初版網頁](https://github.com/Easonlin1018/Anime/actions/runs/51866543513)、[第二版網頁](https://github.com/Easonlin1018/Anime/actions/runs/51868231066) 與[第二版 Safari](https://github.com/Easonlin1018/Anime/actions/runs/51868231071) 因新版接替已取消，不算入最終產品驗收。
@@ -63,7 +105,7 @@
 - 最終候選[首輪主畫面](https://github.com/Easonlin1018/Anime/actions/runs/51868921748/artifacts/17881539962) 等待首頁標題 40 秒後停止。XCTest 的 `HomeScreenTests.swift` 第 33 行未通過。首次請求是 `/Anime/`，未呼叫準備頁，15 份發行資源均回應 200。截圖 `65397ECD-D752-4F5A-A9D3-CB70E8D6328A.jpeg` 可見 Safari 的「Start Page」卡片與載入中狀態，當下沒有可讀取的作品頁面。卡片在導覽前已存在，僅憑這輪不能確定造成停頓的原因。未進入安裝步驟。
 - 最終候選[第一輪瀏覽器](https://github.com/Easonlin1018/Anime/actions/runs/51868921777/artifacts/17882070591) 通過 598/600。Firefox 兩項失敗分別是離線重新載入時的 `NS_ERROR_OFFLINE` 及第二次開啟檔案選擇器逾時。前者在本機以原版重現 2 次。後者的追蹤檔顯示連續兩次點擊的位置相同，第二次沒有收到選檔事件。本機未重現後者，無法僅憑間隔推論瀏覽器成因。
 
-## 瀏覽器重測範圍
+### 瀏覽器重測範圍
 
 [測試調整 `7d47c19cd8be2b31fee4b62830797c51c4fc13fe`](https://github.com/Easonlin1018/Anime/compare/bb90cdc8282a4cecb800a29d60ad78702d534935...7d47c19cd8be2b31fee4b62830797c51c4fc13fe) 僅變更兩個測試檔。原有產品審查保持有效。原 Sentinel 獨立核對差異並在 Firefox 複驗兩項均通過。主控在桌面 Chromium、觸控 Chromium、Firefox 與行動 WebKit 各執行這兩項兩次，16/16 通過。
 
@@ -71,7 +113,7 @@
 - [書房備份](../tests/browser/library-studio.spec.cjs) 桌面首次以滑鼠開啟選檔器，再用鍵盤重選。觸控裝置兩次都點按。每次均等待真正的選檔事件，驗證錯檔被拒、同檔名可重選、預覽可見、還原及撤銷。檔案選擇器等待上限改為 15 秒。
 - [產品打包](https://github.com/Easonlin1018/Anime/actions/runs/51868921777/artifacts/17879634634) 與[重測打包](https://github.com/Easonlin1018/Anime/actions/runs/51871603204/artifacts/17881723901) 各通過 816/816 項 Node 測試。從兩個工件分別解析隔離預覽的 294 個路徑，以 Git 原始內容逐一檢查首頁、Service Worker、圖示與 15 份發行資源。兩包共同比對的 18 個檔案 SHA-256 完全相同。首頁為 `cb96dc6e39029b5918faf3b688cfce7cbc956277e24ae29958dd2a472c18a607`。隔離設定及回放資料不作為正式服務已驗收的證據。
 
-## iPhone 模擬器的同步切頁
+### iPhone 模擬器的同步切頁
 
 [第二輪 Safari](https://github.com/Easonlin1018/Anime/actions/runs/51868921826/artifacts/17882421189) 在同一產品通過前 11 項，包含離線重開。最後一項在第二次從「資料管理」前往「雲端同步」時失敗。WebDriver 首次回報未收到點擊，重試時按鈕無法操作。失敗截圖為「外觀」對話框。這次尚未點到「立即同步」，因此無同步驗收結果。
 
@@ -81,7 +123,7 @@
 
 兩份模擬器工作流程允許額外兩個瀏覽器測試檔及此驗收文件的差異。仍須確認產品為祖先提交，從原提交另建工作樹、檢查版本資源雜湊，並核對模擬器實際執行的產品與首個路徑。
 
-## 完整重測
+### 完整重測
 
 - [四組瀏覽器完整重測](https://github.com/Easonlin1018/Anime/actions/runs/51871603204/artifacts/17882563842) 在工具 `7d47c19cd8be2b31fee4b62830797c51c4fc13fe` 通過 600/600。Chromium 桌面、Chromium 觸控、Firefox 及行動 WebKit 各 150 項。報告沒有略過、不穩定或失敗的案例。Edge 50/50 升級、五項封面儲存、十項設定與備份均通過。配額不足後回復原值、大型匯入、過大檔案拒絕、離線重開及撤銷後的作品和歷史均已核對。
 - 在行動 WebKit 另測六個點擊時序情境。若阻擋、誤中其他按鈕、收到非可信事件或傳輸錯誤，檢查會停止。事件延後送達時只送出一次。模擬原生提示吃掉第一次點擊時，只有在網頁尚未收到事件的情況下再試。
@@ -90,6 +132,6 @@
 - [驗收調整 `bd87d1be9bd2e08e96df8176f6fa78986282fd42`](https://github.com/Easonlin1018/Anime/commit/bd87d1be9bd2e08e96df8176f6fa78986282fd42) 只在首次導覽前處理原生 Safari 自訂起始頁卡片，限制在該卡片內的關閉按鈕，沿用 40 秒標題門檻。新增伺服器回應完成或中斷紀錄，可另選 Intel 主機。仍驗證首頁雜湊、第一次路徑、快取、原生安裝、獨立開啟與關站後重開。
 - [Safari 送出點擊但進入文字選取](https://github.com/Easonlin1018/Anime/actions/runs/51874368073/artifacts/17883801093) 的 11 項已通過，最後從「我的書房」進入資料管理時，兩次座標一致，網頁都未收到點擊。截圖顯示「資料」反白及複製選單。未進入同步前就失敗。此後改在按鈕內避開字形的位置使用明確的短按手勢，並核對「資料管理」的作用中狀態和同步入口。仍要求可信點擊，加驗 3 個還原點在取消前後的內容摘要。兩種引擎的本機觸控驗證 12/12，含模擬延遲送達。另以完整同步檢查測試 402 與 320 寬，4/4 通過。
 
-### 歷史對照
+#### 歷史對照
 
 - v7 固定為 `6a102a42fb0a4194acba6a6fec389c6490dd86fc`。[Safari 準備離線資源逾時](https://github.com/Easonlin1018/Anime/actions/runs/51868921826/artifacts/17880743934)，再由[另一台主機](https://github.com/Easonlin1018/Anime/actions/runs/51873457893/artifacts/17883002225)通過 HTTPS、版本與資源檢查。v7 主畫面[第一輪](https://github.com/Easonlin1018/Anime/actions/runs/51868921748/artifacts/17882537139)在獨立模式未取得驗證標籤，[第二輪](https://github.com/Easonlin1018/Anime/actions/runs/51868921748/artifacts/17881479957)完成安裝、獨立開啟及停止服務後重開。這些結果單獨保留，均不計入 v46。

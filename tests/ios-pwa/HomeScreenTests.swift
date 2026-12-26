@@ -18,6 +18,7 @@ final class HomeScreenTests: XCTestCase {
         // The historical v45 synchronization release did not include the v44 library.
         let librarySupported = releaseNumber == 44 || releaseNumber >= 46
         let syncSupported = releaseNumber >= 45
+        let requireFirstWindow = homeScreenEntryPath != "/"
 
         safari.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         safari.launch()
@@ -106,8 +107,13 @@ final class HomeScreenTests: XCTestCase {
         let readyApp: XCUIApplication
         if let first, webLabel(containing: verified, in: first).waitForExistence(timeout: 15) {
             readyApp = first
+        } else if requireFirstWindow {
+            // A single AX query can outlast the polling deadline. Inspect that
+            // same foreground window again, without a second launch or reload.
+            attach("04-first-window-recheck")
+            readyApp = try await standaloneContent(in: candidates, screenshot: "04-first-window-missing-content")
         } else {
-            // Allow one online relaunch when the new Web view is blank or the worker is not controlling it yet.
+            // Preserve the historical v7 control's online relaunch allowance.
             attach("04-first-web-app-not-ready")
             terminateSessions(candidates)
             try await launchFromHome(in: springboard, candidates: candidates,
@@ -118,6 +124,7 @@ final class HomeScreenTests: XCTestCase {
         let verifiedShell = webLabel(containing: verified, in: readyApp)
         _ = try XCTUnwrap(verifiedShell.waitForExistence(timeout: 30) ? verifiedShell : nil, readyApp.debugDescription)
         print("ANIME_QA_STANDALONE \(verifiedShell.label)")
+        if requireFirstWindow { print("ANIME_QA_FIRST_WINDOW_ONLINE") }
         XCTAssertTrue(readyApp.buttons["資料管理"].firstMatch.waitForExistence(timeout: 10))
         attach("06-online-standalone-shell")
         if syncSupported {
@@ -131,8 +138,11 @@ final class HomeScreenTests: XCTestCase {
         let offline: XCUIApplication
         if let first = try await waitForStandalone(in: candidates) {
             offline = first
+        } else if requireFirstWindow {
+            attach("07-offline-window-recheck")
+            offline = try await standaloneContent(in: candidates, screenshot: "07-offline-window-missing-content")
         } else {
-            // SpringBoard or WebKit can leave the first relaunch unready. The origin stays stopped.
+            // Only the historical control may launch a second time offline.
             attach("07-offline-first-launch-unready")
             terminateSessions(candidates)
             try await launchFromHome(in: springboard, candidates: candidates,
@@ -142,6 +152,7 @@ final class HomeScreenTests: XCTestCase {
         let offlineShell = webLabel(containing: verified, in: offline)
         XCTAssertTrue(offlineShell.waitForExistence(timeout: 30))
         print("ANIME_QA_OFFLINE \(offlineShell.label)")
+        if requireFirstWindow { print("ANIME_QA_FIRST_WINDOW_OFFLINE") }
         offline.buttons["資料管理"].firstMatch.tap()
         let exportTitle = librarySupported ? "匯出主收藏 JSON" : "匯出完整 JSON 備份"
         XCTAssertTrue(offline.buttons[exportTitle].firstMatch.waitForExistence(timeout: 10))
@@ -296,7 +307,8 @@ final class HomeScreenTests: XCTestCase {
     @MainActor
     private func launchFromHome(in springboard: XCUIApplication, candidates: [XCUIApplication],
                                 iconScreenshot: String? = nil, windowScreenshot: String) async throws {
-        for attempt in 0..<2 {
+        let maxLaunches = homeScreenEntryPath == "/" ? 2 : 1
+        for attempt in 0..<maxLaunches {
             try await tapHomeIcon(in: springboard, screenshot: attempt == 0 ? iconScreenshot : nil)
             let deadline = Date().addingTimeInterval(12)
             repeat {

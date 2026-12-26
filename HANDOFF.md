@@ -6,7 +6,7 @@
 
 同一個網站或主畫面 App 直接沿用原有收藏，請保留原圖示與網站資料。從「資料管理 → 雲端同步」以驗證碼登入。主收藏沿用現有同步，書房的藏書、書籤與支出另由「前往書房備份」匯出。沒有改動登入服務、資料表或正式網站。
 
-整合提交尚待依完整 SHA 核對。請讀 [交接索引](qa/handoff-state.json) 及 [26 項功能](qa/LIBRARY-V44.md)。
+v46 產品提交 [`dd12a7a583d87daa49ce467da70daa99b3722ebd`](https://github.com/Easonlin1018/Anime/commit/dd12a7a583d87daa49ce467da70daa99b3722ebd)。三位原審查者已通過，完整 Web、Safari 和主畫面首次啟動仍在複驗。請核對[驗收紀錄](qa/LIBRARY-V46-REVIEW.md)、[交接索引](qa/handoff-state.json)和 [26 項功能](qa/LIBRARY-V44.md)。未獲准合併、部署 v46，未操作正式帳號。
 
 ## v44 我的書房（整合 v45 前的歷史驗收）
 

@@ -227,6 +227,7 @@ async function pressAtCenter(page, target, touch, scroll = true) {
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
     expect(y).toBeGreaterThan(0);
     expect(y).toBeLessThan(page.viewportSize().height);
+    expect(await target.evaluate((node,{x,y})=>node.contains(document.elementFromPoint(x,y)),{x,y})).toBe(true);
     if (touch) await page.touchscreen.tap(x,y);
     else await page.mouse.click(x,y);
 }
@@ -264,10 +265,17 @@ test("a rejected main import never covers immediate retry or follows the reader 
     const retry = page.locator("#v11-import");
     const notice = page.locator("#v11-import-error");
     const modal = page.locator("#v11-import-modal");
+    // Keep file interception active across immediate same-position reselections.
+    // A one-shot listener disables it between the two Firefox picker events.
+    const pickers = [];
+    let selections = 0;
+    page.on("filechooser", picker => pickers.push(picker));
     const choose = async (file,scroll) => {
-        const [picker] = await Promise.all([
-            page.waitForEvent("filechooser",{timeout:5000}),pressAtCenter(page,retry,hasTouch,scroll)
-        ]);
+        expect(pickers).toHaveLength(selections);
+        await pressAtCenter(page,retry,hasTouch,scroll);
+        await expect.poll(()=>pickers.length,{timeout:5000}).toBe(selections+1);
+        const picker = pickers[selections++];
+        expect(await picker.element().getAttribute("id")).toBe("v11-import-file");
         await picker.setFiles(file);
     };
     for (const [width,height] of [[320,500],[390,844]]) {
