@@ -318,6 +318,17 @@ final class HomeScreenTests: XCTestCase {
                 }
                 try await Task.sleep(nanoseconds: 300_000_000)
             } while Date() < deadline
+            if maxLaunches == 1 {
+                // SpringBoard may already show the web app while the first
+                // accessibility query still reports no foreground candidate.
+                // Require the standalone marker on this launch. Never tap again.
+                attach("\(windowScreenshot)-foreground-pending")
+                if let app = try await waitForStandalone(in: candidates), app.state == .runningForeground {
+                    attach(windowScreenshot)
+                    print("ANIME_QA_FOREGROUND_CONFIRMED_ON_SAME_LAUNCH \(windowScreenshot)")
+                    return
+                }
+            }
             attach("\(windowScreenshot)-wrong-foreground-\(attempt + 1)")
         }
         _ = try XCTUnwrap(nil as XCUIApplication?,
