@@ -922,7 +922,12 @@ test("Back and the visible return control keep an expanded update or collection 
         await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
         await tab(page,"reader").click();
         await home.click();
-        await tab(page,area).click();
+        // The picker and the collection share the works tab, but only the
+        // collection owns its position. A detour must not discard either list.
+        await tapVisible(studio(page).getByRole("button",{name:/幫我挑動畫/}));
+        await expect(hub(page,"budget","30")).toBeVisible();
+        await tapVisible(home);
+        await tapVisible(tab(page,area));
         await expect(cards).toHaveCount(17);
         await expect.poll(()=>page.evaluate(prev=>Math.abs(scrollY-prev),y)).toBeLessThan(8);
         expect(await open.evaluate(reachable)).toBe(true);

@@ -301,8 +301,11 @@
     // details, searches or new settings are written to storage or the URL.
     const listControls = () => pane.querySelectorAll(mode.tab==="feed"
         ? '[data-feed-list] [data-hub="notice"]' : '[data-library-cards] [data-hub="center"]');
+    // The picker, saved suggestions and details also use the works tab.
+    // Only a mounted list can replace its own return position.
+    const hasList = () => !!pane.querySelector("[data-feed-list],[data-library-cards]");
     function rememberList() {
-        if (!["feed","works"].includes(mode.tab)) return;
+        if (!hasList()) return;
         listPositions.delete(mode.tab);
         if (pane.getBoundingClientRect().top >= 0) return;
         const header = Math.max(0,section.querySelector(".lib-hero").getBoundingClientRect().bottom);
@@ -333,7 +336,7 @@
         control.focus({preventScroll:true});
     }
     function watchListHeader(panel) {
-        if (!window.IntersectionObserver || !pane.querySelector("[data-feed-list],[data-library-cards]")) return;
+        if (!window.IntersectionObserver || !hasList()) return;
         const observer = new IntersectionObserver(([entry])=>{
             if (visiblePanel(panel)) section.toggleAttribute("data-deep-list",entry.boundingClientRect.bottom<=0);
         });
