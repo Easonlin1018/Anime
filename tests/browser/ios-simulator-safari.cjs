@@ -328,7 +328,7 @@ async function openPreview(safari, origin, sha, release, productionEntry) {
     const readyScript = `
         const prepare = document.querySelector("#prepare");
         return location.href === arguments[0] && document.readyState !== "loading"
-            && !!prepare?.getClientRects().length && getComputedStyle(prepare).visibility === "visible";
+            && !!prepare?.getClientRects().length && !prepare.disabled && getComputedStyle(prepare).visibility === "visible";
     `;
     for (let attempt = 1; attempt <= 2; attempt++) {
         try {

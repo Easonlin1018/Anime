@@ -266,7 +266,11 @@ test("first anime on a short screen can retry, reach its own progress and leave 
     expect(saved.anime[0].watched).toBe(1);
     expect(saved.history).toHaveLength(1);
     expect(String(saved.history[0].animeId)).toBe(String(first.anime[0].id));
-    await press(page.locator('button[data-v11-page="data"]').first());
+    // The dedicated room replaces the main navigation with its own header.
+    await expect(page.locator(".v11-nav")).toBeHidden();
+    const data = page.locator("#library-studio").getByRole("button",{name:"資料管理",exact:true});
+    await unobstructed(data);
+    await press(data);
     await unobstructed(page.getByRole("button",{name:"前往書房備份"}));
 });
 

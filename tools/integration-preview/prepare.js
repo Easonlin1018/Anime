@@ -18,7 +18,9 @@ proofInput.addEventListener("change",async () => {
     finally { proofInput.disabled = false; proofInput.value = ""; }
 });
 void publicProof.read().then(showProof,error => { proofStatus.textContent = error.message; })
-    .finally(() => { proofInput.disabled = false; });
+    // The evidence status above Prepare can wrap to several lines. A pointer
+    // released after that layout change would miss the button it pressed.
+    .finally(() => { proofInput.disabled = false; prepare.disabled = false; });
 
 async function withDeadline(promise, delay) {
     let timer;
