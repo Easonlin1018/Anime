@@ -70,32 +70,27 @@ final class HomeScreenTests: XCTestCase {
             addToHome.tap()
         }
         _ = try XCTUnwrap(openAsWebApp.waitForExistence(timeout: 55) ? openAsWebApp : nil, safari.debugDescription)
-        try dismissQuickPathOnboarding(in: safari)
+        try await dismissQuickPathOnboarding(in: safari)
         if openAsWebApp.value as? String == "0" { openAsWebApp.tap() }
-        XCTAssertEqual(openAsWebApp.value as? String, "1")
+        _ = try XCTUnwrap(openAsWebApp.value as? String == "1" ? openAsWebApp : nil, safari.debugDescription)
 
-        let addButton = safari.buttons["Add"].firstMatch
-        let addDeadline = Date().addingTimeInterval(15)
-        while Date() < addDeadline && !(addButton.exists && addButton.isEnabled && addButton.isHittable) {
-            try await Task.sleep(nanoseconds: 300_000_000)
-        }
-        let readyAddButton = try XCTUnwrap(
-            addButton.exists && addButton.isEnabled && addButton.isHittable ? addButton : nil, safari.debugDescription
-        )
+        let installBar = safari.navigationBars["Add to Home Screen"].firstMatch
+        let addButton = installBar.buttons["Add"].firstMatch
         attach("02-install-as-web-app")
-        readyAddButton.tap()
+        try await tapStableNativeControl(addButton, within: installBar, in: safari)
         // Once the native sheet disappears Safari may hand off to SpringBoard.
         // Querying that dismissed sheet again can stall the accessibility service.
-        if !openAsWebApp.waitForNonExistence(timeout: 10) {
-            if openAsWebApp.exists {
-                try dismissQuickPathOnboarding(in: safari)
-                if safari.state == .runningForeground, openAsWebApp.exists, openAsWebApp.value as? String == "1",
-                    addButton.exists, addButton.isEnabled, addButton.isHittable {
+        if !installBar.waitForNonExistence(timeout: 10) {
+            if safari.state == .runningForeground, installBar.exists, openAsWebApp.value as? String == "1" {
+                try await dismissQuickPathOnboarding(in: safari)
+                if installBar.exists {
+                    _ = try XCTUnwrap(openAsWebApp.value as? String == "1" ? openAsWebApp : nil, safari.debugDescription)
                     print("ANIME_QA_INSTALL_RETRY native Add sheet is still open")
-                    addButton.tap()
+                    try await tapStableNativeControl(addButton, within: installBar, in: safari)
                 }
             }
-            guard openAsWebApp.waitForNonExistence(timeout: 12) else {
+            guard installBar.waitForNonExistence(timeout: 12) else {
+                attach("02-native-install-sheet-did-not-close")
                 XCTFail("The native Add to Home Screen sheet did not close. " + safari.debugDescription)
                 return
             }
@@ -389,19 +384,56 @@ final class HomeScreenTests: XCTestCase {
     }
 
     @MainActor
-    private func dismissQuickPathOnboarding(in safari: XCUIApplication) throws {
-        let prompt = safari.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@",
-            "Speed up your typing by sliding your finger")).firstMatch
-        guard prompt.exists else { return }
-        let frame = prompt.frame
-        guard !frame.isEmpty, safari.frame.contains(frame) else { return }
+    private func dismissQuickPathOnboarding(in safari: XCUIApplication) async throws {
+        let message = NSPredicate(format: "label BEGINSWITH %@", "Speed up your typing by sliding your finger")
+        // Match only the keyboard onboarding, not another Safari Continue button.
+        guard safari.staticTexts.matching(message).firstMatch.exists else { return }
+        let tutorial = safari.otherElements["UIContinuousPathIntroductionView"].firstMatch
+        let prompt = tutorial.staticTexts.matching(message).firstMatch
+        _ = try XCTUnwrap(prompt.waitForExistence(timeout: 5) ? prompt : nil, safari.debugDescription)
+        let proceed = tutorial.buttons["Continue"].firstMatch
+        for attempt in 1...2 {
+            try await tapStableNativeControl(proceed, within: tutorial, in: safari)
+            if tutorial.waitForNonExistence(timeout: 8) {
+                print("ANIME_QA_QUICKPATH_DISMISSED attempts=\(attempt)")
+                return
+            }
+            // A native tap can be consumed while the keyboard sheet is animating.
+            // Retry only if this exact tutorial still covers the keyboard.
+            if !prompt.exists || !tutorial.frame.intersects(safari.frame) { break }
+        }
+        attach("02-quickpath-not-dismissed")
+        _ = try XCTUnwrap(nil as XCUIElement?, "The QuickPath tutorial did not dismiss. " + safari.debugDescription)
+    }
 
-        let proceed = safari.buttons["Continue"].firstMatch
-        let ready = proceed.waitForExistence(timeout: 5) && proceed.isEnabled
-            && proceed.isHittable && proceed.frame.midY > frame.midY
-        try XCTUnwrap(ready ? proceed : nil, safari.debugDescription).tap()
-        XCTAssertTrue(prompt.waitForNonExistence(timeout: 8), safari.debugDescription)
-        print("ANIME_QA_QUICKPATH_DISMISSED")
+    @MainActor
+    private func tapStableNativeControl(_ button: XCUIElement, within container: XCUIElement,
+                                        in safari: XCUIApplication) async throws {
+        let deadline = ProcessInfo.processInfo.systemUptime + 15
+        var previous = CGRect.null
+        repeat {
+            if container.exists, button.exists, button.isEnabled, button.isHittable {
+                let frame = button.frame
+                let window = safari.frame
+                let center = CGPoint(x: frame.midX, y: frame.midY)
+                if !frame.isEmpty, container.frame.intersection(window).contains(center) {
+                    if frame == previous {
+                        // The keyboard and install sheet are remote native views.
+                        // Tap the center confirmed by their stable AX geometry.
+                        safari.coordinate(withNormalizedOffset: .zero)
+                            .withOffset(CGVector(dx: center.x - window.minX, dy: center.y - window.minY)).tap()
+                        return
+                    }
+                    previous = frame
+                } else {
+                    previous = .null
+                }
+            } else {
+                previous = .null
+            }
+            try await Task.sleep(nanoseconds: 250_000_000)
+        } while ProcessInfo.processInfo.systemUptime < deadline
+        _ = try XCTUnwrap(nil as XCUIElement?, "The native sheet control was not stable and hittable. " + safari.debugDescription)
     }
 
     // Reading the WebView accessibility tree on the blank launch surface
