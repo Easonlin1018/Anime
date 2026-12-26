@@ -133,8 +133,22 @@ test("fresh isolated launch is responsive and controlled by the verified worker"
         const anime = page.locator(nav("anime"));
         const data = page.locator(nav("data"));
         if (hasTouch) {
-            await data.tap();
-            await expect(page.locator("#v11-export")).toBeVisible();
+            const sync = page.getByRole("button",{name:"前往雲端同步",exact:true});
+            for (let visit = 0; visit < 2; visit++) {
+                await data.tap();
+                await expect(page.locator("#v11-export")).toBeVisible();
+                for (const control of [data,sync]) {
+                    expect(await control.evaluate(node => {
+                        const style = getComputedStyle(node);
+                        return style.webkitUserSelect || style.userSelect;
+                    })).toBe("none");
+                }
+                await sync.tap();
+                await expect(page.locator("#v11-sync-controls")).toBeVisible();
+                await expect(page.locator("#appearance-dialog")).toBeHidden();
+                expect(await page.locator("#v11-sync-status").evaluate(node =>
+                    getComputedStyle(node).userSelect === "none")).toBe(false);
+            }
             await anime.tap();
         } else {
             await data.click();
@@ -160,6 +174,45 @@ test("fresh isolated launch is responsive and controlled by the verified worker"
         expect(errors).toEqual([]);
         await report(info, "fresh-launch", { navigations, touchInputRequested: hasTouch, ...state });
         await screenshot(info, page, "fresh-launch");
+    });
+
+test("a slow first install waits for verified assets without a manual reload",
+    async ({ page }) => {
+        const preview = buildPreview();
+        const navigations = [];
+        let releaseAsset;
+        let held = false;
+        const gate = new Promise(resolve => { releaseAsset = resolve; });
+        const server = createServer(async (request,response) => {
+            const url = new URL(request.url,"http://127.0.0.1");
+            const { status,headers,body } = respond(preview,request.method,url);
+            if (url.pathname === "/Anime/releases/" + preview.release + "/v11-core.js") {
+                held = true;
+                await gate;
+            }
+            response.writeHead(status,headers).end(body);
+        });
+        page.on("response", response => {
+            if (response.request().isNavigationRequest()) navigations.push(response.fromServiceWorker());
+        });
+        server.listen(0,"127.0.0.1");
+        try {
+            await once(server,"listening");
+            await page.goto(`http://127.0.0.1:${server.address().port}/Anime/`,{waitUntil:"domcontentloaded"});
+            await expect.poll(() => held).toBe(true);
+            // Hold one required file beyond the former shared 15-second deadline.
+            await page.waitForFunction(() => performance.now() >= 16_500);
+            expect(navigations).toEqual([false]);
+            expect(await page.locator("#startup-retry").isVisible(),await page.locator("#startup-status").innerText()).toBe(false);
+            releaseAsset();
+            await appReady(page,preview.release);
+            expect(navigations).toEqual([false,true]);
+            expect(await page.evaluate(async () => (await window.AnimeLiveCategoryAudit.version()).verified)).toBe(true);
+        } finally {
+            releaseAsset();
+            server.closeAllConnections();
+            await new Promise(resolve => server.close(resolve));
+        }
     });
 
 test("tracked preview entry links redirect to the same working app",

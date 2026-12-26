@@ -11,7 +11,7 @@ const script = html.match(/<script>\s*(const startupRelease[\s\S]*?)<\/script>/u
 const release = html.match(/name="anime-startup-release" content="([^"]+)"/u)?.[1];
 const verified = { release, cacheVersion:"anime-tracker-v11-" + release, verified:true };
 
-function startWithReplies(replies, workerState = "activated") {
+function startWithReplies(replies, workerState = "activated", options = {}) {
     let clock = 0;
     let timerId = 0;
     const timers = new Map();
@@ -40,6 +40,16 @@ function startWithReplies(replies, workerState = "activated") {
         }
     };
     const registration = { scope:"https://example.test/Anime/", active:worker, update:async () => {} };
+    const workers = {getRegistration:async () => registration};
+    if (options.installMs) {
+        worker.scriptURL += "?v=" + (options.otherRelease ? "older" : release);
+        registration.active = null;
+        registration.installing = worker;
+        setTimeout(() => {
+            registration.installing = null;
+            registration.active = worker;
+        },options.installMs);
+    }
     vm.runInNewContext(script, {
         AbortController, MessageChannel, URL, setTimeout, clearTimeout:id => timers.delete(id),
         performance:{ now:() => clock },
@@ -49,7 +59,7 @@ function startWithReplies(replies, workerState = "activated") {
             'meta[name="anime-startup-release"]':{ content:release },
             "#startup-status":status, "#startup-retry":retry
         })[selector] },
-        navigator:{ serviceWorker:{ getRegistration:async () => registration } }
+        navigator:{ serviceWorker:workers }
     });
     async function advanceTo(limit) {
         const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -107,4 +117,42 @@ test("no result received after the total startup deadline may reload the page", 
     assert.deepEqual(app.reloaded, []);
     assert.match(app.status.textContent, /網站下載逾時/u);
     assert.equal(app.retry.hidden, false);
+});
+
+test("a new installer gets a bounded download window and still needs its own verified reply", async () => {
+    const app = startWithReplies([{delay:5400, data:verified}], "activated", {installMs:18500});
+    await app.advanceTo(17000);
+    assert.equal(app.retry.hidden, true);
+    assert.match(app.status.textContent, /正在下載並檢查/u);
+    assert.deepEqual(app.reloaded, []);
+    assert.equal(app.messages.length, 0);
+    await app.advanceTo(24000);
+    assert.equal(app.messages.length, 1);
+    assert.equal(app.reloaded.length, 1);
+    assert.equal(app.reloaded[0], app.messages[0].at + 5400);
+});
+
+test("first install never extends a previous version or authorizes a damaged release", async () => {
+    const older = startWithReplies([{delay:50, data:verified}], "activated", {installMs:17000, otherRelease:true});
+    await older.advanceTo(35000);
+    assert.deepEqual(older.reloaded, []);
+    assert.equal(older.messages.length, 0);
+    assert.match(older.status.textContent, /網站下載逾時/u);
+    const damaged = startWithReplies([{delay:80, data:{...verified,verified:false}}], "activated", {installMs:18200});
+    await damaged.advanceTo(35000);
+    assert.deepEqual(damaged.reloaded, []);
+    assert.equal(damaged.messages.length, 1);
+    assert.match(damaged.status.textContent, /網站資源下載未完成/u);
+});
+
+test("late or stalled first installs cannot navigate after the hard limit", async () => {
+    for (const installMs of [30000,36000]) {
+        const app = startWithReplies([{delay:3100,data:verified}], "activated", {installMs});
+        await app.advanceTo(32500);
+        assert.equal(app.retry.hidden,false);
+        assert.match(app.status.textContent,/網站下載逾時/u);
+        await app.advanceTo(50000);
+        assert.deepEqual(app.reloaded, []);
+        assert.equal(app.messages.length, installMs===30000 ? 1 : 0);
+    }
 });

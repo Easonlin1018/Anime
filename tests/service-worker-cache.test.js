@@ -50,6 +50,7 @@ function runtime(options = {}) {
                 return entry ? new Response(entry.body, { status:entry.status, headers:entry.headers }) : undefined;
             },
             async put(request, response) {
+                if (options.beforePut) await options.beforePut(absolute(request));
                 if (options.quota?.(name, absolute(request))) throw new DOMException("Synthetic cache quota", "QuotaExceededError");
                 rows.set(absolute(request), { body:await response.text(), status:response.status, headers:response.headers });
             }
@@ -116,6 +117,40 @@ test("the root bootstrap starts only the current immutable release", () => {
     }
     assert.match(html, /href="manifest\.webmanifest"/);
     assert.equal(JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8")).start_url, "./index.html");
+});
+
+test("staging waits for outstanding writes before publishing or discarding a cache", { timeout:5000 }, async () => {
+    for (const fail of [false, true]) {
+        const held = Promise.withResolvers();
+        const started = Promise.withResolvers();
+        let writes = 0, marked = false;
+        const run = runtime({
+            beforePut:async url => {
+                if (url.endsWith("/.shell-ready")) { marked = true; return; }
+                const number = ++writes;
+                if (writes === run.config.shellFiles.length) started.resolve();
+                if (number === 1) await held.promise;
+                if (number === 2 && fail) throw Error("Storage interrupted");
+            }
+        });
+        const install = run.dispatch("install");
+        await started.promise;
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(marked,false);
+        assert.deepEqual(run.trace.deleted,[]);
+        held.resolve();
+        if (fail) {
+            await assert.rejects(install,/Storage interrupted/);
+            assert.equal(marked,false);
+            assert.equal(run.trace.deleted.length,1);
+            assert.equal(run.shells().length,0);
+        } else {
+            await install;
+            assert.equal(marked,true);
+            assert.equal(run.shells().length,1);
+        }
+        assert.deepEqual(run.storedUserData,run.originalUserData);
+    }
 });
 
 test("the active Worker attests exact cache bytes and exposes a mixed payload without repairing it during the audit", async () => {

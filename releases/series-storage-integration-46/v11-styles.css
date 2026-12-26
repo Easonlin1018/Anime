@@ -3,6 +3,13 @@
 .v11-nav { display:flex; flex-wrap:wrap; gap:7px; position:sticky; top:0; z-index:80; padding:10px; margin-bottom:14px; background:rgba(15,23,42,.96); border:1px solid #334155; border-radius:12px; backdrop-filter:blur(8px); }
 .v11-nav button { width:auto; margin:0; padding:8px 10px; font-size:12px; min-height:44px; touch-action:manipulation; }
 .v11-nav button.active { background:#7c3aed; }
+/* Keep navigation and sync taps out of the iOS text selection menu. */
+.v11-nav button, .data-sync-row button, [data-sync="sync"] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+}
 .v11-page[hidden] { display:none !important; }
 .v11-currently-card { display:grid; grid-template-columns:80px minmax(0,1fr); align-items:start; gap:12px; margin:12px 0; padding:12px; border:1px solid #334155; border-radius:12px; background:#111827; }
 .v11-currently-cover { display:grid; place-items:center; width:80px; min-height:112px; margin:0; padding:0; overflow:hidden; border:1px solid #475569; border-radius:8px; background:#0f172a; color:#cbd5e1; font-size:28px; }

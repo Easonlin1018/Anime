@@ -63,7 +63,7 @@
         const script = new URL("sw.js", scope);
         script.searchParams.set("v", startupRelease);
 
-        function auditWorker(worker, signal) {
+        function auditWorker(worker, signal, waitMs) {
             return new Promise(resolve => {
                 const channel = new MessageChannel();
                 const finish = audit => {
@@ -73,7 +73,7 @@
                     resolve(audit);
                 };
                 const cancel = () => finish(null);
-                const timeout = setTimeout(cancel, 4000);
+                const timeout = setTimeout(cancel, waitMs);
                 signal.addEventListener("abort", cancel, { once:true });
                 channel.port1.onmessage = event => finish(event.data);
                 try {
@@ -82,7 +82,7 @@
             });
         }
 
-        async function prepareRelease(signal) {
+        async function prepareRelease(signal, onFirstInstall) {
             const workers = navigator.serviceWorker;
             if (!workers) throw new Error("此瀏覽器目前無法啟用離線功能。請在 Safari、Chrome 或 Edge 開啟網站。");
             const registered = await workers.getRegistration(scope.href);
@@ -92,6 +92,12 @@
             const registration = registered?.scope === scope.href && existingUrl?.origin === script.origin
                 && existingUrl.pathname === script.pathname
                 ? registered : await workers.register(script.href, { scope:scope.href, updateViaCache:"none" });
+            if (signal.aborted) return;
+            // Only a new installer for this exact scope and version gets extra time.
+            // An unresponsive active worker or an older update keeps the usual limit.
+            const firstInstall = !workers.controller && !registration.active &&
+                registration.scope === scope.href && registration.installing?.scriptURL === script.href;
+            if (firstInstall) onFirstInstall();
             if (registration.active || !registration.installing) {
                 void registration.update().catch(() => {});
             }
@@ -101,7 +107,7 @@
                 // WebKit can leave a second tab's active worker marked "activating".
                 // Only its own successful audit can open the verified shell.
                 if (active && active !== otherReleaseWorker) {
-                    const audit = await auditWorker(active, signal);
+                    const audit = await auditWorker(active, signal, firstInstall ? 8000 : 4000);
                     if (signal.aborted) return;
                     if (registration.active === active) {
                         if (audit?.release === startupRelease) {
@@ -125,17 +131,29 @@
             statusMessage.textContent = "正在開啟 Anime Tracker…";
             retryButton.hidden = true;
             const timeout = new AbortController();
-            const limit = 15000;
-            const deadline = performance.now() + limit;
+            const start = performance.now();
+            let deadline = start + 15000;
+            const onFirstInstall = () => {
+                if (timeout.signal.aborted || performance.now() >= deadline) return;
+                deadline = start + 32000;
+                statusMessage.textContent = "首次開啟，正在下載並檢查離線檔案…";
+            };
             const timeoutError = new Error("網站下載逾時，請確認連線後再試。");
             let timer;
             try {
-                const prepared = await Promise.race([prepareRelease(timeout.signal), new Promise((_, reject) => {
-                    timer = setTimeout(() => {
+                const expiry = new Promise((_, reject) => {
+                    const expire = () => {
+                        const remaining = deadline - performance.now();
+                        if (remaining > 0) {
+                            timer = setTimeout(expire, remaining);
+                            return;
+                        }
                         reject(timeoutError);
                         timeout.abort();
-                    }, limit);
-                })]);
+                    };
+                    timer = setTimeout(expire, deadline - start);
+                });
+                const prepared = await Promise.race([prepareRelease(timeout.signal, onFirstInstall), expiry]);
                 if (timeout.signal.aborted || performance.now() >= deadline) throw timeoutError;
                 if (!prepared) return;
                 if (sessionStorage.getItem(attemptKey) === startupRelease) {
