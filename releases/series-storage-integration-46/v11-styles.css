@@ -3252,6 +3252,10 @@ html[data-anime-theme="photo"][data-has-appearance-photo] .library-studio.sectio
     white-space: nowrap;
 }
 
+.library-studio .lib-shell :is(.lib-tabs,.lib-shelf-backup,[data-shelf-count],[data-library-loading])[hidden] {
+    display: none;
+}
+
 .library-studio .lib-shell .lib-tabs {
     gap: clamp(2px, 1vw, 8px);
     padding: 0;

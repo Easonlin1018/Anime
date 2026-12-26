@@ -187,6 +187,8 @@
         importPreview = null;
     }
     function showError(error) {
+        section.querySelector("[data-library-loading]").hidden = true;
+        section.querySelector("[data-library-body]").setAttribute("aria-busy","false");
         const node = section.querySelector("[data-library-status]");
         node.className = "lib-alert";
         node.hidden = false;
@@ -1100,6 +1102,8 @@
     // Do not present a tappable tab until its first panel is ready. An early
     // click after an offline reload used to disappear behind the restored view.
     function navigationReady(enabled) {
+        section.querySelector("[data-library-loading]").hidden = enabled;
+        for (const part of section.querySelectorAll(".lib-tabs,.lib-shelf-backup,[data-shelf-count]")) part.hidden = !enabled;
         for (const button of section.querySelectorAll("[data-tab],.lib-shelf-backup")) button.disabled = !enabled;
         section.querySelector("[data-library-body]").setAttribute("aria-busy",String(!enabled));
     }
@@ -1143,6 +1147,7 @@
         </div>
         <div class="lib-hero"><div>
             <h1 id="library-studio-title" tabindex="-1">我的書房</h1>
+            <p data-library-loading role="status" hidden>正在載入書房…</p>
             <p data-shelf-count></p>
             <span data-lib-offline role="status" hidden>目前離線</span>
             <button type="button" data-library-settings data-library-sync hidden></button>

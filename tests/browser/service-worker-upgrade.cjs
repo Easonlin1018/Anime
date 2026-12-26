@@ -135,6 +135,8 @@ const server = http.createServer((req,res) => {
     if (previousAssets[file]) return respond(res,200,file,previousAssets[file]);
     if (!file.startsWith(release) || phase !== "next") return respond(res,404,file,"No release fixture");
     const subpath = file.slice(release.length);
+    if (subpath === "library-books.js" && fault === "library-asset")
+        return respond(res,503,subpath,"Synthetic unavailable library asset");
     if (subpath === "v11-core.js") {
         if (fault === "disconnect") return req.socket.destroy();
         if (fault === "missing") return respond(res,503,file,"Synthetic unavailable release core");
@@ -604,6 +606,93 @@ async function assertLibraryEntry(page,url,fixture,before,privateBefore) {
     assert.deepEqual(await studioRecord(page),privateBefore,"opening the library leaves the private store unchanged");
 }
 
+async function corruptedWaitingLibrary(context) {
+    const fixture = libraryUpgradeFixture(previousAuthRelease);
+    const prior = await startPreviousTab(context,previousAuthRelease,fixture);
+    const before = await assertLibraryUpgradeData(prior,fixture);
+    const privateBefore = await studioRecord(prior);
+    await prior.locator('.anime-item[data-anime-id="fixture-separate"]').click();
+    const editor = prior.locator("#v11-detail-form");
+    await editor.getByText("名稱與別名",{exact:true}).click();
+    const field = editor.getByRole("textbox",{name:"正式名稱",exact:true});
+    const draft = "故障等待期間的未儲存草稿";
+    await field.fill(draft);
+    const previousURL = prior.url();
+    let oldNavigations = 0;
+    prior.on("framenavigated",frame=>{ if (frame === prior.mainFrame()) oldNavigations++; });
+
+    phase = "next";
+    const url = app() + "library/";
+    const entry = await context.newPage();
+    await entry.goto(url,{waitUntil:"domcontentloaded"});
+    const notice = entry.getByRole("status").filter({hasText:/請先儲存並關閉/u});
+    const retry = entry.getByRole("button",{name:"重試",exact:true});
+    await notice.waitFor({state:"visible"});
+    await retry.waitFor({state:"visible"});
+    assert.equal(await entry.evaluate(async()=>{
+        const registration = await navigator.serviceWorker.getRegistration();
+        return registration?.waiting?.state;
+    }),"installed");
+
+    const assetURL = app() + release + "library-books.js";
+    const brokenScript = "globalThis.__upgradeTestBrokenBooks = true;";
+    const result = await entry.evaluate(async ({prefix,assetURL,brokenScript})=>{
+        const ready = [];
+        const markerURL = new URL(".shell-ready",assetURL).href;
+        for (const name of (await caches.keys()).filter(name=>name.startsWith(prefix))) {
+            const cache = await caches.open(name);
+            const marker = await cache.match(markerURL);
+            if (marker) ready.push({cache,markerText:await marker.text()});
+        }
+        if (ready.length !== 1) throw Error("Expected exactly one ready v46 cache");
+        const {cache,markerText} = ready[0];
+        const original = await cache.match(assetURL);
+        if (!original || await original.text() === brokenScript) throw Error("Expected original library asset");
+        await cache.put(assetURL,new Response(brokenScript,{headers:{"Content-Type":"text/javascript; charset=utf-8"}}));
+        return {markerBefore:markerText,markerAfter:await (await cache.match(markerURL)).text(),
+            body:await (await cache.match(assetURL)).text()};
+    },{prefix:currentCache + "-shell-",assetURL,brokenScript});
+    assert.deepEqual(JSON.parse(result.markerBefore),shellHashes(worker),"the ready marker still identifies the complete release");
+    assert.equal(result.markerAfter,result.markerBefore,"the stale ready marker is intentionally left intact");
+    assert.equal(result.body,brokenScript,"the staged asset's bytes really changed");
+    fault = "library-asset";
+
+    assert.equal(prior.url(),previousURL);
+    assert.equal(oldNavigations,0,"the older editor never navigated");
+    assert.ok(await field.isVisible(),"the old editor remains open");
+    assert.equal(await field.inputValue(),draft,"the old editor kept its unsubmitted text");
+    assert.equal(await getCache(prior),"anime-tracker-v11-" + previousAuthRelease);
+    await assertLibraryUpgradeData(prior,fixture,before);
+    assert.deepEqual(await studioRecord(prior),privateBefore);
+    await prior.close();
+
+    const assetsRequestedByPage = [];
+    entry.on("response",response=>{ if (response.url() === assetURL) assetsRequestedByPage.push(response.status()); });
+    await retry.click();
+    await entry.getByRole("status").filter({hasText:/確認網路連線/u}).waitFor({state:"visible"});
+    await retry.waitFor({state:"visible"});
+    assert.equal(entry.url(),url);
+    assert.equal(await entry.locator('meta[name="anime-shell-release"],#library-studio').count(),0);
+    assert.equal(await entry.evaluate(()=>globalThis.__upgradeTestBrokenBooks),undefined);
+    assert.deepEqual(assetsRequestedByPage,[],"failed entry never delivers the damaged library asset to the page");
+    assert.deepEqual(await entry.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),
+        Object.keys(fixture.storage)),before);
+
+    fault = "";
+    await retry.click();
+    await assertLibraryEntry(entry,url,fixture,before,privateBefore);
+    assert.equal(await entry.evaluate(()=>globalThis.__upgradeTestBrokenBooks),undefined);
+    await entry.close();
+    offline = true;
+    await context.setOffline(true);
+    const reopened = await context.newPage();
+    await reopened.goto(url,{waitUntil:"domcontentloaded"});
+    assert.equal(await reopened.evaluate(()=>navigator.onLine),false);
+    await assertLibraryEntry(reopened,url,fixture,before,privateBefore);
+    return {damagedAsset:"library-books.js",readyMarkerPreserved:true,oldDraftIntact:true,
+        unavailableKeptEntry:true,retryVerifiedAssets:true,storageIdentical:true,offlineReopen:true};
+}
+
 async function upgradeAtLibraryEntry(context,{keepPreviousOpen=false,interrupted=false}={}) {
     const fixture = libraryUpgradeFixture(previousAuthRelease);
     const prior = await startPreviousTab(context,previousAuthRelease,fixture);
@@ -768,6 +857,7 @@ async function run(name,scenario,seedLegacyFixture = true) {
     await run("v45 open tab blocks the v46 library entry until closed, then Retry opens offline-ready",context=>upgradeAtLibraryEntry(context,{keepPreviousOpen:true}),false);
     await run("v45 library entry preserves the previous installation during an interrupted download and retries",
         context=>upgradeAtLibraryEntry(context,{interrupted:true}),false);
+    await run("v45 editor survives waiting v46 cache damage; Retry verifies recovered library and offline reopen",corruptedWaitingLibrary,false);
 })().catch(error=>{ report.environmentError = error.stack; }).finally(async()=>{
     await browser?.close().catch(()=>{});
     server.closeAllConnections();

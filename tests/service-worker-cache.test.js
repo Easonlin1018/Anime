@@ -104,9 +104,9 @@ function runtime(options = {}) {
     };
 }
 
-async function requestRoom(run,source) {
+async function requestRoom(run,source,type="OPEN_LIBRARY_ENTRY") {
     let response;
-    await run.dispatch("message", { source, data:{type:"OPEN_LIBRARY_ENTRY"},
+    await run.dispatch("message", { source, data:{type},
         ports:[{postMessage:value=>{ response=value; }}] });
     return response;
 }
@@ -124,12 +124,50 @@ test("only a verified waiting worker can finish the standalone network entry's u
     const key = absolute(release+"library-sync.js");
     const rows = run.stores.get(name), original = rows.get(key);
     rows.set(key,{...original,body:"wrong release"});
+    run.options.offline = true;
     assert.equal(await requestRoom(run,source),"unavailable");
     assert.equal(run.trace.skips,0);
-    rows.set(key,original);
+    run.options.offline = false;
     assert.equal(await requestRoom(run,source),"activating");
+    assert.equal(run.shells().length,2);
+    assert.equal(rows.get(key).body,"wrong release","the failed download was not written over");
+    assert.equal(await (await run.fetch(key)).response.text(),shellText("library-sync.js"));
     assert.equal(run.trace.skips,1);
     assert.equal(run.trace.claims,0);
+    assert.deepEqual(run.trace.storage,[]);
+    assert.deepEqual(run.storedUserData,run.originalUserData);
+});
+
+test("an automatically activated damaged release refuses bad bytes offline and repairs once on reconnect",async()=>{
+    const source = {type:"window",id:"entry",url:absolute("library/"),frameType:"top-level"};
+    const run = runtime({registration:{waiting:null},uncontrolled:[source]});
+    run.seed(LEGACY,"./index.html","LEGACY");
+    await run.dispatch("install");
+    const [broken] = run.shells();
+    const file = release + "library-sync.js";
+    run.seed(broken,file,"/* corrupt */",{"Content-Type":"text/javascript"});
+    run.options.offline = true;
+    for (const page of ["./","library/","library/index.html"]) {
+        assert.equal((await run.fetch(page,"navigate")).response.status,503);
+    }
+    assert.equal((await run.fetch(file)).response.status,503);
+    assert.equal(await requestRoom(run,source,"REPAIR_LIBRARY_ENTRY"),"unavailable");
+    run.options.offline = false;
+    const requests = run.trace.requests.length;
+    const [entry,home,script] = await Promise.all([
+        requestRoom(run,source,"REPAIR_LIBRARY_ENTRY"),run.fetch("./","navigate"),run.fetch(file)
+    ]);
+    assert.equal(entry,"ready");
+    assert.equal(await home.response.text(),shellText("index.html"));
+    assert.equal(await script.response.text(),shellText("library-sync.js"));
+    assert.equal(run.trace.requests.length - requests,run.config.shellFiles.length);
+    run.options.offline = true;
+    assert.equal(await (await run.fetch("library/","navigate")).response.text(),shellText("index.html"));
+    assert.equal(await (await run.fetch(file)).response.text(),shellText("library-sync.js"));
+    assert.equal(await (await (await run.open(LEGACY)).match("./index.html")).text(),"LEGACY");
+    assert.equal(run.trace.skips,0);
+    assert.equal(run.trace.claims,0);
+    assert.deepEqual(run.trace.deleted,[]);
     assert.deepEqual(run.trace.storage,[]);
     assert.deepEqual(run.storedUserData,run.originalUserData);
 });
@@ -160,6 +198,7 @@ test("a missing, changed, unrelated or framed client cannot request an early lib
         {...source,url:absolute("")}, {...source,url:absolute("library/private")},
         {...source,url:"https://other.example/Anime/library/"}, {...source,id:"closed"}]) {
         assert.equal(await requestRoom(run,other),"unavailable");
+        assert.equal(await requestRoom(run,other,"REPAIR_LIBRARY_ENTRY"),"unavailable");
     }
     run.options.uncontrolled = [{...source,url:absolute("index.html")}];
     assert.equal(await requestRoom(run,source),"unavailable");
@@ -202,6 +241,21 @@ test("the library launcher checks an old registration even when this navigation 
     allowed=true;
     await retry.click();
     assert.deepEqual(routes,[absolute("library/")]);
+
+    const calls=[];
+    let verified=false;
+    worker.postMessage=({type},[port])=>{
+        calls.push(type);
+        if (type==="REPAIR_LIBRARY_ENTRY") return port.postMessage("ready");
+        port.postMessage({verified:verified && calls.length===3,libraryEntry:true});
+    };
+    for (verified of [false,true]) {
+        calls.length=0;
+        await retry.click();
+        assert.deepEqual(calls,["GET_ACTIVE_SHELL_AUDIT","REPAIR_LIBRARY_ENTRY","GET_ACTIVE_SHELL_AUDIT"]);
+        assert.equal(routes.length,verified?2:1);
+    }
+    assert.equal(routes[1],absolute("#library"));
 });
 
 test("the root bootstrap starts only the current immutable release", () => {

@@ -40,7 +40,7 @@
                     channel.port1.close();
                     resolve(value);
                 };
-                const timer = setTimeout(() => finish(null),6000);
+                const timer = setTimeout(() => finish(null),type === "GET_ACTIVE_SHELL_AUDIT" ? 6000 : 24000);
                 channel.port1.onmessage = event => finish(event.data);
                 try { worker.postMessage({type},[channel.port2]); }
                 catch { finish(null); }
@@ -72,8 +72,14 @@
                 await new Promise(resolve => setTimeout(resolve,100));
             if (!reg.active || signal.aborted) return "unavailable";
             const current = reg.active;
-            const audit = await ask(current,"GET_ACTIVE_SHELL_AUDIT");
-            if (reg.active !== current || !audit?.verified || !audit.libraryEntry) return "unavailable";
+            let audit = await ask(current,"GET_ACTIVE_SHELL_AUDIT");
+            // The browser may already have activated the damaged installation.
+            // Ask explicitly for repair, then require another independent audit.
+            if (!signal.aborted && reg.active === current && audit?.libraryEntry && !audit.verified) {
+                if (await ask(current,"REPAIR_LIBRARY_ENTRY") !== "ready") return "unavailable";
+                audit = await ask(current,"GET_ACTIVE_SHELL_AUDIT");
+            }
+            if (signal.aborted || reg.active !== current || !audit?.verified || !audit.libraryEntry) return "unavailable";
             // Re-enter the same address only on a verified worker change. A
             // browser that bypasses the worker again must not enter a reload loop.
             return current !== previous ? "upgraded" : "bootstrap";

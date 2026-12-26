@@ -30,6 +30,37 @@ test.beforeEach(async({context})=>{
     await context.route(u=>u.hostname!=="127.0.0.1",route=>route.abort());
 });
 
+test("The first visible room tab is actionable even when local data takes time to load",async({page})=>{
+    await page.addInitScript(()=>{
+        const gate=new Promise(resolve=>{ window.finishReadingShelf=resolve; });
+        Object.defineProperty(window,"LibraryBooks",{
+            configurable:true,
+            set(books) {
+                Object.defineProperty(window,"LibraryBooks",{value:{...books,
+                    async readTrustedPublicCatalog(...args) {
+                        await gate;
+                        return books.readTrustedPublicCatalog(...args);
+                    }
+                }});
+            }
+        });
+    });
+    await page.goto(library,{waitUntil:"commit"});
+    const loading=page.locator("[data-library-loading]");
+    const works=page.locator('#library-studio [data-tab="works"]');
+    await expect(loading).toBeVisible();
+    await expect(works).toBeHidden();
+    await expect(page.locator(".lib-shelf-backup")).toBeHidden();
+    await expect(page.locator("[data-library-body]")).toHaveAttribute("aria-busy","true");
+    await page.evaluate(()=>window.finishReadingShelf());
+    await expect(works).toBeVisible();
+    expect(await works.isEnabled()).toBe(true);
+    await works.click();
+    await expect(page.locator('#library-studio [data-panel="works"]')).toBeVisible();
+    await expect(loading).toBeHidden();
+    await expect(page.locator("[data-library-body]")).toHaveAttribute("aria-busy","false");
+});
+
 test("New bookmark opens the standalone library, shares one app root and reopens offline",async({page,context})=>{
     const failures=[];
     page.on("pageerror",error=>failures.push(error.message));

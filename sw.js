@@ -14,11 +14,11 @@ const READY_URL = releaseUrl(".shell-ready");
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
     "vendor/supabase-2.120.1.js": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246",
-    "index.html": "95fa8cdd8a684f2309be52a694e65b6f721ca24d8edc6eb8de7fc9774c2daa2c",
+    "index.html": "79a085652391d6f7160bdf7251e5ef900cdf285df3320425f7fb61a5c3eac179",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "1d35ee0f0c37e687610202b92418a86b5e31fea49a9e00a748f67f2d104509ce",
     "v11-ui.js": "c316c12a406c795935681134a03b3922c19b3889e1e3a81a9f1d55620441a602",
-    "v11-styles.css": "40329ca82d93916f8600c6447c684b7ac6f62f59cac40f79c987da795d3e04f9",
+    "v11-styles.css": "de43001edc96829ff2cd88e4bcc882081002e9baa26751b08a9deaf203d1c67b",
     "cross-media.js": "5366e91377ac972820824b5bb4fa5cf2f8b3421ae5bb6a33d79e0d33e93e4404",
     "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
     "library-core.js": "ecebbae5d0554b6ba7e4b449b9f30d27bc2b34805b35a7ae684ba29f5bbe3c4c",
@@ -29,7 +29,7 @@ const SHELL_HASHES = {
     "library-cloud.js": "c53e21b4eadf75e3fdee5b0223bea75da9f3f254eb57ca560230c622af592e82",
     "library-reader.js": "0b9394233b7389cf2922b952613a2848c8d20d119f15544a6600aaad2b991a87",
     "library-explore.js": "87490c14e76375821935dcb8777fdf3c53862e0c4bc70712a92aebe652b8f295",
-    "library-studio.js": "9f4437c1ad1a541fc96d6e9d9a988e17579efd92d58282b050691aac250ee83e"
+    "library-studio.js": "34d26b9611b0d3fc633d3ee1c5090d09cb91ab5e06f705973cf7a28a76c8aed7"
 };
 
 const shellFiles = Object.keys(SHELL_HASHES);
@@ -65,16 +65,37 @@ async function fetchShellAsset(file) {
     return [url, new Response(text, { status:response.status, headers })];
 }
 
-async function findCompleteRelease() {
+async function assetHash(file, response) {
+    if (!response || response.status !== 200 || response.redirected || !hasExpectedType(file, response)) return null;
+    const digest = await crypto.subtle.digest("SHA-256", await response.arrayBuffer());
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,"0")).join("");
+}
+
+async function inspectCache(cache) {
+    const assets = await Promise.all(shellFiles.map(async file => {
+        const url = releaseUrl(file);
+        let sha256 = null;
+        try { sha256 = await assetHash(file,await cache?.match(url)); }
+        catch { /* Unreadable bytes must fail verification too. */ }
+        return { file, url, expectedSha256:SHELL_HASHES[file], sha256 };
+    }));
+    return { cache, assets, verified:assets.every(asset => asset.sha256 === asset.expectedSha256) };
+}
+
+// A ready marker identifies a candidate, not proof that its bytes are still intact.
+// This inspection never downloads, repairs or deletes anything.
+async function inspectRelease() {
     const names = (await caches.keys()).filter(name => name.startsWith(SHELL_CACHE_PREFIX)).sort().reverse();
+    let damaged;
     for (const name of names) {
         const cache = await caches.open(name);
-        const marker = await cache.match(READY_URL);
-        if (!marker || await marker.text() !== shellFingerprint) continue;
-        const files = await Promise.all(shellFiles.map(file => cache.match(releaseUrl(file))));
-        if (files.every(Boolean)) return { cache, files };
+        const marker = await cache.match(READY_URL).catch(() => null);
+        if (!marker || await marker.text().catch(() => "") !== shellFingerprint) continue;
+        const report = await inspectCache(cache);
+        if (report.verified) return report;
+        damaged ??= report;
     }
-    return null;
+    return damaged || inspectCache(null);
 }
 
 async function stageRelease() {
@@ -89,6 +110,7 @@ async function stageRelease() {
         const writes = await Promise.allSettled(entries.map(async ([url, response]) => cache.put(url, response)));
         const failed = writes.find(write => write.status === "rejected");
         if (failed) throw failed.reason;
+        if (!(await inspectCache(cache)).verified) throw new Error("Incomplete staged release");
         await cache.put(READY_URL, new Response(shellFingerprint));
         return cache;
     } catch (error) {
@@ -97,9 +119,11 @@ async function stageRelease() {
     }
 }
 
+let servingCache;
 function ensureRelease() {
     if (!preparingRelease) {
-        preparingRelease = findCompleteRelease().then(found => found?.cache || stageRelease())
+        preparingRelease = inspectRelease().then(found => found.verified ? found.cache : stageRelease())
+            .then(cache => { servingCache = cache; return cache; })
             .finally(() => { preparingRelease = undefined; });
     }
     return preparingRelease;
@@ -111,10 +135,23 @@ function shellUnavailable() {
     });
 }
 
+async function verifiedAsset(cache,file) {
+    try {
+        const response = await cache.match(releaseUrl(file));
+        if (response && await assetHash(file,response.clone()) === SHELL_HASHES[file]) return response;
+    } catch { /* Try a complete repair before giving up. */ }
+    return null;
+}
+
 async function serveRelease(file) {
     try {
-        const cache = await ensureRelease();
-        return await cache.match(releaseUrl(file)) || shellUnavailable();
+        // Recheck the full set for each document, including a browser-activated
+        // waiting worker. Verify just the requested bytes for each script/style.
+        if (file !== "index.html" && servingCache) {
+            const cached = await verifiedAsset(servingCache,file);
+            if (cached) return cached;
+        }
+        return await verifiedAsset(await ensureRelease(),file) || shellUnavailable();
     } catch { return shellUnavailable(); }
 }
 
@@ -137,46 +174,48 @@ async function storageClientsAreSafe(sender) {
 }
 
 async function getActiveShellAudit() {
-    const found = await findCompleteRelease();
-    const assets = await Promise.all(shellFiles.map(async (file, index) => {
-        const response = found?.files[index];
-        const digest = response && await crypto.subtle.digest("SHA-256", await response.arrayBuffer());
-        return {
-            file, url:releaseUrl(file), expectedSha256:SHELL_HASHES[file],
-            sha256:digest ? Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,"0")).join("") : null
-        };
-    }));
-    const verified = assets.every(asset => asset.sha256 === asset.expectedSha256);
+    const {verified,assets} = await inspectRelease();
     return { release:SHELL_RELEASE, cacheVersion:CACHE_VERSION, verified, libraryEntry:true, cacheNames:await caches.keys(), assets };
 }
 
 // The v45 worker does not recognize /library/. It gives this static, data-free
 // entry to the network but would serve its old home page on a redirect. Only
 // the entry by itself may finish this upgrade. Never claim another tab.
-async function activateForLibraryEntry(sender) {
-    const entry = client => {
-        if (client?.type !== "window" || !client.id || client.frameType !== "top-level") return false;
-        const url = new URL(client.url);
-        return url.origin === APP_SCOPE.origin &&
-            ["library/","library/index.html"].some(file => url.pathname === new URL(appUrl(file)).pathname);
-    };
-    if (!entry(sender) || self.registration.waiting?.state !== "installed") return "unavailable";
-    if (!(await getActiveShellAudit()).verified) return "unavailable";
-    const windows = await self.clients.matchAll({type:"window", includeUncontrolled:true});
-    if (!windows.some(client => client.id === sender.id && entry(client))) return "unavailable";
-    if (windows.some(client => {
+function isLibraryEntry(client) {
+    if (client?.type !== "window" || !client.id || client.frameType !== "top-level") return false;
+    const url = new URL(client.url);
+    return url.origin === APP_SCOPE.origin &&
+        ["library/","library/index.html"].some(file => url.pathname === new URL(appUrl(file)).pathname);
+}
+
+async function entryBlocker(sender,activating) {
+    if (!isLibraryEntry(sender) || (activating && self.registration.waiting?.state !== "installed")) return "unavailable";
+    const windows = await self.clients.matchAll({type:"window",includeUncontrolled:true});
+    if (!windows.some(client => client.id === sender.id && isLibraryEntry(client))) return "unavailable";
+    if (activating && windows.some(client => {
         const url = new URL(client.url);
         return client.id !== sender.id && url.origin === APP_SCOPE.origin && url.pathname.startsWith(APP_SCOPE.pathname);
     })) return "other-page";
-    if (self.registration.waiting?.state !== "installed") return "unavailable";
+    return null;
+}
+
+async function prepareLibraryEntry(sender,activating) {
+    const blocked = await entryBlocker(sender,activating);
+    if (blocked) return blocked;
+    await ensureRelease();
+    // A repair can take long enough for another editor to open.
+    const changed = await entryBlocker(sender,activating);
+    if (changed) return changed;
+    if (!activating) return "ready";
     await self.skipWaiting();
     return "activating";
 }
 
 self.addEventListener("message", event => {
-    if (event.data?.type === "OPEN_LIBRARY_ENTRY" && event.ports?.[0]) {
+    const type = event.data?.type;
+    if ((type === "OPEN_LIBRARY_ENTRY" || type === "REPAIR_LIBRARY_ENTRY") && event.ports?.[0]) {
         const port = event.ports[0];
-        event.waitUntil(activateForLibraryEntry(event.source).then(state => port.postMessage(state),
+        event.waitUntil(prepareLibraryEntry(event.source,type === "OPEN_LIBRARY_ENTRY").then(state => port.postMessage(state),
             () => port.postMessage("unavailable")));
         return;
     }
