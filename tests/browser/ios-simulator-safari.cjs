@@ -193,11 +193,13 @@ async function iphoneSimulator() {
         .filter(([name]) => name.startsWith("com.apple.CoreSimulator.SimRuntime.iOS-"))
         .sort(([left],[right]) => right.localeCompare(left,"en",{numeric:true}));
     const deviceName = process.env.ANIME_SIMULATOR_NAME || "iPhone 17";
+    const requiredIOS = process.env.ANIME_SIMULATOR_IOS;
     for (const [runtime, devices] of runtimes) {
+        if (requiredIOS && !runtime.endsWith("iOS-" + requiredIOS.replaceAll(".","-"))) continue;
         const device = devices.find(entry => entry.isAvailable && entry.name === deviceName);
         if (device) return { runtime, ...device };
     }
-    throw Error("No available iOS Simulator named " + deviceName);
+    throw Error("No available iOS Simulator named " + deviceName + (requiredIOS ? " on iOS " + requiredIOS : ""));
 }
 
 function assertScreenshotPng(bytes) {

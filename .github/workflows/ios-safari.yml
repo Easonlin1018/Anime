@@ -8,6 +8,10 @@ on:
       - 'IOS.md'
   workflow_dispatch:
     inputs:
+      macos_26:
+        description: Run with the same Xcode and simulator on macOS 26
+        type: boolean
+        default: false
       apple_silicon:
         description: Use the Home Screen simulator host for the candidate
         type: boolean
@@ -33,7 +37,7 @@ jobs:
             label: candidate
             # Prefer the Home Screen host for pull requests. The Intel simulator
             # remains available via manual dispatch for a second environment.
-            runner: ${{ (github.event_name == 'pull_request' || inputs.apple_silicon) && 'macos-15' || 'macos-15-intel' }}
+            runner: ${{ inputs.macos_26 && 'macos-26' || (github.event_name == 'pull_request' || inputs.apple_silicon) && 'macos-15' || 'macos-15-intel' }}
           - target: hosted-v7
             label: hosted v7 reference
             runner: macos-26
@@ -54,7 +58,8 @@ jobs:
         if: matrix.target == 'candidate'
         shell: bash
         run: |
-          test "$(uname -m)" = "${{ matrix.runner == 'macos-15' && 'arm64' || 'x86_64' }}"
+          printf 'ANIME_SIMULATOR_IOS=26.2\n' >> "$GITHUB_ENV"
+          test "$(uname -m)" = "${{ matrix.runner == 'macos-15-intel' && 'x86_64' || 'arm64' }}"
           printf 'DEVELOPER_DIR=%s\n' /Applications/Xcode_26.3.app/Contents/Developer >> "$GITHUB_ENV"
       - name: Record the Safari simulator toolchain
         shell: bash
@@ -82,7 +87,7 @@ jobs:
           fi
       - name: Prepare the native Safari tap test
         if: matrix.target == 'candidate'
-        run: brew install xcodegen
+        run: HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
       - name: Enable Apple WebDriver
         shell: bash
         run: |
