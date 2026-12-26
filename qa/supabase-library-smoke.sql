@@ -21,6 +21,7 @@ declare
   other_reader uuid := current_setting('shelf_qa.second');
   mutation uuid := gen_random_uuid();
   result jsonb;
+  invalid_shelf jsonb;
   shelf jsonb := '{
     "schema": "anime-tracker-books/1",
     "copies": [{"id":"a","key":"","title":"QA","region":"TW","edition":"1","volume":1,"format":"paper","isbn":"","cents":31775,"purchasedOn":"2026-12-01","platform":"","url":""}],
@@ -45,6 +46,20 @@ begin
     raise exception 'Truncated shelf accepted';
   exception when invalid_parameter_value then null;
   end;
+  for invalid_shelf in
+    values (jsonb_set(shelf,'{copies,0,purchasedOn}','"2026-02-30"')),
+           (jsonb_set(shelf,'{bookmarks,0,location}','"almost fifty"'))
+  loop
+    begin
+      perform public.anime_tracker_library_compare_and_save(reader,1,invalid_shelf,gen_random_uuid());
+      raise exception 'Invalid date or page bookmark accepted';
+    exception when invalid_parameter_value then null;
+    end;
+  end loop;
+  if not exists (select from public.anime_tracker_library
+      where user_id=reader and revision=1 and payload=shelf and last_mutation_id=mutation) then
+    raise exception 'Invalid writes changed the shelf';
+  end if;
   perform set_config('request.jwt.claim.sub', other_reader::text, true);
   if exists (select from public.anime_tracker_library where user_id=reader) then raise exception 'Unexpected access'; end if;
   begin

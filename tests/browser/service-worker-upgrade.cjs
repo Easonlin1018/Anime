@@ -296,8 +296,15 @@ function message(page,type) {
 }
 const getCache = async page => (await message(page,"GET_CACHE_STATUS"))?.cacheVersion;
 const safe = async page => (await message(page,"CHECK_STORAGE_CLIENTS"))?.safe;
-async function assertShell(page,expected) {
+async function openMainNavigation(page) {
+    const back = page.locator('#library-studio .lib-return');
+    await page.locator(nav + ':visible, #library-studio .lib-return:visible').first().waitFor({state:"visible"});
+    if (await back.isVisible()) await back.click();
     await page.locator(nav).waitFor({state:"visible"});
+}
+async function assertShell(page,expected) {
+    if (expected === version) await openMainNavigation(page);
+    else await page.locator(nav).waitFor({state:"visible"});
     assert.ok(page.url().startsWith(app()));
     const scriptPath = file => expected === old ? file + "?v=" + old : "releases/" + expected + "/" + file;
     const assets = await page.evaluate(() => [...document.querySelectorAll("script[src],link[rel=stylesheet]")]
@@ -473,6 +480,7 @@ async function assertVerifiedAssets(page,target) {
 }
 
 async function assertOtpEntry(page) {
+    await openMainNavigation(page);
     const tab = page.locator('[data-v11-page="sync"]').first();
     if (!await tab.isVisible()) await page.locator(".app-nav-secondary summary").click();
     await tab.click();
@@ -492,8 +500,9 @@ async function assertOtpEntry(page) {
 const studioRecord = page => page.evaluate(()=>window.animeStorageVault.get("library-studio-v1"));
 
 async function openBookmarks(page) {
-    await page.locator('[data-v11-page="library"]').first().click();
     const studio = page.locator("#library-studio");
+    if (!await studio.isVisible()) await page.locator('[data-v11-page="library"]').first().click();
+    await studio.locator("[data-panel]").waitFor({state:"visible"});
     await studio.locator('[data-tab="books"]').click();
     await studio.locator('[data-books-page="bookmark"]').click();
     return studio;

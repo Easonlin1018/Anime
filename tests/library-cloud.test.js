@@ -16,6 +16,16 @@ const noop=()=>{};
 async function fixture() {
     const vault = {
         async get(key) { assert.equal(key,Store.KEY); return structuredClone(this.stored); },
+        async getMany(keys) {
+            assert.deepEqual(keys,[Store.KEY,Store.CLOUD]);
+            return structuredClone([this.stored,this.cloud]);
+        },
+        async updateMany(keys,transform) {
+            const result = transform(...await this.getMany(keys));
+            if (this.quota) throw new DOMException("quota","QuotaExceededError");
+            [this.stored,this.cloud] = structuredClone(result);
+            return result;
+        },
         async update(key,transform) {
             const value = transform(await this.get(key));
             if (this.quota) throw new DOMException("quota","QuotaExceededError");
@@ -115,17 +125,17 @@ test("No checkpoint on quota failure before upload. A later failure after upload
     x.vault.quota=true;
     await assert.rejects(x.run(),{name:"QuotaExceededError"});
     assert.equal(x.writes.length,0);
-    assert.equal(x.vault.stored.cloud,undefined);
+    assert.equal(x.vault.cloud,undefined);
     x.vault.quota=false;
     x.afterWrite=()=>{x.vault.quota=true;};
     await assert.rejects(x.run(),{name:"QuotaExceededError"});
-    assert.equal(x.vault.stored.cloud.checkedAt,null);
+    assert.equal(x.vault.cloud.checkedAt,null);
     assert.equal((await x.display()).dirty,true);
     assert.deepEqual(x.db.backup().data,before);
     x.vault.quota=false;
     assert.equal(await x.run({automatic:true}),"current");
     assert.equal(x.writes.length,1);
-    assert.equal(x.vault.stored.cloud.pending,null);
+    assert.equal(x.vault.cloud.pending,null);
 });
 
 test("Restores, undo and old backups stay local until compared. The checkpoint never appears in an export",async()=>{
@@ -161,11 +171,11 @@ test("Rejection on read, damaged metadata and a revision rollback cannot mutate 
         x.row=row;
         await assert.rejects(x.run(),/無法核對/);
     }
-    x.vault.stored.cloud=null;
+    x.vault.cloud=null;
     await assert.rejects(x.run(),/無法核對/);
     await x.save([copy("a",6000)]);
     assert.equal(x.db.backup().data.books.copies[0].cents,6000);
-    assert.equal(x.vault.stored.cloud,null);
+    assert.equal(x.vault.cloud,null);
     assert.equal(x.writes.length,1);
 });
 
@@ -177,7 +187,7 @@ test("Changing login during consent or before applying a remote copy never publi
     x.verify=()=>{if(changed) throw Error("login changed");};
     await assert.rejects(x.run(),/login changed/);
     assert.equal(x.writes.length,0);
-    assert.equal(x.vault.stored.cloud,undefined);
+    assert.equal(x.vault.cloud,undefined);
     changed=false;
     x.row={user_id:owner.userId,revision:1,payload:packet([copy("mine"),copy("theirs")])};
     await assert.rejects(x.run(),/login changed/);
@@ -197,4 +207,52 @@ test("The same profile in another tab can pause without invalidating a local edi
     assert.equal((await x.display()).enabled,false);
     assert.equal(await x.run({automatic:true}),"disabled");
     assert.equal(x.writes.length,1);
+});
+
+test("A legacy writer cannot remove the owner, create a second opt-in or resurrect a deleted purchase",async()=>{
+    const x=await fixture();
+    await x.save([copy("to-edit"),copy("to-remove")]);
+    await x.run();
+    assert.ok(!("cloud" in x.vault.stored));
+    // Exercise the immutable old writer, not a simulated projection of its fields.
+    const old="../releases/series-storage-integration-44/";
+    const legacy=require(old+"library-store.js").create(x.vault,{
+        hub:require(old+"library-core.js"),books:require(old+"library-books.js"),
+        reader:require(old+"library-reader.js"),explore:require(old+"library-explore.js")
+    });
+    await legacy.load();
+    await apply(legacy,[{...legacy.state("books").copies[0],cents:12345}]);
+    const db=Store.create(x.vault,modules);
+    await db.load();
+    assert.deepEqual(await Store.cloudOwner(x.vault),owner);
+    assert.equal(Cloud.inspect(await db.cloudSnapshot()).dirty,true);
+    await assert.rejects(x.run({db,owner:{...owner,userId:"reader-b"}}),/其他帳號/);
+    assert.equal(x.reads,1);
+    assert.equal(x.writes.length,1);
+    assert.equal(await x.run({db,automatic:true}),"uploaded");
+    assert.deepEqual(x.row.payload.copies.map(c=>c.cents),[12345]);
+    assert.deepEqual(x.row.payload.deleted.copies,["to-remove"]);
+    assert.deepEqual(db.state("books").copies.map(r=>r.id),["to-edit"]);
+});
+
+test("Inline preview checkpoints migrate atomically. A detached checkpoint never acts as an empty shelf",async()=>{
+    const x=await fixture();
+    await x.save([copy("a")]);
+    await x.run();
+    x.vault.stored.cloud=x.vault.cloud;
+    delete x.vault.cloud;
+    assert.deepEqual(await Store.cloudOwner(x.vault),owner);
+    await assert.rejects(x.run({owner:{...owner,userId:"reader-b"}}),/其他帳號/);
+    assert.equal(await x.run({automatic:true}),"current");
+    assert.equal(x.vault.stored.cloud,undefined);
+    assert.deepEqual(x.vault.cloud.owner,owner);
+    x.vault.stored.cloud={...x.vault.cloud,owner:{...owner,userId:"other"}};
+    await assert.rejects(x.run(),/其他操作/);
+    await assert.rejects(Store.cloudOwner(x.vault),/其他操作/);
+    delete x.vault.stored;
+    const db=Store.create(x.vault,modules);
+    await assert.rejects(db.load(),/其他操作/);
+    await assert.rejects(x.run({db,automatic:true}),/其他操作/);
+    assert.equal(x.writes.length,1);
+    assert.deepEqual(x.row.payload.deleted.copies,[]);
 });

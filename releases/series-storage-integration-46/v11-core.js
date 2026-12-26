@@ -46,18 +46,25 @@
                 tx.onabort = () => reject(tx.error || action.error || new Error("本機備份資料庫寫入失敗。"));
             });
         }
-        async function update(key, transform) {
+        // Related records must share one transaction, including the reads used
+        // for compare-and-set. IndexedDB completes the requests in queue order.
+        async function transact(keys, transform) {
+            if (!Array.isArray(keys) || !keys.length || new Set(keys).size !== keys.length) throw Error("本機資料鍵無效。");
             const db = await open();
             return new Promise((resolve, reject) => {
-                const tx = db.transaction("entries", "readwrite", { durability:"strict" });
+                const tx = transform ? db.transaction("entries", "readwrite", { durability:"strict" })
+                    : db.transaction("entries", "readonly");
                 const store = tx.objectStore("entries");
-                const lookup = store.get(key);
+                const lookups = keys.map(key => store.get(key));
                 let value, callbackError;
-                lookup.onsuccess = () => {
+                lookups[lookups.length - 1].onsuccess = () => {
                     try {
-                        const current = lookup.result;
-                        value = transform(current);
-                        if (value !== current) store.put(value,key);
+                        const current = lookups.map(request => request.result);
+                        value = transform ? transform(...current) : current;
+                        if (!Array.isArray(value) || value.length !== keys.length) throw Error("本機資料筆數不符。");
+                        for (let i = 0; i < keys.length; i++) {
+                            if (value[i] !== current[i]) store.put(value[i],keys[i]);
+                        }
                     } catch (error) {
                         callbackError = error;
                         tx.abort();
@@ -69,7 +76,9 @@
         }
         return {
             get:key => request("readonly", store => store.get(key)),
-            update,
+            update:async (key,transform) => (await transact([key],current => [transform(current)]))[0],
+            getMany:keys => transact(keys),
+            updateMany:(keys,transform) => transact(keys,transform),
             keys:() => request("readonly", store => store.getAllKeys()),
             put:(key, value) => request("readwrite", store => store.put(value, key)),
             remove:key => request("readwrite", store => store.delete(key))

@@ -1,4 +1,5 @@
-/* A single IDB record keeps cross-tab checks, restore and undo in the same transaction. */
+/* Local records and an independent sync checkpoint share one IDB transaction.
+ * A previous shell can still edit the original record without dropping its binding. */
 (function (root, factory) {
     "use strict";
     if (typeof module === "object" && module.exports) module.exports = factory();
@@ -6,6 +7,8 @@
 })(globalThis, function () {
     "use strict";
     const KEY = "library-studio-v1";
+    const CLOUD = "sync:library-studio-v1";
+    const syncKeys = [KEY,CLOUD];
     const CACHE = "library-public-v1";
     const SCHEMA = "anime-tracker-library/1";
     const sections = ["hub","books","explore","reader"];
@@ -17,6 +20,20 @@
     const checkSize = x => {
         if (new Blob([JSON.stringify(x)]).size > 8 * 1024 * 1024) throw Error("書房資料超過 8 MB，請精簡後再儲存。");
     };
+
+    function withCheckpoint(stored,checkpoint) {
+        // Early previews kept the checkpoint inline. Migrate on the next sync
+        // transaction. Two different sources or a missing shelf must fail closed.
+        if (checkpoint === undefined) return stored;
+        if (!stored || Object.hasOwn(stored,"cloud")) conflict();
+        return {...stored,cloud:checkpoint};
+    }
+    async function cloudOwner(vault) {
+        const stored = withCheckpoint(...await vault.getMany(syncKeys));
+        if (!stored || !Object.hasOwn(stored,"cloud")) return undefined;
+        if (!stored.cloud?.owner?.origin || !stored.cloud.owner.userId) conflict();
+        return stored.cloud.owner;
+    }
 
     function sameBackupJSON(actual, expected) {
         if (actual === expected) return true;
@@ -83,7 +100,10 @@
         }
         async function load() {
             if (!opening) opening = (async () => {
-                const next = read(await vault.get(KEY));
+                const stored = await vault.get(KEY);
+                // An orphaned checkpoint is evidence that this is not a new shelf.
+                // Do not let a missing local record become a mass deletion.
+                const next = read(stored === undefined ? withCheckpoint(...await vault.getMany(syncKeys)) : stored);
                 if (!current || current.revision < next.revision) adopt(next);
                 if (next.revision === current.revision && !same(next.data,current.data)) conflict();
                 if (next.revision < current.revision) conflict();
@@ -98,7 +118,7 @@
         function commit(job,source) {
             const action = async () => {
                 if (!writable()) throw Error("本機資料仍待修復，書房暫停寫入。");
-                const result = await vault.update(KEY,stored => {
+                const build = stored => {
                     if (!writable()) throw Error("資料保護中，暫停寫入。");
                     const live = read(stored);
                     if (!current || live.revision !== current.revision || live.replacedAt !== current.replacedAt || !same(live.data,current.data)) conflict();
@@ -108,7 +128,16 @@
                     const revision = metadataOnly ? live.revision : live.revision + 1;
                     if (!Number.isSafeInteger(revision)) error();
                     return {...live,...next,schema:SCHEMA,revision};
-                });
+                };
+                let result;
+                if (source === "cloud") {
+                    [result] = await vault.updateMany(syncKeys,(stored,checkpoint) => {
+                        const {cloud,...local} = build(withCheckpoint(stored,checkpoint));
+                        // Checking for updates should not rewrite the entire library.
+                        const unchanged = stored?.revision === local.revision && !Object.hasOwn(stored,"cloud");
+                        return [unchanged ? stored : local,cloud];
+                    });
+                } else result = await vault.update(KEY,build);
                 const changed = !same(current.data.books,result.data.books);
                 adopt(result);
                 try { onChange(current.revision,{source,changed}); } catch { /* The write is already committed. */ }
@@ -165,7 +194,7 @@
         }
         async function cloudSnapshot() {
             await queue;
-            const live = read(await vault.get(KEY));
+            const live = read(withCheckpoint(...await vault.getMany(syncKeys)));
             if (!current || live.revision !== current.revision || !same(live.data,current.data)) conflict();
             return {revision:live.revision,books:copy(live.data.books),checkpoint:live.cloud};
         }
@@ -197,5 +226,5 @@
         return {load,save,state,preview,backup,restore,undo,cloudSnapshot,saveCloud,
             get revision(){return current?.revision;},get previous(){return current?.previous?.savedAt;}};
     }
-    return {create,KEY,CACHE,SCHEMA};
+    return {create,KEY,CLOUD,CACHE,SCHEMA,cloudOwner};
 });

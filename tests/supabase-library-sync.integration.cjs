@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { test } = require("node:test");
 const { PGlite } = require(process.env.ANIME_PGLITE_PACKAGE || "@electric-sql/pglite");
+const LibrarySync = require("../releases/series-storage-integration-46/library-sync.js");
 
 const user1 = "00000000-0000-4000-8000-000000000011";
 const user2 = "00000000-0000-4000-8000-000000000012";
@@ -111,6 +112,8 @@ test("isolated library data, revision checks, and compatibility with the existin
         { ...empty, copies: [{ id: "only-id" }] },
         { ...empty, copies: [...library.copies,...library.copies] },
         { ...empty, copies: [{ ...library.copies[0], purchasedOn: "" }] },
+        { ...empty, copies: [{ ...library.copies[0], purchasedOn: "2026-02-30" }] },
+        { ...empty, bookmarks: [{ ...library.bookmarks[0], location: "fifty" }] },
         { ...empty, copies: [{ ...library.copies[0], cents: -1 }] },
         { ...empty, deleted: { ...empty.deleted, bookmarks: ["a","a"] } },
         { ...library, deleted: { ...library.deleted, bookmarks: ["bookmark-1"] } },
@@ -132,6 +135,74 @@ test("isolated library data, revision checks, and compatibility with the existin
     const initialized = await readLibrary();
     await assert.rejects(() => saveLibrary(1,empty,changeB), { code: "22023" });
     await assert.rejects(() => saveLibrary(1,{...library,deleted:empty.deleted},changeB), { code: "22023" });
+
+    for (const [section, patch] of [
+        ["copies", { purchasedOn: "2026-02-30" }],
+        ["copies", { cents: null, purchasedOn: "1900-02-29" }],
+        ["copies", { cents: null, purchasedOn: "0000-01-01" }],
+        ["copies", { cents: null, purchasedOn: "2026-13-01" }],
+        ["copies", { cents: 10000000001 }],
+        ["copies", { cents: 0.1 }],
+        ["copies", { isbn: "9786264453593" }],
+        ["copies", { isbn: "9790000000001" }],
+        ["copies", { isbn: "4-07-461876-1" }],
+        ["copies", { id: "📚".repeat(81) }],
+        ["copies", { key: "k".repeat(1051) }],
+        ["copies", { title: "📚".repeat(126) }],
+        ["copies", { title: "Trailing space\u00a0" }],
+        ["copies", { edition: "e".repeat(101) }],
+        ["copies", { volume: 10000 }],
+        ["copies", { volume: 0.5 }],
+        ["copies", { region: "US" }],
+        ["copies", { format: "unknown" }],
+        ["copies", { platform: "平".repeat(101) }],
+        ["copies", { url: "http://example.test/" }],
+        ["copies", { url: "https://user:secret@example.test/" }],
+        ["copies", { url: "https://example.test:443/" }],
+        ["copies", { url: "https://example.test:8888/" }],
+        ["copies", { url: "https://example.test/../books" }],
+        ["copies", { url: "https://EXAMPLE.test/" }],
+        ["copies", { url: "https://example.test" }],
+        ["copies", { url: "https://localhost./" + "x".repeat(2032) }],
+        ["bookmarks", { location: "fifty" }],
+        ["bookmarks", { location: "0" }],
+        ["bookmarks", { location: "9007199254740992" }],
+        ["bookmarks", { location: "１２" }],
+        ["bookmarks", { position: "chapter", location: "x".repeat(81) }],
+        ["bookmarks", { position: "chapter", location: "\u3000" }],
+        ["bookmarks", { note: "📚".repeat(301) }],
+        ["bookmarks", { url: "https://./a/{b}" }],
+        ["ranges", { through: null }],
+        ["ranges", { through: 0 }],
+        ["ranges", { through: 10000 }],
+    ]) {
+        const invalid = { ...library, [section]: [{ ...library[section][0], ...patch }] };
+        assert.throws(() => LibrarySync.validate(invalid), JSON.stringify([section, ...Object.keys(patch)]));
+        await assert.rejects(
+            () => saveLibrary(1, invalid, changeB),
+            { code: "22023" },
+            JSON.stringify([section, ...Object.keys(patch)])
+        );
+        assert.deepEqual(await readLibrary(), initialized);
+    }
+    await assert.rejects(() => saveLibrary(1, {
+        ...library, deleted: { ...library.deleted, copies: ["old-copy", "\uFEFFtail"] }
+    }, changeB), { code: "22023" });
+
+    const limit = 8 * 1024 * 1024;
+    const compactOverhead = Buffer.byteLength(JSON.stringify(empty));
+    const fullIds = Math.floor((limit - compactOverhead - 4) / 163);
+    const leftover = limit - compactOverhead - (163 * fullIds - 1);
+    const ids = Array.from({ length: fullIds }, (_, index) => String(index).padStart(160, "0"));
+    ids.push("x".repeat(leftover - 3));
+    const atLimit = { ...empty, deleted: { ...empty.deleted, copies: ids } };
+    assert.equal(Buffer.byteLength(JSON.stringify(atLimit)), limit);
+    assert.doesNotThrow(() => LibrarySync.validate(atLimit));
+    assert.deepEqual(await saveLibrary(99, atLimit, changeB), { status: "conflict", revision: 1 });
+    ids[ids.length - 1] += "x";
+    assert.throws(() => LibrarySync.validate(atLimit), /8 MiB/);
+    await assert.rejects(() => saveLibrary(99, atLimit, changeB), { code: "22023" });
+
     assert.equal(initialized[0].user_id, user1);
     assert.equal(initialized[0].last_mutation_id, changeA);
     assert.deepEqual(initialized[0].payload, library);
@@ -160,10 +231,27 @@ test("isolated library data, revision checks, and compatibility with the existin
     assert.deepEqual(await readLibrary(), []);
     await assert.rejects(() => saveLibrary(2, empty, changeC, user1), { code: "42501" });
     assert.deepEqual(await saveLibrary(0, empty, changeC, user2), { status: "saved", revision: 1 });
+    const firstWriteBySecond = await readLibrary();
+    assert.deepEqual(firstWriteBySecond[0].payload, empty);
+    const boundaries = LibrarySync.project({
+        copies: [
+            { ...library.copies[0], cents: 10000000000, purchasedOn: "2000-02-29", volume: 9999, isbn: "4-07-461876-1",
+                url: "https://例子.tw/卷 1?作者=張#筆記", key: "k".repeat(1050), title: "📚".repeat(125) },
+            { ...library.copies[0], id: "legacy-book", cents: undefined, purchasedOn: "0001-01-01", platform: "平".repeat(100) },
+            { ...library.copies[0], id: "modern-book", cents: 0, purchasedOn: "9999-12-31", url: "https://[::ffff:c000:201]/" }
+        ],
+        bookmarks: [
+            { ...library.bookmarks[0], id: "📚".repeat(80), location: "00009007199254740991", note: "📚".repeat(300) },
+            { ...library.bookmarks[0], id: "chapter", position: "chapter", location: "章".repeat(80),
+                url: "https://example.test/" + "x".repeat(2027) }
+        ],
+        ranges: [{ ...library.ranges[0], through: 9999, edition: "e".repeat(100) }]
+    });
+    assert.deepEqual(await saveLibrary(1, boundaries, changeA, user2), { status: "saved", revision: 2 });
     const secondLibrary = await readLibrary();
     assert.equal(secondLibrary.length, 1);
     assert.equal(secondLibrary[0].user_id, user2);
-    assert.deepEqual(secondLibrary[0].payload, empty);
+    assert.deepEqual(LibrarySync.validate(secondLibrary[0].payload), boundaries);
     await subject(user1);
     assert.deepEqual(await readLibrary(), ownLibrary);
 

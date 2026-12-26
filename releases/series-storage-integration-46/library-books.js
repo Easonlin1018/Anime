@@ -1076,7 +1076,9 @@
         function spendingPage(stored) {
             const purchases = stored.copies.filter(row => row.purchasedOn.slice(0,7) === month && row.cents !== null);
             const summary = monthlySpending(purchases,month);
-            return `<section class="lib-section"><header class="lib-head"><h3>購書支出</h3></header><div class="lib-form">
+            return `<section class="lib-section"><header class="lib-head"><h3>購書支出</h3>
+                ${button("記一筆支出","data-books-purchase","lib-primary")}</header>
+                <p class="lib-meta">支出來自「我的藏書」的購書日期與實付金額。已收藏的書可直接編輯原紀錄。</p><div class="lib-form">
                 <label>購書月份<input type="month" value="${esc(month)}" data-books-month></label></div>
                 <div class="lib-metrics"><div><strong>${esc(money.format(summary.cents / 100))}</strong><span>當月台幣實付</span></div>
                 <div><strong>${summary.count}</strong><span>有金額的紀錄</span></div></div>
@@ -1107,6 +1109,23 @@
             restoreFormInputs();
             const copies = formOf("copies");
             if (copies) purchaseHint(copies);
+        }
+
+        // A floating confirmation can cover the next action on shorter phones.
+        // Keep the receipt in this view only, directly below the book navigation.
+        function receipt(message,paidMonth) {
+            const node = host.document.createElement("div");
+            node.className = "lib-row lib-receipt";
+            node.tabIndex = -1;
+            node.setAttribute("role","status");
+            node.textContent = message;
+            if (paidMonth) {
+                month = paidMonth;
+                node.insertAdjacentHTML("beforeend",button("查看支出","data-books-receipt","lib-quiet"));
+            }
+            root.querySelector(".lib-switch").after(node);
+            node.focus({preventScroll:true});
+            node.scrollIntoView({block:"nearest"});
         }
 
         async function refreshVisible(explicit = false) {
@@ -1286,7 +1305,9 @@
                 if (!active() || !form.isConnected) return;
                 if (editing?.type === list) editing = null;
                 render();
-                ctx.toast("已儲存。", { pageOnly:true });
+                if (list === "copies" && row.cents !== null) {
+                    receipt("已記錄 " + money.format(row.cents / 100) + " 支出",row.purchasedOn.slice(0,7));
+                } else receipt(({copies:"已儲存藏書",bookmarks:"已儲存書籤",ranges:"已儲存缺冊目標",watches:"已儲存提醒"})[list]);
             } catch (error) {
                 if (status.isConnected) status.textContent = error.message || "儲存未完成，請稍後再試。";
             } finally { controls.forEach(control => control.disabled = false); }
@@ -1308,7 +1329,7 @@
                         editing = null;
                     }
                     render();
-                    ctx.toast("已刪除紀錄。", { pageOnly:true });
+                    receipt("已刪除紀錄");
                 }
             } catch (error) { if (active()) ctx.toast(error.message || "刪除未完成。"); }
         }
@@ -1317,8 +1338,12 @@
             const target = event.target.closest("button");
             if (!target) return;
             const data = target.dataset;
-            if (data.booksPage) {
-                if (!goToView(data.booksPage)) return;
+            if (data.booksPurchase !== undefined) {
+                goToView("collection");
+                // The existing form restores any pending edit and keeps one ID per purchase.
+                focusForm("copies");
+            } else if (data.booksPage || data.booksReceipt !== undefined) {
+                if (!goToView(data.booksPage || "spending")) return;
                 root.querySelector(`[data-books-page="${page}"]`)?.focus();
                 void refreshVisible();
             } else if (data.booksRefresh !== undefined) {

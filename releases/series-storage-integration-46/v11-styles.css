@@ -2401,6 +2401,15 @@ html[data-anime-theme="photo"][data-has-appearance-photo] .library-studio.sectio
     color: var(--danger-text);
 }
 
+.library-studio .lib-receipt {
+    padding: 8px 12px;
+    justify-content: space-between;
+    background: var(--surface-inset);
+    border-inline-start: 3px solid var(--accent-text);
+    border-radius: 8px;
+    font-weight: 650;
+}
+
 .library-studio .lib-status { margin: 0; }
 .library-studio .lib-status:empty { display: none; }
 
@@ -3099,6 +3108,8 @@ html[data-anime-theme="photo"][data-has-appearance-photo] .library-studio.sectio
     max-width: 1060px;
 }
 
+/* The library return button is already usable while the shelf loads. */
+#anime-app:has(> #library-studio:not([hidden]) > .lib-shell .lib-return) > :is(.app-brand, .v11-nav),
 :is(html, body).library-mode #anime-app:has(> #library-studio:not([hidden])) > :is(.app-brand, .v11-nav) {
     display: none;
 }

@@ -3013,7 +3013,7 @@ window.animeUiReady = (async function () {
         const binding = await vault.get(syncLibraryBindingKey);
         let matchesBinding = binding?.origin === clientId && binding?.userId === user.id;
         // Do not bind an otherwise unused main collection to a different shelf account.
-        const shelfOwner = (await vault.get("library-studio-v1"))?.cloud?.owner;
+        const shelfOwner = await window.LibraryStore.cloudOwner(vault);
         if ((binding !== undefined && !matchesBinding) ||
             (shelfOwner && (shelfOwner.origin !== clientId || shelfOwner.userId !== user.id))) {
             return renderSyncStatus("這台裝置的收藏已綁定其他雲端帳號或專案。請使用原帳號同步，收藏仍保留在本機。");

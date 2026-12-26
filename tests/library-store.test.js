@@ -10,6 +10,7 @@ function vault() {
     return {
         value:undefined,writes:0,attempts:0,quota:false,
         async get(key){assert.equal(key,Store.KEY);return structuredClone(this.value);},
+        async getMany(keys){assert.deepEqual(keys,[Store.KEY,Store.CLOUD]);return [structuredClone(this.value),undefined];},
         async update(key,fn) {
             assert.equal(key,Store.KEY);
             this.attempts++;

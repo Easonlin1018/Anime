@@ -14,22 +14,22 @@ const READY_URL = releaseUrl(".shell-ready");
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
     "vendor/supabase-2.120.1.js": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246",
-    "index.html": "d718a24e91d014fac0328ff819b7c209ec039b0a23baaffc9943794bc75772c6",
+    "index.html": "7e80722074686a9d9863fa58dcb1d3dfbb1a9e4a5641166364c323def3853684",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
-    "v11-core.js": "ab24781eaf1faff26868cf1bfb95f5291b7547d963215fc685cbaeb0a41072b5",
-    "v11-ui.js": "8dba05bbe158700f189c48c33e12db350d4c9140645debc841a97df4c0e37ae6",
-    "v11-styles.css": "4ab1dc114ca1eef9ae89b5dfbaba8b820c03b04c0485994ffbffc91c6621edf7",
+    "v11-core.js": "1d35ee0f0c37e687610202b92418a86b5e31fea49a9e00a748f67f2d104509ce",
+    "v11-ui.js": "c316c12a406c795935681134a03b3922c19b3889e1e3a81a9f1d55620441a602",
+    "v11-styles.css": "40329ca82d93916f8600c6447c684b7ac6f62f59cac40f79c987da795d3e04f9",
     "cross-media.js": "5366e91377ac972820824b5bb4fa5cf2f8b3421ae5bb6a33d79e0d33e93e4404",
     "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
     "library-core.js": "ecebbae5d0554b6ba7e4b449b9f30d27bc2b34805b35a7ae684ba29f5bbe3c4c",
     "library-sources.js": "3eb0566c31cfddfc8dad7d5ef7ce6f1c2b16a8b68a7839924514925c2da55036",
-    "library-store.js": "05e89623bbae495a8d91a4debf601e7c889e67caf1e225ed0ba1e9e9ffe9bf20",
-    "library-books.js": "a6606216d1c9cb6cc7bcd0e409cff4b9e9804b90837bfd36a4808918b3d5a1d5",
+    "library-store.js": "a2ff69bf3d87cfe28f19d2744704b1b78dac8f6a9597582ee5299bfef15ee4fe",
+    "library-books.js": "24ed07a79b9f17cf6db9788e3487c168a653a96985a5e5c86602ed4d120be532",
     "library-sync.js": "32d29a8850317428678df5a070ac4c97f8e89d460c125ac171037f07cb6e3617",
     "library-cloud.js": "bb7fd5e941630f346d9fbc4431799c8defcafe9f4630288566e2336d77ba497a",
     "library-reader.js": "0b9394233b7389cf2922b952613a2848c8d20d119f15544a6600aaad2b991a87",
     "library-explore.js": "87490c14e76375821935dcb8777fdf3c53862e0c4bc70712a92aebe652b8f295",
-    "library-studio.js": "8976142b1ae98784846b3b8b6ba5a4b77c35d137920db33fc7260284579ce6bc"
+    "library-studio.js": "9f4437c1ad1a541fc96d6e9d9a988e17579efd92d58282b050691aac250ee83e"
 };
 
 const shellFiles = Object.keys(SHELL_HASHES);

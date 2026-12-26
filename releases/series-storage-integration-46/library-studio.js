@@ -179,6 +179,7 @@
         }
     }
     function closePanel() {
+        if (currentPanel && document.getElementById("toast-box")?.dataset?.pageOnly !== undefined) window.closeToast();
         currentPanel?.abort();
         currentPanel = null;
         if (typeof cleanup === "function") cleanup();
@@ -1096,11 +1097,20 @@
         if (target && appearanceButton && appearanceButton.parentElement !== target) target.append(appearanceButton);
     }
 
+    // Do not present a tappable tab until its first panel is ready. An early
+    // click after an offline reload used to disappear behind the restored view.
+    function navigationReady(enabled) {
+        for (const button of section.querySelectorAll("[data-tab],.lib-shelf-backup")) button.disabled = !enabled;
+        section.querySelector("[data-library-body]").setAttribute("aria-busy",String(!enabled));
+    }
+    let visit = 0;
     async function visibility(visible) {
         offlineStatus(visible);
         placeAppearanceButton(visible);
         if (visible === active && ready) return;
+        const ticket = ++visit;
         active=visible;
+        navigationReady(false);
         if (!visible) {
             closePanel();
             section.querySelector("[data-library-body]")?.replaceChildren();
@@ -1112,13 +1122,14 @@
             pendingView=null;
             // The last open panel can be a work center. Hydrate both source caches even when offline.
             await Promise.all([db.load(),loadCache(),modules.books.readTrustedPublicCatalog()]);
+            if (!active || ticket !== visit) return;
             stale=false;
-            if (!active) return;
             ready=true;
             window.dispatchEvent(new Event("anime:library-ready"));
             draw();
+            navigationReady(true);
             void refresh();
-        } catch(error) { showError(error); }
+        } catch(error) { if (active && ticket === visit) showError(error); }
     }
 
     section.setAttribute("aria-labelledby", "library-studio-title");
@@ -1140,6 +1151,7 @@
             `<button type="button" data-tab="${id}">${svg(path)}<span>${label}</span>${id==="feed"?'<span class="lib-unread-badge" aria-hidden="true" hidden></span>':""}</button>`).join("")}</nav>
         </header>
         <p class="lib-status" data-library-status hidden role="alert"></p><div data-library-body></div>`;
+    navigationReady(false);
     section.addEventListener("click",async event=>{
         const trigger = event.target.closest("button[data-tab],button[data-hub]");
         if (!trigger || !section.contains(trigger) || trigger.disabled || !ready) return;
@@ -1289,7 +1301,10 @@
         await Promise.all([loadCache(),db.load(),modules.books.readTrustedPublicCatalog()]);
         ready=true;
         window.dispatchEvent(new Event("anime:library-ready"));
-        if (!section.hidden) { active=false;await visibility(true); }
+        if (!section.hidden) {
+            // A concurrent visit already owns the route and pending form state.
+            if (!active) await visibility(true);
+        }
         // Build the local projection even before a first visit, offline or paused.
         // Reuse the main keys, never seed an empty library or rewrite the shelf.
         else publicationChanged();
