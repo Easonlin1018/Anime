@@ -183,6 +183,11 @@ test("Books, spending and bookmarks travel between profiles through the SDK and 
         await expect.poll(async()=>(await server.inspect()).payload.bookmarks[0].location).toBe("83");
         await expect.poll(async()=>(await books(b.page)).copies[0].cents).toBe(29050);
         await a.page.reload({waitUntil:"domcontentloaded"});
+        // The entry document can finish loading before the controlled room
+        // opens its vault. Observe the room and its ready state before reading.
+        await expect(a.page).toHaveURL(/\/Anime\/library\/$/u);
+        await expect(status(a.page)).toBeVisible();
+        await a.page.waitForFunction(()=>window.LibraryStudio?.ready===true);
         await expect.poll(async()=>(await books(a.page)).bookmarks[0].location).toBe("83");
         expect(await books(a.page)).toEqual(await books(b.page));
         expect((await server.inspect()).revision).toBe(3);

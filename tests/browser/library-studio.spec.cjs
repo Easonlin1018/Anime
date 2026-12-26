@@ -349,13 +349,29 @@ test("a partial library archive cannot replace the shelf and a valid restore can
     const field = panel.locator("[data-library-file]");
     const preview = panel.locator("[data-library-preview]");
     const touch = await page.evaluate(()=>navigator.maxTouchPoints > 0);
+    // Keep native chooser interception active between error and retry. Using
+    // separate waitForEvent calls repeatedly removes the only listener.
+    const pickers = [];
+    const capture = chooser => pickers.push(chooser);
+    page.on("filechooser",capture);
     const importFile = async (content, retry=false) => {
+        const index = retry ? 1 : 0;
+        expect(pickers).toHaveLength(index);
+        await expect(field).toBeEnabled();
         // Desktop: click the chooser, then retry by keyboard instead of
         // synthesizing two rapid clicks at identical coordinates. Touch uses two taps.
         if (retry && !touch) await field.focus();
         await field.evaluate(input => input.scrollIntoView({block:"end",behavior:"instant"}));
-        const activate = () => touch ? field.tap() : retry ? field.press("Enter") : field.click();
-        const [picker] = await Promise.all([page.waitForEvent("filechooser",{timeout:15000}),activate()]);
+        await expect(field).toBeInViewport();
+        if (retry && !touch) {
+            await expect(field).toBeFocused();
+            await field.press("Enter");
+        } else if (touch) await field.tap();
+        else await field.click();
+        await expect.poll(()=>pickers.length,{timeout:15000}).toBe(index+1);
+        const picker = pickers[index];
+        expect(await picker.element().evaluate(node =>
+            node === document.querySelector("#library-studio [data-library-file]"))).toBe(true);
         await page.evaluate(() => showToast("已儲存。",15000,{pageOnly:true}));
         await expect(page.locator("#toast-box")).toBeVisible();
         await picker.setFiles({name:"library-backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(content))});
@@ -384,6 +400,8 @@ test("a partial library archive cannot replace the shelf and a valid restore can
     await expect(preview).toBeFocused();
     await expect(hub(page,"restore")).toBeInViewport({ratio:1});
     await expect(hub(page,"undo")).toHaveCount(0);
+    expect(pickers).toHaveLength(2);
+    page.off("filechooser",capture);
     expect(await stored(page)).toEqual(before);
     page.on("dialog",d=>d.accept());
     await hub(page,"restore").click();
