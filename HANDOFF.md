@@ -2,11 +2,13 @@
 
 ## v46 我的書房與驗證碼登入（PR #49 草稿）
 
-[PR #49](https://github.com/Easonlin1018/Anime/pull/49) 接續原有書房功能及已發布的 [PR #50](https://github.com/Easonlin1018/Anime/pull/50)。[正式站](https://easonlin1018.github.io/Anime/) 仍為 v45，最近核對的 [Pages 部署](https://github.com/Easonlin1018/Anime/actions/runs/51735853782) 與 v45 發布時只相差活動檔。舊版驗收分別留在下方。PR #45 維持獨立。
+[PR #49](https://github.com/Easonlin1018/Anime/pull/49) 接續原有書房功能及已發布的 [PR #50](https://github.com/Easonlin1018/Anime/pull/50)。[正式站](https://easonlin1018.github.io/Anime/) 仍為 v45，最近核對的 [Pages 部署](https://github.com/Easonlin1018/Anime/actions/runs/51905460083) 與 v45 發布時只相差活動檔。舊版驗收分別留在下方。PR #45 維持獨立。
 
 同一個網站或主畫面 App 直接沿用原有收藏，請保留原圖示與網站資料。從「資料管理 → 雲端同步」以驗證碼登入。主收藏沿用現有同步，書房的藏書、書籤與支出另由「前往書房備份」匯出。沒有改動登入服務、資料表或正式網站。
 
-[產品 `eb8674600f196ac6bed621e721bbec4fdd116590`](https://github.com/Easonlin1018/Anime/commit/eb8674600f196ac6bed621e721bbec4fdd116590) 由原 Sentinel、Scout、Palette 獨立複驗通過。Node 820/820，WebKit 更新與回滾 49/49，隔離同步及分級站收件 4/4。完整 Web 和兩項 iPhone 模擬器結果待核對。 詳見[驗收紀錄](qa/LIBRARY-V46-REVIEW.md)、[交接索引](qa/handoff-state.json)和 [26 項功能](qa/LIBRARY-V44.md)。保留草稿，未授權發布。
+產品提交 [`eb8674600f196ac6bed621e721bbec4fdd116590`](https://github.com/Easonlin1018/Anime/commit/eb8674600f196ac6bed621e721bbec4fdd116590)。Sentinel、Scout、Palette 複驗通過。完整 Web、iPhone 模擬器 Safari 與主畫面都通過。 [驗收紀錄](qa/LIBRARY-V46-REVIEW.md)、[交接索引](qa/handoff-state.json) 和 [26 項功能](qa/LIBRARY-V44.md) 分別保留平台證據、版本與範圍。
+
+本輪使用隔離測試資料，沒有讀取私人備份、寄信或操作正式帳號。原 iPhone 的收信、跨裝置同步、分級站收件、鍵盤、VoiceOver、相機、系統分享和檔案存取尚未驗收。PR #49 保持草稿，尚未授權合併或更新正式站。
 
 ## v44 我的書房（整合 v45 前的歷史驗收）
 

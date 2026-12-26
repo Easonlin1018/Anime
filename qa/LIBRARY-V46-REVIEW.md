@@ -1,6 +1,20 @@
 # PR #49 我的書房與主畫面登入驗收
 
-[產品 `eb8674600f196ac6bed621e721bbec4fdd116590`](https://github.com/Easonlin1018/Anime/commit/eb8674600f196ac6bed621e721bbec4fdd116590) 由原 Sentinel、Scout、Palette 獨立複驗通過。Node 820/820，WebKit 更新與回滾 49/49，隔離同步及分級站收件 4/4。完整 Web 和兩項 iPhone 模擬器結果待核對。 正式站維持 v45。
+產品 [`eb8674600f196ac6bed621e721bbec4fdd116590`](https://github.com/Easonlin1018/Anime/commit/eb8674600f196ac6bed621e721bbec4fdd116590)。Sentinel、Scout、Palette 複驗通過。完整 Web、iPhone 模擬器 Safari 與主畫面都通過。 [正式站](https://easonlin1018.github.io/Anime/) 維持 v45。
+
+## 同版驗收
+
+- v44 書房及正式版 v45 都保留了原始版本目錄，正式同步設定、活動檔及漫畫排程與整合時的主分支相同。
+- 驗收後 [主分支](https://github.com/Easonlin1018/Anime/commit/658257e9d384ae9aef99028773ea863235cf82c3) 只更新了 `events.json`。[正式部署](https://github.com/Easonlin1018/Anime/actions/runs/51905460083) 仍為 v45，16 份資源逐檔核對相同。模擬合併無衝突，會保留更新後的活動檔。尚未執行合併。
+- [Node 和隔離打包](https://github.com/Easonlin1018/Anime/actions/runs/51888656394/artifacts/17888492201) 820/820，核對 294 條預覽路徑。首頁、離線程式、圖示與 15 份發行資源逐一符合產品提交。
+- [完整 Web](https://github.com/Easonlin1018/Anime/actions/runs/51888656394/artifacts/17888949946) 628/628，Chromium、觸控 Chromium、Firefox、行動 WebKit 各 157 項，沒有跳過或重試後才通過的項目。Edge 升級 50/50、設定備份 10/10、封面 5 項及儲存配額檢查通過。
+- WebKit 升級與回滾 49/49，含 v44、v45、安裝中斷與離線重開。Chromium 與 WebKit 的隔離同步及分級站收件 4/4，保留原登入與綁定，升級不自動上傳。確認同步只寫一次，分級站收到兩部待評分作品，沒有筆記。另一帳號看不到這兩筆。
+- [iPhone 模擬器 Safari](https://github.com/Easonlin1018/Anime/actions/runs/51895654060/artifacts/17893082007) 13/13。涵蓋直接開站、匯入、進度、書房、重新載入及離線。原生測試以同一台模擬器的另一個隔離來源重放該輪測試收藏。五次操作都有可信的按下、放開及點擊。取消首次同步後只讀一次，沒有寫入或綁定，400 部有效作品、4,000 筆歷史及三個還原點內容都不變。
+- [iPhone 模擬器主畫面](https://github.com/Easonlin1018/Anime/actions/runs/51903380975/artifacts/17894658540) 安裝、獨立開啟、停站後離線重開及進入書房通過。線上和離線各點一次圖示。以本機回應完成驗證碼登入，登入時沒有讀寫雲端收藏。確認首次同步後只讀一次、寫一次，原有進度保留。
+- Web 測試提交 [`7ba1dbae50568ece1572b03d92b8f2d8468aab2d`](https://github.com/Easonlin1018/Anime/commit/7ba1dbae50568ece1572b03d92b8f2d8468aab2d)，Safari [`348583672b8bc5fbe8c07731a4a6ca1ce6ada31a`](https://github.com/Easonlin1018/Anime/commit/348583672b8bc5fbe8c07731a4a6ca1ce6ada31a)，主畫面 [`05675af15d8b79a7ad34c2e662eaa7c623791485`](https://github.com/Easonlin1018/Anime/commit/05675af15d8b79a7ad34c2e662eaa7c623791485)。兩項模擬器測試均直接進入 `/Anime/`，未經準備頁，首頁 SHA-256 均為 `c6d59d56067177ce87b6601c6c13aceb01a525059827bd4b407117e5759f41b0`。
+- [交接索引](https://github.com/Easonlin1018/Anime/blob/feat/library-studio-v44/qa/handoff-state.json) 的 `nextProductCandidate` 保留 18 份資源的 SHA-256、測試提交、原始報告摘要及各驗收檔的 SHA-256。模擬器原始檔在 GitHub 保留 7 天。執行紀錄可查 [Safari 工作](https://github.com/Easonlin1018/Anime/actions/runs/51895654060/job/160452253667) 和 [主畫面工作](https://github.com/Easonlin1018/Anime/actions/runs/51903380975/job/160471826785)。
+
+本輪使用隔離測試資料，沒有讀取私人備份、寄信或操作正式帳號。原 iPhone 的收信、跨裝置同步、分級站收件、鍵盤、VoiceOver、相機、系統分享和檔案存取尚未驗收。PR #49 保持草稿，尚未授權合併或更新正式站。
 
 ## 升級與換機
 
@@ -22,6 +36,30 @@
 - Palette `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d`。320×500、390×844 深淺主題共四組。首頁行內提示完整，書房入口點一次即可進入。短螢幕正常捲動即可點卡片，重開後警告消失，恢復來源核對並可加入想看。
 
 測試寫在 [書房操作與跨頁防護](../tests/browser/library-studio.spec.cjs)。前一候選的 [Safari 12/13](https://github.com/Easonlin1018/Anime/actions/runs/51886022619/artifacts/17888166794) 在進入輕小說時已有原生選字，資料管理未收到點按，離線與重開都通過。其本機 WebKit 整套 46/49，三條舊版升級路徑等不到導覽，分開再跑兩輪 6/6。當時無法確定原因，新的完整結果另列。
+
+## 手機重測紀錄
+
+首輪 [Safari](https://github.com/Easonlin1018/Anime/actions/runs/51888656384/job/160424661038) 和 [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/51888656432/job/160424661480) 未分配到 Mac，沒有執行候選測試。此處只採計有完整報告且核對過產品內容的結果。
+
+[WebDriver 12/13](https://github.com/Easonlin1018/Anime/actions/runs/51888656384/artifacts/17889453130) 的截圖可見「更多頁面」被選取。點「資料管理」有按下、放開，但沒有收到點擊事件。書房重開與離線均通過。同步改由 XCTest 在同一台模擬器的另一個隔離來源操作。從 WebDriver 複製該輪的測試收藏、歷史及三筆還原點，載入後先確認完全相同，再做五次點按和系統取消。
+
+[原生工具第一輪](https://github.com/Easonlin1018/Anime/actions/runs/51892688121/artifacts/17890896456) 在開站前就等不到 Safari。iOS QA 提醒需辨識正確的系統提示。[新版工具](https://github.com/Easonlin1018/Anime/commit/9ea7adb69d216714aa2bf86358ffb2fe819db640) 會核對首次同步提示的文字和測試帳號，限定按提示內的取消按鈕並確認提示已關閉。[該輪 Safari](https://github.com/Easonlin1018/Anime/actions/runs/51893685092/job/160440789450) 沒拿到執行器，[Intel 主畫面測試](https://github.com/Easonlin1018/Anime/actions/runs/51892313610/job/160436371023) 超過整份工作的 26 分鐘時限。
+
+另一批 Mac 仍使用 iPhone 17、Xcode 26.3 和 iOS 26.2。主畫面測試將整份工作的時限調為 40 分鐘，讓工具安裝和開機有足夠時間。實際測試仍限 19 分鐘。另用 WebKit 反向驗證，17 組缺少事件、資料不符或綁定錯誤的報告均被拒絕。
+
+[前一輪主畫面](https://github.com/Easonlin1018/Anime/actions/runs/51895416242/artifacts/17891903316) 已安裝並點按一次圖示。XCTest 在約 38 秒時才開始查詢獨立模式，最終截圖為空白，未通過。原先等待 App 進前景會同時用掉網站載入的時間。現在[分開計時](https://github.com/Easonlin1018/Anime/commit/b2c7065766cadf3d7d8920f891ed2286b1214d19)，前景等待上限仍是 57 秒，接著必須在同一次啟動找到獨立模式、指定版本和操作入口。線上與離線都禁止再點一次圖示。
+
+[分開計時後的重測](https://github.com/Easonlin1018/Anime/actions/runs/51897407045/artifacts/17892513169) 在黑畫面即開始查詢獨立模式。約 19 秒後才收到 v46 的預覽設定，XCTest 讀取介面逾時。v7 對照也在同一步逾時。[等到畫面載入](https://github.com/Easonlin1018/Anime/commit/cffe781dc9981254adf68d9e67e1c753c373b220) 的調整用連續兩幀的預覽列決定何時開始讀取，最多等 75 秒。比對 23 張模擬器截圖，9 張含有預覽列、14 張為安裝或尚未載入，結果符合。辨識畫面只用於安排讀取時間，仍須實際驗證獨立模式、版本、離線與操作。
+
+[首次等畫面再查詢](https://github.com/Easonlin1018/Anime/actions/runs/51899503184/artifacts/17892729514) 在線上等約 18 秒、離線約 7.6 秒後讀到畫面。安裝、一次獨立啟動、驗證碼、停站後一次重開、書房與原進度都已核對。最後另開隔離的 Safari，「立即同步」送出點按後等候逾時。雖然截圖已有首次同步提示，無法證明按取消後的結果。整輪記為失敗。
+
+[同版再測](https://github.com/Easonlin1018/Anime/actions/runs/51899503184/artifacts/17893902476) 通過首次獨立啟動，XCTest 在「資料管理」中央送出一次點按，座標 (353, 312)，動畫頁卻未切換。原紀錄無法區分網頁未收到事件或切頁失敗，沒有沿用上一輪的半套結果。
+
+[最後一輪工具](https://github.com/Easonlin1018/Anime/commit/05675af15d8b79a7ad34c2e662eaa7c623791485) 等按鈕連續兩幀位置穩定且中央可點，核對網頁是否收到可信的「按下、放開、點擊」，並繼續檢查資料管理及登入畫面。這個觸控紀錄只用於主畫面第一次點「資料管理」。額外的 Safari 測試等網頁真的顯示「同步中」和核對狀態才回傳隔離的測試資料，並確認提示關閉及取消結果。Chromium、WebKit 分別檢查觸控登入、忙碌時取消、拒絕程式點擊，6/6 通過。iOS QA 獨立檢查過等待、觸控紀錄及取消驗證。先前兩次逾時或未切頁的確切原因仍未判定。
+
+[同一輪主畫面結果](https://github.com/Easonlin1018/Anime/actions/runs/51903380975/artifacts/17894658540) 在兩次啟動分別等約 35 秒、8 秒才讀取內容。沒有重啟測試或再點圖示。網頁收到了三個觸控事件。切頁、登入、同步確認、離線書房和額外的 Safari 取消都通過。獨立 Safari 套件還要求取消鍵位於指定測試帳號的首次同步提示內。
+
+較早的 `07b1bc3` 通過 [Web 620/620](https://github.com/Easonlin1018/Anime/actions/runs/51886022618/artifacts/17887629385) 及 Edge 50/50。[主畫面](https://github.com/Easonlin1018/Anime/actions/runs/51886022644/artifacts/17888672346) 當時尚未識別第一次開啟的視窗。現行測試只在同一次啟動繼續檢查，不會第二次點按圖示。
 
 ## 歷史驗收 · dd12a7a 和 153166a
 
