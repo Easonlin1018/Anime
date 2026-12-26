@@ -47,7 +47,13 @@ const app = createServer((request,response) => {
     const url = new URL(request.url,"http://" + host);
     observeProductionEntry(productionEntry,request,url);
     const result = respond(preview,request.method,url);
-    console.log(request.method,url.pathname,result.status);
+    const started = Date.now();
+    response.once("finish", () => {
+        console.log(request.method,url.pathname,result.status,"sent",Buffer.byteLength(result.body ?? ""),"bytes",Date.now()-started,"ms");
+    });
+    response.once("close", () => {
+        if (!response.writableFinished) console.log("Incomplete response",request.method,url.pathname);
+    });
     response.writeHead(result.status,result.headers);
     response.end(result.body ?? undefined);
 });

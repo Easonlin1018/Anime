@@ -21,6 +21,21 @@ final class HomeScreenTests: XCTestCase {
 
         safari.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         safari.launch()
+        // The native start-page introduction can still be visible when Safari
+        // receives its first URL. Handle it before navigating. Do not open a
+        // preparation page or reload the candidate if the cold launch fails.
+        if homeScreenEntryPath != "/" {
+            let card = safari.collectionViews["StartPageCollectionView"]
+                .cells["onboardingItemIdentifierContent-CustomizeStartPage"].firstMatch
+            if card.waitForExistence(timeout: 5) {
+                let close = card.buttons["close"].firstMatch
+                if close.waitForExistence(timeout: 3), close.isEnabled, close.isHittable {
+                    close.tap()
+                    print("ANIME_QA_START_TIP_DISMISSED")
+                }
+                XCTAssertTrue(card.waitForNonExistence(timeout: 8), "Safari start page tip still visible")
+            }
+        }
         let browserHeading = webLabel(containing: heading, in: safari)
         safari.open(URL(string: homeScreenEntryPath, relativeTo: origin)!.absoluteURL)
         if homeScreenEntryPath == "/" {
@@ -30,7 +45,13 @@ final class HomeScreenTests: XCTestCase {
                 safari.open(origin.appendingPathComponent("Anime", isDirectory: true))
             }
         }
-        _ = try XCTUnwrap(browserHeading.waitForExistence(timeout: 40) ? browserHeading : nil, safari.debugDescription)
+        guard browserHeading.waitForExistence(timeout: 40) else {
+            let loading = safari.buttons["StopButton"].firstMatch.exists
+            print("ANIME_QA_MISSING_HEADING loading=\(loading)")
+            attach("00-Safari-missing-heading")
+            XCTFail("Missing first-launch heading. " + safari.debugDescription)
+            return
+        }
         let browserMode = displayMode("browser", in: safari)
         _ = try XCTUnwrap(browserMode.waitForExistence(timeout: 30) ? browserMode : nil, safari.debugDescription)
         let browserShell = webLabel(containing: verified, in: safari)
