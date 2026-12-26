@@ -59,7 +59,7 @@ const predecessors = new Map([
 ]);
 const old = "currently-watching-1";
 const legacyCache = "anime-tracker-v11-" + old;
-const version = "series-storage-integration-46";
+const version = "series-storage-integration-47";
 const release = "releases/" + version + "/";
 const currentCache = "anime-tracker-v11-" + version;
 const area = "/Anime/";
@@ -535,7 +535,7 @@ async function saveBookmark(page,fixture,note,location) {
 }
 
 async function rollbackAndReopen(context,page,previous,fixture,baseline,bookmarks) {
-    const lastBookmark = "合成 v46 升級後書籤";
+    const lastBookmark = "合成 v47 升級後書籤";
     const saved = await saveBookmark(page,fixture,lastBookmark,"57");
     assert.equal(saved.data.books.bookmarks.length,bookmarks.length+1);
     for (const note of bookmarks) assert.ok(saved.data.books.bookmarks.some(row=>row.note === note));
@@ -545,7 +545,7 @@ async function rollbackAndReopen(context,page,previous,fixture,baseline,bookmark
     phase = previous;
     await askUpdate(page);
     await until(()=>page.evaluate(()=>navigator.serviceWorker.getRegistration().then(reg=>!!reg.waiting)),previous + " rollback waiting");
-    assert.equal(await getCache(page),currentCache,"v46 remains in control until its tab closes");
+    assert.equal(await getCache(page),currentCache,"v47 remains in control until its tab closes");
     const restored = await currentTab(context,page,true,true,previous);
     await assertShell(restored,previous);
     await assertVerifiedAssets(restored,previous);
@@ -644,7 +644,7 @@ async function corruptedWaitingLibrary(context) {
             const marker = await cache.match(markerURL);
             if (marker) ready.push({cache,markerText:await marker.text()});
         }
-        if (ready.length !== 1) throw Error("Expected exactly one ready v46 cache");
+        if (ready.length !== 1) throw Error("Expected exactly one ready v47 cache");
         const {cache,markerText} = ready[0];
         const original = await cache.match(assetURL);
         if (!original || await original.text() === brokenScript) throw Error("Expected original library asset");
@@ -802,7 +802,7 @@ async function upgradeFrom(context,previous) {
     if (rollback) {
         await assertVerifiedAssets(latest,version);
         if (privateBefore) {
-            assert.deepEqual(await studioRecord(latest),privateBefore,"v44 book vault is automatically available on v46");
+            assert.deepEqual(await studioRecord(latest),privateBefore,"v44 book vault is automatically available on v47");
             await assertBookmark(latest,bookmarks[0]);
         }
         await context.setOffline(false);
@@ -853,11 +853,11 @@ async function run(name,scenario,seedLegacyFixture = true) {
         await run("Direct " + previous + " to " + version + " upgrade preserves offline data on interrupted install",
             context=>upgradeFrom(context,previous),previous !== previousLibraryRelease && !rollbackReleases.has(previous));
     }
-    await run("v45 visitors enter the verified v46 library URL directly and reopen offline",context=>upgradeAtLibraryEntry(context),false);
-    await run("v45 open tab blocks the v46 library entry until closed, then Retry opens offline-ready",context=>upgradeAtLibraryEntry(context,{keepPreviousOpen:true}),false);
+    await run("v45 visitors enter the verified v47 library URL directly and reopen offline",context=>upgradeAtLibraryEntry(context),false);
+    await run("v45 open tab blocks the v47 library entry until closed, then Retry opens offline-ready",context=>upgradeAtLibraryEntry(context,{keepPreviousOpen:true}),false);
     await run("v45 library entry preserves the previous installation during an interrupted download and retries",
         context=>upgradeAtLibraryEntry(context,{interrupted:true}),false);
-    await run("v45 editor survives waiting v46 cache damage; Retry verifies recovered library and offline reopen",corruptedWaitingLibrary,false);
+    await run("v45 editor survives waiting v47 cache damage; Retry verifies recovered library and offline reopen",corruptedWaitingLibrary,false);
 })().catch(error=>{ report.environmentError = error.stack; }).finally(async()=>{
     await browser?.close().catch(()=>{});
     server.closeAllConnections();
