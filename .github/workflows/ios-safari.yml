@@ -24,7 +24,7 @@ jobs:
   safari:
     name: MobileSafari (${{ matrix.label }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 24
+    timeout-minutes: 38
     strategy:
       fail-fast: false
       matrix:
@@ -80,14 +80,23 @@ jobs:
             node "$preview_worktree/scripts/update-shell-hashes.cjs" --check
             printf 'ANIME_SAFARI_PREVIEW_WORKTREE=%s\nANIME_SAFARI_PREVIEW_SHA=%s\n' "$preview_worktree" "$recorded_sha" >> "$GITHUB_ENV"
           fi
+      - name: Prepare the native Safari tap test
+        if: matrix.target == 'candidate'
+        run: brew install xcodegen
       - name: Enable Apple WebDriver
         shell: bash
         run: |
           mkdir -p "$ANIME_SAFARI_RESULTS"
           sudo /usr/bin/safaridriver --enable 2>&1 | tee "$ANIME_SAFARI_RESULTS/safaridriver-enable.log"
       - name: Operate MobileSafari on iPhone Simulator
-        timeout-minutes: 20
+        timeout-minutes: 32
         run: node tests/browser/ios-simulator-safari.cjs
+      - name: Export native sync screenshots
+        if: always() && matrix.target == 'candidate'
+        run: |
+          if [ -d "$ANIME_SAFARI_RESULTS/SafariSync.xcresult" ]; then
+            xcrun xcresulttool export attachments --path "$ANIME_SAFARI_RESULTS/SafariSync.xcresult" --output-path "$ANIME_SAFARI_RESULTS/native-attachments"
+          fi
       - name: Save simulator evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

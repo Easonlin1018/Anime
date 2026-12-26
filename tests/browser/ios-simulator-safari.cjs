@@ -10,7 +10,7 @@ const { setTimeout: delay } = require("node:timers/promises");
 const { promisify } = require("node:util");
 const previewWorktree = process.env.ANIME_SAFARI_PREVIEW_WORKTREE || path.resolve(__dirname,"../..");
 const { buildPreview, respond } = require(path.resolve(previewWorktree,"tools/integration-preview/serve.cjs"));
-const { installSyncProbe } = require("../ios-pwa/sync-probe.cjs");
+const { runNativeSync } = require("../ios-pwa/safari-sync.cjs");
 const { backup, expected, groups } = require("./fixtures/series-category-audit.cjs");
 const { assertProductionColdStart, observeProductionEntry, productionEntryEvidence, usesProductionEntry } = require("../ios-pwa/production-entry.cjs");
 const { publication, sequel, studioResponses, withAnimeSourceEvidence } = require("./ios-library-studio-fixture.cjs");
@@ -128,76 +128,6 @@ class Safari {
         }
         console.log("Operating control through the page DOM after unconfirmed WebDriver clicks: " + selector);
         await this.domClick(selector,"no WebDriver click reached control after three attempts");
-    }
-
-    // Use a fresh, explicitly released touch source. A WebDriver success
-    // response is not evidence that MobileSafari actually activated the button.
-    async clickWhenStable(selector) {
-        await this.command("/actions","DELETE");
-        const previousSelection = await this.js(`
-            const selection = window.getSelection();
-            const selected = Boolean(selection && !selection.isCollapsed);
-            if (selected) selection.removeAllRanges();
-            return selected;
-        `);
-        let previous;
-        const target = await waitFor("stable hit target " + selector, async () => {
-            const sample = await this.js(`
-                const node = document.querySelector(arguments[0]);
-                if (document.querySelector("dialog[open]")) throw Error("Unexpected open dialog");
-                if (!node || node.disabled || !node.getClientRects().length) return null;
-                const rect = node.getBoundingClientRect();
-                const x = Math.floor(rect.left + rect.width/2);
-                const y = Math.floor(rect.top + rect.height/2);
-                if (!node.contains(document.elementFromPoint(x,y))) {
-                    node.scrollIntoView({block:"center",behavior:"instant"});
-                    return null;
-                }
-                return [x, y, scrollY, window.visualViewport?.offsetTop, window.visualViewport?.height];
-            `,selector);
-            const stable = sample && JSON.stringify(previous) === JSON.stringify(sample);
-            previous = sample;
-            return stable && sample;
-        },8_000);
-        const [x,y] = target;
-        await this.js(`
-            const [selector,x,y] = arguments;
-            const node = document.querySelector(selector);
-            if (!node?.contains(document.elementFromPoint(x,y)) || node.disabled)
-                throw Error("Target moved before tap: " + selector);
-            const events = window.simSafariTouch = [];
-            const signal = (window.simSafariObservers = new AbortController()).signal;
-            for (const type of ["pointerdown","pointerup","pointercancel","touchstart","touchend","touchcancel","click"]) {
-                document.addEventListener(type,event=>{
-                    events.push({type, trusted:event.isTrusted, hit:node.contains(event.target)});
-                },{passive:true,capture:true,signal});
-            }
-        `,selector,x,y);
-        let events;
-        try {
-            await this.command("/actions","POST",{actions:[{
-                type:"pointer",id:"sync-touch",parameters:{pointerType:"touch"},
-                actions:[
-                    {type:"pointerMove",origin:"viewport",x,y,duration:0},
-                    {type:"pointerDown",button:0},
-                    {type:"pause",duration:60},
-                    {type:"pointerUp",button:0}
-                ]
-            }]});
-            await waitFor("native click on " + selector,() => this.js(
-                'return window.simSafariTouch.some(e=>e.type==="click");'
-            ),4_000);
-        } finally {
-            await this.command("/actions","DELETE");
-            events=await this.js("window.simSafariObservers.abort();return window.simSafariTouch;");
-            const clicks=events.filter(event=>event.type==="click");
-            const activation=clicks.length===1 && clicks[0].hit && clicks[0].trusted ? "trusted" : null;
-            report.interactions.push({selector,method:"WebDriver touch",target,previousSelection,events,activation});
-        }
-        assert.deepEqual(events.filter(e=>e.type==="click"),[{type:"click",trusted:true,hit:true}]);
-        for (const type of ["touchstart","touchend"]) {
-            assert.ok(events.some(e=>e.type===type && e.trusted && e.hit),"Missing native " + type + " on " + selector);
-        }
     }
 
     async domClick(selector, reason, verifyHitTarget = false) {
@@ -1368,20 +1298,6 @@ async function acceptLocal(safari, preview, server) {
             sequel:sequel.anilistId, publicationRevision:publication.revision, taiwanVolume:publication.volume };
     });
 
-    // Exercise the native controls on the live page, before navigating away
-    // or stopping the origin. A failed tap must still fail the full run.
-    let syncFailure;
-    if (releaseNumber >= 45) {
-        try {
-            await check("Open cloud sync from Data Management, tap once and cancel first sync",
-                () => acceptSyncEntry(safari));
-        } catch (error) {
-            syncFailure=error;
-            await screenshot(safari,"sync-entry-failure");
-        } finally {
-            await safari.js('localStorage.removeItem("sb-mobile-sync-auth-token");');
-        }
-    }
     if (checkStudio) await check("My Library retains saved items, editions and guides on online reload",async () => {
         await safari.navigate("about:blank");
         await safari.navigate(origin + appPath);
@@ -1423,79 +1339,18 @@ async function acceptLocal(safari, preview, server) {
             ...(checkNovelPublication ? { novelPublishedVolumesRetained:true } : {}),
             ...(checkStudio ? { librarySequelPublicationAndSavedItemRetained:true, novelCenterEditionAndGuideRetained:true, libraryCollectionUnchanged:true } : {}) };
     });
-    if (syncFailure) throw syncFailure;
-}
-
-// The isolated server never ships production sync credentials. Use the actual
-// bundled client with a loopback-only in-page replay; reject every non-read operation.
-async function acceptSyncEntry(safari) {
-    const destination = '[data-v11-go-to="sync"]';
-    const button = '[data-sync="sync"]';
-    const status = '#v11-sync-status';
-    const before = await storage(safari);
-    const mediaBefore = await studioCollection(safari);
-    const restorePoints = () => safari.asyncJs(async keys => {
-        const result = [];
-        for (const key of keys) {
-            const record = await window.animeStorageVault.get(key);
-            if (record == null) throw Error("Missing restore point");
-            const body = new TextEncoder().encode(JSON.stringify(record));
-            result.push(Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",body))));
-        }
-        return result;
-    },before.keys);
-    const pointsBefore = await restorePoints();
-    const openData = async () => {
-        await safari.clickWhenStable(nav("data"));
-        await waitFor("active Data Management and visible sync link", () => safari.js(`
-            return document.querySelector(arguments[0])?.getAttribute("aria-current") === "page" &&
-                document.querySelector(arguments[1])?.getClientRects().length > 0;
-        `,nav("data"),destination));
-    };
-    await openData();
-    await safari.clickWhenStable(destination);
-    await waitFor("unconfigured sync status", () => safari.js(`
-        return document.querySelector("#v11-sync-status")?.innerText.includes("尚未設定雲端同步")
-            && document.querySelector("#v11-sync-controls").getClientRects().length > 0;
-    `));
-    await openData();
-    await safari.js("(" + installSyncProbe.toString() + ")();");
-    await safari.clickWhenStable(destination);
-    await waitFor("visible sync action after account verification",() => safari.js(`
-        const b=document.querySelector(arguments[0]);
-        if (!b || b.disabled || b.textContent!=="立即同步") return false;
-        const rect=b.getBoundingClientRect();
-        return rect.height>=44 && rect.bottom<=innerHeight &&
-            b.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2));
-    `,button));
-    await safari.clickWhenStable(button);
-    await waitFor("pending sync and nearby feedback",() => safari.js(`
-        const b=document.querySelector(arguments[0]);
-        const notice=document.querySelector(arguments[1]);
-        return window.simSyncProbe.reads===1 && b.disabled && b.innerText.includes("同步中")
-            && notice.innerText.includes("正在核對") && notice.getBoundingClientRect().top >=
-                document.querySelector(".v11-nav").getBoundingClientRect().bottom - 1;
-    `,button,status));
-    await screenshot(safari,"06-sync-busy");
-    await safari.js("window.simSyncProbe.resolve();");
-    await waitFor("first-upload cancellation and enabled retry",() => safari.js(`
-        return document.querySelector(arguments[1]).innerText.includes("已取消首次同步")
-            && !document.querySelector(arguments[0]).disabled;
-    `,button,status));
-    const stats=await safari.js(`
-        const {reads,unexpected,confirmations,taps,trusted} = window.simSyncProbe;
-        return {reads,unexpected,confirmations,taps,trusted};
-    `);
-    const {trusted,...counts} = stats;
-    assert.deepEqual(counts,{reads:1,unexpected:0,confirmations:1,taps:1});
-    assert.equal(trusted,1);
-    assert.deepEqual(await storage(safari),before);
-    assert.deepEqual(await studioCollection(safari),mediaBefore);
-    assert.deepEqual(await restorePoints(),pointsBefore);
-    assert.equal(await safari.asyncJs(async () => Boolean(await window.animeStorageVault.get("sync:local-library-v1"))),false);
-    await screenshot(safari,"07-sync-cancelled");
-    return {...stats,account:"isolated SDK replay",unconfiguredVisible:true,inFlightVisible:true,
-        unchanged:true,restorePointsVerified:pointsBefore.length,unbound:true};
+    if (releaseNumber >= 45) {
+        // The next stage opens normal Safari on the same simulator. Copy the
+        // test library and the actual restore records, never a fresh empty set.
+        const after=await storage(safari);
+        assert.deepEqual(after,updated);
+        assert.equal(after.keys.length,3);
+        const media=await studioCollection(safari);
+        if (checkStudio) assert.deepEqual(media,studioBaseline);
+        const points=await safari.asyncJs(async keys=>JSON.stringify(await Promise.all(
+            keys.map(async key=>[key,await window.animeStorageVault.get(key)]))),after.keys);
+        return {revision,release,data:[after.raw,after.history,...media],points:JSON.parse(points)};
+    }
 }
 
 async function startSafariDriver() {
@@ -1630,7 +1485,19 @@ async function main() {
                 await check(label,() =>
                     acceptMangaInCleanPreview(session.safari,preview));
             }
-            await acceptLocal(session.safari,preview,server);
+            const seed = await acceptLocal(session.safari,preview,server);
+            if (seed) {
+                // Do not drive a Safari window protected by a WebDriver session.
+                await session.safari.command("","DELETE");
+                session.driver.kill("SIGKILL");
+                session = null;
+                await server.stop();
+                await check("Open cloud sync from Data Management, tap once and cancel first sync", async () => {
+                    const result = await runNativeSync(preview,previewWorktree,seed,report.simulator.udid,evidence);
+                    report.interactions.push(...result.interactions);
+                    return result.details;
+                });
+            }
         } else {
             await check("Separately deployed v7 HTTPS preview and matching shell integrity",async () => {
                 const deployed = await openPreview(session.safari,hosted,hostedV7,hostedRelease);
