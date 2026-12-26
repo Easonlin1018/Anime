@@ -130,65 +130,74 @@ class Safari {
         await this.domClick(selector,"no WebDriver click reached control after three attempts");
     }
 
-    // Use the iOS driver's element click, which produced trusted events in this
-    // session. Acknowledged mouse actions alone did not dispatch a touch/click.
-    // Recheck the hit area after scroll restoration. Never fall back to JS here.
+    // Use a fresh, explicitly released touch source. A WebDriver success
+    // response is not evidence that MobileSafari actually activated the button.
     async clickWhenStable(selector) {
-        let delivered = null;
-        for (let attempt = 1; attempt <= 3; attempt++) {
-            let previous;
-            const target = await waitFor("stable hit target " + selector, async () => {
-                const sample = await this.js(`
-                    const node = document.querySelector(arguments[0]);
-                    if (document.querySelector("dialog[open]")) throw Error("Unexpected open dialog");
-                    if (!node || node.disabled || !node.getClientRects().length) return null;
-                    const rect = node.getBoundingClientRect();
-                    const x = Math.floor(rect.left + rect.width/2);
-                    const y = Math.floor(rect.top + rect.height/2);
-                    if (!node.contains(document.elementFromPoint(x,y))) {
-                        node.scrollIntoView({block:"center",behavior:"instant"});
-                        return null;
-                    }
-                    return [x, y, scrollY, window.visualViewport?.offsetTop, window.visualViewport?.height];
-                `,selector);
-                const stable = sample && JSON.stringify(previous) === JSON.stringify(sample);
-                previous = sample;
-                return stable && sample;
-            },8_000);
-            const element = await this.element(selector);
-            const [x,y] = target;
-            // Keep the original listener across attempts. A late or wrong click
-            // must be observed before deciding whether to send another command.
-            delivered = await this.js(`
-                const [selector,x,y,attempt] = arguments;
-                const node = document.querySelector(selector);
-                if (attempt > 1 && window.simSafariHit) return window.simSafariHit;
-                if (!node?.contains(document.elementFromPoint(x,y)) || node.disabled)
-                    throw Error("Target moved before tap: " + selector);
-                if (attempt === 1) {
-                    window.simSafariHit = null;
-                    document.addEventListener("click", event => {
-                        window.simSafariHit = node.contains(event.target)
-                            ? event.isTrusted ? "trusted" : "untrusted"
-                            : "miss";
-                    },{once:true,capture:true});
+        await this.command("/actions","DELETE");
+        const previousSelection = await this.js(`
+            const selection = window.getSelection();
+            const selected = Boolean(selection && !selection.isCollapsed);
+            if (selected) selection.removeAllRanges();
+            return selected;
+        `);
+        let previous;
+        const target = await waitFor("stable hit target " + selector, async () => {
+            const sample = await this.js(`
+                const node = document.querySelector(arguments[0]);
+                if (document.querySelector("dialog[open]")) throw Error("Unexpected open dialog");
+                if (!node || node.disabled || !node.getClientRects().length) return null;
+                const rect = node.getBoundingClientRect();
+                const x = Math.floor(rect.left + rect.width/2);
+                const y = Math.floor(rect.top + rect.height/2);
+                if (!node.contains(document.elementFromPoint(x,y))) {
+                    node.scrollIntoView({block:"center",behavior:"instant"});
+                    return null;
                 }
-                return window.simSafariHit;
-            `,selector,x,y,attempt);
-            if (!delivered) {
-                await this.command(element + "/click","POST",{});
-                for (let poll = 0; poll < 12 && !delivered; poll++) {
-                    await delay(125);
-                    delivered = await this.js("return window.simSafariHit;");
-                }
+                return [x, y, scrollY, window.visualViewport?.offsetTop, window.visualViewport?.height];
+            `,selector);
+            const stable = sample && JSON.stringify(previous) === JSON.stringify(sample);
+            previous = sample;
+            return stable && sample;
+        },8_000);
+        const [x,y] = target;
+        await this.js(`
+            const [selector,x,y] = arguments;
+            const node = document.querySelector(selector);
+            if (!node?.contains(document.elementFromPoint(x,y)) || node.disabled)
+                throw Error("Target moved before tap: " + selector);
+            const events = window.simSafariTouch = [];
+            const signal = (window.simSafariObservers = new AbortController()).signal;
+            for (const type of ["pointerdown","pointerup","pointercancel","touchstart","touchend","touchcancel","click"]) {
+                document.addEventListener(type,event=>{
+                    events.push({type, trusted:event.isTrusted, hit:node.contains(event.target)});
+                },{passive:true,capture:true,signal});
             }
-            report.interactions.push({ selector, method:"WebDriver element click", target, activation:delivered, attempt });
-            if (delivered) {
-                assert.equal(delivered,"trusted","Expected a native click on " + selector);
-                return;
-            }
+        `,selector,x,y);
+        let events;
+        try {
+            await this.command("/actions","POST",{actions:[{
+                type:"pointer",id:"sync-touch",parameters:{pointerType:"touch"},
+                actions:[
+                    {type:"pointerMove",origin:"viewport",x,y,duration:0},
+                    {type:"pointerDown",button:0},
+                    {type:"pause",duration:60},
+                    {type:"pointerUp",button:0}
+                ]
+            }]});
+            await waitFor("native click on " + selector,() => this.js(
+                'return window.simSafariTouch.some(e=>e.type==="click");'
+            ),4_000);
+        } finally {
+            await this.command("/actions","DELETE");
+            events=await this.js("window.simSafariObservers.abort();return window.simSafariTouch;");
+            const clicks=events.filter(event=>event.type==="click");
+            const activation=clicks.length===1 && clicks[0].hit && clicks[0].trusted ? "trusted" : null;
+            report.interactions.push({selector,method:"WebDriver touch",target,previousSelection,events,activation});
         }
-        throw Error("WebDriver sent no click to " + selector);
+        assert.deepEqual(events.filter(e=>e.type==="click"),[{type:"click",trusted:true,hit:true}]);
+        for (const type of ["touchstart","touchend"]) {
+            assert.ok(events.some(e=>e.type===type && e.trusted && e.hit),"Missing native " + type + " on " + selector);
+        }
     }
 
     async domClick(selector, reason, verifyHitTarget = false) {
