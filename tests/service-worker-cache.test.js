@@ -65,6 +65,7 @@ function runtime(options = {}) {
         URL, Request, Response, Headers, Promise, DOMException, TextDecoder, TextEncoder, crypto:webcrypto, caches, fetch, console:{ warn:() => {} },
         self:{ location:{ href:base + "sw.js?v=currently-watching-1", origin:new URL(base).origin },
             addEventListener:(name, handler) => listeners.set(name, handler),
+            registration:options.registration,
             skipWaiting:async () => { trace.skips++; },
             clients:{ claim:async () => { trace.claims++; },
                 matchAll:async filters => filters.includeUncontrolled
@@ -102,6 +103,106 @@ function runtime(options = {}) {
         }
     };
 }
+
+async function requestRoom(run,source) {
+    let response;
+    await run.dispatch("message", { source, data:{type:"OPEN_LIBRARY_ENTRY"},
+        ports:[{postMessage:value=>{ response=value; }}] });
+    return response;
+}
+
+test("only a verified waiting worker can finish the standalone network entry's upgrade",async()=>{
+    const source = {type:"window",id:"entry",url:absolute("library/"),frameType:"top-level"};
+    const registration = {waiting:null};
+    const run = runtime({registration,uncontrolled:[source]});
+    await run.dispatch("install");
+    assert.equal(await requestRoom(run,source),"unavailable");
+    registration.waiting = {state:"installing"};
+    assert.equal(await requestRoom(run,source),"unavailable");
+    registration.waiting.state = "installed";
+    const [name] = run.shells();
+    const key = absolute(release+"library-sync.js");
+    const rows = run.stores.get(name), original = rows.get(key);
+    rows.set(key,{...original,body:"wrong release"});
+    assert.equal(await requestRoom(run,source),"unavailable");
+    assert.equal(run.trace.skips,0);
+    rows.set(key,original);
+    assert.equal(await requestRoom(run,source),"activating");
+    assert.equal(run.trace.skips,1);
+    assert.equal(run.trace.claims,0);
+    assert.deepEqual(run.trace.storage,[]);
+    assert.deepEqual(run.storedUserData,run.originalUserData);
+});
+
+test("the room entry never takes over a second tab, editor or older app in the same scope",async()=>{
+    const source = {type:"window",id:"entry",url:absolute("library/index.html"),frameType:"top-level"};
+    const registration = {waiting:{state:"installed"}};
+    const run = runtime({registration,uncontrolled:[source]});
+    await run.dispatch("install");
+    for (const file of ["", "index.html#edit","library/","data/","releases/old/"]) {
+        const second = {type:"window",id:"other",url:absolute(file),frameType:"top-level"};
+        run.options.uncontrolled = [source,second];
+        assert.equal(await requestRoom(run,source),"other-page",file);
+    }
+    assert.equal(run.trace.skips,0);
+    run.options.uncontrolled = [source,{id:"elsewhere",url:absolute("../Other/")}];
+    assert.equal(await requestRoom(run,source),"activating");
+    assert.equal(run.trace.skips,1);
+    assert.equal(run.trace.claims,0);
+    assert.deepEqual(run.trace.storage,[]);
+});
+
+test("a missing, changed, unrelated or framed client cannot request an early library upgrade",async()=>{
+    const source = {type:"window",id:"entry",url:absolute("library/"),frameType:"top-level"};
+    const run = runtime({registration:{waiting:{state:"installed"}},uncontrolled:[source]});
+    await run.dispatch("install");
+    for (const other of [null,{}, {...source,id:""}, {...source,type:"worker"}, {...source,frameType:"nested"},
+        {...source,url:absolute("")}, {...source,url:absolute("library/private")},
+        {...source,url:"https://other.example/Anime/library/"}, {...source,id:"closed"}]) {
+        assert.equal(await requestRoom(run,other),"unavailable");
+    }
+    run.options.uncontrolled = [{...source,url:absolute("index.html")}];
+    assert.equal(await requestRoom(run,source),"unavailable");
+    assert.equal(run.trace.skips,0);
+    assert.equal(run.trace.claims,0);
+    assert.deepEqual(run.trace.storage,[]);
+});
+
+test("the library launcher checks an old registration even when this navigation has no controller",async()=>{
+    const {MessageChannel} = require("node:worker_threads");
+    const html = fs.readFileSync(path.join(root,"library/index.html"),"utf8");
+    const script = html.match(/<script>([\s\S]*?)<\/script>/u)[1];
+    const notice = {}, retry = { addEventListener(name,fn) { this[name]=fn; } };
+    const routes = [];
+    const registration = { scope:base,active:{scriptURL:absolute("sw.js?v=old")},update:async()=>{} };
+    const worker = {
+        scriptURL:absolute("sw.js?v=old"),state:"installed",
+        postMessage(data,[port]) {
+            if (data.type === "OPEN_LIBRARY_ENTRY") {
+                if (!allowed) return port.postMessage("other-page");
+                registration.waiting=null;
+                registration.active=worker;
+                worker.state="activated";
+                return port.postMessage("activating");
+            }
+            port.postMessage({verified:true,libraryEntry:true});
+        }
+    };
+    let allowed=false;
+    registration.waiting=worker;
+    await vm.runInNewContext(script,{
+        document:{querySelector:name=>name==="button"?retry:notice},
+        navigator:{serviceWorker:{controller:null,getRegistration:async()=>registration}},
+        location:{href:absolute("library/"),replace:url=>routes.push(url.href)},
+        URL,MessageChannel,setTimeout,clearTimeout,AbortController
+    });
+    assert.equal(retry.hidden,false);
+    assert.match(notice.textContent,/請先儲存並關閉/u);
+    assert.deepEqual(routes,[]);
+    allowed=true;
+    await retry.click();
+    assert.deepEqual(routes,[absolute("library/")]);
+});
 
 test("the root bootstrap starts only the current immutable release", () => {
     const run = runtime();

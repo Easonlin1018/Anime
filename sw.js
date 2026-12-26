@@ -147,10 +147,39 @@ async function getActiveShellAudit() {
         };
     }));
     const verified = assets.every(asset => asset.sha256 === asset.expectedSha256);
-    return { release:SHELL_RELEASE, cacheVersion:CACHE_VERSION, verified, cacheNames:await caches.keys(), assets };
+    return { release:SHELL_RELEASE, cacheVersion:CACHE_VERSION, verified, libraryEntry:true, cacheNames:await caches.keys(), assets };
+}
+
+// The v45 worker does not recognize /library/. It gives this static, data-free
+// entry to the network but would serve its old home page on a redirect. Only
+// the entry by itself may finish this upgrade. Never claim another tab.
+async function activateForLibraryEntry(sender) {
+    const entry = client => {
+        if (client?.type !== "window" || !client.id || client.frameType !== "top-level") return false;
+        const url = new URL(client.url);
+        return url.origin === APP_SCOPE.origin &&
+            ["library/","library/index.html"].some(file => url.pathname === new URL(appUrl(file)).pathname);
+    };
+    if (!entry(sender) || self.registration.waiting?.state !== "installed") return "unavailable";
+    if (!(await getActiveShellAudit()).verified) return "unavailable";
+    const windows = await self.clients.matchAll({type:"window", includeUncontrolled:true});
+    if (!windows.some(client => client.id === sender.id && entry(client))) return "unavailable";
+    if (windows.some(client => {
+        const url = new URL(client.url);
+        return client.id !== sender.id && url.origin === APP_SCOPE.origin && url.pathname.startsWith(APP_SCOPE.pathname);
+    })) return "other-page";
+    if (self.registration.waiting?.state !== "installed") return "unavailable";
+    await self.skipWaiting();
+    return "activating";
 }
 
 self.addEventListener("message", event => {
+    if (event.data?.type === "OPEN_LIBRARY_ENTRY" && event.ports?.[0]) {
+        const port = event.ports[0];
+        event.waitUntil(activateForLibraryEntry(event.source).then(state => port.postMessage(state),
+            () => port.postMessage("unavailable")));
+        return;
+    }
     if (event.data?.type === "GET_ACTIVE_SHELL_AUDIT" && event.ports?.[0]) {
         const port = event.ports[0];
         event.waitUntil(getActiveShellAudit().then(report => port.postMessage(report),

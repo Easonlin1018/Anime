@@ -75,6 +75,7 @@ const previousWorkers = new Map([...predecessors].map(([version,sha])=>[version,
 const rollbackReleases = new Set([previousStudioRelease,previousAuthRelease]);
 const previousEntries = new Map([...rollbackReleases].map(version=>[version,sourceAt(predecessors.get(version),"index.html")]));
 const root = Object.fromEntries(rootFiles.map(file => [file,fs.readFileSync(path.join(repo,file))]));
+const libraryEntry = fs.readFileSync(path.join(repo,"library/index.html"));
 const legacyRoot = Object.fromEntries(rootFiles.map(file => [file,legacySource(file)]));
 const immutable = Object.fromEntries(releaseFiles.map(file => [file,Buffer.from(
     fs.readFileSync(path.join(repo,release,file),"utf8").replace(/^\uFEFF/u,"").replace(/\r\n/g,"\n"))]));
@@ -92,7 +93,7 @@ for (const file of rootFiles.filter(name => name !== "index.html")) {
     assert.equal(canonicalDigest(root[file]), canonicalDigest(legacyRoot[file]), file + " legacy compatibility");
 }
 const report = {engine,legacySha,isolation:"loopback synthetic records, temp browser contexts, no external API or profiles",
-    sourceSha256:Object.fromEntries([["sw.js",worker],...Object.entries(root),...Object.entries(immutable).map(([file,value])=>[release+file,value])]
+    sourceSha256:Object.fromEntries([["sw.js",worker],["library/index.html",libraryEntry],...Object.entries(root),...Object.entries(immutable).map(([file,value])=>[release+file,value])]
         .map(([file,body]) => [file,digest(body)])),cases:[]};
 const trace = [];
 const events = {meta:{fetchStatus:"success",updatedAt:"2026-11-01T00:00:00Z"},events:[],archive:[],synthetic:"legacy offline event cache"};
@@ -124,6 +125,7 @@ const server = http.createServer((req,res) => {
         return respond(res,200,file,source);
     }
     if (file === "index.html" && previousEntries.has(phase)) return respond(res,200,file,previousEntries.get(phase));
+    if (phase === "next" && (file === "library/" || file === "library/index.html")) return respond(res,200,"index.html",libraryEntry);
     if (root[file]) return respond(res,200,file,phase === "legacy" ? legacyRoot[file] : root[file]);
     if (file === "sync-config.js" && useSyntheticAuth) return respond(res,200,file,
         "window.ANIME_SYNC_CONFIG = " + JSON.stringify({supabaseUrl:syntheticAuthHost,anonKey:"synthetic-browser-test"}));
@@ -566,16 +568,8 @@ async function rollbackAndReopen(context,page,previous,fixture,baseline,bookmark
         libraryBookmarkCount:saved.data.books.bookmarks.length,otpEntryAvailable:true,authRequests:0};
 }
 
-async function upgradeFrom(context,previous) {
+async function startPreviousTab(context,previous,fixture) {
     phase = previous;
-    const rollback = rollbackReleases.has(previous);
-    useSyntheticAuth = rollback;
-    const authRequests = [];
-    if (rollback) context.on("request",request=>{
-        if (new URL(request.url()).origin === syntheticAuthHost) authRequests.push(request.url());
-    });
-    const fixture = previous === previousLibraryRelease || rollback ? libraryUpgradeFixture(previous) : null;
-    const bookmarks = [];
     const starter = await context.newPage();
     await starter.goto(origin + "/__probe");
     if (fixture) await starter.evaluate(storage=>{
@@ -593,6 +587,89 @@ async function upgradeFrom(context,previous) {
     await prior.goto(app());
     await assertShell(prior,previous);
     assert.equal(await getCache(prior),"anime-tracker-v11-" + previous);
+    return prior;
+}
+
+async function assertLibraryEntry(page,url,fixture,before,privateBefore) {
+    const studio = page.locator("#library-studio");
+    await until(async()=> page.url() !== url || await studio.getByRole("heading",{name:"我的書房",exact:true}).isVisible(),
+        "the dedicated URL opens the library without another action");
+    assert.equal(page.url(),url,"the library entry must not redirect to the old main site");
+    assert.equal(await page.locator('meta[name="anime-shell-release"]').getAttribute("content"),version);
+    await until(async()=>await getCache(page) === currentCache,"new worker controls the dedicated library page");
+    await assertVerifiedAssets(page,version);
+    await studio.locator('[data-tab="works"]').click();
+    await studio.locator("[data-library-cards]").getByText(fixture.novelTitle,{exact:true}).waitFor({state:"visible"});
+    await assertLibraryUpgradeData(page,fixture,before);
+    assert.deepEqual(await studioRecord(page),privateBefore,"opening the library leaves the private store unchanged");
+}
+
+async function upgradeAtLibraryEntry(context,{keepPreviousOpen=false,interrupted=false}={}) {
+    const fixture = libraryUpgradeFixture(previousAuthRelease);
+    const prior = await startPreviousTab(context,previousAuthRelease,fixture);
+    await assertVerifiedAssets(prior,previousAuthRelease);
+    const before = await assertLibraryUpgradeData(prior,fixture);
+    const privateBefore = await studioRecord(prior);
+    const previousURL = prior.url();
+    let oldNavigations = 0;
+    prior.on("framenavigated",frame=>{ if (frame === prior.mainFrame()) oldNavigations++; });
+    if (!keepPreviousOpen) await prior.close();
+    phase = "next";
+    if (interrupted) fault = "missing";
+    const url = app() + "library/";
+    const entry = await context.newPage();
+    await entry.goto(url,{waitUntil:"domcontentloaded"});
+    if (interrupted) {
+        const retry = entry.getByRole("button",{name:"重試",exact:true});
+        await retry.waitFor({state:"visible",timeout:20000});
+        assert.equal(entry.url(),url);
+        assert.ok(await entry.getByRole("status").filter({hasText:/確認網路連線/u}).isVisible());
+        assert.equal(await entry.locator(".v11-nav,#library-studio").count(),0);
+        assert.deepEqual(await entry.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),
+            Object.keys(fixture.storage)),before);
+        await assertVerifiedAssets(entry,previousAuthRelease);
+        fault = "";
+        await retry.click();
+    }
+    if (keepPreviousOpen) {
+        const notice = entry.getByText(/請先儲存並關閉/u);
+        await until(async()=>entry.url() !== url || await notice.isVisible(),"library entry shows the older tab must be closed");
+        assert.equal(entry.url(),url,"the blocked library entry must not redirect to the old main site");
+        assert.ok(await notice.isVisible(),"the blocked entry displays an instruction to close the old tab");
+        const retry = entry.getByRole("button",{name:"重試",exact:true});
+        await retry.waitFor({state:"visible"});
+        assert.equal(await entry.locator("#library-studio:visible").count(),0);
+        assert.equal(prior.url(),previousURL);
+        assert.equal(oldNavigations,0,"the older tab never navigated");
+        assert.equal(await getCache(prior),"anime-tracker-v11-" + previousAuthRelease);
+        await assertVerifiedAssets(prior,previousAuthRelease);
+        await assertLibraryUpgradeData(prior,fixture,before);
+        assert.deepEqual(await studioRecord(prior),privateBefore);
+        await prior.close();
+        await retry.click();
+    }
+    await assertLibraryEntry(entry,url,fixture,before,privateBefore);
+    await entry.close();
+    offline = true;
+    await context.setOffline(true);
+    const reopened = await context.newPage();
+    await reopened.goto(url,{waitUntil:"domcontentloaded"});
+    assert.equal(await reopened.evaluate(()=>navigator.onLine),false);
+    await assertLibraryEntry(reopened,url,fixture,before,privateBefore);
+    return {previousRelease:previousAuthRelease,currentRelease:version,libraryPath:"/Anime/library/",
+        priorTabKeptOpen:keepPreviousOpen,interrupted,offlineReopen:true,verifiedAssets:true,storageIdentical:true};
+}
+
+async function upgradeFrom(context,previous) {
+    const rollback = rollbackReleases.has(previous);
+    useSyntheticAuth = rollback;
+    const authRequests = [];
+    if (rollback) context.on("request",request=>{
+        if (new URL(request.url()).origin === syntheticAuthHost) authRequests.push(request.url());
+    });
+    const fixture = previous === previousLibraryRelease || rollback ? libraryUpgradeFixture(previous) : null;
+    const bookmarks = [];
+    const prior = await startPreviousTab(context,previous,fixture);
     const before = await snapshot(prior);
     const libraryBefore = fixture && await assertLibraryUpgradeData(prior,fixture);
     let privateBefore;
@@ -687,6 +764,10 @@ async function run(name,scenario,seedLegacyFixture = true) {
         await run("Direct " + previous + " to " + version + " upgrade preserves offline data on interrupted install",
             context=>upgradeFrom(context,previous),previous !== previousLibraryRelease && !rollbackReleases.has(previous));
     }
+    await run("v45 visitors enter the verified v46 library URL directly and reopen offline",context=>upgradeAtLibraryEntry(context),false);
+    await run("v45 open tab blocks the v46 library entry until closed, then Retry opens offline-ready",context=>upgradeAtLibraryEntry(context,{keepPreviousOpen:true}),false);
+    await run("v45 library entry preserves the previous installation during an interrupted download and retries",
+        context=>upgradeAtLibraryEntry(context,{interrupted:true}),false);
 })().catch(error=>{ report.environmentError = error.stack; }).finally(async()=>{
     await browser?.close().catch(()=>{});
     server.closeAllConnections();

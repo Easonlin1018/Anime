@@ -470,7 +470,7 @@ final class HomeScreenTests: XCTestCase {
     }
 
     @MainActor
-    private func waitBeforeReadingWebView(_ screenshot: String) async throws {
+    private func waitBeforeReadingWebView(_ screenshot: String) async throws -> Bool {
         let start = ProcessInfo.processInfo.systemUptime
         var frames = 0
         repeat {
@@ -478,7 +478,7 @@ final class HomeScreenTests: XCTestCase {
             if frames == 2 {
                 print("ANIME_QA_PAINTED \(screenshot) seconds=\(ProcessInfo.processInfo.systemUptime - start)")
                 attach("\(screenshot)-painted")
-                return
+                return true
             }
             try await Task.sleep(nanoseconds: 1_500_000_000)
         } while ProcessInfo.processInfo.systemUptime - start < 75
@@ -486,6 +486,25 @@ final class HomeScreenTests: XCTestCase {
         // and let the normal standalone, shell and control checks decide.
         print("ANIME_QA_PAINT_NOT_OBSERVED \(screenshot)")
         attach("\(screenshot)-before-content-check")
+        return false
+    }
+
+    @MainActor
+    private func requestStandaloneAccessibility(in installedApp: XCUIApplication, stage: String) {
+        guard installedApp.state == .runningForeground, installedApp.windows.count == 1 else { return }
+        let window = installedApp.windows.firstMatch
+        let frame = window.frame
+        guard window.exists, !frame.isEmpty,
+            !window.webViews.firstMatch.waitForExistence(timeout: 3),
+            installedApp.state == .runningForeground,
+            window.exists, window.frame == frame else { return }
+        // A painted iOS Web App can expose only its native window and no
+        // remote WebView in AX. Nudge that same foreground surface once.
+        // An upward drag cannot pull to refresh, and no control is tapped.
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82))
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.74))
+        start.press(forDuration: 0.08, thenDragTo: end)
+        print("ANIME_QA_STANDALONE_AX_REQUESTED \(stage)")
     }
 
     @MainActor
@@ -506,7 +525,10 @@ final class HomeScreenTests: XCTestCase {
                     let elapsed = ProcessInfo.processInfo.systemUptime - started
                     print("ANIME_QA_FOREGROUND \(windowScreenshot) seconds=\(elapsed)")
                     attach(windowScreenshot)
-                    try await waitBeforeReadingWebView(windowScreenshot)
+                    let painted = try await waitBeforeReadingWebView(windowScreenshot)
+                    if maxLaunches == 1, painted, let installedApp = candidates.first {
+                        requestStandaloneAccessibility(in: installedApp, stage: windowScreenshot)
+                    }
                     return
                 }
                 if maxLaunches == 1 && !recordedDelay && ProcessInfo.processInfo.systemUptime - started >= 12 {
