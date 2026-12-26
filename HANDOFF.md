@@ -1,5 +1,13 @@
 # Anime Tracker 開發交接
 
+## 目前候選 · 我的書房、專屬網址與書房同步（PR #49 草稿）
+
+獨立書房入口沿用主站收藏與原有帳號，另外選擇同步藏書、支出、缺冊目標和閱讀書籤。 候選 `6e857d16027e06fb6ada8d3eb9e141baac09d090`。正式站仍為 v45。
+
+Node 843/843，Windows 和 GitHub 各 660/660，Edge 升級 50/50。Sentinel、Scout 與 Palette 已複驗。候選 iPhone 模擬器 Safari、主畫面安裝及離線重開待同版驗收。正式資料庫與正式網站未更新，實體 iPhone 和真實信箱登入遠端書房待驗。 參見 [當前驗收索引](qa/handoff-state.json)。
+
+## 歷史交接
+
 ## v46 我的書房與驗證碼登入（PR #49 草稿）
 
 [PR #49](https://github.com/Easonlin1018/Anime/pull/49) 接續原有書房功能及已發布的 [PR #50](https://github.com/Easonlin1018/Anime/pull/50)。[正式站](https://easonlin1018.github.io/Anime/) 仍為 v45，最近核對的 [Pages 部署](https://github.com/Easonlin1018/Anime/actions/runs/51905460083) 與 v45 發布時只相差活動檔。舊版驗收分別留在下方。PR #45 維持獨立。
