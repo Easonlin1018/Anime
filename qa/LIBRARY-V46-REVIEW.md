@@ -1,5 +1,7 @@
 # PR #49 我的書房與主畫面登入驗收
 
+> 歷史驗收，僅限本頁原有提交。獨立書房入口與書房同步見 [新版書房驗收](LIBRARY-V46-CLOUD.md)。
+
 產品 [`eb8674600f196ac6bed621e721bbec4fdd116590`](https://github.com/Easonlin1018/Anime/commit/eb8674600f196ac6bed621e721bbec4fdd116590)。Sentinel、Scout、Palette 複驗通過。完整 Web、iPhone 模擬器 Safari 與主畫面都通過。 [正式站](https://easonlin1018.github.io/Anime/) 維持 v45。
 
 ## 同版驗收

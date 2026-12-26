@@ -1,14 +1,23 @@
 # Anime Tracker 開發交接
 
-## 目前候選 · 我的書房、專屬網址與書房同步（PR #49 草稿）
+## v46 主站書房與跨裝置同步（PR #49 發布驗收）
 
-獨立書房入口沿用主站收藏與原有帳號，另外選擇同步藏書、支出、缺冊目標和閱讀書籤。 候選 `6e857d16027e06fb6ada8d3eb9e141baac09d090`。正式站仍為 v45。
+[PR #49](https://github.com/Easonlin1018/Anime/pull/49) 接續前輪書房與 v45 的登入機制。[正式站](https://easonlin1018.github.io/Anime/) 合併前核對版本 v45，[Pages](https://github.com/Easonlin1018/Anime/actions/runs/51905460083) 來源 `658257e9d384ae9aef99028773ea863235cf82c3`，16 份線上檔案相符。[交接索引](qa/handoff-state.json) 區分正式版本、候選與前輪驗收。
 
-Node 843/843，Windows 和 GitHub 各 660/660，Edge 升級 50/50。Sentinel、Scout 與 Palette 已複驗。候選 iPhone 模擬器 Safari、主畫面安裝及離線重開待同版驗收。正式資料庫與正式網站未更新，實體 iPhone 和真實信箱登入遠端書房待驗。 參見 [當前驗收索引](qa/handoff-state.json)。
+從原 App 按「我的書房」，或於部署後造訪 `/Anime/library/`。主站收藏和進度直接沿用。從書房標題下「設定書房同步」登入並確認，兩端各開啟一次。藏書、金額、日期、缺冊目標與書籤另行核對。原主收藏同步與兩種備份仍在。詳見 [使用及部署說明](SYNC_SETUP.md)。
 
-## 歷史交接
+產品 [`535594e624a6b85deb5349c51ba75e30bec5e662`](https://github.com/Easonlin1018/Anime/commit/535594e624a6b85deb5349c51ba75e30bec5e662)。書房同步加測 [`7d16f00bff8dbbf3c48795d6675d004e2b5d125c`](https://github.com/Easonlin1018/Anime/commit/7d16f00bff8dbbf3c48795d6675d004e2b5d125c) 在四個瀏覽器設定通過 24/24。Sentinel、Scout 與 Palette 已複驗，[本輪書房驗收](qa/LIBRARY-V46-CLOUD.md) 記錄各自實際操作的版本、結果及驗收工具差異。
 
-## v46 我的書房與驗證碼登入（PR #49 草稿）
+- [Node 與隔離套件](https://github.com/Easonlin1018/Anime/actions/runs/51927272461/artifacts/17903308293) 848/848。21 份產品檔案比對一致，含 17 份離線資源及書房入口。隔離預覽 298 條路徑，不含正式同步連線設定。
+- [瀏覽器及升級](https://github.com/Easonlin1018/Anime/actions/runs/51927272461/artifacts/17904477542) 664/664，Chromium、Chromium 觸控、Firefox 及手機 WebKit 各 166 項。跳過 0，重試後才通過 0。Edge 升級 54/54、設定備份 10/10、海報 5 項、容量不足與復原通過。本機 WebKit 升級另驗 53/53。
+- [iPhone 模擬器 Safari](https://github.com/Easonlin1018/Anime/actions/runs/51927272291/artifacts/17904008460) 13/13。iPhone 17，iOS 26.2。從主站冷啟動，核對 17 份檔案。書房直達、未設定同步、離線重開及回主站均通過。主收藏用隔離帳號驗證原生點按與取消。
+- [iPhone 模擬器主畫面](https://github.com/Easonlin1018/Anime/actions/runs/51927272337/artifacts/17904423548)。iPhone 17，iOS 26.2。安裝後從圖示啟動一次，確認獨立顯示與書房同步入口。停止來源服務後再次點圖示離線開啟。核對書房網址、原生點按備份及回主站、原進度仍在。
+
+隔離專案以兩個臨時識別完成資料庫驗收，兩個瀏覽器以本機 PostgreSQL、正式用戶端與測試身分驗收。正式專案新增獨立資料表，八項結構核對及三個匿名拒絕檢查通過。合併前的正式站為 v45。維護者已授權發布，正式書房資料表及存取權限已驗證。合併與 Pages 上線結果以 PR #49 的發布紀錄為準。未以真人信箱驗收遠端書房，也未驗收原 iPhone 的 Safari 與主畫面 App。PR #45 保持獨立。
+
+### 歷史交接 · 以下結論只屬於各節所列版本
+
+## 歷史 v46 我的書房與驗證碼登入（書房尚未接入雲端）
 
 [PR #49](https://github.com/Easonlin1018/Anime/pull/49) 接續原有書房功能及已發布的 [PR #50](https://github.com/Easonlin1018/Anime/pull/50)。[正式站](https://easonlin1018.github.io/Anime/) 仍為 v45，最近核對的 [Pages 部署](https://github.com/Easonlin1018/Anime/actions/runs/51905460083) 與 v45 發布時只相差活動檔。舊版驗收分別留在下方。PR #45 維持獨立。
 
