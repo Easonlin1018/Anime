@@ -1033,12 +1033,24 @@
                 ${watchRows(stored)}</section>`;
         }
 
+        // Keep large targets readable without listing thousands of volumes by default.
+        function gapSummary(numbers,complete="已集齊目標冊數") {
+            if (!numbers.length) return complete;
+            if (numbers.length<=8) return "缺 "+numbers.join("、")+" 冊";
+            return "共缺 "+numbers.length+" 冊，從第 "+numbers[0]+" 冊起";
+        }
+        function gapReport(numbers,complete) {
+            const summary = gapSummary(numbers,complete);
+            return numbers.length<=8 ? `<p>${summary}</p>` :
+                detail(summary+" · 展開冊號",`<p>缺 ${numbers.join("、")} 冊</p>`);
+        }
+
         function collectionPage(stored) {
             const rows = [...stored.copies].sort((a,b) => title(a).localeCompare(title(b),"zh-Hant") || (a.volume || 0) - (b.volume || 0));
             const ranges = stored.ranges.filter(row => !selected || row.key === selected);
             const gapReports = ranges.map(range => {
                 const numbers = missingVolumes(range,stored.copies);
-                return `<p><strong>${esc(title(range))}・${bookLabel(range)}</strong>・目標 ${range.through} 冊</p><p>${numbers.length ? `缺 ${numbers.map(n => esc(n)).join("、")} 冊` : "已集齊目標冊數"}</p>
+                return `<p><strong>${esc(title(range))}・${bookLabel(range)}</strong>・目標 ${range.through} 冊</p>${gapReport(numbers)}
                     ${recordActions("ranges",range)}`;
             }).join("");
             const sourceVolumes = new Map();
@@ -1053,10 +1065,10 @@
             const catalogGaps = [...sourceVolumes.values()].map(({group,volumes}) => {
                 const numbers = missingVolumes(group,stored.copies,volumes);
                 return `<p><strong>${regions[group.region]}・${esc(group.edition)}</strong>・依已核對的紙本書目</p>
-                    <p>${numbers.length ? `缺 ${numbers.join("、")} 冊` : "已擁有書目所列紙本冊數"}</p>`;
+                    ${gapReport(numbers,"已擁有書目所列紙本冊數")}`;
             }).join("");
             const range = editing?.type === "ranges" ? editing.record : {};
-            const rangeForm = `<form class="lib-form" data-books-form="ranges" data-books-id="${esc(range.id || "")}" data-books-key="${esc(range.key ?? selected)}">
+            const rangeForm = `<p class="lib-meta">依版別與目標冊數，比對你已收藏的實體書。</p><form class="lib-form" data-books-form="ranges" data-books-id="${esc(range.id || "")}" data-books-key="${esc(range.key ?? selected)}">
                 ${field("書名","title",range.title || selectedTitle(),'maxlength="250" required')}
                 <div class="lib-fields"><label>版本地區<select name="region">${selection(range.region || "TW")}</select></label>
                 ${field("版別","edition",range.edition || "一般版",'maxlength="100" required')}
@@ -1065,12 +1077,12 @@
             const copy = editing?.type === "copies" ? editing : null;
             return `<section class="lib-section"><header class="lib-head"><h3>我的藏書</h3><span class="lib-counter">${rows.length} 筆</span></header>
                 ${detail(copy?.record.id ? "編輯藏書" : copy?.prefilled ? "確認帶入的藏書資料" : "新增實體書或電子書",copyForm(copy?.record,copy?.prefilled),Boolean(copy))}
+                ${detail("設定缺冊目標",rangeForm,editing?.type === "ranges")}
+                ${catalogGaps || ""}${gapReports || ""}
                 ${rows.length ? `<div class="lib-grid">${rows.map(row => `<article class="lib-card"><div class="lib-row"><div class="lib-grow">
                     <h4>${esc(title(row))}</h4><p>${bookLabel(row)}・${formats[row.format]}</p><p class="lib-meta">${row.isbn ? `ISBN ${row.isbn}` : ""}
                     ${row.platform ? `・${esc(row.platform)}` : ""}${row.url ? `・${link("開啟書籍",row.url)}` : ""}</p></div></div>${recordActions("copies",row)}</article>`).join("")}</div>` : '<p class="lib-empty">還沒有記錄藏書。</p>'}
-                </section><section class="lib-section"><header class="lib-head"><h3>實體書缺冊</h3></header>
-                ${detail("設定集數目標",rangeForm,editing?.type === "ranges")}
-                ${catalogGaps || ""}${gapReports || ""}${!catalogGaps && !gapReports ? '<p class="lib-empty">設定版別與目標冊數後可查看缺冊。</p>' : ""}</section>`;
+                </section>`;
         }
 
         function spendingPage(stored) {
@@ -1307,7 +1319,9 @@
                 render();
                 if (list === "copies" && row.cents !== null) {
                     receipt("已記錄 " + money.format(row.cents / 100) + " 支出",row.purchasedOn.slice(0,7));
-                } else receipt(({copies:"已儲存藏書",bookmarks:"已儲存書籤",ranges:"已儲存缺冊目標",watches:"已儲存提醒"})[list]);
+                } else if (list === "ranges") {
+                    receipt("已儲存缺冊目標 · "+gapSummary(missingVolumes(row,state().copies)));
+                } else receipt(({copies:"已儲存藏書",bookmarks:"已儲存書籤",watches:"已儲存提醒"})[list]);
             } catch (error) {
                 if (status.isConnected) status.textContent = error.message || "儲存未完成，請稍後再試。";
             } finally { controls.forEach(control => control.disabled = false); }

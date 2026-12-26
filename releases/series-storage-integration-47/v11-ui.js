@@ -984,7 +984,10 @@ window.animeUiReady = (async function () {
             url.searchParams.delete("view");
         }
         try {
-            history[method]({ ...history.state, [NAVIGATION_HISTORY_KEY]:{ page, detail } }, "", url);
+            const entry = { ...history.state, [NAVIGATION_HISTORY_KEY]:{ page, detail } };
+            // A new visit starts at the directory. Back/Forward keep the view on the original entry.
+            if (method === "pushState" && page === "library" && state.currentPage !== "library") delete entry.libraryView;
+            history[method](entry, "", url);
         } catch { /* Browsers can temporarily reject History API writes. */ }
     }
 

@@ -13,6 +13,7 @@ const engine = process.env.POSTER_ENGINE === "webkit" ? "webkit" : "edge";
 const legacySha = "53f12d5abca2ee8b29a965a2cede2d6b4421d868";
 const previousStudioRelease = "series-storage-integration-44";
 const previousAuthRelease = "series-storage-integration-45";
+const previousRoomRelease = "series-storage-integration-46";
 const predecessors = new Map([
     ["series-identity-1","b5c43d73500df5971f4c42165871d19939a83487"],
     ["legacy-series-7","ab9722649361d2a2468faf3eb191ec096aa39ac0"],
@@ -55,7 +56,8 @@ const predecessors = new Map([
     ["series-storage-integration-43","5746d4005d9670a957dcf82360a610cdab1dc8af"],
     ["series-storage-integration-42","9b418aef47e6abc6befbeb01a92bac3a9532df2b"],
     [previousStudioRelease,"10ce7392a472a028db242fa83b6f16a7112e5e13"],
-    [previousAuthRelease,"bb4a0252e23b184e0465b8f084f2296c99d12b30"]
+    [previousAuthRelease,"bb4a0252e23b184e0465b8f084f2296c99d12b30"],
+    [previousRoomRelease,"860951963383dbdc16f1e6d3130885d09e5f08f8"]
 ]);
 const old = "currently-watching-1";
 const legacyCache = "anime-tracker-v11-" + old;
@@ -72,7 +74,7 @@ const sourceAt = (revision,file) => execFileSync("git",["show",revision + ":" + 
 const legacySource = file => sourceAt(legacySha,file);
 const legacyWorker = legacySource("sw.js");
 const previousWorkers = new Map([...predecessors].map(([version,sha])=>[version,sourceAt(sha,"sw.js")]));
-const rollbackReleases = new Set([previousStudioRelease,previousAuthRelease]);
+const rollbackReleases = new Set([previousStudioRelease,previousAuthRelease,previousRoomRelease]);
 const previousEntries = new Map([...rollbackReleases].map(version=>[version,sourceAt(predecessors.get(version),"index.html")]));
 const root = Object.fromEntries(rootFiles.map(file => [file,fs.readFileSync(path.join(repo,file))]));
 const libraryEntry = fs.readFileSync(path.join(repo,"library/index.html"));
@@ -307,7 +309,7 @@ async function openMainNavigation(page) {
     await page.locator(nav).waitFor({state:"visible"});
 }
 async function assertShell(page,expected) {
-    if (expected === version) await openMainNavigation(page);
+    if (expected === version || expected === previousRoomRelease) await openMainNavigation(page);
     else await page.locator(nav).waitFor({state:"visible"});
     assert.ok(page.url().startsWith(app()));
     const scriptPath = file => expected === old ? file + "?v=" + old : "releases/" + expected + "/" + file;
@@ -334,7 +336,7 @@ async function askUpdate(page) {
         try { await registration.update(); return true; } catch { return false; }
     });
 }
-async function currentTab(context,previous,activateOffline = false,browserOffline = false,target = version) {
+async function currentTab(context,previous,activateOffline = false,browserOffline = false,target = version,url = app()) {
     const monitor = await context.newPage();
     await monitor.goto(origin + "/__probe");
     offline = activateOffline;
@@ -347,7 +349,7 @@ async function currentTab(context,previous,activateOffline = false,browserOfflin
         .then(r => r?.active?.state === "activated" && !r.waiting && !r.installing),app()),"new worker activated after old tab closes");
     await monitor.close();
     const page = await context.newPage();
-    await page.goto(app());
+    await page.goto(url);
     await until(async () => await getCache(page) === "anime-tracker-v11-" + target,target + " worker controlling");
     return page;
 }
@@ -552,11 +554,11 @@ async function rollbackAndReopen(context,page,previous,fixture,baseline,bookmark
     await assertLibraryUpgradeData(restored,fixture,baseline);
     assert.deepEqual(await studioRecord(restored),saved,"rolling back preserves the full private book vault");
     assert.deepEqual(await restored.evaluate(()=>fetch("events.json?t=3").then(r=>r.json())),events);
-    if (previous === previousStudioRelease) await assertBookmark(restored,lastBookmark);
+    if (previous === previousStudioRelease || previous === previousRoomRelease) await assertBookmark(restored,lastBookmark);
 
     await context.setOffline(false);
     offline = false;
-    if (previous === previousAuthRelease) await assertOtpEntry(restored);
+    if (previous === previousAuthRelease || previous === previousRoomRelease) await assertOtpEntry(restored);
     phase = "next";
     await askUpdate(restored);
     await until(()=>restored.evaluate(()=>navigator.serviceWorker.getRegistration().then(reg=>!!reg.waiting)),version + " re-upgrade waiting");
@@ -600,6 +602,8 @@ async function assertLibraryEntry(page,url,fixture,before,privateBefore) {
     assert.equal(await page.locator('meta[name="anime-shell-release"]').getAttribute("content"),version);
     await until(async()=>await getCache(page) === currentCache,"new worker controls the dedicated library page");
     await assertVerifiedAssets(page,version);
+    await studio.locator('[data-panel="home"] .lib-launch').waitFor({state:"visible"});
+    assert.equal(await studio.locator(".lib-directory > button").count(),5);
     await studio.locator('[data-tab="works"]').click();
     await studio.locator("[data-library-cards]").getByText(fixture.novelTitle,{exact:true}).waitFor({state:"visible"});
     await assertLibraryUpgradeData(page,fixture,before);
@@ -693,12 +697,13 @@ async function corruptedWaitingLibrary(context) {
         unavailableKeptEntry:true,retryVerifiedAssets:true,storageIdentical:true,offlineReopen:true};
 }
 
-async function upgradeAtLibraryEntry(context,{keepPreviousOpen=false,interrupted=false}={}) {
-    const fixture = libraryUpgradeFixture(previousAuthRelease);
-    const prior = await startPreviousTab(context,previousAuthRelease,fixture);
-    await assertVerifiedAssets(prior,previousAuthRelease);
+async function upgradeAtLibraryEntry(context,{previous=previousAuthRelease,keepPreviousOpen=false,interrupted=false}={}) {
+    const fixture = libraryUpgradeFixture(previous);
+    const prior = await startPreviousTab(context,previous,fixture);
+    await assertVerifiedAssets(prior,previous);
     const before = await assertLibraryUpgradeData(prior,fixture);
-    const privateBefore = await studioRecord(prior);
+    const privateBefore = previous === previousRoomRelease ?
+        await saveBookmark(prior,fixture,"原書房書籤","37") : await studioRecord(prior);
     const previousURL = prior.url();
     let oldNavigations = 0;
     prior.on("framenavigated",frame=>{ if (frame === prior.mainFrame()) oldNavigations++; });
@@ -716,7 +721,7 @@ async function upgradeAtLibraryEntry(context,{keepPreviousOpen=false,interrupted
         assert.equal(await entry.locator(".v11-nav,#library-studio").count(),0);
         assert.deepEqual(await entry.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),
             Object.keys(fixture.storage)),before);
-        await assertVerifiedAssets(entry,previousAuthRelease);
+        await assertVerifiedAssets(entry,previous);
         fault = "";
         await retry.click();
     }
@@ -730,22 +735,36 @@ async function upgradeAtLibraryEntry(context,{keepPreviousOpen=false,interrupted
         assert.equal(await entry.locator("#library-studio:visible").count(),0);
         assert.equal(prior.url(),previousURL);
         assert.equal(oldNavigations,0,"the older tab never navigated");
-        assert.equal(await getCache(prior),"anime-tracker-v11-" + previousAuthRelease);
-        await assertVerifiedAssets(prior,previousAuthRelease);
+        assert.equal(await getCache(prior),"anime-tracker-v11-" + previous);
+        await assertVerifiedAssets(prior,previous);
         await assertLibraryUpgradeData(prior,fixture,before);
         assert.deepEqual(await studioRecord(prior),privateBefore);
         await prior.close();
         await retry.click();
     }
-    await assertLibraryEntry(entry,url,fixture,before,privateBefore);
-    await entry.close();
+    // v46 already handles /library/ in its worker, unlike v45. The active shell must
+    // keep control while open, prepare v47 on its own and hand off after the last tab closes.
+    let current = entry;
+    if (previous === previousRoomRelease) {
+        await entry.locator('#library-studio [data-panel]').waitFor({state:"visible"});
+        await assertVerifiedAssets(entry,previous);
+        assert.equal(await entry.locator('meta[name="anime-shell-release"]').getAttribute("content"),previous);
+        await until(()=>entry.evaluate(()=>navigator.serviceWorker.getRegistration().then(reg=>!!reg.waiting)),
+            "the installed library automatically downloads the next verified shell");
+        assert.deepEqual(await studioRecord(entry),privateBefore);
+        await assertLibraryUpgradeData(entry,fixture,before);
+        current = await currentTab(context,entry,false,false,version,url);
+    }
+    await assertLibraryEntry(current,url,fixture,before,privateBefore);
+    await current.close();
     offline = true;
     await context.setOffline(true);
     const reopened = await context.newPage();
     await reopened.goto(url,{waitUntil:"domcontentloaded"});
     assert.equal(await reopened.evaluate(()=>navigator.onLine),false);
     await assertLibraryEntry(reopened,url,fixture,before,privateBefore);
-    return {previousRelease:previousAuthRelease,currentRelease:version,libraryPath:"/Anime/library/",
+    return {previousRelease:previous,currentRelease:version,libraryPath:"/Anime/library/",
+        activatedAfterClose:previous === previousRoomRelease,
         priorTabKeptOpen:keepPreviousOpen,interrupted,offlineReopen:true,verifiedAssets:true,storageIdentical:true};
 }
 
@@ -763,11 +782,11 @@ async function upgradeFrom(context,previous) {
     const libraryBefore = fixture && await assertLibraryUpgradeData(prior,fixture);
     let privateBefore;
     if (rollback) await assertVerifiedAssets(prior,previous);
-    if (previous === previousStudioRelease) {
-        bookmarks.push("合成 v44 原有書籤");
+    if (previous === previousStudioRelease || previous === previousRoomRelease) {
+        bookmarks.push("合成 "+previous+" 原有書籤");
         privateBefore = await saveBookmark(prior,fixture,bookmarks[0],"42");
     }
-    if (previous === previousAuthRelease) await assertOtpEntry(prior);
+    if (previous === previousAuthRelease || previous === previousRoomRelease) await assertOtpEntry(prior);
     assert.deepEqual(await prior.evaluate(()=>fetch("events.json?t=1").then(r=>r.json())),events);
     phase = "next";
     fault = "missing";
@@ -802,7 +821,7 @@ async function upgradeFrom(context,previous) {
     if (rollback) {
         await assertVerifiedAssets(latest,version);
         if (privateBefore) {
-            assert.deepEqual(await studioRecord(latest),privateBefore,"v44 book vault is automatically available on v47");
+            assert.deepEqual(await studioRecord(latest),privateBefore,previous+" book vault is automatically available on v47");
             await assertBookmark(latest,bookmarks[0]);
         }
         await context.setOffline(false);
@@ -853,6 +872,7 @@ async function run(name,scenario,seedLegacyFixture = true) {
         await run("Direct " + previous + " to " + version + " upgrade preserves offline data on interrupted install",
             context=>upgradeFrom(context,previous),previous !== previousLibraryRelease && !rollbackReleases.has(previous));
     }
+    await run("Installed v46 library prepares v47 automatically, activates on close and reopens the directory offline",context=>upgradeAtLibraryEntry(context,{previous:previousRoomRelease}),false);
     await run("v45 visitors enter the verified v47 library URL directly and reopen offline",context=>upgradeAtLibraryEntry(context),false);
     await run("v45 open tab blocks the v47 library entry until closed, then Retry opens offline-ready",context=>upgradeAtLibraryEntry(context,{keepPreviousOpen:true}),false);
     await run("v45 library entry preserves the previous installation during an interrupted download and retries",

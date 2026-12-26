@@ -3537,3 +3537,78 @@ html[data-anime-theme="photo"][data-has-appearance-photo] .library-studio.sectio
         justify-self: start;
     }
 }
+
+/* On taller displays give the same five choices room to breathe. */
+.library-studio .lib-books-mark { display: none; }
+#library-studio[data-view="home"] .lib-hero::before { content: none; }
+#library-studio[data-view="home"] .lib-books-mark {
+    display: block;
+    width: clamp(43px, 11vw, 72px);
+    height: auto;
+    aspect-ratio: 1;
+    color: var(--accent-text);
+}
+
+.library-studio .lib-destination:is([data-tab="books"],[data-tab="reader"]) > .lib-icon {
+    color: var(--manga-text);
+}
+
+@media (min-width: 360px) and (min-height: 680px) {
+    .library-studio .lib-destination {
+        grid-template-columns: 32px minmax(0, 1fr) auto 14px;
+        min-height: clamp(62px, 8.2svh, 75px);
+        column-gap: 12px;
+    }
+
+    .library-studio .lib-destination > .lib-icon {
+        box-sizing: border-box;
+        width: 32px;
+        height: 32px;
+        padding: 6px;
+        border-radius: 10px;
+        background: color-mix(in srgb, currentColor 9%, transparent);
+    }
+
+    .library-studio .lib-launch {
+        min-height: clamp(74px, 9.5svh, 90px);
+        column-gap: 14px;
+    }
+
+    .library-studio .lib-caption { gap: 4px; }
+    .library-studio .lib-caption > strong { font-size: 1rem; }
+    .library-studio .lib-caption > span { font-size: .875rem; }
+}
+
+/* The directory already shows shelf totals. Keep a short return row above the tools. */
+#library-studio[data-view]:not([data-view="home"]) .lib-hero {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0;
+    background: transparent;
+    border: none;
+}
+
+#library-studio[data-view]:not([data-view="home"]) .lib-hero::before {
+    content: none;
+}
+
+#library-studio[data-view]:not([data-view="home"]) .lib-hero > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 6px;
+}
+
+#library-studio[data-view]:not([data-view="home"]) .lib-hero [data-shelf-count] {
+    display: none;
+}
+
+.library-studio .lib-hero h1:has(.lib-home-link) {
+    margin: 0;
+    font-size: 1rem;
+    letter-spacing: normal;
+}
+
+#library-studio[data-view]:not([data-view="home"]) .lib-shell [data-library-sync] {
+    min-height: 44px;
+}

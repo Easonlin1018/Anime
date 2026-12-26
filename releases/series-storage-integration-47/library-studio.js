@@ -49,7 +49,7 @@
         },onReplacement:clearReplacedDrafts});
     let broadcast;
     try { broadcast = new BroadcastChannel(window.LibraryStore.KEY); } catch { /* IDB still guards writes across tabs. */ }
-    const mode = {tab:"feed",filter:"new",works:"library",selection:"",focusKey:"",search:"",kind:"all",budget:0,pick:"",count:10};
+    const mode = {tab:"home",filter:"new",works:"library",selection:"",focusKey:"",search:"",kind:"all",budget:0,pick:"",count:10};
     const available = () => !recovery() && !document.hidden && navigator.onLine !== false;
     let pane, cleanup, currentPanel, refreshTask, lastRefresh=0, backgroundSignal = new AbortController();
     let batchTimer, startupIdle=false, referencesUnavailable=false;
@@ -58,7 +58,7 @@
     const cacheName = window.LibraryStore.CACHE;
     let cache = new Map(), guideCache = new Map(), sourceMap = new Map();
     const data = () => db.state("hub");
-    const stateName = () => tabs.find(row=>row[0]===mode.tab)?.[1] || "書房備份";
+    const stateName = () => mode.tab === "home" ? "書房首頁" : tabs.find(row=>row[0]===mode.tab)?.[1] || "書房備份";
     const visiblePanel = p => p && p === currentPanel && !p.signal.aborted && active;
     const itemByKey = key => items.find(row=>row.key === key);
 
@@ -169,8 +169,8 @@
     }
     function readRoute() {
         if (history.state?.animeTrackerNavigation?.page !== "library") return;
-        const route = history.state?.libraryView || {tab:"feed"};
-        if (tabs.some(([key])=>key === route.tab) || route.tab === "backup") {
+        const route = history.state?.libraryView || {tab:"home"};
+        if (tabs.some(([key])=>key === route.tab) || route.tab === "backup" || route.tab === "home") {
             mode.tab=route.tab;
             mode.count=Number.isSafeInteger(route.count) && route.count>=10 ? route.count : 10;
             mode.works=["library","discover","later"].includes(route.works) ? route.works : "library";
@@ -195,6 +195,69 @@
         node.textContent = error?.name === "QuotaExceededError" ? "儲存空間不足。原本的資料仍保留。" :
             (error?.message || "書房暫時無法使用，請稍後重試。");
     }
+    const homeDescriptions = {
+        feed:"查看新集數、續作與出版消息",
+        works:"看進度、查原作接續和觀看順序",
+        books:"查缺冊、記支出、存閱讀書籤",
+        explore:"記錄網漫、遊戲、周邊與巡禮地點",
+        reader:"看年度回顧、分享書單"
+    };
+    const arrow = '<svg aria-hidden="true" class="lib-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+    function caption(title,description) {
+        return `<span class="lib-caption"><strong>${esc(title)}</strong><span>${esc(description)}</span></span>`;
+    }
+    function destinations(home) {
+        return tabs.map(([id,label,path])=>{
+            const badge = id==="feed" ? '<span class="lib-unread-badge" aria-hidden="true" hidden></span>' : "";
+            const name = home ? caption(label,homeDescriptions[id]) : `<span>${label}</span>`;
+            return `<button type="button" data-tab="${id}"${home?' class="lib-destination"':""}>${svg(path)}${name}${badge}${home?arrow:""}</button>`;
+        }).join("");
+    }
+    function setNavigation() {
+        const home = mode.tab === "home";
+        const bar = section.querySelector(".lib-tabs");
+        const title = section.querySelector("#library-studio-title");
+        if (home) {
+            bar.hidden=true;
+            bar.replaceChildren();
+            title.textContent="我的書房";
+        } else if (!bar.childElementCount) {
+            bar.innerHTML=destinations(false);
+            bar.hidden=false;
+            if (mode.tab!=="feed") showBadge(notices());
+            title.innerHTML=`<button type="button" class="lib-home-link" data-hub="tab" data-hub-key="home">${svg("m15 6-6 6 6 6")}書房首頁</button>`;
+        }
+        section.dataset.view=mode.tab;
+        section.querySelectorAll("[data-tab]").forEach(el=>{
+            if (el.dataset.tab === mode.tab) el.setAttribute("aria-current","page");
+            else el.removeAttribute("aria-current");
+        });
+    }
+    function updateLaunch() {
+        const launch = pane.querySelector(".lib-launch");
+        if (!launch) return;
+        const hasAnime = items.some(item=>item.kind==="anime");
+        const count = C.watchChoices(items,{manual:data().minutes,details}).length;
+        const pick = count > 0;
+        const books = !hasAnime && items.length > 0;
+        const title = pick ? "幫我挑動畫" : books ? "查新書" : hasAnime ? "找下一部動畫" : "找第一部動畫";
+        const description = pick ? `選個時間，從 ${count} 部待看動畫抽一部` :
+            books ? "查看收藏的漫畫與輕小說出版消息" :
+            hasAnime ? "暫無待看集數，搜尋新作品" : "搜尋並收藏，書房就會顯示新動態";
+        const path = pick ? "M12 3l2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6zM19 3v4m-2-2h4M5 17v4m-2-2h4" :
+            books ? "M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14" : "M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5";
+        launch.dataset.launch=pick?"discover":books?"books":"search";
+        launch.dataset.hub=pick?"subpage":books?"books":"add-anime";
+        launch.dataset.hubKey=pick?"discover":books?items[0].key:"";
+        launch.innerHTML=svg(path)+caption(title,description)+arrow;
+    }
+    function renderHome() {
+        pane.innerHTML=`<button type="button" class="lib-launch"></button>
+            <nav class="lib-directory" aria-label="書房功能">${destinations(true)}</nav>`;
+        updateLaunch();
+        showBadge(notices());
+    }
+
     function draw({scroll=false,refocus=false}={}) {
         if (!ready || !active) return;
         const token = ++drawToken;
@@ -211,11 +274,9 @@
             pane.setAttribute("role","region");
             box.replaceChildren(pane);
             section.querySelector("[data-library-status]").hidden = true;
-            section.querySelectorAll("[data-tab]").forEach(el=>{
-                if (el.dataset.tab === mode.tab) el.setAttribute("aria-current","page");
-                else el.removeAttribute("aria-current");
-            });
-            if (mode.tab === "feed") renderFeed();
+            setNavigation();
+            if (mode.tab === "home") renderHome();
+            else if (mode.tab === "feed") renderFeed();
             else if (mode.tab === "works") renderWorks();
             else if (mode.tab === "backup") renderBackup();
             else cleanup = modules[mode.tab].mount(pane,ctx(mode.tab,raw,panel,mode.focusKey));
@@ -228,7 +289,7 @@
         } catch (error) { showError(error); }
     }
     function switchPanel(tab,changes={},returnKey="") {
-        if (!tabs.some(([id])=>id === tab) && tab !== "backup") return;
+        if (!tabs.some(([id])=>id === tab) && tab !== "backup" && tab !== "home") return;
         navigateState({tab,selection:"",focusKey:"",count:10,...changes},"pushState",returnKey);
         draw({scroll:true,refocus:true});
     }
@@ -271,13 +332,11 @@
     function renderFeed() {
         feed = notices();
         showBadge(feed);
-        const {read,enabled} = data();
-        const seen = new Set(read);
-        const unread = feed.filter(n=> !seen.has(n.id));
+        const {enabled} = data();
         pane.innerHTML = `<section class="lib-section">
             ${head("更新中心",button("refresh","重新檢查","","lib-small"))}
             <p role="status" class="lib-meta" data-refresh-state></p>
-            ${controls("filter",[["new","新動態 "+unread.length],["related","續作"],["schedule","近期"],["all","全部"],["read","已讀"]],mode.filter,"更新篩選","lib-chips")}
+            ${controls("filter",[["new","未讀"],["related","續作"],["schedule","近期"],["all","全部"],["read","已讀"]],mode.filter,"更新篩選","lib-chips")}
             <div class="lib-list" data-feed-list></div>
             <details class="lib-details"><summary>更新來源與設定</summary><div class="lib-stack">
                 <label class="lib-check"><input type="checkbox" data-hub-autocheck ${enabled?"checked":""}><span>連網時自動查詢書房的新消息</span></label>
@@ -306,10 +365,13 @@
             const seenIt = seen.has(row.id);
             const where = row.target || (row.key ? "works" : "");
             const open = where ? button("notice",row.target === "books" ? "看藏書" : row.target === "explore" ? "看關注" : "作品中心",row.id,"lib-small") : "";
+            const tagOnly = !row.date && !row.url;
+            const kind = tag(labels[row.type],!seenIt?"is-new":"");
             return `<article class="lib-card" data-notice="${esc(row.id)}">
-                <div class="lib-row">${tag(labels[row.type],!seenIt?"is-new":"")}<span class="lib-meta">${esc(row.date)}</span>
-                    <div class="lib-grow"></div>${link(row.url,"來源")}</div>
-                <h4>${esc(row.title)}</h4><p>${esc(row.text)}</p>
+                ${tagOnly ? `<div class="lib-row">${kind}<h4>${esc(row.title)}</h4></div>` :
+                    `<div class="lib-row">${kind}<span class="lib-meta">${esc(row.date)}</span>
+                        <div class="lib-grow"></div>${link(row.url,"來源")}</div><h4>${esc(row.title)}</h4>`}
+                <p>${esc(row.text)}</p>
                 <div class="lib-actions">${open}${row.related ? saveLaterButton(row.related) : ""}
                 ${button("read",seenIt?"還原未讀":"標為已讀",row.id,"lib-small lib-quiet")}</div></article>`;
         }).join("");
@@ -321,6 +383,11 @@
     }
 
     function focusListItem(key,ensureVisible=true) {
+        if (mode.tab==="home") {
+            const target=key==="launch" ? pane.querySelector(".lib-launch") : [...pane.querySelectorAll("[data-tab]")].find(el=>el.dataset.tab===key);
+            target?.focus({preventScroll:true});
+            return;
+        }
         const selector = mode.tab==="feed" ? '[data-hub="notice"]' : '[data-library-cards] [data-hub="center"]';
         const target = [...pane.querySelectorAll(selector)].find(el=>el.dataset.hubKey===key);
         if (!target) return;
@@ -416,6 +483,11 @@
             badge.textContent=total>99?"99+":total?String(total):"";
             const title = badge.closest("[data-tab]") ? "新動態" : "我的書房";
             badge.parentElement.title=total ? title+" · "+total+" 則未讀動態" : title;
+            if (badge.closest(".lib-directory")) {
+                const text = badge.parentElement.querySelector(".lib-caption");
+                badge.parentElement.setAttribute("aria-label",[...text.children].map(el=>el.textContent)
+                    .concat(total ? [total+" 則未讀動態"] : []).join("，"));
+            }
         }
     }
     function privateSummary(row) {
@@ -650,21 +722,26 @@
 
     function renderDiscover(body) {
         const state = data();
-        const watchable = C.watchChoices(items,{budget:mode.budget,manual:state.minutes,details});
+        const options = {manual:state.minutes,details};
+        const choices = C.watchChoices(items,options);
+        const watchable = mode.budget ? C.watchChoices(items,{...options,budget:mode.budget}) : choices;
+        const none = items.some(row=>row.kind==="anime") ? "目前沒有待看集數。" : "先收藏動畫，就能依時間挑一部。";
         const choice = watchable.find(x=> x.item.key === mode.pick);
         const {result,interests} = C.recommend(items,details);
         const external = suggestions.filter(x=>!raw.anime.some(a=>V.getAnimeAniListClaims(a).includes(x.id)));
         const online = !navigator.onLine ? "目前離線，仍可挑選清單內的作品。" :
             !interests.length ? "先為幾部喜歡的動畫評分，或補上作品標籤，就能找到相近的作品。" : "";
         body.innerHTML = `<article class="lib-card lib-feature">${head("今天看什麼")}
-            <p class="lib-meta">${mode.budget ? "只列出片長已知且符合時間的作品。" : "從還有集數可看的動畫中選一部。片長未知可到作品中心設定。"}</p>
+            ${choices.length ? `<p class="lib-meta">${mode.budget ? "只列出片長已知且符合時間的作品。" : "從還有集數可看的動畫中選一部。"}</p>
             ${controls("budget",[["0","不限時間"],["15","15 分"],["30","30 分"],["60","60 分"],["120","2 小時"]],String(mode.budget),"可用時間","lib-chips")}
             ${choice?summary(choice.item,choice.minutes?"每集約 "+choice.minutes+" 分鐘":progress(choice.item),"detail","詳情"):""}
             ${watchable.length ? button("roll",choice?"再抽一次":"幫我抽一部 · "+watchable.length+" 部可選","","lib-primary") :
-                `<p class="lib-note">暫無符合條件的作品。${mode.budget?"可放寬時間或先設定片長。":""}</p>`}</article>
+                '<p class="lib-note">沒有符合時間的動畫。可選「不限時間」，或到作品中心設定片長。</p>'}` :
+                `<p class="lib-note">${none}</p>${button("add-anime","找新作品","","lib-primary")}`}</article>
+            ${choices.length ? `
             ${head("從收藏推薦")}
             <p class="lib-meta">依你的評分、已看完作品的類型與收藏標籤排序。評分只在本機計算。</p>
-            <div class="lib-list">${result.slice(0,5).map(x=>`<article class="lib-card">${summary(x.item,x.reason)}</article>`).join("") || empty("沒有待看的動畫。",button("add-anime","找新作品"))}</div>
+            <div class="lib-list">${result.slice(0,5).map(x=>`<article class="lib-card">${summary(x.item,x.reason)}</article>`).join("")}</div>` : ""}
             ${head("發現新作")}
             <div data-suggestions class="lib-list">${external.map(x=>`<article class="lib-card">
                 <p class="lib-meta">${esc(x.reason)} · ${esc(x.date || "日期待定")}</p><h4>${esc(x.title)}</h4>
@@ -705,7 +782,7 @@
     function renderBackup() {
         const previous = db.previous;
         pane.innerHTML = `<section class="lib-section">
-            ${head("書房備份",button("tab","回新動態","feed","lib-quiet"))}
+            ${head("書房備份")}
             <p>書房備份包含整個書房。藏書、購書支出、缺冊目標及書籤可另行開啟雲端同步。想看清單、作品連結、提醒、探索和好友只保存在這台裝置。</p>
             <p class="lib-meta">換裝置前請分別匯出書房及主收藏。先在資料管理還原主收藏，再回來匯入書房。備份可能包含私人資料，請妥善保存。</p>
             <div class="lib-actions">${button("download","下載書房備份","","lib-primary")}<button type="button" class="lib-btn" data-library-settings>書房同步</button></div>
@@ -810,8 +887,8 @@
             navigateState({tab:"works",selection:"",focusKey:"",count:10});
             return draw({scroll:true,refocus:true});
         }
-        if (action === "books" || action === "explore") return switchPanel(action,{focusKey:key});
-        if (action === "subpage") return switchPanel("works",{works:key});
+        if (action === "books" || action === "explore") return switchPanel(action,{focusKey:key},trigger.dataset.launch ? "launch" : "");
+        if (action === "subpage") return switchPanel("works",trigger.dataset.launch ? {works:key,budget:0,pick:""} : {works:key},trigger.dataset.launch ? "launch" : "");
         if (action === "clear") {mode.kind="all";mode.search="";mode.count=10;draw();pane.querySelector("[data-library-search]")?.focus();return;}
         if (action === "media") { mode.kind=key;mode.count=10;return draw(); }
         if (action === "filter") { navigateState({filter:key,count:10});return draw(); }
@@ -1064,6 +1141,15 @@
         clearTimeout(timer);
         timer=setTimeout(()=>{
             if (stale || recovery()) return;
+            if (active && mode.tab==="home") {
+                try {
+                    updateSnapshot();
+                    updateLaunch();
+                    showBadge(notices());
+                    if (startupIdle && !lastRefresh && items.length) void refresh();
+                } catch (error) { showError(error); }
+                return;
+            }
             if (!active || mode.tab!=="feed") {
                 try {
                     const current=snapshot();
@@ -1078,9 +1164,6 @@
                 updateSnapshot();
                 feed=notices();
                 showBadge(feed);
-                const newCount=feed.filter(n=>!data().read.includes(n.id)).length;
-                const el=pane.querySelector('[data-hub="filter"][data-hub-key="new"]');
-                if (el) el.textContent="新動態 "+newCount;
                 if (pane.querySelector("[data-feed-list]")) feedList();
             } catch(error) {showError(error);}
         },180);
@@ -1103,7 +1186,13 @@
     // click after an offline reload used to disappear behind the restored view.
     function navigationReady(enabled) {
         section.querySelector("[data-library-loading]").hidden = enabled;
-        for (const part of section.querySelectorAll(".lib-tabs,.lib-shelf-backup,[data-shelf-count]")) part.hidden = !enabled;
+        if (!enabled) {
+            section.querySelector(".lib-tabs").replaceChildren();
+            section.querySelector("#library-studio-title").textContent="我的書房";
+            delete section.dataset.view;
+        }
+        section.querySelector(".lib-tabs").hidden = !enabled || mode.tab === "home";
+        for (const part of section.querySelectorAll(".lib-shelf-backup,[data-shelf-count]")) part.hidden = !enabled;
         for (const button of section.querySelectorAll("[data-tab],.lib-shelf-backup")) button.disabled = !enabled;
         section.querySelector("[data-library-body]").setAttribute("aria-busy",String(!enabled));
     }
@@ -1145,15 +1234,28 @@
                 <span data-library-appearance></span>
             </div>
         </div>
-        <div class="lib-hero"><div>
+        <div class="lib-hero">
+            <svg class="lib-books-mark" aria-hidden="true" width="44" height="44" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <g stroke-width="1.8">
+                    <path d="M6 44h44M11 48h34"/>
+                    <rect x="9" y="17" width="8" height="25" rx="2" fill="currentColor" fill-opacity=".23"/>
+                    <rect x="19" y="11" width="10" height="31" rx="2" fill="currentColor" fill-opacity=".55"/>
+                    <path d="M12 21h2m-2 16h2M22 16h4m-4 3h4m-4 18h4"/>
+                    <g stroke="var(--manga-text)" transform="rotate(-17 40 40)">
+                        <rect x="37" y="18" width="8" height="24" rx="2" fill="var(--manga-text)" fill-opacity=".2"/>
+                        <path d="M40 22h2m-2 14h2m-2 2.5h2"/>
+                    </g>
+                </g>
+                <path d="m42 5 1.6 4.5L48 11l-4.4 1.5L42 17l-1.6-4.5L36 11l4.4-1.5z" stroke="none" fill="currentColor"/>
+            </svg>
+            <div>
             <h1 id="library-studio-title" tabindex="-1">我的書房</h1>
             <p data-library-loading role="status" hidden>正在載入書房…</p>
             <p data-shelf-count></p>
             <span data-lib-offline role="status" hidden>目前離線</span>
             <button type="button" data-library-settings data-library-sync hidden></button>
         </div>${button("tab","備份","backup","lib-quiet lib-shelf-backup")}</div>
-        <nav class="lib-tabs" aria-label="書房">${tabs.map(([id,label,path])=>
-            `<button type="button" data-tab="${id}">${svg(path)}<span>${label}</span>${id==="feed"?'<span class="lib-unread-badge" aria-hidden="true" hidden></span>':""}</button>`).join("")}</nav>
+        <nav class="lib-tabs" aria-label="書房" hidden></nav>
         </header>
         <p class="lib-status" data-library-status hidden role="alert"></p><div data-library-body></div>`;
     navigationReady(false);
@@ -1162,7 +1264,10 @@
         if (!trigger || !section.contains(trigger) || trigger.disabled || !ready) return;
         trigger.disabled=true;
         try {
-            if (trigger.dataset.tab) switchPanel(trigger.dataset.tab,{works:"library"});
+            if (trigger.dataset.tab) {
+                const startFeed=mode.tab==="home" && trigger.dataset.tab==="feed";
+                switchPanel(trigger.dataset.tab,{works:"library",...(startFeed?{filter:"new"}:{})},trigger.dataset.tab);
+            }
             else await act(trigger);
         } catch(error) { if (error.name!=="AbortError") showError(error); }
         finally { trigger.disabled=false; }

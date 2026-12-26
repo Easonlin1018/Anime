@@ -68,6 +68,8 @@ async function boot(page,context,seed = null,enter = true) {
     await appReady(page,release);
     if (!enter) return release;
     await entry(page).click();
+    await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+    await tab(page,"feed").click();
     await expect(studio(page).locator("[data-feed-list]")).toBeVisible();
     return release;
 }
@@ -529,6 +531,8 @@ async function reenableDuringStartup(page,context) {
     await page.waitForFunction(async()=>window.releaseReferenceWrite &&
         (await navigator.locks.query()).held.some(lock=>lock.name==="anime-library-source-check"));
     await entry(page).click();
+    await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+    await tab(page,"feed").click();
     await studio(page).getByText("更新來源與設定").click();
     const toggle=studio(page).locator("[data-hub-autocheck]");
     await toggle.uncheck();
@@ -580,6 +584,8 @@ test("a failed reference write keeps the shelf readable and skips automatic requ
     await expect(page.locator("#toast-box")).toBeHidden({timeout:1200});
     await expect(page.locator("#anime-reference-warning")).toContainText("原收藏仍可查看");
     await entry(page).click();
+    await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+    await tab(page,"feed").click();
     await expect(studio(page).locator("[data-feed-list]")).toContainText(title);
     await expect(studio(page).locator("[data-refresh-state]")).toContainText("已暫停查詢新消息");
     expect(await page.evaluate(()=>window.studioProbes)).toEqual([]);
@@ -619,6 +625,8 @@ test("an existing shelf gets local notices and verified updates before the first
         expect(decodeURIComponent(url)).not.toMatch(/不公開|自訂書名|未公開|test-a|test-m|history-m|1900000404/u);
     }
     await entry(page).click();
+    await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+    await tab(page,"feed").click();
     await expect(studio(page).locator("[data-shelf-count]")).toContainText("動畫 1 · 漫畫 1 · 輕小說 1");
     await expect(studio(page).locator("[data-feed-list]")).toContainText(sequel.title);
 
@@ -674,6 +682,8 @@ test("first library upgrade projects notices offline, reconnects automatically, 
     await reconnect();
     await expect.poll(()=>page.evaluate(()=>window.studioProbes.length)).toBeGreaterThanOrEqual(3);
     await entry(page).click();
+    await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+    await tab(page,"feed").click();
     await expect(studio(page).locator("[data-feed-list]")).toContainText(sequel.title);
     await studio(page).getByText("更新來源與設定").click();
     await studio(page).locator("[data-hub-autocheck]").uncheck();
@@ -688,6 +698,8 @@ test("first library upgrade projects notices offline, reconnects automatically, 
     await expect(entry(page).locator(".lib-unread-badge")).toBeVisible();
     await reconnect();
     await entry(page).click();
+    await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+    await tab(page,"feed").click();
     await expect(studio(page).locator("[data-refresh-state]")).toContainText("已暫停");
     expect(await page.evaluate(()=>window.studioProbes)).toEqual([]);
     expect(await stored(page)).toEqual(before);
