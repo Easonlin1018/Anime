@@ -759,6 +759,18 @@ button:active { filter: brightness(.9); }
 .v11-bar { background: #997bea; }
 .toast { background: var(--surface-raised); border-color: #9880c6; }
 
+#anime-reference-warning {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--surface-line);
+    border-inline-start: 3px solid var(--appearance-selection-line, #9880c6);
+    border-radius: 10px;
+    background: var(--surface-raised);
+    color: inherit;
+    font-size: 14px;
+    line-height: 1.55;
+}
+
 #toast-box > button {
     min-width: 44px;
     min-height: 44px;

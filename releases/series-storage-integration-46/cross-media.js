@@ -2131,7 +2131,7 @@
             const value = JSON.stringify(works);
             if (localStorage.getItem(V.WORKS_KEY) !== value) localStorage.setItem(V.WORKS_KEY, value);
             return true;
-        });
+        }, { failureNotice:document.getElementById("anime-reference-warning") });
     }
     addShell();renderMangaPage();if(typeof renderList==="function")renderList();
     document.addEventListener("visibilitychange",refreshMangaChapters);

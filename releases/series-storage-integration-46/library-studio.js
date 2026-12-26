@@ -43,7 +43,7 @@
     const mode = {tab:"feed",filter:"new",works:"library",selection:"",focusKey:"",search:"",kind:"all",budget:0,pick:"",count:10};
     const available = () => !recovery() && !document.hidden && navigator.onLine !== false;
     let pane, cleanup, currentPanel, refreshTask, lastRefresh=0, backgroundSignal = new AbortController();
-    let batchTimer, startupIdle=false;
+    let batchTimer, startupIdle=false, referencesUnavailable=false;
     let ready = false, active = false, drawToken = 0, timer, message = "", suggestions = [], importPreview = null;
     let items = [], raw, feed = [], details = new Map(), stale = false;
     const cacheName = window.LibraryStore.CACHE;
@@ -252,7 +252,7 @@
         const note=section.querySelector("[data-autocheck-state]");
         if (note) note.textContent=paused ? "已暫停自動查詢。打勾後會繼續核對。" : "";
         const button=section.querySelector('[data-hub="refresh"]');
-        if (button) button.hidden=paused;
+        if (button) button.hidden=paused || referencesUnavailable;
         status.textContent = !navigator.onLine ? "目前離線，顯示這台裝置的最後紀錄。" :
             paused ? "已暫停自動查詢。可在下方「更新來源與設定」開啟。" : message;
     }
@@ -1017,7 +1017,8 @@
             const referencesReady = await window.CrossMediaTracker?.initialReferencesReady;
             if (signal.aborted || stale || !available()) return;
             if (referencesReady === false) {
-                message="作品資料尚未儲存，已停止來源核對。請檢查儲存狀態後重新開啟。";
+                referencesUnavailable=true;
+                message="已暫停查詢新消息，重開網站後會再試。";
                 return;
             }
             if (!active) {
@@ -1136,16 +1137,26 @@
         const target=event.target;
         if (target.matches("[data-library-file]")) return previewFile(target,currentPanel);
         if (!target.matches("[data-hub-autocheck]")) return;
-        try {
-            await saveHub({enabled:target.checked});
-            if (!target.checked) {
-                clearTimeout(batchTimer);
-                backgroundSignal.abort();
-                backgroundSignal=new AbortController();
-                message="已暫停自動查詢。";
-                refreshNote();
-            } else { message="";refreshNote();void refresh(true); }
-        } catch(error) { target.checked=!target.checked;showError(error); }
+        const enabled=target.checked;
+        target.disabled=true;
+        try { await saveHub({enabled}); }
+        catch(error) { target.checked=!enabled;showError(error);return; }
+        finally { target.disabled=false; }
+        if (!enabled) {
+            clearTimeout(batchTimer);
+            backgroundSignal.abort();
+            backgroundSignal=new AbortController();
+            message="已暫停自動查詢。";
+            refreshNote();
+            return;
+        }
+        message="";
+        refreshNote();
+        // A cancelled pass can still be waiting for the initial write. Only an
+        // explicit re-enable may queue another pass, and a later pause wins.
+        const resumed=backgroundSignal.signal;
+        if (refreshTask) await refreshTask;
+        if (!resumed.aborted && !stale && data().enabled && available()) void refresh(true);
     });
     function notifyReader() {
         if (active && mode.tab==="works" && mode.selection) currentCenter();

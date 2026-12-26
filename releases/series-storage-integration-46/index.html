@@ -558,6 +558,7 @@
             <span aria-hidden="true">◐</span> 外觀
         </button>
     </header>
+    <p id="anime-reference-warning" role="status" hidden>作品關聯尚未儲存。原收藏仍可查看，請檢查裝置空間後重開網站。</p>
 
     <div class="section collection-command-bar" id="anime-list-tools" tabindex="-1">
         <select id="anime-category-jump" class="anime-category-jump" aria-label="收藏快速跳轉">
@@ -973,7 +974,8 @@ function runAnimeStorageWrite(operation, options) {
         if (window.__ANIME_STARTUP_STORAGE__?.recoveryPending) {
             window.installAnimeStartupRecoveryGuard?.();
         }
-        showToast(`資料尚未儲存：${escapeHtml(error.message)}`, 7000);
+        if (options?.failureNotice) options.failureNotice.hidden = false;
+        else showToast(`資料尚未儲存：${escapeHtml(error.message)}`, 7000);
         return false;
     };
     try {
@@ -6557,13 +6559,13 @@ window.animeStorageReady = startAnimeStorage();
 <script src="releases/series-storage-integration-46/v11-ui.js" integrity="sha256-RJa1dDYreJQ3FSH8b6hsx6sjTu/XJY9pVT1WH3twGAQ=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="spotify-config.js"></script>
 <script src="releases/series-storage-integration-46/spotify-themes.js" integrity="sha256-AtqHHZRVIJ1zLmZxT5w1CbEuEOeTrhokOZPF31Hi6hA=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-46/cross-media.js" integrity="sha256-6bnTrqM4TG91ad1pbeI600HQqGKmNzkiHALhjlJqZGQ=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-46/cross-media.js" integrity="sha256-U2bpE3eslygggktbtPpc8vizQhrlu2oz154NM+k+RAQ=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-core.js" integrity="sha256-7Ou65dBVS2un5LRJufMNJ7wrNIBbNaeuaEuin1u+PEw=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-sources.js" integrity="sha256-PrBWbDHP3fyNrX1e985vHCsWqLaKeDmSRRSSXC2lUDY=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-store.js" integrity="sha256-8jWA4ckN8ranCbDulAfm/E0khjVK938fcQTimGI1upY=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-books.js" integrity="sha256-k7tV4SfQ1s/ild8tgKLo3AVhMdqrD7rCht2dCqvihGw=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-reader.js" integrity="sha256-C5OUIztzic8pIrlSYTooSMjSDRGfFVRKZgCqrSuZGoc=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-explore.js" integrity="sha256-h0kMFOdjdYIZNdy4d3/fPFOGLgxLxwcSqSrr5lK48pU=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-46/library-studio.js" integrity="sha256-ebyGwmq83KOQxCRozFVtPH90Sfdqncdj6ExYINsGz1k=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-46/library-studio.js" integrity="sha256-QioZS5btBG2d0Z6bbR6/YtNWp3CAUk0hdkRL7dT7AQc=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 </body>
 </html>

@@ -465,10 +465,9 @@ async function stubBook(context,seed,link) {
     },{responses:studioResponses(seed[0][0]),pub:publication,sourceId:link.node.id});
 }
 
-test("first source check waits for derived work references without blocking the local shelf",async({page,context})=>{
-    await context.addInitScript(()=>{
-        // Queue a real writer ahead of the cross-media startup commit. Keep the first
-        // response pending so a premature snapshot would fail on the next request.
+async function delayInitialReferences(context,holdMapping=false) {
+    await context.addInitScript(hold=>{
+        // Queue a real writer ahead of the cross-media startup commit.
         const request=navigator.locks.request.bind(navigator.locks);
         navigator.locks.request=function(name,...args) {
             if (name==="anime-tracker-v11-storage" && window.CrossMediaTracker && !window.releaseReferenceWrite) {
@@ -477,8 +476,13 @@ test("first source check waits for derived work references without blocking the 
             }
             return request(name,...args);
         };
-        window.holdStudioPath="/api/edge/mappings";
-    });
+        if (hold) window.holdStudioPath="/api/edge/mappings";
+    },holdMapping);
+}
+
+test("first source check waits for derived work references without blocking the local shelf",async({page,context})=>{
+    // Keep the first response pending so a premature snapshot would fail on the next request.
+    await delayInitialReferences(context,true);
     await boot(page,context,shelf());
     await expect(studio(page).locator("[data-feed-list]")).toContainText(title);
     await page.waitForFunction(()=>typeof window.releaseReferenceWrite==="function");
@@ -500,26 +504,77 @@ test("first source check waits for derived work references without blocking the 
     expect(await stored(page)).toEqual(after);
 });
 
+async function reenableDuringStartup(page,context) {
+    await delayInitialReferences(context);
+    await boot(page,context,shelf(),false);
+    // Wait for the real idle lookup to own its lock while the work write is pending.
+    await page.waitForFunction(async()=>window.releaseReferenceWrite &&
+        (await navigator.locks.query()).held.some(lock=>lock.name==="anime-library-source-check"));
+    await entry(page).click();
+    await studio(page).getByText("更新來源與設定").click();
+    const toggle=studio(page).locator("[data-hub-autocheck]");
+    await toggle.uncheck();
+    await expect(studio(page).locator("[data-autocheck-state]")).toContainText("已暫停");
+    await toggle.check();
+    await expect.poll(()=>page.evaluate(async()=>(await animeStorageVault.get(LibraryStore.KEY))?.data.hub.enabled)).toBe(true);
+    await expect(hub(page,"refresh")).toBeVisible();
+    expect(await page.evaluate(()=>window.studioProbes)).toEqual([]);
+    return toggle;
+}
+
+test("re-enabling automatic checks during startup runs one fresh lookup after the write",async({page,context})=>{
+    await reenableDuringStartup(page,context);
+    await page.evaluate(()=>window.releaseReferenceWrite());
+    await expect(hub(page,"save-later")).toBeVisible();
+    const mappings=await page.evaluate(()=>window.studioProbes.filter(([url])=>new URL(url).pathname==="/api/edge/mappings"));
+    expect(mappings).toHaveLength(1);
+});
+
+test("pausing again during startup cancels a pending re-enable",async({page,context})=>{
+    const toggle=await reenableDuringStartup(page,context);
+    await toggle.uncheck();
+    await expect(studio(page).locator("[data-autocheck-state]")).toContainText("已暫停");
+    await page.evaluate(async()=>{
+        window.releaseReferenceWrite();
+        await navigator.locks.request("anime-library-source-check",()=>{});
+    });
+    await expect(hub(page,"refresh")).toBeHidden();
+    expect(await page.evaluate(async()=>(await animeStorageVault.get(LibraryStore.KEY)).data.hub.enabled)).toBe(false);
+    expect(await page.evaluate(()=>window.studioProbes)).toEqual([]);
+    await expect(hub(page,"save-later")).toHaveCount(0);
+});
+
 test("a failed reference write keeps the shelf readable and skips automatic requests",async({page,context})=>{
+    await page.setViewportSize({width:320,height:500});
     await context.addInitScript(()=>{
         const request=navigator.locks.request.bind(navigator.locks);
         navigator.locks.request=function(name,...args) {
-            if (name==="anime-tracker-v11-storage" && window.CrossMediaTracker && !window.rejectedReferenceWrite) {
-                window.rejectedReferenceWrite=true;
+            if (name==="anime-tracker-v11-storage" && window.CrossMediaTracker && !sessionStorage.getItem("qa-rejected-reference-write")) {
+                sessionStorage.setItem("qa-rejected-reference-write","1");
                 return Promise.reject(new DOMException("storage unavailable","AbortError"));
             }
             return request(name,...args);
         };
     });
     const seed=shelf();
-    await boot(page,context,seed);
+    const release=await boot(page,context,seed,false);
+    await page.waitForFunction(()=>sessionStorage.getItem("qa-rejected-reference-write")==="1");
+    await expect(page.locator("#toast-box")).toBeHidden({timeout:1200});
+    await expect(page.locator("#anime-reference-warning")).toContainText("原收藏仍可查看");
+    await entry(page).click();
     await expect(studio(page).locator("[data-feed-list]")).toContainText(title);
-    await expect(studio(page).locator("[data-refresh-state]")).toContainText("作品資料尚未儲存");
+    await expect(studio(page).locator("[data-refresh-state]")).toContainText("已暫停查詢新消息");
     expect(await page.evaluate(()=>window.studioProbes)).toEqual([]);
     const [anime,works,,history]=(await stored(page)).map(value=>JSON.parse(value));
     expect(anime[0]).toMatchObject({id:"test-a",watched:2,notes:seed[0][0].notes,rating:8});
     expect(works).toEqual(seed[1]);
     expect(history).toEqual(seed[3]);
+    await expect(hub(page,"refresh")).toBeHidden();
+    await page.reload({waitUntil:"domcontentloaded"});
+    await appReady(page,release);
+    await expect(page.locator("#anime-reference-warning")).toBeHidden();
+    await expect(hub(page,"save-later")).toBeVisible();
+    expect(JSON.parse((await stored(page))[3])).toEqual(history);
 });
 
 test("an existing shelf gets local notices and verified updates before the first library visit",async({page,context})=>{
