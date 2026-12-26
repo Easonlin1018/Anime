@@ -3,7 +3,9 @@
 const {test,expect}=require("@playwright/test");
 const {PGlite}=require("@electric-sql/pglite");
 const {readFileSync}=require("node:fs");
-const {join}=require("node:path");
+const {join,dirname}=require("node:path");
+const {mkdtempDisposable,realpath}=require("node:fs/promises");
+const {tmpdir}=require("node:os");
 const V=require(require("../release-path.cjs")("v11-core.js"));
 const stamp="2026-12-01T01:23:45Z";
 const reader="00000000-0000-4000-8000-000000000117";
@@ -58,7 +60,7 @@ function isolatedGateway({reader,key,works}) {
     const session={user,access_token:"local-only",refresh_token:"local-refresh",token_type:"bearer",
         expires_in:7200,expires_at:Math.floor(Date.now()/1000)+7200};
     localStorage.setItem(authKey,JSON.stringify(session));
-    if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(works));
+    if (works && !localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(works));
     window.ANIME_SYNC_CONFIG={supabaseUrl:origin,anonKey:"isolated"};
     const platform=window.fetch.bind(window);
     window.fetch=async(input,init)=>{
@@ -84,11 +86,13 @@ function isolatedGateway({reader,key,works}) {
         throw Error("Unexpected endpoint");
     };
 }
-async function launch(browser,server,viewport={width:390,height:844}) {
-    const context=await browser.newContext({hasTouch:true,viewport});
+async function launch(browser,server,viewport={width:390,height:844},profile) {
+    const options={hasTouch:true,viewport};
+    const context=profile ? await browser.launchPersistentContext(profile.path,{...options,baseURL:profile.baseURL}) :
+        await browser.newContext(options);
     server.devices.push(context);
     await context.route(url=>url.hostname!=="127.0.0.1",r=>r.abort());
-    const works=V.migrateWorks([], [{workId:"shelf-work",title:"漫畫收藏",createdAt:stamp,updatedAt:stamp,
+    const works=profile?.restored ? null : V.migrateWorks([], [{workId:"shelf-work",title:"漫畫收藏",createdAt:stamp,updatedAt:stamp,
         mediaEntries:[{id:"shelf-manga",mediaType:"manga",title:"漫畫收藏",currentChapter:9,notes:"僅在主收藏",
             createdAt:stamp,updatedAt:stamp}]}],stamp);
     await context.exposeFunction("shelfRequest",server.request);
@@ -98,7 +102,7 @@ async function launch(browser,server,viewport={width:390,height:844}) {
     page.on("pageerror",e=>errors.push(e.message));
     await page.goto(route,{waitUntil:"commit"});
     await expect(status(page)).toBeVisible();
-    await expect(status(page)).toContainText("設定書房同步");
+    if (!profile?.restored) await expect(status(page)).toContainText("設定書房同步");
     await page.waitForFunction(()=>document.querySelector("#v11-sync-account")?.textContent.includes("example.invalid"));
     return {page,context,errors};
 }
@@ -328,4 +332,125 @@ test("An imported note unsupported by jsonb remains local with an actionable war
         expect(row.payload.bookmarks[0].note).toBe("📚 繼續看");
         expect(errors).toEqual([]);
     } finally {await server.close();}
+});
+
+test("Offline bookmark survives a full browser restart and a second device's price edit",async({browser,browserName,playwright,baseURL})=>{
+    const server=await database();
+    // Use a real disk profile on a different engine. Never re-inject the main
+    // collection when this profile reopens: missing data must fail the test.
+    const engine=browserName==="chromium" ? playwright.webkit : playwright.chromium;
+    // A deep test-output path can exceed the Windows cache filename limit.
+    const tempRoot=await realpath(tmpdir());
+    const directory=await mkdtempDisposable(join(tempRoot,"at-books-"));
+    const profile={baseURL,path:directory.path};
+    const viewport={width:390,height:844};
+    try {
+        const a=await launch(browser,server);
+        const b=await launch(engine,server,viewport,profile);
+        await addPair(a.page);
+        await enable(a.page);
+        await enable(b.page);
+        await Promise.all([back(a.page),back(b.page)]);
+        const original=await books(b.page);
+        const main=page=>page.evaluate(key=>localStorage.getItem(key),V.WORKS_KEY);
+        const before=await main(b.page);
+        expect(before).toContain("僅在主收藏");
+        await b.context.setOffline(true);
+        await expect(status(b.page)).toContainText("待連線");
+        await edit(b.page,"bookmarks",{location:"33",note:"離線下修 33 🔖"},true);
+        await b.context.close();
+        expect((await server.inspect()).revision).toBe(1);
+        await edit(a.page,"copies",{cost:"290.50"},true);
+        await expect.poll(async()=>(await server.inspect()).revision).toBe(2);
+        const reopened=await launch(engine,server,viewport,{...profile,restored:true});
+        await expect.poll(async()=>(await server.inspect()).revision).toBe(3);
+        await expect.poll(async()=>(await books(reopened.page)).copies[0].cents).toBe(29050);
+        const merged=await books(reopened.page);
+        expect(merged.copies).toEqual([{...original.copies[0],cents:29050}]);
+        expect(merged.bookmarks).toEqual([{...original.bookmarks[0],location:"33",note:"離線下修 33 🔖"}]);
+        expect(await main(reopened.page)).toBe(before);
+        await a.page.reload({waitUntil:"domcontentloaded"});
+        await expect(status(a.page)).toBeVisible();
+        await a.page.waitForFunction(()=>window.LibraryStudio?.ready===true);
+        await expect.poll(async()=>books(a.page)).toEqual(merged);
+        expect((await server.inspect()).revision).toBe(3);
+        expect(server.traffic.filter(r=>r.write)).toHaveLength(3);
+        expect([...a.errors,...b.errors,...reopened.errors]).toEqual([]);
+    } finally {
+        await server.close();
+        expect(dirname(await realpath(directory.path))).toBe(tempRoot);
+        await directory.remove();
+    }
+});
+
+test("Simultaneous date and amount edits count a purchase exactly once across years",async({browser})=>{
+    const server=await database();
+    const request=server.request;
+    const writes=[];
+    let release;
+    const both=new Promise(resolve=>{release=resolve;});
+    let waiting=0;
+    // Neither device sees the other's update before both have submitted revision 1.
+    server.request=async input=>{
+        if (input.write?.expected_revision===1) {
+            if (++waiting===2) release();
+            await both;
+        }
+        const response=await request(input);
+        if (input.write) writes.push([input.write.expected_revision,response.status,response.revision]);
+        return response;
+    };
+    try {
+        const a=await launch(browser,server);
+        const b=await launch(browser,server,{width:320,height:500});
+        const main=page=>page.evaluate(key=>localStorage.getItem(key),V.WORKS_KEY);
+        const before=await main(a.page);
+        await addPair(a.page);
+        await enable(a.page);
+        await enable(b.page);
+        const original=await books(a.page);
+        await Promise.all([back(a.page),back(b.page)]);
+        for (const device of [a,b]) {
+            await device.context.setOffline(true);
+            await expect(status(device.page)).toContainText("待連線");
+        }
+        await edit(a.page,"copies",{purchasedOn:"2027-01-03"},true);
+        await edit(b.page,"copies",{cost:"279.05"},true);
+        expect((await server.inspect()).revision).toBe(1);
+        await Promise.all([a.context.setOffline(false),b.context.setOffline(false)]);
+        await expect.poll(()=>waiting,{timeout:14000}).toBe(2);
+        await expect.poll(async()=>(await server.inspect()).revision).toBe(3);
+        const saved=await server.inspect();
+        expect(saved.payload.copies).toEqual([{...original.copies[0],purchasedOn:"2027-01-03",cents:27905}]);
+        expect(saved.payload.bookmarks).toEqual(original.bookmarks);
+        for (const device of [a,b]) {
+            const {page}=device;
+            await expect(status(page)).toContainText("已同步");
+            await settings(page);
+            await now(page).tap();
+            await expect.poll(async()=>(await snapshot(page)).checkpoint.revision).toBe(3);
+            await expect(now(page)).toBeEnabled();
+            await back(page);
+            await tab(page,"spending");
+            for (const [date,cents,count] of [["2026-12",0,0],["2027-01",27905,1]]) {
+                const month=page.locator("[data-books-month]");
+                await month.fill(date);
+                await month.dispatchEvent("change");
+                await expect(month).toHaveValue(date);
+                const metrics=page.locator(".lib-metrics strong");
+                await expect(metrics.nth(1)).toHaveText(String(count));
+                const price=(await metrics.first().innerText()).replace(/[^\d.]/gu,"");
+                expect(price).not.toBe("");
+                expect(Math.round(Number(price)*100)).toBe(cents);
+            }
+            expect((await books(page)).copies).toEqual(saved.payload.copies);
+            expect((await books(page)).bookmarks).toEqual(original.bookmarks);
+            expect(await main(page)).toBe(before);
+            expect(device.errors).toEqual([]);
+        }
+        expect(writes).toEqual([[0,"saved",1],[1,"saved",2],[1,"conflict",2],[2,"saved",3]]);
+    } finally {
+        release();
+        await server.close();
+    }
 });
