@@ -698,7 +698,7 @@
             <div class="lib-actions">${button("download","下載書房備份","","lib-primary")}${button("visit","資料管理","data")}</div>
             <article class="lib-card"><label>匯入書房備份<input type="file" accept=".json,application/json" data-library-file></label>
             <p class="lib-meta">選擇檔案後會先預覽。還原只替換書房資料，會保留前一次書房內容。</p>
-            <div data-library-preview class="lib-stack" role="status"></div></article>
+            <div data-library-preview class="lib-stack" role="status" tabindex="-1"></div></article>
             ${previous ? button("undo","切換到上次還原前的書房 · "+new Date(previous).toLocaleDateString("zh-TW")) : ""}
             <p class="lib-meta">新增好友請到「足跡」匯入好友書單。兩種檔案的用途不同。</p>
         </section>`;
@@ -709,8 +709,8 @@
         if (!file) return;
         if (document.getElementById("toast-box")?.dataset?.pageOnly !== undefined) window.closeToast();
         const target = pane.querySelector("[data-library-preview]");
-        target.textContent = "";
-        input.value = "";
+        const previousFocus = document.activeElement;
+        target.textContent = "正在讀取書房備份…";
         input.disabled = true;
         importPreview = null;
         try {
@@ -720,12 +720,26 @@
             importPreview = db.preview(raw);
             const {data:next,exportedAt} = importPreview;
             const label = new Date(exportedAt).toLocaleString("zh-TW");
-            target.innerHTML = `<p>備份時間　${esc(label)}</p>
+            target.innerHTML = `<strong>已讀取書房備份，請核對內容</strong>
+                <p>備份時間　${esc(label)}</p>
                 <p>想看 ${next.hub.saved.length} 部 · 藏書 ${next.books.copies.length} 筆 · 好友 ${next.reader.friends.length} 位</p>
                 <p class="lib-note">還原後會替換整個書房，包含探索收藏與手動連結。</p>
                 ${button("restore","還原此書房備份","","lib-primary")}`;
-        } catch (error) { target.textContent = error.message || "無法讀取這份備份。"; }
-        finally { input.disabled = false; }
+        } catch (error) {
+            input.value = ""; // Allow retrying the same file after a failed read.
+            target.textContent = (error.message || "無法讀取這份備份。") + " 若是主收藏備份，請到「資料管理」匯入。";
+        } finally { input.disabled = false; }
+
+        // A native picker may return to a field at the very bottom of the screen.
+        // Keep the preview in view without moving focus onto the restore action.
+        if (!visiblePanel(panel) || !target.isConnected || (document.activeElement !== previousFocus && document.activeElement !== document.body)) return;
+        target.focus({preventScroll:true});
+        const rect = target.getBoundingClientRect();
+        const top = (document.querySelector(".v11-nav")?.getBoundingClientRect().bottom || 0) + 12;
+        if (rect.top < top || rect.bottom > innerHeight - 12) {
+            const spare = Math.max(0, innerHeight - top - rect.height - 12);
+            window.scrollBy({top:rect.top - top - spare / 2, behavior:"instant"});
+        }
     }
 
     async function downloadBackup() {

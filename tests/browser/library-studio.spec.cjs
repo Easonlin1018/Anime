@@ -237,21 +237,42 @@ test("a partial library archive cannot replace the shelf and a valid restore can
     const saved=JSON.parse(require("node:fs").readFileSync(await file.path(),"utf8"));
     expect(saved.data.hub.saved.length).toBe(1);
     expect(JSON.stringify(saved)).not.toContain("不公開");
-    const importFile = content=>panel.locator("[data-library-file]").setInputFiles({
-        name:"library-backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(content))
-    });
+    await page.setViewportSize({width:320,height:500});
+    const field = panel.locator("[data-library-file]");
+    const preview = panel.locator("[data-library-preview]");
+    const importFile = async content => {
+        // A user can tap the field at the bottom edge while the result is still off screen.
+        await field.evaluate(input => input.scrollIntoView({block:"end",behavior:"instant"}));
+        const [picker] = await Promise.all([page.waitForEvent("filechooser"),field.click()]);
+        await page.evaluate(() => showToast("已儲存。",15000,{pageOnly:true}));
+        await expect(page.locator("#toast-box")).toBeVisible();
+        await picker.setFiles({name:"library-backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(content))});
+        await expect(field).toBeEnabled();
+        await expect(preview).toContainText(/保留原本的資料|已讀取書房備份/);
+        await expect(preview).toBeInViewport({ratio:1,timeout:3000});
+        const bounds = await preview.evaluate(node => ({
+            top:node.getBoundingClientRect().top,
+            nav:document.querySelector(".v11-nav").getBoundingClientRect().bottom
+        }));
+        expect(bounds.top).toBeGreaterThanOrEqual(bounds.nav);
+    };
     const bad=structuredClone(saved);
     delete bad.data.hub.saved;
-    await page.evaluate(() => showToast("已儲存。",15000,{pageOnly:true}));
-    await expect(page.locator("#toast-box")).toBeVisible();
     await importFile(bad);
     expect(await page.locator("#toast-box").isVisible()).toBe(false);
-    await expect(panel.locator("[data-library-preview]")).toContainText("完整");
+    await expect(preview).toContainText("完整");
+    await expect(preview).toContainText("主收藏備份，請到「資料管理」");
+    await expect(field).toHaveValue("");
     await expect(hub(page,"restore")).toHaveCount(0);
     const good=structuredClone(saved);
     good.data.hub.saved=[];
     await importFile(good);
-    await expect(panel.locator("[data-library-preview]")).toContainText("想看 0 部");
+    await expect(preview).toContainText("想看 0 部");
+    await expect(field).toHaveValue(/library-backup\.json$/);
+    await expect(preview).toBeFocused();
+    await expect(hub(page,"restore")).toBeInViewport({ratio:1});
+    await expect(hub(page,"undo")).toHaveCount(0);
+    expect(await stored(page)).toEqual(before);
     page.on("dialog",d=>d.accept());
     await hub(page,"restore").click();
     await expect(hub(page,"undo")).toBeVisible();
@@ -261,6 +282,42 @@ test("a partial library archive cannot replace the shelf and a valid restore can
     await hub(page,"undo").click();
     await tab(page,"works").click();
     await expect(hub(page,"subpage","later")).toContainText("想看 1");
+    expect(await stored(page)).toEqual(before);
+});
+
+test("a late backup read cannot move focus or replace the preview in a different panel",async({page,context})=>{
+    await boot(page,context);
+    const panel=studio(page);
+    await hub(page,"tab","backup").click();
+    const [download]=await Promise.all([page.waitForEvent("download"),hub(page,"download").click()]);
+    const bytes=require("node:fs").readFileSync(await download.path());
+    const before=await stored(page);
+    await page.evaluate(()=>{
+        const read=File.prototype.text;
+        File.prototype.text=async function(){
+            const text=await read.call(this);
+            if(this.name==="slow-library.json") await new Promise(resolve=>{ window.finishShelfRead=resolve; });
+            return text;
+        };
+    });
+    const input=panel.locator("[data-library-file]");
+    const preview=panel.locator("[data-library-preview]");
+    await input.setInputFiles({name:"slow-library.json",mimeType:"application/json",buffer:bytes});
+    await page.waitForFunction(()=>typeof window.finishShelfRead==="function");
+    await expect(preview).toContainText("正在讀取");
+    await expect(hub(page,"restore")).toHaveCount(0);
+    await tab(page,"works").click();
+    await hub(page,"tab","backup").click();
+    await input.setInputFiles({name:"invalid.json",mimeType:"application/json",buffer:Buffer.from("{}")});
+    await expect(preview).toContainText("已保留原本的資料");
+    await tab(page,"works").focus();
+    await page.evaluate(async()=>{
+        window.finishShelfRead();
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+    });
+    await expect(tab(page,"works")).toBeFocused();
+    await expect(preview).toContainText("已保留原本的資料");
+    await expect(hub(page,"restore")).toHaveCount(0);
     expect(await stored(page)).toEqual(before);
 });
 
