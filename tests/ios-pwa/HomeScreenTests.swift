@@ -310,25 +310,26 @@ final class HomeScreenTests: XCTestCase {
         let maxLaunches = homeScreenEntryPath == "/" ? 2 : 1
         for attempt in 0..<maxLaunches {
             try await tapHomeIcon(in: springboard, screenshot: attempt == 0 ? iconScreenshot : nil)
-            let deadline = Date().addingTimeInterval(12)
+            // Wait only for the OS handoff here. An installed app can spend
+            // most of the old 12 + 45 seconds waiting for a foreground process.
+            // The caller must still verify standalone mode and the exact shell
+            // in this same window, with its own full content wait.
+            let started = ProcessInfo.processInfo.systemUptime
+            let deadline = started + (maxLaunches == 1 ? 57.0 : 12.0)
+            var recordedDelay = false
             repeat {
                 if candidates.contains(where: { $0.state == .runningForeground }) {
+                    let elapsed = ProcessInfo.processInfo.systemUptime - started
+                    print("ANIME_QA_FOREGROUND \(windowScreenshot) seconds=\(elapsed)")
                     attach(windowScreenshot)
                     return
+                }
+                if maxLaunches == 1 && !recordedDelay && ProcessInfo.processInfo.systemUptime - started >= 12 {
+                    recordedDelay = true
+                    attach("\(windowScreenshot)-foreground-pending")
                 }
                 try await Task.sleep(nanoseconds: 300_000_000)
-            } while Date() < deadline
-            if maxLaunches == 1 {
-                // SpringBoard may already show the web app while the first
-                // accessibility query still reports no foreground candidate.
-                // Require the standalone marker on this launch. Never tap again.
-                attach("\(windowScreenshot)-foreground-pending")
-                if let app = try await waitForStandalone(in: candidates), app.state == .runningForeground {
-                    attach(windowScreenshot)
-                    print("ANIME_QA_FOREGROUND_CONFIRMED_ON_SAME_LAUNCH \(windowScreenshot)")
-                    return
-                }
-            }
+            } while ProcessInfo.processInfo.systemUptime < deadline
             attach("\(windowScreenshot)-wrong-foreground-\(attempt + 1)")
         }
         _ = try XCTUnwrap(nil as XCUIApplication?,

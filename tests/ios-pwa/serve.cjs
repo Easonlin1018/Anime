@@ -49,7 +49,7 @@ const app = createServer((request,response) => {
     const result = respond(preview,request.method,url);
     const started = Date.now();
     response.once("finish", () => {
-        console.log(request.method,url.pathname,result.status,"sent",Buffer.byteLength(result.body ?? ""),"bytes",Date.now()-started,"ms");
+        console.log(request.method,url.pathname,result.status,"sent",Buffer.byteLength(result.body ?? ""),"bytes",Date.now()-started,"ms",new Date().toISOString());
     });
     response.once("close", () => {
         if (!response.writableFinished) console.log("Incomplete response",request.method,url.pathname);
