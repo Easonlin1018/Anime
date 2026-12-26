@@ -19,6 +19,7 @@ const hosted = "https://anime-series-storage-qa.belovedquail1.chatgpt.site";
 const hostedV7 = "6a102a42fb0a4194acba6a6fec389c6490dd86fc";
 const hostedRelease = "series-storage-integration-7";
 const appPath = "/Anime/";
+const libraryPath = appPath + "library/";
 const driverOrigin = "http://127.0.0.1:4444";
 const target = process.env.ANIME_SAFARI_TARGET ?? "candidate";
 const evidencePath = target === "hosted-v7" ? "test-results/ios-safari-hosted-v7" : "test-results/ios-safari";
@@ -286,7 +287,7 @@ async function verifyHttp(origin, sha, release, productionEntry) {
     }
 }
 
-async function appReady(safari, origin, sha, release) {
+async function appReady(safari, origin, sha, release, pathname = appPath) {
     await waitFor("controlled MobileSafari App",() => safari.js(
         "return Boolean(window.animeUiReady && window.AnimeLiveCategoryAudit && navigator.serviceWorker.controller);"
     ),45_000);
@@ -303,7 +304,7 @@ async function appReady(safari, origin, sha, release) {
     assert.deepEqual(await safari.asyncJs(async () => {
         const registration = await navigator.serviceWorker.getRegistration();
         return { scope:registration.scope, path:location.pathname };
-    }),{ scope:origin + appPath, path:appPath });
+    }),{ scope:origin + appPath, path:pathname });
     return verified;
 }
 
@@ -433,7 +434,7 @@ function startServer(preview) {
         async listen(port = 0) {
             assert.equal(server,undefined);
             server = createServer((request,response) => {
-                const url = new URL(request.url,"http://127.0.0.1");
+                const url = new URL(request.url,"http://127.0.0.1:" + server.address().port);
                 observeProductionEntry(productionEntry,request,url);
                 const result = respond(preview,request.method,url);
                 response.writeHead(result.status,result.headers);
@@ -1018,13 +1019,39 @@ const sequelNotice = `${studio} [data-notice="related-${sequel.anilistId}"]`;
 const sequelAction = `[data-hub="save-later"][data-hub-key="${sequel.anilistId}"]`;
 const studioTab = name => `${studio} .lib-tabs [data-tab="${name}"]`;
 
-async function openStudio(safari) {
-    await safari.domClick(nav("library"),"open My Library from the main navigation",true);
+async function openStudio(safari, dedicated = false) {
+    const alreadyOpen = dedicated && await safari.js(
+        "return location.pathname === arguments[0];",libraryPath);
+    if (!alreadyOpen) await safari.domClick(nav("library"),"open My Library from the main navigation",true);
     await waitFor("My Library ready",() => safari.js(`
+        const [dedicated, libraryPath] = arguments;
         const heading = document.querySelector("#library-studio h1, #library-studio h2");
         const panel = document.querySelector("#library-studio [data-panel]");
-        return heading?.textContent === "我的書房" && Boolean(panel?.getClientRects().length);
-    `),15_000);
+        return heading?.textContent === "我的書房" && Boolean(panel?.getClientRects().length)
+            && (!dedicated || (location.pathname === libraryPath && !location.search && !location.hash
+                && document.title === "我的書房｜Anime Tracker"
+                && document.body.classList.contains("library-mode")
+                && !document.querySelector(".v11-nav").getClientRects().length));
+    `,dedicated,libraryPath),15_000);
+}
+
+async function returnFromStudio(safari) {
+    await safari.domClick(studio + ' [data-v11-go-to="anime"]',"return to the main site from the visible library header",true);
+    await waitFor("main site restored from My Library",() => safari.js(`
+        return location.pathname === arguments[0] && !location.hash
+            && !document.body.classList.contains("library-mode")
+            && document.querySelector(".v11-nav").getClientRects().length > 0;
+    `,appPath),15_000);
+}
+
+async function verifyStudioSyncEntry(safari) {
+    await safari.domClick(studio + " [data-library-sync]","open library sync from the visible library header",true);
+    await waitFor("library sync lands on the main account settings",() => safari.js(`
+        return location.pathname === arguments[0] && location.hash === "#book-sync-controls"
+            && document.querySelector("#v11-sync-controls").getClientRects().length > 0
+            && document.querySelector("#v11-sync-status").innerText.includes("尚未設定雲端同步")
+            && !document.querySelector('[data-book-sync="now"]').getClientRects().length;
+    `,appPath),15_000);
 }
 
 async function waitForStudioSequel(safari, actionLabel) {
@@ -1094,8 +1121,8 @@ async function studioCollection(safari) {
     `);
 }
 
-async function verifyStudioReopen(safari, baseline, original) {
-    await openStudio(safari);
+async function verifyStudioReopen(safari, baseline, original, dedicated) {
+    await openStudio(safari,dedicated);
     await safari.domClick(studioTab("feed"),"reopen the library updates",true);
     await safari.domClick(`${studio} [data-hub="filter"][data-hub-key="related"]`,"read the verified sequel feed",true);
     await waitForStudioSequel(safari,"移出想看");
@@ -1114,6 +1141,7 @@ async function acceptLocal(safari, preview, server) {
     const checkNovels = releaseNumber >= 41;
     const checkNovelPublication = releaseNumber >= 43;
     const checkStudio = includesLibraryStudio(releaseNumber);
+    const checkLibraryRoute = Object.hasOwn(preview.files,libraryPath);
     const importSource = checkStudio ? withAnimeSourceEvidence(backup,watchedId) : backup;
     await check("Same-SHA preview, cold launch, worker scope and shell integrity",async () => {
         const verified = await openPreview(safari,origin,revision,release,server.productionEntry);
@@ -1285,7 +1313,7 @@ async function acceptLocal(safari, preview, server) {
         await waitFor("automatic source check before opening My Library",()=>safari.js(`
             return Boolean(window.studioAutomaticLookup && document.querySelector("#library-studio")?.hidden);
         `),15_000);
-        await openStudio(safari);
+        await openStudio(safari,checkLibraryRoute);
         await safari.domClick(`${studio} [data-hub="filter"][data-hub-key="related"]`,"show verified sequel notices",true);
         await waitForStudioSequel(safari,"加入想看");
         await safari.domClick(sequelNotice + " " + sequelAction,"save the verified sequel to Want to Watch",true);
@@ -1301,12 +1329,21 @@ async function acceptLocal(safari, preview, server) {
     });
 
     if (checkStudio) await check("My Library retains saved items, editions and guides on online reload",async () => {
+        const pathname = checkLibraryRoute ? libraryPath : appPath;
         await safari.navigate("about:blank");
-        await safari.navigate(origin + appPath);
-        await appReady(safari,origin,revision,release);
+        await safari.navigate(origin + pathname);
+        await appReady(safari,origin,revision,release,pathname);
         assert.equal(await safari.js('return Boolean(window.simSyncProbe || localStorage.getItem("sb-mobile-sync-auth-token"));'),false);
-        await verifyStudioReopen(safari,studioBaseline,updated);
-        return { wantToWatchRetained:true, collectionsAndHistoriesUnchanged:true, restorePointKeysUnchanged:true };
+        await verifyStudioReopen(safari,studioBaseline,updated,checkLibraryRoute);
+        if (checkLibraryRoute) {
+            await verifyStudioSyncEntry(safari);
+            await openStudio(safari,true);
+            await returnFromStudio(safari);
+            assert.deepEqual(await storage(safari),updated);
+            assert.deepEqual(await studioCollection(safari),studioBaseline);
+        }
+        return { wantToWatchRetained:true, collectionsAndHistoriesUnchanged:true, restorePointKeysUnchanged:true,
+            ...(checkLibraryRoute ? { directLibraryPath:pathname, librarySyncEntryUnconfigured:true, returnedToMain:true } : {}) };
     });
     if (releaseNumber >= 45) {
         await safari.domClick(nav("novels"),"return to the Light Novel shelf before the existing offline check",true);
@@ -1330,7 +1367,15 @@ async function acceptLocal(safari, preview, server) {
         `),15_000);
         if (checkNovelPublication) await waitForPublishedNovelVolumes(safari);
         await screenshot(safari,"04-offline-reopen");
-        if (checkStudio) await verifyStudioReopen(safari,studioBaseline,updated);
+        if (checkStudio) {
+            if (checkLibraryRoute) {
+                await safari.navigate("about:blank");
+                await safari.navigate(origin + libraryPath);
+                await appReady(safari,origin,revision,release,libraryPath);
+            }
+            await verifyStudioReopen(safari,studioBaseline,updated,checkLibraryRoute);
+            if (checkLibraryRoute) await returnFromStudio(safari);
+        }
         await server.listen(port);
         await verifyHttp(origin,revision,release);
         await safari.navigate("about:blank");
@@ -1339,7 +1384,8 @@ async function acceptLocal(safari, preview, server) {
         assert.deepEqual(await storage(safari),updated);
         return { simulatedOutage:"loopback HTTP origin stopped for the offline navigation",
             ...(checkNovelPublication ? { novelPublishedVolumesRetained:true } : {}),
-            ...(checkStudio ? { librarySequelPublicationAndSavedItemRetained:true, novelCenterEditionAndGuideRetained:true, libraryCollectionUnchanged:true } : {}) };
+            ...(checkStudio ? { librarySequelPublicationAndSavedItemRetained:true, novelCenterEditionAndGuideRetained:true, libraryCollectionUnchanged:true } : {}),
+            ...(checkLibraryRoute ? { directLibraryPath:libraryPath, libraryReturnedToMainWhileOffline:true } : {}) };
     });
     if (releaseNumber >= 45) {
         // The next stage opens normal Safari on the same simulator. Copy the

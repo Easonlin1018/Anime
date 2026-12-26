@@ -2,6 +2,8 @@
 <html lang="zh-TW" data-anime-theme="midnight">
 <head>
     <meta charset="UTF-8">
+    <!-- Include the Pages root before speculative parsing starts on a deep link. -->
+    <base href="/Anime/">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Anime Tracker｜全自動動漫追番基地</title>
     <meta name="anime-shell-release" content="series-storage-integration-46">
@@ -12,9 +14,9 @@
         }
         // Freeze relative URLs at the original app root before reading any
         // release assets, including when navigating back to the library offline.
-        const trackerBase = document.createElement("base");
-        trackerBase.href = new URL(/\/library\/(?:index\.html)?$/u.test(location.pathname) ? "../" : "./", location.href).href;
-        document.head.prepend(trackerBase);
+        const trackerBase = document.querySelector("base");
+        const entryRoot = new URL(/\/library\/(?:index\.html)?$/u.test(location.pathname) ? "../" : "./",location.href);
+        if (entryRoot.href !== trackerBase.href) trackerBase.href = entryRoot.href;
         try {
             if (navigator.serviceWorker?.controller) sessionStorage.removeItem("anime_tracker_startup_navigation");
         } catch { /* Sandboxed previews and restricted storage may block access. */ }
@@ -6561,7 +6563,7 @@ window.animeStorageReady = startAnimeStorage();
 </script>
 <script src="sync-config.js" onerror="window.animeSyncConfigUnavailable=true"></script>
 <script src="releases/series-storage-integration-46/vendor/supabase-2.120.1.js" integrity="sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-46/v11-ui.js" integrity="sha256-9jL/+/T8OjwUegO8uEKag8FbCvI6cxzXMOr4hjYXgJQ=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-46/v11-ui.js" integrity="sha256-jboFu+FYcA8YnEjDPhLbNQ1MkUBkXevIQal99MDjeuY=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="spotify-config.js"></script>
 <script src="releases/series-storage-integration-46/spotify-themes.js" integrity="sha256-AtqHHZRVIJ1zLmZxT5w1CbEuEOeTrhokOZPF31Hi6hA=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/cross-media.js" integrity="sha256-U2bpE3eslygggktbtPpc8vizQhrlu2oz154NM+k+RAQ=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
@@ -6570,9 +6572,9 @@ window.animeStorageReady = startAnimeStorage();
 <script src="releases/series-storage-integration-46/library-store.js" integrity="sha256-BeiWI7uuSVqNkaTev2AefIieZ8rx4iXtC6Hp6f/pvyA=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-books.js" integrity="sha256-pmBiFtHJy2zHvNDkCc/0uemAS5CDe/02pICJGLPVodU=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-sync.js" integrity="sha256-MtKaiFAxdChnjfWgcKxMl/jonUYMElrBcQN/B8tuNhc=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-46/library-cloud.js" integrity="sha256-aq8s7+aNZvtSxIdnebCXOud+pUYFWy/ufvTQ3MSRWIQ=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-46/library-cloud.js" integrity="sha256-u3/V6UFjDzRtn7xEMXmcje/K/p9GMCiFZuIzbXe6SXo=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-reader.js" integrity="sha256-C5OUIztzic8pIrlSYTooSMjSDRGfFVRKZgCqrSuZGoc=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 <script src="releases/series-storage-integration-46/library-explore.js" integrity="sha256-h0kMFOdjdYIZNdy4d3/fPFOGLgxLxwcSqSrr5lK48pU=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
-<script src="releases/series-storage-integration-46/library-studio.js" integrity="sha256-vMtyEPMFQsvFH4B3tmhk9JE3biqpZQbi6rBeD1UTwx0=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
+<script src="releases/series-storage-integration-46/library-studio.js" integrity="sha256-iXYUKxrph4SEazuLa6Wkt3w10TeSDbM/xyYChFec5rw=" onload="this.dataset.shellLoaded=&quot;true&quot;"></script>
 </body>
 </html>

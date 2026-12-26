@@ -57,8 +57,8 @@ begin
     raise exception 'Invalid library backup fields' using errcode = '22023';
   end if;
 
-  -- Field lists follow the library's local record format. Optional fields may
-  -- be absent in older backups. Public caches and reminder records stay local.
+  -- The client canonicalizes legacy local books before upload. Every wire
+  -- record is complete, even when its optional values are empty or null.
   for collection, string_fields, numeric_fields in
     select * from (values
       ('copies', array['format','isbn','purchasedOn','platform','url'], array['volume','cents']),
@@ -90,6 +90,36 @@ begin
     end if;
 
     if exists (
+      select 1 from (
+        select item ->> 'id' as id from pg_catalog.jsonb_array_elements(incoming_payload -> collection) as a(item)
+        union all
+        select id from pg_catalog.jsonb_array_elements_text(deleted_ids) as d(id)
+      ) as ids group by id having count(*) > 1 or id ~ '^[[:space:]]|[[:space:]]$'
+    ) or exists (
+      select 1 from pg_catalog.jsonb_array_elements(incoming_payload -> collection) as active(item)
+      where not (active.item ?& (array['id','key','title','region','edition'] || string_fields || numeric_fields))
+        or active.item ->> 'region' not in ('TW','JP')
+        or (active.item ->> 'title') !~ '[^[:space:]]'
+        or (active.item ->> 'edition') !~ '[^[:space:]]'
+        or (active.item ->> 'volume') !~ '^[1-9][0-9]{0,3}$'
+        or (collection = 'copies' and (
+              active.item ->> 'format' not in ('paper','ebook')
+              or ((active.item ->> 'cents') is not null and (
+                (active.item ->> 'cents') !~ '^[0-9]{1,11}$'
+                or (active.item ->> 'purchasedOn') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+              ))
+            ))
+        or (collection = 'bookmarks' and (
+              active.item ->> 'position' not in ('page','chapter')
+              or (active.item ->> 'location') !~ '[^[:space:]]'
+              or pg_catalog.char_length(active.item ->> 'note') > 600
+            ))
+        or (collection = 'ranges' and coalesce(active.item ->> 'through','') !~ '^[1-9][0-9]{0,3}$')
+    ) then
+      raise exception 'Incomplete or duplicate library record' using errcode = '22023';
+    end if;
+
+    if exists (
       select 1
       from pg_catalog.jsonb_array_elements(incoming_payload -> collection) as active(item)
       cross join lateral pg_catalog.jsonb_each(active.item) as field(name,value)
@@ -104,6 +134,26 @@ begin
       raise exception 'Invalid library record fields' using errcode = '22023';
     end if;
   end loop;
+
+  -- Every previously known ID must still be accounted for, including
+  -- tombstones. A truncated local snapshot is never a request to erase a shelf.
+  if expected_revision > 0 then
+    select * into saved from public.anime_tracker_library as backup
+      where backup.user_id = owner_id and backup.revision = expected_revision;
+    if found then
+      foreach collection in array array['copies','bookmarks','ranges'] loop
+        if exists (
+          (select item ->> 'id' from pg_catalog.jsonb_array_elements(saved.payload -> collection) as a(item)
+           union all select * from pg_catalog.jsonb_array_elements_text(saved.payload -> 'deleted' -> collection))
+          except
+          (select item ->> 'id' from pg_catalog.jsonb_array_elements(incoming_payload -> collection) as a(item)
+           union all select * from pg_catalog.jsonb_array_elements_text(incoming_payload -> 'deleted' -> collection))
+        ) then
+          raise exception 'Missing library record or tombstone' using errcode = '22023';
+        end if;
+      end loop;
+    end if;
+  end if;
 
   if expected_revision = 0 then
     insert into public.anime_tracker_library (user_id,payload,revision,last_mutation_id)

@@ -86,8 +86,9 @@
             let base = cp?.base ?? S.empty();
             // A failed response is not proof the server rejected our write. Do not
             // mistake a downloaded row that has not reached IDB for a local deletion.
-            let local = S.project(snapshot.books,prior?.local ?? base);
-            if (prior && remote.mutation === prior.mutation) {
+            const local = S.project(snapshot.books,prior?.local ?? base);
+            const acknowledged = prior && remote.mutation === prior.mutation;
+            if (acknowledged) {
                 if (remote.revision !== prior.expected + 1 || !S.equal(remote.payload,prior.payload)) invalid();
                 base = prior.local;
             }
@@ -96,7 +97,10 @@
                 approved = await consent(summary(local),summary(remote.payload));
                 if (!approved) return "cancelled";
             }
-            let {payload,conflicts} = S.merge(base,local,remote.payload);
+            // A previously resolved conflict must not be presented a second time
+            // just because the reply was lost before the local commit.
+            let {payload,conflicts} = acknowledged && S.equal(prior.local,local)
+                ? {payload:remote.payload,conflicts:[]} : S.merge(base,local,remote.payload);
             if (conflicts.length) {
                 if (automatic) return "conflict";
                 await verify();

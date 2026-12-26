@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
-const { readFileSync } = require("node:fs");
+const { existsSync, readFileSync } = require("node:fs");
 const { resolve } = require("node:path");
 
 const appPath = "/Anime/";
@@ -42,7 +42,8 @@ if (require.main === module) {
     assert.ok(iconName,"Expected the installed icon name");
     console.log(`let homeScreenExpectedRelease = ${JSON.stringify(release)}
 let homeScreenEntryPath = ${JSON.stringify(production ? appPath : "/")}
-let homeScreenAppDisplayName = ${JSON.stringify(iconName)}`);
+let homeScreenAppDisplayName = ${JSON.stringify(iconName)}
+let homeScreenHasLibraryRoute = ${production && existsSync(resolve(worktree,"library/index.html"))}`);
 }
 
 module.exports = { assertProductionColdStart, manifestPath, observeProductionEntry, productionEntryEvidence,

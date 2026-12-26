@@ -883,7 +883,7 @@
             toast(saved.length > prior.length ? "已加入想看清單。" : "已從想看清單移除。", { pageOnly:true });
         } else if (action === "restore" && importPreview || action === "undo") {
             if (stale || recovery()) throw Error("資料已變動，請重新開啟書房後再操作。");
-            if (!confirm("確定替換目前的書房資料嗎？未儲存的藏書草稿會清除，主收藏與進度不受影響。")) return;
+            if (!confirm("確定替換目前的書房資料嗎？未儲存的藏書草稿會清除，主收藏與進度不受影響。若已開啟書房同步，藏書和書籤的變更與刪除也會同步。")) return;
             backgroundSignal.abort();
             backgroundSignal = new AbortController();
             if (action === "restore") await db.restore(importPreview);

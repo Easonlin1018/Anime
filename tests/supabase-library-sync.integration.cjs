@@ -21,15 +21,14 @@ const empty = {
 };
 const library = {
     ...empty,
-    copies: [{ ...book, id: "copy-1", volume: 1, format: "paper", cents: 32000, purchasedOn: "2025-01-03" }],
-    bookmarks: [{ ...book, id: "bookmark-1", volume: 1, position: "page", location: "38", note: "A reading note" }],
+    copies: [{ ...book, id: "copy-1", volume: 1, format: "paper", cents: 32000, purchasedOn: "2025-01-03", isbn: "", platform: "", url: "" }],
+    bookmarks: [{ ...book, id: "bookmark-1", volume: 1, position: "page", location: "38", note: "A reading note", platform: "", url: "" }],
     ranges: [{ ...book, id: "range-1", volume: null, through: 7 }],
     deleted: { copies: ["old-copy"], bookmarks: ["old-bookmark"], ranges: ["old-range"] }
 };
 const updated = {
     ...library,
-    // Older clients' copies are valid without price, purchase date or URL.
-    copies: [...library.copies, { ...book, id: "copy-2", volume: 2, format: "paper" }]
+    copies: [...library.copies, { ...library.copies[0], id: "copy-2", volume: 2, cents: null, purchasedOn: "" }]
 };
 const originalTracker = { anime_list_v8_8: [{ id: "anime-1" }], works: [] };
 const updatedTracker = { anime_list_v8_8: [{ id: "anime-2" }], works: [{ id: "manga-1", type: "manga" }] };
@@ -56,6 +55,11 @@ test("isolated library data, revision checks, and compatibility with the existin
     await db.exec(migration("supabase-sync-revisions.sql"));
     const libraryMigration = migration("supabase-library-sync.sql");
     await db.exec(libraryMigration);
+    const trial = await db.exec(migration("qa/supabase-library-smoke.sql"));
+    assert.deepEqual(trial.at(-1).rows,[{library_sql_smoke:"passed",anonymous_read_denied:true,
+        anonymous_write_denied:true,rls_enabled:true}]);
+    assert.equal((await db.query("select id from auth.users")).rows.length,2);
+    assert.deepEqual((await db.query("select * from public.anime_tracker_library")).rows,[]);
 
     const subject = user => db.query("SELECT set_config('request.jwt.claim.sub',$1,false)", [user]);
     const readLibrary = async () => (await db.query("SELECT * FROM public.anime_tracker_library")).rows;
@@ -104,6 +108,12 @@ test("isolated library data, revision checks, and compatibility with the existin
         { ...empty, friends: [] },
         { ...empty, works: [] },
         { ...empty, copies: [true] },
+        { ...empty, copies: [{ id: "only-id" }] },
+        { ...empty, copies: [...library.copies,...library.copies] },
+        { ...empty, copies: [{ ...library.copies[0], purchasedOn: "" }] },
+        { ...empty, copies: [{ ...library.copies[0], cents: -1 }] },
+        { ...empty, deleted: { ...empty.deleted, bookmarks: ["a","a"] } },
+        { ...library, deleted: { ...library.deleted, bookmarks: ["bookmark-1"] } },
         { ...empty, copies: [{ ...library.copies[0], id: 123 }] },
         { ...empty, copies: [{ ...library.copies[0], id: "x".repeat(161) }] },
         { ...empty, copies: [{ ...library.copies[0], sourceCache: {} }] },
@@ -120,6 +130,8 @@ test("isolated library data, revision checks, and compatibility with the existin
     assert.deepEqual(await saveLibrary(3, library, changeA), { status: "conflict", revision: 0 });
     assert.deepEqual(await saveLibrary(0, library, changeA), { status: "saved", revision: 1 });
     const initialized = await readLibrary();
+    await assert.rejects(() => saveLibrary(1,empty,changeB), { code: "22023" });
+    await assert.rejects(() => saveLibrary(1,{...library,deleted:empty.deleted},changeB), { code: "22023" });
     assert.equal(initialized[0].user_id, user1);
     assert.equal(initialized[0].last_mutation_id, changeA);
     assert.deepEqual(initialized[0].payload, library);

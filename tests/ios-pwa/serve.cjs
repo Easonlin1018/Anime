@@ -36,6 +36,33 @@ config.body += `
     else addMarker();
 })();\n`;
 
+if (Object.hasOwn(preview.files,"/Anime/library/")) {
+    config.body += `
+;(() => {
+    const start = () => {
+        if (navigator.standalone !== true && !matchMedia("(display-mode: standalone)").matches) return;
+        const receipt = document.createElement("span");
+        receipt.style.cssText = "position:fixed;right:0;bottom:env(safe-area-inset-bottom,0px);font:11px sans-serif;pointer-events:none;background:#142030;color:white;z-index:1000";
+        const update = () => {
+            const nav = document.querySelector(".v11-nav");
+            const library = document.body.classList.contains("library-mode");
+            const path = location.pathname;
+            const roomVisible = path === "/Anime/library/" && !location.hash && !location.search
+                && library && window.LibraryStudio?.ready && !nav?.getClientRects().length;
+            const mainVisible = path === "/Anime/" && !library && nav?.getClientRects().length > 0;
+            const label = roomVisible || mainVisible ? "QA route " + path + location.hash : "";
+            if (receipt.textContent !== label) receipt.textContent = label;
+        };
+        document.body.append(receipt);
+        update();
+        // The app uses history.pushState for these same-document transitions.
+        setInterval(update,250);
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",start,{once:true});
+    else start();
+})();\n`;
+}
+
 const acceptSync = identity.target === "candidate" && Number(preview.release.split("-").at(-1)) >= 45;
 if (acceptSync) {
     const { installEmailProbe } = require("./email-probe.cjs");

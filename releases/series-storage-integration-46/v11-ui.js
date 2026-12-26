@@ -629,6 +629,7 @@ window.animeUiReady = (async function () {
                 <h3 id="v11-sync-title">雲端同步<span id="v11-sync-account" hidden></span></h3>
                 <p class="tiny-note" id="v11-sync-scope" hidden>僅同步主收藏　<button type="button" data-library-settings>書房同步 ›</button></p>
                 <div id="v11-sync-status" role="status" aria-atomic="true">正在檢查同步設定…</div>
+                <p id="book-sync-login" class="tiny-note" hidden>書房沿用主站帳號。登入後可開啟藏書、購書支出和書籤同步。</p>
                 <div id="v11-sync-signed" hidden>
                     <button data-sync="sync" aria-describedby="v11-sync-status v11-sync-scope" type="button">立即同步</button>
                     <div class="sync-preferences">
@@ -650,9 +651,10 @@ window.animeUiReady = (async function () {
                 </div>
                 <button data-sync="verify" class="sync-quiet" type="button" hidden>重新核對登入</button>
                 <button type="button" data-sync-reload class="sync-quiet" hidden>重新載入同步工具</button>
+                <button type="button" id="book-sync-back" data-v11-go-to="library" class="sync-quiet" hidden>回到我的書房</button>
                 <section id="book-sync-controls" aria-labelledby="book-sync-title" hidden>
                     <h3 id="book-sync-title">書房同步</h3>
-                    <p class="tiny-note">同步藏書、購書支出、缺冊目標、書籤與筆記連結。提醒、探索和好友只存於本機。</p>
+                    <p class="tiny-note">同步藏書、購書支出、缺冊目標及書籤，包含筆記與連結。提醒、探索和好友只存於本機。</p>
                     <p id="book-sync-status" role="status" aria-atomic="true">讀取書房中…</p>
                     <button type="button" data-book-sync="now" aria-describedby="book-sync-status" hidden>開啟書房同步</button>
                     <button type="button" data-book-sync="pause" class="sync-quiet" hidden>暫停書房同步</button>
@@ -1023,6 +1025,7 @@ window.animeUiReady = (async function () {
         pendingBookPage = null;
         const apply = () => {
             rememberPagePosition();
+            if (page !== "sync" || fragment !== "book-sync-controls") document.getElementById("book-sync-conflict")?.close("cancel");
             state.navigationFragment = fragment || null;
             showPage(page);
             saveNavigation({ lastPage:page });
@@ -2513,6 +2516,8 @@ window.animeUiReady = (async function () {
         const blocked = window.__ANIME_STARTUP_STORAGE__?.recoveryPending;
         const ready = Boolean(bookSyncState && window.LibraryStudio?.ready);
         const paused = !enabled && bookSyncState?.owner;
+        const wrongOwner = signed && bookSyncState?.owner && (bookSyncState.owner.userId !== syncAccount.id ||
+            bookSyncState.owner.origin !== syncClient?.origin);
         let text = paused ? "書房同步已暫停，這台裝置的變更尚未傳送。" : "尚未開啟。書房資料保存在這台裝置。";
         let link = paused ? "書房同步已暫停" : "設定書房同步";
         if (blocked || bookSyncProblem) {
@@ -2532,6 +2537,9 @@ window.animeUiReady = (async function () {
         } else if (!signed) {
             text = "請先在上方登入原本的主站帳號。" + (enabled ? "已暫停同步。" : "");
             if (enabled) link = "書房同步待登入";
+        } else if (wrongOwner) {
+            text = "書房已綁定其他帳號或專案，請切回原主站帳號。";
+            link = "書房同步已暫停";
         } else if (bookSyncNote) {
             text = bookSyncNote;
             link = "書房同步待確認";
@@ -2553,10 +2561,10 @@ window.animeUiReady = (async function () {
         const now = document.querySelector('[data-book-sync="now"]');
         now.hidden = !signed || !ready;
         now.textContent = enabled ? "同步書房" : paused ? "恢復書房同步" : "開啟書房同步";
-        now.disabled = Boolean(syncAction || blocked || !navigator.onLine);
+        now.disabled = Boolean(syncAction || blocked || wrongOwner || !navigator.onLine);
         const pause = document.querySelector('[data-book-sync="pause"]');
         pause.hidden = !enabled;
-        pause.disabled = Boolean(syncAction || blocked);
+        pause.disabled = Boolean(syncAction || blocked || wrongOwner);
     }
 
     async function refreshBookSync({schedule=false} = {}) {
@@ -2578,7 +2586,8 @@ window.animeUiReady = (async function () {
     function queueBookSync() {
         clearTimeout(bookTimer);
         if (bookWaitForLogin || !bookSyncState?.enabled || !syncConfigured() ||
-            !navigator.onLine || !syncAccount || document.hidden) return;
+            !navigator.onLine || !syncAccount || document.hidden || bookSyncState.owner?.userId !== syncAccount.id ||
+            bookSyncState.owner?.origin !== syncClient?.origin) return;
         bookTimer = setTimeout(()=>void syncBooks("auto"),1000);
     }
     async function syncBooks(action) {
@@ -2612,7 +2621,7 @@ window.animeUiReady = (async function () {
                 const owner = {origin,userId:user.id};
                 function guard(applying = false) {
                     requireSyncWritable();
-                    if (queuedLoginCheck || syncAccount?.id !== user.id || getSyncClient().origin !== origin ||
+                    if (queuedLoginCheck || syncAccount?.id !== user.id || new URL(window.ANIME_SYNC_CONFIG.supabaseUrl).origin !== origin ||
                         !navigator.onLine || pendingCodeLogin) throw Error("登入或連線已變更，請重新核對。");
                     if (applying && !db.canApply()) throw Error("書房仍有編輯或還原預覽，請處理完再同步。");
                 }
@@ -2880,7 +2889,10 @@ window.animeUiReady = (async function () {
             account.textContent = syncAccount?.email ? " · " + syncAccount.email.replace(/^(.).*@/u,"$1•••@") : "";
             document.getElementById("v11-sync-signin").hidden = !configured || signed || verifying || recovery;
             const showSigned = configured && signed && !recovery;
-            const viewingBooks = showSigned && state.navigationFragment === "book-sync-controls";
+            const bookRoute = state.currentPage === "sync" && state.navigationFragment === "book-sync-controls";
+            const viewingBooks = showSigned && bookRoute;
+            document.getElementById("book-sync-login").hidden = !bookRoute || showSigned || !configured;
+            document.getElementById("book-sync-back").hidden = !bookRoute || showSigned;
             document.getElementById("v11-sync-signed").hidden = !showSigned || viewingBooks;
             document.getElementById("v11-sync-scope").hidden = !showSigned || viewingBooks;
             document.getElementById("book-sync-controls").hidden = !viewingBooks;

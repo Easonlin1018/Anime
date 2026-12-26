@@ -84,3 +84,22 @@ test("Library address keeps private titles, searches and notes out of history UR
     await inRoom(page);
     expect(await stored(page)).toEqual(before);
 });
+test("Opening the online bookmark from another document reuses the active main worker and its root files",async({page,context})=>{
+    // Exercise real navigation interception, including Firefox. The isolated preview
+    // itself denies external network destinations via Content-Security-Policy.
+    await context.unrouteAll({behavior:"wait"});
+    await page.goto(main,{waitUntil:"domcontentloaded"});
+    await appReady(page,release);
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller && window.LibraryStudio?.ready);
+    await page.goto("about:blank");
+    const nested=[], blocks=[];
+    page.on("request",r=>{ if (r.url().includes("/Anime/library/releases/")) nested.push(r.url()); });
+    page.on("console",msg=>{ if (/base-uri/.test(msg.text())) blocks.push(msg.text().slice(0,140)); });
+    const response=await page.goto(library,{waitUntil:"domcontentloaded"});
+    expect(response.status()).toBe(200);
+    expect(nested).toEqual([]);
+    expect(blocks).toEqual([]);
+    await inRoom(page);
+    await page.getByRole("button",{name:"回主站",exact:true}).click();
+    await expect(page).toHaveURL(/\/Anime\/$/u);
+});

@@ -131,6 +131,24 @@ final class HomeScreenTests: XCTestCase {
         if syncSupported {
             try verifyStandaloneEmail(in: readyApp)
         }
+        if homeScreenHasLibraryRoute {
+            try tapLibraryControl("我的書房", in: readyApp)
+            try verifyLibraryRoom(in: readyApp)
+            let settings = readyApp.webViews.firstMatch.buttons.matching(
+                NSPredicate(format: "label BEGINSWITH %@", "設定書房同步")).firstMatch
+            _ = try XCTUnwrap(settings.waitForExistence(timeout: 15)
+                && settings.isEnabled && settings.isHittable ? settings : nil, readyApp.debugDescription)
+            settings.tap()
+            try verifyLibraryRoute("/Anime/#book-sync-controls", in: readyApp)
+            let enableBooks = readyApp.webViews.firstMatch.buttons["開啟書房同步"].firstMatch
+            XCTAssertTrue(enableBooks.waitForExistence(timeout: 15))
+            XCTAssertTrue(webLabel(containing: "尚未開啟。書房資料保存在這台裝置", in: readyApp).exists)
+            XCTAssertFalse(readyApp.webViews.firstMatch.buttons["立即同步"].firstMatch.exists)
+            print("ANIME_QA_LIBRARY_SYNC_SEPARATE")
+            try tapLibraryControl("回到我的書房", in: readyApp)
+            try verifyLibraryRoom(in: readyApp)
+            print("ANIME_QA_LIBRARY_ONLINE")
+        }
 
         terminateSessions(candidates)
         await stopOrigin()
@@ -154,11 +172,23 @@ final class HomeScreenTests: XCTestCase {
         XCTAssertTrue(offlineShell.waitForExistence(timeout: 30))
         print("ANIME_QA_OFFLINE \(offlineShell.label)")
         if requireFirstWindow { print("ANIME_QA_FIRST_WINDOW_OFFLINE") }
+        if homeScreenHasLibraryRoute {
+            try verifyLibraryRoom(in: offline)
+            print("ANIME_QA_LIBRARY_OFFLINE \(homeScreenExpectedRelease)")
+            attach("09-offline-library")
+            try tapLibraryControl("備份", in: offline)
+            XCTAssertTrue(offline.webViews.firstMatch.buttons["下載書房備份"].firstMatch.waitForExistence(timeout: 15))
+            try verifyLibraryRoute("/Anime/library/", in: offline)
+            print("ANIME_QA_LIBRARY_BACKUP_OFFLINE")
+            try tapLibraryControl("回主站", in: offline)
+            try verifyLibraryRoute("/Anime/", in: offline)
+            print("ANIME_QA_LIBRARY_RETURN_TO_MAIN_OFFLINE")
+        }
         offline.buttons["資料管理"].firstMatch.tap()
         let exportTitle = librarySupported ? "匯出主收藏 JSON" : "匯出完整 JSON 備份"
         XCTAssertTrue(offline.buttons[exportTitle].firstMatch.waitForExistence(timeout: 10))
         attach("08-offline-standalone-relaunch")
-        if librarySupported {
+        if librarySupported && !homeScreenHasLibraryRoute {
             let library = offline.buttons["我的書房"].firstMatch
             XCTAssertTrue(library.waitForExistence(timeout: 10))
             library.tap()
@@ -184,6 +214,28 @@ final class HomeScreenTests: XCTestCase {
             attach("09-offline-sync-entry")
             try verifySafariSyncTap(in: safari, verified: verified)
         }
+    }
+
+    @MainActor
+    private func tapLibraryControl(_ title: String, in app: XCUIApplication) throws {
+        let button = app.webViews.firstMatch.buttons[title].firstMatch
+        _ = try XCTUnwrap(button.waitForExistence(timeout: 15) && button.isEnabled && button.isHittable
+            ? button : nil, app.debugDescription)
+        button.tap()
+    }
+
+    @MainActor
+    private func verifyLibraryRoute(_ path: String, in app: XCUIApplication) throws {
+        let address = app.webViews.firstMatch.staticTexts["QA route " + path].firstMatch
+        _ = try XCTUnwrap(address.waitForExistence(timeout: 20) ? address : nil, app.debugDescription)
+        XCTAssertTrue(displayMode("standalone", in: app).exists)
+    }
+
+    @MainActor
+    private func verifyLibraryRoom(in app: XCUIApplication) throws {
+        try verifyLibraryRoute("/Anime/library/", in: app)
+        XCTAssertTrue(app.webViews.firstMatch.buttons["重新檢查"].firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.webViews.firstMatch.buttons["足跡"].firstMatch.exists)
     }
 
     // The local mail service starts signed out. Native typing drives the

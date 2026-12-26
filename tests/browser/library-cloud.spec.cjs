@@ -190,3 +190,102 @@ test("Books, spending and bookmarks travel between profiles through the SDK and 
         expect(a.errors.concat(b.errors)).toEqual([]);
     } finally {await server.close();}
 });
+
+test("Conflicting bookmark edits require a decision and stale devices respect deletions",async({browser})=>{
+    test.setTimeout(120000);
+    const server=await database();
+    try {
+        const a=await launch(browser,server);
+        const b=await launch(browser,server,{width:320,height:500});
+        await addPair(a.page);
+        await enable(a.page);
+        await enable(b.page);
+        await back(a.page);
+        await back(b.page);
+        await b.context.setOffline(true);
+        await edit(b.page,"bookmarks",{location:"67"},true);
+        await edit(a.page,"bookmarks",{location:"120"},true);
+        await expect.poll(async()=>(await server.inspect()).payload.bookmarks[0].location).toBe("120");
+        await b.context.setOffline(false);
+        await expect(status(b.page)).toContainText("待確認");
+        await settings(b.page);
+        await expect(notice(b.page)).toContainText("不同修改");
+        await now(b.page).tap();
+        const modal=b.page.locator("#book-sync-conflict");
+        await expect(modal).toContainText("紅茶時間");
+        await expect(modal).toContainText("67");
+        await expect(modal).toContainText("120");
+        await modal.getByRole("button",{name:"取消同步"}).tap();
+        await expect(notice(b.page)).toContainText("已取消");
+        expect((await books(b.page)).bookmarks[0].location).toBe("67");
+        expect((await server.inspect()).payload.bookmarks[0].location).toBe("120");
+        await now(b.page).tap();
+        await modal.getByRole("button",{name:/保留此裝置/}).tap();
+        await expect(notice(b.page)).toContainText("上次核對");
+        expect((await server.inspect()).payload.bookmarks[0].location).toBe("67");
+        await back(b.page);
+        await tab(b.page,"collection");
+        b.page.once("dialog",d=>d.accept());
+        await b.page.locator('[data-books-remove="copies"]').tap();
+        await expect.poll(async()=>(await server.inspect()).payload.copies).toEqual([]);
+        expect((await server.inspect()).payload.deleted.copies).toHaveLength(1);
+        await settings(a.page);
+        await now(a.page).tap();
+        await expect.poll(async()=>(await books(a.page)).copies).toEqual([]);
+        expect((await books(a.page)).bookmarks[0].location).toBe("67");
+        expect(a.errors.concat(b.errors)).toEqual([]);
+    } finally {await server.close();}
+});
+
+test("Consent, faults, lost replies, pause and a switched account never silently replace a shelf",async({browser})=>{
+    test.setTimeout(120000);
+    const server=await database();
+    try {
+        const {page,errors}=await launch(browser,server);
+        await addPair(page);
+        const initial=await books(page);
+        await settings(page);
+        await page.evaluate(()=>{window.unavailable=true;});
+        await now(page).tap();
+        await expect(notice(page)).toContainText("雲端尚未開通");
+        expect((await snapshot(page)).checkpoint).toBeUndefined();
+        await page.evaluate(()=>{window.unavailable=false;});
+        page.once("dialog",d=>d.dismiss());
+        await now(page).tap();
+        await expect(notice(page)).toContainText("已取消");
+        expect(await server.inspect()).toBeUndefined();
+        expect((await snapshot(page)).checkpoint).toBeUndefined();
+        await page.evaluate(()=>{window.lostResponse=true;});
+        page.once("dialog",d=>d.accept());
+        await now(page).tap();
+        await expect(notice(page)).toContainText("未能核對");
+        const first=await server.inspect();
+        expect((await snapshot(page)).checkpoint.pending.mutation).toBe(first.last_mutation_id);
+        await page.evaluate(()=>{window.lostResponse=false;});
+        await now(page).tap();
+        await expect(notice(page)).toContainText("上次核對");
+        expect((await snapshot(page)).checkpoint.pending).toBeNull();
+        expect((await server.inspect()).revision).toBe(1);
+        await page.evaluate(()=>{window.damaged=true;});
+        await now(page).tap();
+        await expect(notice(page)).toContainText("內容無法核對");
+        expect(await books(page)).toEqual(initial);
+        expect((await server.inspect()).revision).toBe(1);
+        await page.locator('[data-book-sync="pause"]').tap();
+        await expect(notice(page)).toContainText("已暫停");
+        const traffic=server.traffic.length;
+        await back(page);
+        await edit(page,"bookmarks",{location:"58"},true);
+        await page.evaluate(id=>sessionStorage.setItem("identity",id),other);
+        await page.reload({waitUntil:"domcontentloaded"});
+        await expect(status(page)).toContainText("暫停");
+        await settings(page);
+        await expect(now(page)).toBeDisabled();
+        await expect(notice(page)).toContainText("其他帳號");
+        expect(server.traffic.length).toBe(traffic);
+        expect((await books(page)).bookmarks[0].location).toBe("58");
+        expect(await server.inspect(other)).toBeUndefined();
+        expect(await server.inspect()).toEqual(first);
+        expect(errors).toEqual([]);
+    } finally {await server.close();}
+});
