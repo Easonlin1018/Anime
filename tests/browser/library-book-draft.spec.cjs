@@ -170,6 +170,9 @@ test("a private copy draft survives the current tab, switching books and Back fr
     expect(await archive(page)).toEqual(committed);
     await page.getByRole("button",{name:"回主站",exact:true}).click();
     await page.locator('button[data-v11-page="library"]').first().click();
+    await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+    await tab(page,"books").click();
+    await expect(view(page,"collection")).toHaveAttribute("aria-pressed","true");
     await expect(title(page)).not.toHaveValue("替換前尚未儲存的藏書");
     await expect(item(page)).toHaveValue(options[1]);
 
@@ -288,6 +291,8 @@ test("an equivalent restore in another tab clears a parked copy draft without Br
         expect(restored.data).toEqual(before.data);
 
         await page.locator('button[data-v11-page="library"]').first().click();
+        await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+        await tab(page,"books").click();
         await expect(view(page,"collection")).toHaveAttribute("aria-pressed","true");
         await expect(title(page)).not.toHaveValue("離開前的私人草稿");
         expect(await archive(page)).toEqual(restored);

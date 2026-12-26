@@ -394,7 +394,8 @@
         target.focus({preventScroll:true});
         if (!ensureVisible) return;
         const rect=target.getBoundingClientRect();
-        const top=document.querySelector(".v11-nav")?.getBoundingClientRect().bottom || 0;
+        const header=section.querySelector(".lib-hero");
+        const top=getComputedStyle(header).position==="sticky" ? header.getBoundingClientRect().bottom : 0;
         if (rect.top<top || rect.bottom>innerHeight) target.scrollIntoView({block:"center",behavior:"instant"});
     }
 

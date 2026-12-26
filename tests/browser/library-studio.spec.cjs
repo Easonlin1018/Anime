@@ -858,7 +858,7 @@ test("a late guide cannot revive a removed novel or discard a draft in another t
     expect(await stored(page)).toEqual(afterRemoval);
 });
 
-test("Back and the visible return control keep an expanded update or collection within reach",async({page,context})=>{
+test("Back and the visible return control keep an expanded update or collection within reach",async({page,context,hasTouch})=>{
     await page.setViewportSize({width:390,height:844});
     const rows=Array.from({length:17},(_,i)=>{
         const name="長清單 "+String(i+1).padStart(2,"0");
@@ -898,6 +898,22 @@ test("Back and the visible return control keep an expanded update or collection 
             await expect.poll(()=>page.evaluate(prev=>Math.abs(scrollY-prev),y)).toBeLessThan(8);
             await expect(open).toBeFocused();
         }
+        const home=studio(page).getByRole("button",{name:"書房首頁",exact:true});
+        // Both the deep card and the exit must be tappable before any automatic scrolling.
+        expect(await home.evaluate(reachable)).toBe(true);
+        // A locator click can scroll a sticky element back towards its static
+        // position before pointerdown. Tap the visible center exactly as a reader would.
+        const point=await home.evaluate(el=>{
+            const r=el.getBoundingClientRect();
+            return [r.x+r.width/2,r.y+r.height/2];
+        });
+        if (hasTouch) await page.touchscreen.tap(...point);
+        else await page.mouse.click(...point);
+        await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+        await page.goBack();
+        await expect(cards).toHaveCount(17);
+        await expect.poll(()=>open.evaluate(reachable)).toBe(true);
+        await expect.poll(()=>page.evaluate(prev=>Math.abs(scrollY-prev),y)).toBeLessThan(8);
     }
     expect(await stored(page)).toEqual(before);
 });

@@ -250,7 +250,9 @@ for (const [width,height,count] of [[320,568,0],[320,568,17],[390,844,17],[1365,
             await expect(target).toContainText(label);
             expect(await target.evaluate(reachable),key+" reachable on the first screen").toBe(true);
         }
-        expect(await page.evaluate(()=>[scrollY,document.documentElement.scrollWidth-innerWidth])).toEqual([0,0]);
+        const overflow=await page.evaluate(()=>[scrollY,document.documentElement.scrollWidth-innerWidth,
+            document.documentElement.scrollHeight-innerHeight]);
+        expect(overflow).toEqual([0,0,0]);
         const badge=menu.locator(".lib-unread-badge");
         if (count) {
             await expect(badge).toHaveText(String(count));

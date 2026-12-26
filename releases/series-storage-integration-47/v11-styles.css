@@ -3610,5 +3610,35 @@ html[data-anime-theme="photo"][data-has-appearance-photo] .library-studio.sectio
 }
 
 #library-studio[data-view]:not([data-view="home"]) .lib-shell [data-library-sync] {
+    width: auto;
     min-height: 44px;
+    padding-inline: 4px;
+}
+
+body.library-mode:has(#library-studio[data-view="home"]:not([hidden])) {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+#library-studio[data-view="home"] {
+    margin-block-end: 0;
+}
+
+/* Only the short return row follows long lists. The header stays in the
+   normal flow on forms, short viewports and narrow, enlarged-text layouts. */
+#library-studio:is([data-view="feed"], [data-view="works"]:has([data-library-cards])) {
+    container: library-list / inline-size;
+}
+
+@media (min-height: 440px) {
+    @container library-list (min-width: 18rem) {
+        .library-studio > .lib-shell { display: contents; }
+        #library-studio[data-view]:not([data-view="home"]) .lib-hero {
+            position: sticky;
+            top: env(safe-area-inset-top, 0px);
+            z-index: 4;
+            align-self: start;
+            background: var(--page-ink);
+            box-shadow: 0 1px 0 var(--surface-line);
+        }
+    }
 }
