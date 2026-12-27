@@ -4040,6 +4040,7 @@ dialog.at-year-player .at-year-number {
     font-weight: 950;
     letter-spacing: -.045em;
 }
+.at-year-word.at-year-persona { font-size: min(14dvh,17.5cqi); }
 dialog.at-year-player .at-year-detail {
     font-size: clamp(.96rem,4.7cqi,1.27rem);
     font-weight: 600;
@@ -4175,6 +4176,7 @@ dialog.at-year-player a.at-year-save { background: var(--paper); color: var(--in
     .at-year-player .at-year-page .at-year-heading { font-size: 1rem; }
     .at-year-player .at-year-page .at-year-number strong { font-size: min(14dvh, calc(74cqi / var(--digits,3))); }
     .at-year-player .at-year-page .at-year-number span { font-size: 1rem; }
+    .at-year-word.at-year-persona { font-size: min(13dvh,10cqi); }
     dialog.at-year-player .at-year-ranks li { font-size: .9rem; padding-block: 3px; }
     .at-year-player[data-step="poster"] .at-year-page { padding-inline-start: 37%; justify-content:center; }
     .at-year-player[data-step="poster"] .at-year-preview { position: absolute; inset: 0 auto 0 0; width: 35%; min-height: 0; }

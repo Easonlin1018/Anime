@@ -11,8 +11,8 @@
     const localId = value => Number.isSafeInteger(value) || (typeof value === "string" && value.trim()) ? String(value) : "";
     const shortDate = day => Number(day.slice(5,7))+" 月 "+Number(day.slice(8,10))+" 日";
     const bands = [
-        ["深夜","00:00 – 05:59"],["早晨","06:00 – 11:59"],
-        ["午後","12:00 – 17:59"],["夜晚","18:00 – 23:59"]
+        ["深夜","00:00 – 05:59","深夜漫遊者"],["早晨","06:00 – 11:59","晨光探險家"],
+        ["午後","12:00 – 17:59","午後旅行家"],["夜晚","18:00 – 23:59","星夜收藏家"]
     ];
 
     // Events have already been deduplicated, filtered and assigned to a Taipei
@@ -27,12 +27,14 @@
             const map = shelf[item.kind];
             // A reused ID is not evidence for naming activity older than
             // this local entry. Undated legacy rows can still match by ID.
-            const start = Math.max(eventTime(item.raw.createdAt) || eventTime(item.raw.addedAt) || 0,
-                eventTime(item.raw.trackingLifecycleResetAt) || 0);
+            const created = eventTime(item.raw.createdAt);
+            const start = Math.max(...[Number.isFinite(created) ? created : eventTime(item.raw.addedAt),
+                eventTime(item.raw.trackingLifecycleResetAt)].filter(Number.isFinite));
             map.set(id,map.has(id) || !title || item.raw.deletedAt || item.raw.category === "_deleted" ? null :
                 {title, start, owner:localId(item.workId), amount:0, volumes:0, dates:new Set()});
         }
-        const times = [0,0,0,0], dates = new Set(), months = Array(12).fill(0);
+        const times = [0,0,0,0], bandDays = bands.map(()=>new Set());
+        const dates = new Set(), months = Array(12).fill(0);
         let earliest = null, missing = false;
         for (const event of events) {
             const target = shelf[event.kind].get(localId(event.target));
@@ -49,7 +51,9 @@
                 earliest = {at:event.at,day:event.day,title:match ? target.title : ""};
             }
             dates.add(event.day);
-            times[Math.floor(Number(hourInTaipei.format(event.at))/6)]++;
+            const bucket = Math.floor(Number(hourInTaipei.format(event.at))/6);
+            times[bucket]++;
+            bandDays[bucket].add(event.day);
         }
         let start, last, run = 0, longest = 0, span = null;
         for (const day of [...dates].sort()) {
@@ -82,7 +86,8 @@
         const high = Math.max(...times);
         const slot = times.indexOf(high);
         const rhythm = high >= 3 && times.lastIndexOf(high) === slot ?
-            {label:bands[slot][0], range:bands[slot][1], count:high, total:events.length, slot} : null;
+            {label:bands[slot][0], range:bands[slot][1], count:high, total:events.length, slot,
+                persona:bandDays[slot].size >= 3 ? bands[slot][2] : null} : null;
         return { first:earliest && {day:earliest.day,title:earliest.title}, missing, span, months, peak, peakMonths, rhythm,
             anime:rank("anime"), manga:rank("manga") };
     }
@@ -145,6 +150,12 @@
             drawing = '<g transform="translate(239 130) rotate(-12)">'+
                 stripes(11,i=>'<g transform="translate('+(i-5)*30+' 0) rotate('+(i-5)*12+')">'+
                     ellipse(54,98,12,i===5?"var(--star)":i%2?"var(--ink)":"var(--flare)")+'</g>')+'</g>'+stars;
+        } else if (mode === "daylight") {
+            drawing = '<g class="at-year-orbit">'+sun(240,133,125,24,"var(--star)")+
+                '<circle cx="240" cy="133" r="91" fill="var(--flare)"/>'+
+                sun(240,133,79,12,"var(--star)")+'</g>'+
+                '<g transform="translate(240 133) rotate(-12)">'+
+                stripes(3,i=>ellipse(233-i*7,35+i*12,2,"var(--paper)"))+'</g>'+stars;
         } else {
             drawing = sun(240,128,117,32,"var(--flare)")+
                 '<circle cx="239" cy="128" r="95" fill="var(--star)"/>'+
@@ -224,10 +235,13 @@
                 detail("這段日子，你每天都回來記下進度。"));
         } else if (step === "rhythm") {
             const rhythm = h.rhythm;
-            const phrase = ["城市睡了，故事還醒著。","你常用故事開啟一天。","午後，是你最常記錄的時光。","故事常在夜色裡繼續。"][rhythm.slot];
-            container.append(art(doc,step),heading("你最常留下紀錄的時段"),
-                make("strong","at-year-word",rhythm.label),detail(phrase),
-                detail("台北時間 "+rhythm.range+"，共 "+format(rhythm.count)+" 筆。"));
+            const daylight = rhythm.slot === 1 || rhythm.slot === 2;
+            const word = make("strong","at-year-word",rhythm.persona || rhythm.label);
+            if (rhythm.persona) word.classList.add("at-year-persona");
+            container.append(art(doc,daylight ? "daylight" : step),
+                heading(rhythm.persona ? "你的年度稱號" : "你留下最多紀錄的時段"),word);
+            if (rhythm.persona) container.append(detail("你在"+rhythm.label+"留下最多紀錄。"));
+            container.append(detail("台北時間 "+rhythm.range+"，共 "+format(rhythm.count)+" 筆。"));
         }
     }
 

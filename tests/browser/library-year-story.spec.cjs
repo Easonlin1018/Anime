@@ -104,7 +104,9 @@ test("the chosen annual story plays offline with real rankings, a preview, guard
     await tap(next);
     await expect(story.locator(".at-year-number")).toHaveText("3天");
     await tap(next);
-    await expect(story.locator(".at-year-word")).toHaveText("夜晚");
+    await expect(story.locator(".at-year-word")).toHaveText("星夜收藏家");
+    await expect(story.locator(".at-year-detail").first()).toContainText("夜晚");
+    await assertFits(page);
     await tap(next);
     const poster=story.locator("img");
     await expect(poster).toBeInViewport({ratio:1});

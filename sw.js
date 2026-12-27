@@ -14,11 +14,11 @@ const READY_URL = releaseUrl(".shell-ready");
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
     "vendor/supabase-2.120.1.js": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246",
-    "index.html": "82e425667765f26e273dffca995b9bac712e9415a702c561f27c6557216f804f",
+    "index.html": "b5e8d888b2f969124e94c5eb8d74d1e452494ec0baeeb13544bc29dc7021579e",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "1d35ee0f0c37e687610202b92418a86b5e31fea49a9e00a748f67f2d104509ce",
     "v11-ui.js": "ec60e44f84e7d842622eb434a848ee2c4e2ab75e517c9c19d3265bc841148fd2",
-    "v11-styles.css": "1b92b94e69afb5e828782bcefbde85ec6b91c527b6540397b4ec2b6b2a6d5da0",
+    "v11-styles.css": "e9fbb039d1a8140a8b6e6b3c6e1ee59e4c0d793394106e75eb0104e2a0cc5cef",
     "cross-media.js": "5366e91377ac972820824b5bb4fa5cf2f8b3421ae5bb6a33d79e0d33e93e4404",
     "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
     "library-core.js": "ecebbae5d0554b6ba7e4b449b9f30d27bc2b34805b35a7ae684ba29f5bbe3c4c",
@@ -28,8 +28,8 @@ const SHELL_HASHES = {
     "library-sync.js": "3760ab7acd1957cacb2649e6100ec2dfde70ef25a21475c6ad22b6a33203c060",
     "library-cloud.js": "c53e21b4eadf75e3fdee5b0223bea75da9f3f254eb57ca560230c622af592e82",
     "library-year-poster.js": "8d3ecdbe648bcd4265ab3c5bbcf49afc1eda228f5e681bde42eaf204905f0fd3",
-    "library-story.js": "4517419d7a6b5b02bbab7237868cbfe280277388a8c4ec6badf41694f1d47439",
-    "library-reader.js": "bb4105fb7f9bf38df0295edf7e5490e1319a82fcb9fd0cc27ae1d5e5e3be7c46",
+    "library-story.js": "7f3ea321ea3b5239c0b8287167dc16bef80fcee0ba27a3c3c68ecde5a015efd9",
+    "library-reader.js": "28b3d9ab20dc744ddf89df031b58da2256669a9b7a1f226bbbf5c8756b53ff60",
     "library-explore.js": "87490c14e76375821935dcb8777fdf3c53862e0c4bc70712a92aebe652b8f295",
     "library-studio.js": "916209e715ceeb786c63a0b55ceb37671b5eea1ad94df5987cbbb004c9cf6a81"
 };

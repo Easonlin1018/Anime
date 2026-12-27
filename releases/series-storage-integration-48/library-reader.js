@@ -220,7 +220,7 @@
             // Legacy logs without event IDs may contain different episodes
             // recorded at the same instant. Ignore changes in display text.
             const key = id ? JSON.stringify([kind,id]) : JSON.stringify([kind,at,target,amount,volumes,review,
-                anime ? progress(source.episode) : null]);
+                anime ? (review && progress(source.reviewEpisode)) || progress(source.episode) : null]);
             if (seen.has(key)) return;
             seen.add(key);
             const day = dayKey(at);

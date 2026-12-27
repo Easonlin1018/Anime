@@ -87,6 +87,27 @@ test("same-time legacy events for distinct episodes count separately, exact copi
     assert.deepEqual(annual(data).recap,Reader.buildRecap(data,2025,time));
 });
 
+test("historical clocks and review-only legacy episode numbers work across the Unix epoch",()=>{
+    const title={...anime("old","經典"),raw:{id:"old",createdAt:"1964-03-01T01:00:00Z"}};
+    const mark={at:"1964-03-03T01:00:00Z",delta:1,animeId:"old",type:"review",reviewEpisode:1};
+    const {recap:r,highlights:h}=Reader.buildYear({items:[title],watchHistory:[mark,{...mark,reviewEpisode:2},
+        {...mark,reviewEpisode:undefined,episode:1}]},1964,time);
+    assert.equal(h.first.title,title.title);
+    assert.equal(r.rewatchEpisodes,2);
+    assert.deepEqual(h.anime.map(a=>a.amount),[2]);
+});
+
+test("a private year title requires a unique most active time band across at least three Taipei days",()=>{
+    for(const [hour,name] of [[16,"深夜漫遊者"],[22,"晨光探險家"],[6,"午後旅行家"],[13,"星夜收藏家"]]){
+        const events=["01-04","01-05","01-06"].map((d,i)=>({...watch(i,1,d),at:stamp(d,hour)}));
+        const result=annual({watchHistory:events});
+        assert.equal(result.highlights.rhythm.persona,name);
+        assert.ok(!JSON.stringify(result.recap).includes(name));
+        const batch=events.map(e=>({...e,at:events[0].at}));
+        assert.equal(annual({watchHistory:batch}).highlights.rhythm.persona,null);
+    }
+});
+
 test("anime ranks by episodes, manga ranks by unique days even for volumes only, and peak months can tie",()=>{
     const result=annual({items:[manga(1,"晨"),manga(2,"晚"),anime(1,"春"),anime(2,"秋"),anime(3,"夏")],
         watchHistory:[watch("11",1,"04-30",20),watch("12",2,"05-01",20),watch("13",3,"05-02")],
