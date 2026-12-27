@@ -144,6 +144,8 @@ test("change year, see all names, use tap zones and keyboard, then Back returns 
     const screen=story.locator(".at-year-screen");
     const touch=await page.evaluate(()=>navigator.maxTouchPoints>0);
     const point=async x=>touch?screen.tap({position:{x,y:80}}):screen.click({position:{x,y:80}});
+    await point(195);
+    await expect(story).toHaveAttribute("data-step","opening");
     await point(316);
     await expect(story).toHaveAttribute("data-step","anime");
     await expect(story.locator(".at-year-number")).toHaveText("10集動畫");
@@ -169,7 +171,7 @@ test("no year is fabricated from the current shelf and statistics lead back to t
     await expect(page.getByText("這一年還沒有足跡")).toBeInViewport({ratio:1});
     await expect(page.locator(".at-year-cover")).toHaveCount(0);
     await tap(page.getByRole("button",{name:"分享圖片",exact:true}));
-    await expect(page.getByText(/尚無紀錄，年度回顧圖的統計會是 0/u)).toBeVisible();
+    await expect(page.getByText(/尚無紀錄，年卡的統計會是 0/u)).toBeVisible();
     await page.locator('#library-studio [data-v11-go-to="anime"]').click();
     const stats=page.locator('button[data-v11-page="stats"]');
     if(!await stats.isVisible()) await page.locator(".v11-nav summary").first().click();
@@ -215,6 +217,30 @@ test("changing history revokes the story and pending or displayed poster before 
     await page.evaluate(()=>window.finishPoster());
     await expect(story).toHaveAttribute("data-step","manga");
     await expect(story.locator("a,img,.at-year-send")).toHaveCount(0);
+    expect(await page.evaluate(()=>window.shared)).toEqual([]);
+});
+
+test("share images uses the very same anonymous poster and retains an interrupted year if still available",async ({page})=>{
+    await room(page);
+    await page.getByLabel("年份（台北時間）").selectOption("2024");
+    await tap(page.getByRole("button",{name:"分享圖片",exact:true}));
+    await expect(page.getByLabel("分享暱稱",{exact:true})).toHaveValue("");
+    await tap(page.getByRole("button",{name:"年度海報（不含暱稱）",exact:true}));
+    const story=player(page);
+    await expect(story.locator("img")).toHaveAccessibleName(/2024 年度海報預覽，1 天、動畫 10 集/u);
+    await page.evaluate(key=>{
+        const events=JSON.parse(localStorage.getItem(key));
+        events[0].delta=11;
+        localStorage.setItem(key,JSON.stringify(events));
+        dispatchEvent(new StorageEvent("storage",{key}));
+    },V.HISTORY_KEY);
+    await expect(story).toHaveCount(0);
+    await expect(page.getByText(/分享內容已清除/u)).toBeVisible();
+    await page.locator(".lib-home-link").click();
+    await page.locator('.lib-directory [data-tab="reader"]').click();
+    await expect(page.getByLabel("年份（台北時間）")).toHaveValue("2024");
+    await tap(page.getByRole("button",{name:"直接看海報"}));
+    await expect(story.locator("img")).toHaveAccessibleName(/2024 年度海報預覽，1 天、動畫 11 集/u);
     expect(await page.evaluate(()=>window.shared)).toEqual([]);
 });
 

@@ -17,7 +17,7 @@
 
     // Events have already been deduplicated, filtered and assigned to a Taipei
     // year by LibraryReader. Never join on a title, provider ID or saved label.
-    function highlights(events, items) {
+    function highlights(events, items, eventTime) {
         const shelf = { anime:new Map(), manga:new Map() };
         for (const item of items) {
             if (!item || !Object.hasOwn(shelf,item.kind)) continue;
@@ -25,8 +25,12 @@
             if (!id) continue;
             const title = typeof item.title === "string" ? item.title.replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu,"").trim() : "";
             const map = shelf[item.kind];
+            // A reused ID is not evidence for naming activity older than
+            // this local entry. Undated legacy rows can still match by ID.
+            const start = Math.max(eventTime(item.raw.createdAt) || eventTime(item.raw.addedAt) || 0,
+                eventTime(item.raw.trackingLifecycleResetAt) || 0);
             map.set(id,map.has(id) || !title || item.raw.deletedAt || item.raw.category === "_deleted" ? null :
-                {title, owner:localId(item.workId), amount:0, volumes:0, dates:new Set()});
+                {title, start, owner:localId(item.workId), amount:0, volumes:0, dates:new Set()});
         }
         const times = [0,0,0,0], dates = new Set(), months = Array(12).fill(0);
         let earliest = null, missing = false;
@@ -34,7 +38,8 @@
             const target = shelf[event.kind].get(localId(event.target));
             // A restored manga history may refer to a different work with the
             // same local media ID. Only display a title on an unambiguous match.
-            const match = target && (event.owner == null || (target.owner && target.owner === localId(event.owner)));
+            const match = target && event.at >= target.start &&
+                (event.kind === "anime" || (target.owner && target.owner === localId(event.owner)));
             if (match) {
                 target.amount += event.amount;
                 target.volumes += event.volumes;
@@ -434,7 +439,9 @@
             if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)*1.3) go(index + (dx < 0 ? 1 : -1));
             else if (held < 380 && Math.abs(dx)+Math.abs(dy) < 14) {
                 const bounds = screen.getBoundingClientRect();
-                go(index + (event.clientX < bounds.left + bounds.width*.36 ? -1 : 1));
+                const position = (event.clientX - bounds.left) / bounds.width;
+                if (position < 1/3) go(index-1);
+                else if (position > 2/3) go(index+1);
             }
         });
         dialog.addEventListener("keydown",event => {

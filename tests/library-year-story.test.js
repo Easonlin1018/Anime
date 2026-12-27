@@ -60,6 +60,33 @@ test("ranked titles cannot be inferred from history text, duplicate or deleted l
     assert.doesNotMatch(JSON.stringify(h),/不可信|猜測|錯誤|已刪除|不是同一本/);
 });
 
+test("a reused ID must not attach past activity to a later title, even after restore",()=>{
+    const later=stamp("09-20"), earlier=stamp("01-01");
+    const item=(value,raw)=>({...value,raw:{...value.raw,...raw}});
+    const data={
+        items:[item(anime(1,"新作"),{createdAt:later}),item(anime(2,"新追蹤"),{addedAt:later}),
+            item(anime(3,"重新加入"),{createdAt:earlier,trackingLifecycleResetAt:later}),
+            item(manga(4,"新漫畫"),{createdAt:later}),item(manga(5,"無法確認"),{createdAt:earlier})],
+        watchHistory:[watch("a",1,"01-05",7),watch("b",2,"01-06"),watch("c",3,"01-07"),watch("d",1,"09-20",2)],
+        mangaHistory:[read("m",4,"03-01",8),{...read("m2",5,"03-02",1),workId:undefined},read("ok",4,"12-01",3)]
+    };
+    const {highlights:h,recap:r}=annual(data);
+    assert.deepEqual(h.first,{day:"2025-01-05",title:""});
+    assert.equal(h.missing,true);
+    assert.deepEqual(h.anime.map(a=>[a.title,a.amount]),[["新作",2]]);
+    assert.deepEqual(h.manga.map(a=>[a.title,a.amount]),[["新漫畫",3]]);
+    assert.deepEqual([r.episodes,r.chapters,r.days],[11,12,7]);
+});
+
+test("same-time legacy events for distinct episodes count separately, exact copies count once",()=>{
+    const one={animeId:"x",at:stamp("01-01"),delta:1,episode:1};
+    const two={...one,episode:"2"};
+    const data={watchHistory:[one,two,{...two,episode:2},{...one}],items:[anime("x","舊收藏")]};
+    assert.equal(annual(data).recap.episodes,2);
+    assert.equal(annual(data).highlights.anime[0].amount,2);
+    assert.deepEqual(annual(data).recap,Reader.buildRecap(data,2025,time));
+});
+
 test("anime ranks by episodes, manga ranks by unique days even for volumes only, and peak months can tie",()=>{
     const result=annual({items:[manga(1,"晨"),manga(2,"晚"),anime(1,"春"),anime(2,"秋"),anime(3,"夏")],
         watchHistory:[watch("11",1,"04-30",20),watch("12",2,"05-01",20),watch("13",3,"05-02")],

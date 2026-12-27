@@ -3670,7 +3670,7 @@ body.library-mode:has(#library-studio[data-view="home"]:not([hidden])) {
     align-items: center;
     width: auto;
     background: transparent;
-    color: var(--accent);
+    color: var(--accent-text);
     box-shadow: none;
     border: 0;
     padding: 0 2px;
@@ -3717,7 +3717,7 @@ body.library-mode:has(#library-studio[data-view="home"]:not([hidden])) {
     align-items: baseline;
     border-top: 1px solid var(--surface-line);
 }
-.library-studio .at-year-ranking li > :first-child { color: var(--accent); font-size: .85rem; }
+.library-studio .at-year-ranking li > :first-child { color: var(--accent-text); font-size: .85rem; }
 .library-studio .at-year-ranking strong { min-width: 0; overflow-wrap: anywhere; }
 .library-studio .at-year-ranking .lib-meta { grid-column: 2; }
 .library-studio .lib-share-image .lib-image {
@@ -3809,7 +3809,9 @@ body.library-mode:has(#library-studio[data-view="home"]:not([hidden])) {
 .library-studio .at-year-shortcuts .lib-status { margin: 0; }
 .library-studio .at-year-shortcuts button.lib-btn {
     min-height: 44px;
-    color: var(--accent);
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: .2em;
     padding-inline: 6px;
     background: transparent;
     border: 0;

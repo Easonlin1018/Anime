@@ -7,6 +7,8 @@
     "use strict";
 
     const packetFormat = "anime-tracker-friend-v1";
+    // Retain only the year while rebuilding a stale view in this document.
+    const interruptedYear = new WeakMap();
     const maxPacketBytes = 512 * 1024;
     const maxWorks = 400;
     const maxFriends = 80;
@@ -215,7 +217,10 @@
             const review = anime && (source.review === true || source.type === "review");
             const target = anime ? source.animeId : source.mediaId;
             const id = typeof source.id === "string" || Number.isSafeInteger(source.id) ? String(source.id) : "";
-            const key = id ? JSON.stringify([kind,id]) : JSON.stringify([kind,at,target,amount,volumes,review]);
+            // Legacy logs without event IDs may contain different episodes
+            // recorded at the same instant. Ignore changes in display text.
+            const key = id ? JSON.stringify([kind,id]) : JSON.stringify([kind,at,target,amount,volumes,review,
+                anime ? progress(source.episode) : null]);
             if (seen.has(key)) return;
             seen.add(key);
             const day = dayKey(at);
@@ -298,7 +303,7 @@
         // Keep local title and time details out of every export and the friend packet.
         const recap = { year, availableYears, episodes, rewatchEpisodes, chapters, volumes, days:days.size, streak,
             watchedTitles:titles.anime.size, readTitles:titles.manga.size, shelf, months, badges };
-        return withStory ? {recap, highlights:Story.highlights(selectedEvents,rows(data.items))} : recap;
+        return withStory ? {recap, highlights:Story.highlights(selectedEvents,rows(data.items),eventTime)} : recap;
     }
 
     function canvasText(ctx, value, x, y, width, size, color, weight = 500) {
@@ -573,6 +578,7 @@
         function invalidateLibrary() {
             if (stale) return;
             stale = true;
+            if (tab !== "friends") interruptedYear.set(doc,year);
             playing?.(true);
             consentVersion++;
             selected.clear();
@@ -639,10 +645,23 @@
             return group;
         }
 
+        function play(trigger,annual,posterOnly,notice) {
+            if (pending || playing || !checkCurrent()) return;
+            playing = Story.open(trigger,annual,{
+                current:checkCurrent,prepareDownload,clearUrls,posterOnly,onClose:()=>{ playing=null; }
+            });
+            if (!playing && !stale) notice("無法開啟播放器，仍可在年度回顧展開作品與統計。",true);
+        }
+
         function showRecap() {
             if (stale) return;
             let annual = buildYear(data,year);
-            if (chooseLatest && !annual.recap.days && annual.recap.availableYears.length>1) {
+            const resume = interruptedYear.get(doc);
+            interruptedYear.delete(doc);
+            if (chooseLatest && annual.recap.availableYears.includes(resume)) {
+                year = resume;
+                annual = buildYear(data,year);
+            } else if (chooseLatest && !annual.recap.days && annual.recap.availableYears.length>1) {
                 year = annual.recap.availableYears[1];
                 annual = buildYear(data,year);
             }
@@ -652,21 +671,14 @@
             dates.append(yearField(recap));
             body.append(dates);
             if (recap.days) {
-                const play = (trigger,posterOnly) => {
-                    if (playing || !checkCurrent()) return;
-                    playing = Story.open(trigger,annual,{
-                        current:checkCurrent,prepareDownload,clearUrls,posterOnly,onClose:()=>{ playing=null; }
-                    });
-                    if (!playing && !stale) notice("無法開啟播放器，仍可展開作品與統計。",true);
-                };
-                const launch = button("",()=>play(launch,false),"at-year-cover");
+                const launch = button("",()=>play(launch,annual,false,notice),"at-year-cover");
                 launch.setAttribute("aria-label","播放 "+year+" 年度回顧");
                 const copy = el("span","at-year-cover-copy");
                 copy.append(el("span","at-year-cover-label",recap.days+" 天的動漫足跡"),
                     el("strong","",String(year)),el("span","at-year-cover-cta","播放年度回顧"));
                 launch.append(Story.cover(doc),copy);
                 const shortcuts = el("div","at-year-shortcuts");
-                const poster = button("直接看海報",()=>play(poster,true),"lib-quiet");
+                const poster = button("直接看海報",()=>play(poster,annual,true,notice),"lib-quiet");
                 const notice = statusLine(shortcuts);
                 notice("點兩側翻頁，可暫停");
                 shortcuts.append(poster);
@@ -717,7 +729,7 @@
         }
 
         function showImage() {
-            const block = section("分享圖片","PNG 包含你填寫的暱稱與統計數字。下方可先預覽。");
+            const block = section("具名圖片","名片和年卡會印上暱稱，可先預覽再下載。");
             const form = el("div","lib-form"), fields = el("div","lib-fields");
             const actions = el("div","lib-actions");
             const result = el("div","lib-stack lib-share-result");
@@ -731,8 +743,17 @@
                 announce("");
             }
             const stats = buildRecap(data,year);
-            fields.append(nameField(clearPreview),yearField(stats));
-            if (!stats.days) fields.append(el("p","lib-meta","這一年尚無紀錄，年度回顧圖的統計會是 0。"));
+            const dates = el("div","at-year-picker");
+            const poster = button("年度海報（不含暱稱）",()=>{
+                if (pending || stale) return;
+                clearPreview();
+                play(poster,buildYear(data,year),true,announce);
+            },"lib-primary");
+            dates.append(yearField(stats));
+            body.append(dates);
+            if (stats.days) body.append(poster);
+            else body.append(el("p","lib-meta","這一年尚無紀錄，年卡的統計會是 0。"));
+            fields.append(nameField(clearPreview));
             form.append(fields,actions);
             block.append(form,result,image);
             const storedName = button("儲存暱稱",() => run(storedName,announce,async () => {
@@ -796,11 +817,11 @@
                 return trigger;
             }
             const card = previewButton("製作個人名片","card");
-            const recap = previewButton("製作年度回顧","recap");
+            const recap = previewButton("製作具名年卡","recap");
             actions.append(card,recap,storedName);
             invalidateView = () => {
                 clearPreview();
-                card.disabled = recap.disabled = true;
+                card.disabled = recap.disabled = poster.disabled = true;
             };
             if (stale) invalidateView();
             body.append(block);
