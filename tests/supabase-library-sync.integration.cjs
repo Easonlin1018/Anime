@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { test } = require("node:test");
 const { PGlite } = require(process.env.ANIME_PGLITE_PACKAGE || "@electric-sql/pglite");
-const LibrarySync = require("../releases/series-storage-integration-47/library-sync.js");
+const LibrarySync = require("../releases/series-storage-integration-48/library-sync.js");
 
 const user1 = "00000000-0000-4000-8000-000000000011";
 const user2 = "00000000-0000-4000-8000-000000000012";

@@ -1,0 +1,111 @@
+"use strict";
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+const release = require("./release-path.cjs");
+const Reader = require(release("library-reader.js"));
+const Story = require(release("library-story.js"));
+const Poster = require(release("library-year-poster.js"));
+
+const time = "2025-12-31T15:59:59Z";
+const stamp = (d,h=13) => "2025-"+d+"T"+String(h).padStart(2,"0")+":00:00Z";
+const watch = (id,animeId,day,delta=1) => ({id,animeId,delta,at:stamp(day)});
+const read = (id,mediaId,day,deltaChapters=1,deltaVolumes=0) => ({id,mediaId,workId:"w"+mediaId,timestamp:stamp(day),deltaChapters,deltaVolumes});
+const anime = (id,title)=>({key:"a"+id,kind:"anime",title,raw:{id,notes:"這是私人的"}});
+const manga = (id,title)=>({key:"m"+id,kind:"manga",title,workId:"w"+id,raw:{id}});
+const annual = data => Reader.buildYear(data,2025,time);
+
+test("year story has one source for year boundaries, counters, dedup, corrections, first day and replays",()=>{
+    const first={id:"first",animeId:2,at:"2024-12-31T16:00:00.000Z",delta:3,title:"不再使用的名稱"};
+    const data={
+        items:[anime(1,"藍"),anime(2,"橙"),manga(1,"白")],
+        watchHistory:[
+            {...watch("last",1,"12-31"),at:time},watch("normal","1","01-02",4),
+            {...first,id:"before",at:"2024-12-31T15:59:59Z"},first,{...first},
+            {...watch("correction",2,"01-03",8),correction:true},{...watch("review",1,"01-03",3),type:"review"},
+            {...watch("future",1,"12-31"),at:"2025-12-31T16:00:00Z"},
+            {...watch("no-zone",1,"12-31"),at:"2025-12-31T06:00:00"},watch("reverse",1,"01-02",-1)
+        ],
+        mangaHistory:[read("first",1,"01-02",2,1),{...read("bad",1,"01-04",100),correction:true}]
+    };
+    const before=structuredClone(data);
+    const {recap:r,highlights:h}=annual(data);
+    assert.deepEqual(r,Reader.buildRecap(data,2025,time));
+    assert.deepEqual([r.episodes,r.rewatchEpisodes,r.chapters,r.volumes,r.days,r.streak],[11,3,2,1,4,3]);
+    assert.deepEqual(h.first,{title:"橙",day:"2025-01-01"});
+    assert.deepEqual(h.span,{start:"2025-01-01",end:"2025-01-03"});
+    assert.deepEqual(h.peakMonths,[1]);
+    assert.equal(h.peak,3);
+    assert.equal(h.rhythm.label,"夜晚");
+    assert.equal(h.rhythm.count,4);
+    assert.deepEqual(h.anime.map(x=>[x.title,x.score,x.days]),[["藍",8,3],["橙",3,1]]);
+    assert.deepEqual(h.manga.map(x=>[x.title,x.score,x.amount,x.volumes]),[["白",1,2,1]]);
+    assert.deepEqual(data,before);
+    assert.doesNotMatch(JSON.stringify(r),/這是私人的|藍|橙|白|不再使用的名稱/);
+});
+
+test("ranked titles cannot be inferred from history text, duplicate or deleted locals or an unrelated manga parent",()=>{
+    const data={
+        items:[anime(1,"甲"),anime("1","錯誤"),{...anime("2","已刪除"),raw:{id:"2",deletedAt:"2025-04-04"}},
+            anime(3,"不應消失"),manga(1,"不是同一本"),manga(4,"同名"),manga(5,"同名")],
+        watchHistory:[{...watch("a",1,"01-01"),title:"不可信"},watch("b",2,"01-02"),watch("c",3,"01-03"),
+            {...watch("d",42,"01-04"),title:"猜測",anilistId:3}],
+        mangaHistory:[{...read("a",1,"02-01",1,1),workId:"wrong"},read("b",4,"02-02",17),read("c",5,"02-03",0,7)]
+    };
+    const {recap:r,highlights:h}=annual(data);
+    assert.ok(h.missing);
+    assert.equal(h.first.title,"");
+    assert.deepEqual(h.anime.map(a=>a.title),["不應消失"]);
+    assert.deepEqual(h.manga.map(m=>[m.title,m.rank,m.score]),[["同名",1,1],["同名",1,1]]);
+    assert.deepEqual([r.episodes,r.chapters,r.volumes],[4,18,8]);
+    assert.doesNotMatch(JSON.stringify(h),/不可信|猜測|錯誤|已刪除|不是同一本/);
+});
+
+test("anime ranks by episodes, manga ranks by unique days even for volumes only, and peak months can tie",()=>{
+    const result=annual({items:[manga(1,"晨"),manga(2,"晚"),anime(1,"春"),anime(2,"秋"),anime(3,"夏")],
+        watchHistory:[watch("11",1,"04-30",20),watch("12",2,"05-01",20),watch("13",3,"05-02")],
+        mangaHistory:[read("21",1,"04-29",0,1),read("22",1,"04-30",0,1),
+            read("23",2,"05-01",18),read("24",2,"05-01",5)]});
+    const h=result.highlights;
+    assert.deepEqual(h.peakMonths,[4,5]);
+    assert.equal(h.peak,2);
+    assert.deepEqual(h.span,{start:"2025-04-29",end:"2025-05-02"});
+    assert.deepEqual(h.manga.map(m=>[m.title,m.days]),[["晨",2],["晚",1]]);
+    assert.deepEqual(h.anime.map(a=>[a.rank,a.score]),[[1,20],[1,20],[3,1]]);
+    assert.deepEqual(Story.sequence(result),["opening","anime","manga","months","streak","rhythm","poster"]);
+});
+
+test("a short or empty year never invents activity, especially from the current novel shelf",()=>{
+    const data={items:[{kind:"novel",key:"novel",raw:{id:"n"},progress:18},manga(1,"一冊")]};
+    const empty=annual(data);
+    assert.equal(empty.recap.shelf.novelVolumes,18);
+    assert.deepEqual(Story.sequence(empty),[]);
+    assert.equal(empty.highlights.first,null);
+    assert.equal(empty.highlights.rhythm,null);
+    const one=annual({...data,mangaHistory:[read("a",1,"05-03",0,1)]});
+    assert.deepEqual(Story.sequence(one),["opening","manga","poster"]);
+    assert.deepEqual(one.highlights.peakMonths,[5]);
+    const few=annual({...data,watchHistory:[watch("z",2,"04-01"),watch("x",2,"06-05")]});
+    assert.deepEqual(Story.sequence(few),["opening","anime","months","poster"]);
+});
+
+test("activity windows are based on Taipei log timestamps and an exact tie gives no winner",()=>{
+    const records = [0,1,2,3,4,5].map(i=>({...watch(String(i),1,"04-01"),at:stamp("04-01",i<3?16+i:8+i)}));
+    assert.equal(annual({watchHistory:records}).highlights.rhythm,null);
+    const {highlights:h}=annual({watchHistory:records.slice(0,4)});
+    assert.deepEqual([h.rhythm.label,h.rhythm.count,h.rhythm.total],["深夜",3,4]);
+    assert.equal(h.first.day,"2025-04-01");
+});
+
+test("story poster draws only numeric summaries at 9 by 16, without local titles, notes or nicknames",()=>{
+    const labels=[];
+    const context=new Proxy({fillText:value=>labels.push(String(value)),measureText:value=>({width:String(value).length*40})},
+        {get:(obj,k)=>obj[k]??(()=>{})});
+    const canvas={getContext:()=>context};
+    const sample=annual({items:[anime("a1","隱藏片名")],watchHistory:[watch("w","a1","06-01",513)]});
+    const summary={...sample.recap,displayName:"秘密暱稱",title:"隱藏片名",username:"hidden@example.invalid",notes:"私密"};
+    assert.equal(Poster.draw(canvas,summary),canvas);
+    assert.deepEqual([canvas.width,canvas.height],[1080,1920]);
+    assert.ok(labels.includes("2025") && labels.includes("513"));
+    assert.doesNotMatch(labels.join(" "),/私密|隱藏片名|秘密暱稱|hidden@/u);
+    assert.throws(()=>Poster.draw({getContext:()=>null},summary),/無法建立圖片/u);
+});

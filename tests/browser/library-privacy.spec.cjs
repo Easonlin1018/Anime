@@ -204,7 +204,7 @@ test("the small-screen share result shows success and the PNG actions before the
     await expect(download).toBeInViewport({ratio:1});
     await expect(share).toBeInViewport({ratio:1});
     await expect(download).toBeFocused();
-    await expect(preview).toBeInViewport();
+    await expect(preview).toBeInViewport({ratio:1});
     expect(await download.evaluate(link => {
         const box = link.getBoundingClientRect();
         const picture = document.querySelector('img[alt="年度回顧預覽"]').getBoundingClientRect();

@@ -1044,6 +1044,57 @@ async function returnFromStudio(safari) {
     `,appPath),15_000);
 }
 
+async function verifyAnnualStory(safari,label) {
+    const before=await storage(safari);
+    const story="dialog.at-year-player[open]";
+    const play=studio+" [data-panel=reader] .at-year-cover";
+    await waitFor("annual story available",()=>safari.js(
+        "return document.querySelector(arguments[0])?.getClientRects().length > 0;",play),12_000);
+    await safari.domClick(play,"play this year's visible recap",true);
+    const paused = await safari.js(`
+        const dialog = document.querySelector(arguments[0]);
+        if (dialog?.dataset.step!=="opening") throw Error("First story page not visible");
+        return dialog.classList.contains("is-paused");
+    `,story);
+    if (!paused) await safari.domClick(story+' button[aria-label="暫停播放"]',"pause the story before reading it",true);
+    const year=await safari.js("return document.querySelector(arguments[0])?.textContent;",story+" .at-year-brand span");
+    assert.match(year,/^\d{4}$/u);
+    const seen=[];
+    for (let i=0;i<7;i++) {
+        const step=await safari.js(`
+            const dialog=document.querySelector(arguments[0]);
+            if(!dialog || !dialog.classList.contains("is-paused") ||
+                dialog.scrollWidth>dialog.clientWidth+1) throw Error("Unstable annual playback");
+            return dialog.dataset.step;
+        `,story);
+        assert(!seen.includes(step),"each tap must reveal a different page");
+        seen.push(step);
+        if(step==="poster") break;
+        if(step==="opening"||step==="anime") await screenshot(safari,"annual-"+label+"-"+step);
+        await safari.domClick(story+" .at-year-next","turn one annual story page",true);
+    }
+    assert.equal(seen[0],"opening");
+    assert.ok(seen.includes("anime"));
+    assert.equal(seen.at(-1),"poster");
+    await waitFor("9:16 PNG ready before download",()=>safari.js(`
+        const root=document.querySelector(arguments[0]);
+        const img=root?.querySelector(".at-year-preview img");
+        const button=root?.querySelector(".at-year-save");
+        const r=img?.getBoundingClientRect();
+        return Boolean(img?.complete && img.naturalWidth===1080 && img.naturalHeight===1920
+            && r.height>0 && r.top>=-1 && r.bottom<=innerHeight+1 && button?.getClientRects().length
+            && !root.querySelector(".at-year-title"));
+    `,story),15_000);
+    await screenshot(safari,"annual-"+label+"-poster");
+    await safari.domClick(story+' button[aria-label="關閉回顧"]',"exit to the same annual review",true);
+    await waitFor("year selected after closing",()=>safari.js(`
+        return !history.state?.animeYearStory && !document.querySelector(arguments[0])
+            && document.querySelector("#library-studio .at-year-picker select")?.value===arguments[1];
+    `,story,year),12_000);
+    assert.deepEqual(await storage(safari),before);
+    return {year,pages:seen,preview:[1080,1920],unchanged:true};
+}
+
 async function verifyStudioSyncEntry(safari) {
     await safari.domClick(studio + " [data-library-sync]","open library sync from the visible library header",true);
     await waitFor("library sync lands on the main account settings",() => safari.js(`
@@ -1307,7 +1358,7 @@ async function acceptLocal(safari, preview, server) {
             ...(checkNovelPublication ? { publishedVolumes:7,currentVolume:0,totalVolumes:null } : {})};
     });
 
-    let studioBaseline;
+    let studioBaseline, annualOnline, annualOffline;
     if (checkStudio) await check("My Library verifies sequel and publication and saves Want to Watch",async () => {
         studioBaseline = await studioCollection(safari);
         await waitFor("automatic source check before opening My Library",()=>safari.js(`
@@ -1325,6 +1376,7 @@ async function acceptLocal(safari, preview, server) {
             `),15_000);
             await screenshot(safari,"12a-library-directory");
             await safari.domClick(studioTab("reader"),"open the annual review from the library directory",true);
+            if (releaseNumber>=48) annualOnline=await verifyAnnualStory(safari,"online");
             await safari.domClick(studio+" .lib-home-link","go back to the library directory",true);
             await safari.domClick(studio+" .lib-directory [data-tab=feed]","open updates from the library directory",true);
         }
@@ -1339,6 +1391,7 @@ async function acceptLocal(safari, preview, server) {
         await screenshot(safari,"13-novel-work-center");
         return { sourceTransport:"Kitsu, Wikidata/Chinese Wikipedia and MangaBaka fixture replay",
             ...(releaseNumber>=47 ? {libraryDirectory:true,libraryDirectoryReturn:true} : {}),
+            ...(annualOnline ? {annualOnline} : {}),
             automaticLookupBeforeVisit:true,animeLinkedFromNovel:true,seasonContinuationVolumes:[4,7],
             sequel:sequel.anilistId, publicationRevision:publication.revision, taiwanVolume:publication.volume };
     });
@@ -1389,6 +1442,11 @@ async function acceptLocal(safari, preview, server) {
                 await appReady(safari,origin,revision,release,libraryPath);
             }
             await verifyStudioReopen(safari,studioBaseline,updated,checkLibraryRoute);
+            if (releaseNumber>=48) {
+                await safari.domClick(studioTab("reader"),"open the yearly review after offline relaunch",true);
+                annualOffline=await verifyAnnualStory(safari,"offline");
+                assert.deepEqual(annualOffline,annualOnline);
+            }
             if (checkLibraryRoute) await returnFromStudio(safari);
         }
         await server.listen(port);
@@ -1400,6 +1458,7 @@ async function acceptLocal(safari, preview, server) {
         return { simulatedOutage:"loopback HTTP origin stopped for the offline navigation",
             ...(checkNovelPublication ? { novelPublishedVolumesRetained:true } : {}),
             ...(checkStudio ? { librarySequelPublicationAndSavedItemRetained:true, novelCenterEditionAndGuideRetained:true, libraryCollectionUnchanged:true } : {}),
+            ...(annualOffline ? {annualOffline} : {}),
             ...(checkLibraryRoute ? { directLibraryPath:libraryPath, libraryReturnedToMainWhileOffline:true } : {}) };
     });
     if (releaseNumber >= 45) {
