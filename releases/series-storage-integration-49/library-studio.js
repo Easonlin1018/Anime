@@ -406,9 +406,6 @@
         refreshNote();
         feedList();
     }
-    // A background refresh can finish between pointerdown and pointerup.
-    // Replacing identical rows would discard the button under that press.
-    const renderedFeeds = new WeakMap();
     function feedList() {
         const seen = new Set(data().read);
         const matching = feed.filter(row => {
@@ -440,10 +437,18 @@
             content+(matching.length > mode.count ? button("more-feed","再顯示 10 則") : "") :
             !items.length && !feed.length ? empty("收藏作品後，可以在這裡看待看集數、出版消息和續作。",button("add-anime","找第一部動畫","","lib-primary")) :
             empty(blurb,button("works","查看作品"));
-        if (renderedFeeds.get(box) === markup) return;
-        box.innerHTML = markup;
-        renderedFeeds.set(box,markup);
-        if (focused) focusListItem(focused,false);
+        // A publication can change between pointerdown and pointerup on a
+        // different card. Keep identical rows in place, including their buttons.
+        const template = document.createElement("template");
+        template.innerHTML = markup;
+        const previous = [...box.children];
+        const next = [...template.content.children];
+        for (let i=0; i<Math.max(previous.length,next.length); i++) {
+            if (!next[i]) previous[i].remove();
+            else if (!previous[i]) box.append(next[i]);
+            else if (!previous[i].isEqualNode(next[i])) previous[i].replaceWith(next[i]);
+        }
+        if (focused && !box.contains(document.activeElement)) focusListItem(focused,false);
     }
 
     function focusListItem(key,ensureVisible=true) {

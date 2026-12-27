@@ -858,14 +858,58 @@ test("a late guide cannot revive a removed novel or discard a draft in another t
     expect(await stored(page)).toEqual(afterRemoval);
 });
 
-test("Back and the visible return control keep an expanded update or collection within reach",async({page,context,hasTouch})=>{
-    await page.setViewportSize({width:390,height:844});
+function longLibrarySeed() {
     const rows=Array.from({length:17},(_,i)=>{
         const name="長清單 "+String(i+1).padStart(2,"0");
         return V.migrateAnime({id:"list-"+i,title:name,category:"watching",status:"RELEASING",format:"TV",
             currentEpisode:2,watched:2,releasedEpisodes:6,totalEpisodes:12,createdAt:time,updatedAt:time},time);
     });
-    await boot(page,context,[rows,V.migrateWorks(rows,[],time),[],[]]);
+    return [rows,V.migrateWorks(rows,[],time),[],[]];
+}
+
+test("a publication change on a different row does not interrupt a press in the feed",async({page,context})=>{
+    await page.setViewportSize({width:390,height:844});
+    const release=await boot(page,context,longLibrarySeed());
+    const other=await context.newPage();
+    await other.goto("/Anime/");
+    await appReady(other,release);
+    await page.bringToFront();
+    await hub(page,"filter","all").click();
+    await hub(page,"more-feed").click();
+    const rows=studio(page).locator("[data-notice]");
+    await expect(rows).toHaveCount(17);
+    const first=rows.first(), chosen=rows.nth(12);
+    const changed=await first.locator("h4").innerText();
+    const title=await chosen.locator("h4").innerText();
+    const before=await stored(page);
+    const next=JSON.parse(before[0]);
+    const entry=next.find(a=>a.title===changed);
+    expect(entry.releasedEpisodes).toBe(6);
+    entry.releasedEpisodes=9;
+    const button=chosen.locator('[data-hub="notice"]');
+    const point=await button.evaluate(el=>{
+        el.scrollIntoView({block:"center",behavior:"instant"});
+        const r=el.getBoundingClientRect();
+        return [r.left+r.width/2,r.top+r.height/2];
+    });
+    await page.mouse.move(...point);
+    await page.mouse.down();
+    try {
+        await other.evaluate(([key,value])=>localStorage.setItem(key,value),[keys[0],JSON.stringify(next)]);
+        await expect(rows.filter({hasText:changed})).toContainText("已播 9 集");
+        await expect(chosen.locator("h4")).toHaveText(title);
+        expect(await button.evaluate((el,xy)=>el.contains(document.elementFromPoint(...xy)),point)).toBe(true);
+    } finally { await page.mouse.up(); }
+    await expect(studio(page).locator(".lib-focus-row h3")).toHaveText(title);
+    await page.goBack();
+    await expect(rows).toHaveCount(17);
+    await expect(rows.filter({hasText:changed})).toContainText("已播 9 集");
+    expect(await stored(page)).toEqual([JSON.stringify(next),...before.slice(1)]);
+});
+
+test("Back and the visible return control keep an expanded update or collection within reach",async({page,context,hasTouch})=>{
+    await page.setViewportSize({width:390,height:844});
+    await boot(page,context,longLibrarySeed());
     const before=await stored(page);
     const reachable=el=>{
         const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
