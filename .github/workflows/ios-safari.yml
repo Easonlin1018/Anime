@@ -40,7 +40,9 @@ jobs:
             runner: ${{ inputs.macos_26 && 'macos-26' || (github.event_name == 'pull_request' || inputs.apple_silicon) && 'macos-15' || 'macos-15-intel' }}
           - target: hosted-v7
             label: hosted v7 reference
-            runner: macos-26
+            # Keep the HTTPS control on the same iOS runtime as the PR.
+            # Manual dispatch still covers the macOS 26 reference host.
+            runner: ${{ github.event_name == 'pull_request' && 'macos-15' || 'macos-26' }}
     env:
       ANIME_SAFARI_TARGET: ${{ matrix.target }}
       ANIME_SAFARI_RESULTS: test-results/ios-safari-${{ matrix.target }}
@@ -55,7 +57,7 @@ jobs:
         with:
           node-version: '24'
       - name: Select the iOS 26.2 toolchain
-        if: matrix.target == 'candidate'
+        if: matrix.target == 'candidate' || matrix.runner == 'macos-15'
         shell: bash
         run: |
           printf 'ANIME_SIMULATOR_IOS=26.2\n' >> "$GITHUB_ENV"
@@ -75,6 +77,7 @@ jobs:
           if [[ "$recorded_sha" =~ ^[0-9a-f]{40}$ && "$recorded_sha" != "$ANIME_EXPECTED_SHA" ]] &&
             git merge-base --is-ancestor "$recorded_sha" "$ANIME_EXPECTED_SHA" &&
             git diff --quiet "$recorded_sha" "$ANIME_EXPECTED_SHA" -- . \
+              ':(exclude).github/workflows/web-acceptance.yml' \
               ':(exclude).github/workflows/ios-safari.yml' ':(exclude)tests/browser/ios-simulator-safari.cjs' \
               ':(exclude).github/workflows/ios-pwa-home-screen.yml' ':(exclude)tests/browser/integration-acceptance.spec.cjs' \
               ':(exclude)tests/browser/home-email-login.spec.cjs' ':(exclude)tests/browser/library-studio.spec.cjs' \

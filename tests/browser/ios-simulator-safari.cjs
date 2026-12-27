@@ -108,27 +108,63 @@ class Safari {
         const url = await this.js(`
             const node = document.querySelector(arguments[0]);
             if (!node) throw Error("Missing control: " + arguments[0]);
-            node.scrollIntoView({block:"center"});
+            node.scrollIntoView({block:"center",behavior:"instant"});
             window.simSafariClick = null;
             node.addEventListener("click",event => {
                 window.simSafariClick = event.isTrusted ? "trusted" : "untrusted";
             },{once:true,capture:true});
             return location.href;
         `,selector);
+        const received = () => this.js("return location.href !== arguments[0] ? 'navigated' : window.simSafariClick;",url);
+        const position = () => this.js(`
+            const node = document.querySelector(arguments[0]);
+            const rect = node?.getBoundingClientRect();
+            if (!rect || !rect.width || !rect.height) return null;
+            const x = rect.left + rect.width/2, y = rect.top + rect.height/2;
+            return {x,y,hit:node.contains(document.elementFromPoint(x,y)),
+                scale:window.visualViewport?.scale || 1,selected:window.getSelection()?.isCollapsed===false};
+        `,selector);
+        // The watching list restores its position just after switching tabs.
+        // Prevent a moving card from sending an increment tap to plain text.
+        if (selector === progress) {
+            let last;
+            await waitFor("visible, stationary progress button",async()=>{
+                const now = await position();
+                if (now && !now.hit && !last?.hit) {
+                    await this.js('document.querySelector(arguments[0])?.scrollIntoView({block:"center",behavior:"instant"});',selector);
+                }
+                const same = now?.hit && last?.hit && Math.abs(now.x-last.x)<1 && Math.abs(now.y-last.y)<1;
+                last = now;
+                return same;
+            },5000);
+            report.progressBefore = last;
+        }
         const element = await this.element(selector);
         // On a fresh iOS 26 device a native Safari tip can consume the first
         // click. Retry only while the target has received no click.
         for (let attempt = 1; attempt <= 3; attempt++) {
             await this.command(element + "/click","POST",{});
-            const activation = await this.js("return location.href !== arguments[0] ? 'navigated' : window.simSafariClick;",url);
+            let activation = await received();
+            // Consecutive unacknowledged WebDriver commands can be tens of ms
+            // apart. Let iOS finish its gesture and check for a late click
+            // before retrying, including before the existing DOM fallback.
+            if (!activation) {
+                await delay(650);
+                activation = await received();
+            }
             if (activation) {
                 report.interactions.push({ selector, method:"WebDriver click", activation, attempts:attempt });
                 return;
             }
+            const point = await position();
+            (report.missedTaps ??= []).push({selector,attempt,point});
+            if (selector === progress && (!point?.hit || point.scale > 1.01 || point.selected)) {
+                throw Error("Progress tap missed or changed the viewport: " + JSON.stringify(point));
+            }
             console.log(`Safari did not deliver click ${attempt} to ${selector}`);
         }
         console.log("Operating control through the page DOM after unconfirmed WebDriver clicks: " + selector);
-        await this.domClick(selector,"no WebDriver click reached control after three attempts");
+        await this.domClick(selector,"no WebDriver click reached control after three attempts",selector === progress);
     }
 
     async domClick(selector, reason, verifyHitTarget = false) {
@@ -1086,11 +1122,17 @@ async function verifyAnnualStory(safari,label) {
     await waitFor("annual story available",()=>safari.js(
         "return document.querySelector(arguments[0])?.getClientRects().length > 0;",play),12_000);
     await safari.domClick(play,"play this year's visible recap",true);
-    const paused = await safari.js(`
+    const frame = await safari.js(`
         const dialog = document.querySelector(arguments[0]);
         if (dialog?.dataset.step!=="opening") throw Error("First story page not visible");
-        return dialog.classList.contains("is-paused");
+        const button = dialog.querySelector('button[aria-label="暫停播放"]')?.getBoundingClientRect();
+        const view = window.visualViewport;
+        return {paused:dialog.classList.contains("is-paused"),scale:view?.scale || 1,
+            top:view?.offsetTop, left:view?.offsetLeft, height:view?.height, width:view?.width,
+            pauseCenter:button ? [button.x+button.width/2, button.y+button.height/2] : null};
     `,story);
+    (report.annualViewports ??= {})[label] = frame;
+    const paused = frame.paused;
     if (!paused) await safari.domClick(story+' button[aria-label="暫停播放"]',"pause the story before reading it",true);
     const year=await safari.js("return document.querySelector(arguments[0])?.textContent;",story+" .at-year-brand span");
     assert.match(year,/^\d{4}$/u);
