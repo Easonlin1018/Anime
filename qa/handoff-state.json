@@ -1,6 +1,6 @@
 {
   "repository": "Easonlin1018/Anime",
-  "branch": "feat/annual-story-v48",
+  "branch": "main",
   "pullRequest": 52,
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
   "checkpointDate": "2026-12-27",
@@ -261,7 +261,6 @@
       "前輪實體鍵盤、VoiceOver、相機、系統分享、檔案與獨立分級站收件仍未驗，PR #45 保持獨立。"
     ],
     "pendingIssues": [
-      "PR #52 以 #51 的書房分支為基底，兩件都保留草稿。本次沒有合併、正式發布或新公開隔離站的授權。",
       "未以原 iPhone、VoiceOver、真人信箱雙端、系統分享目的地或真實收件端複驗。PR #45 仍獨立。",
       "未以真人信箱驗收遠端書房端到端、兩台實體裝置、原 iPhone Safari 或已安裝 App。"
     ],
@@ -2234,15 +2233,20 @@
     "sha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
     "baseSha": "56536408beff75f4e231adb201f787120430e451",
     "pullRequest": 52,
-    "status": "accepted-draft",
+    "status": "production-verified",
     "releaseApproval": {
-      "status": "not-requested",
+      "status": "released",
+      "date": "2026-12-27",
       "pullRequest": 52,
       "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
       "candidateSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-      "productionGitHubPagesUpdate": false,
+      "productionGitHubPagesUpdate": true,
       "productionLibraryMigration": false,
-      "scope": "僅年度回顧開發與驗收。PR #52 以 #51 書房分支為基底，兩件保留草稿，#49 的上線授權僅適用 v46。"
+      "scope": "維護者批准推送年度回顧與必要的書房首頁，合併 #51 和 #52，透過 GitHub Pages 發布。不變更資料庫或獨立分級網站。",
+      "mergedAt": "2026-12-27T07:12:58Z",
+      "publishedAt": "2026-12-27T07:14:07Z",
+      "mergeSha": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
+      "prHeadSha": "d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee"
     },
     "scope": "我的書房 → 足跡與統計頁共用可播放的年度回顧。依既有歷史提供動畫排行、漫畫閱讀天數、首筆、月份、連續紀錄、私人時段稱號及僅含年度統計的直式海報。 從資料管理返回書房時，背景核對不能取消重疊的本機編輯上傳。",
     "verification": {
@@ -2544,7 +2548,6 @@
       }
     },
     "pendingAcceptance": [
-      "PR #52 以 #51 的書房分支為基底，兩件都保留草稿。本次沒有合併、正式發布或新公開隔離站的授權。",
       "未以原 iPhone、VoiceOver、真人信箱雙端、系統分享目的地或真實收件端複驗。PR #45 仍獨立。"
     ],
     "contributors": {
@@ -2720,9 +2723,18 @@
       "只分析本機可讀的帶日期紀錄。下載海報與進一步分享需使用者操作，無串接音樂服務。"
     ],
     "mainCheck": {
-      "sha": "860951963383dbdc16f1e6d3130885d09e5f08f8",
-      "branch": "main",
-      "merged": false
+      "observedMain": "f8908ee5b561857157a2bfa45e40e590ae5953d0",
+      "observedHead": "d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee",
+      "previousProduction": "b8a4009e17605702479672aa8b68a630212187cc",
+      "conflicts": false,
+      "updatedEventFileRetained": true,
+      "eventBlob": "59085727f725a9d37b888b7eea63ac800313ac33",
+      "changedSinceBase": [
+        "events.json"
+      ],
+      "merged": true,
+      "mergeSha": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
+      "preflightTree": "769e8cf7e4896f44deae024759ed98ad086e42e1"
     },
     "originalReleases": "保留 v46 與所有先前資源，#51 的 v47、進度、歷史、書房及個人分享格式不變。",
     "iosDiagnosis": {
@@ -3103,7 +3115,7 @@
   },
   "gates": {
     "workflowResults": "https://github.com/Easonlin1018/Anime/pull/52/checks",
-    "productionReleaseApproved": false,
+    "productionReleaseApproved": true,
     "physicalIPhoneSafari": "not-tested-for-v48",
     "physicalIPhoneHomeScreen": "not-tested-for-v48",
     "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
@@ -3431,7 +3443,7 @@
     "mergeSha": "8a75ce963bf5ab87ff358039c99f982c65ef75aa",
     "url": "https://easonlin1018.github.io/Anime/"
   },
-  "productionRelease": {
+  "previousV46ProductionRelease": {
     "release": "series-storage-integration-46",
     "productSha": "535594e624a6b85deb5349c51ba75e30bec5e662",
     "mergeSha": "860951963383dbdc16f1e6d3130885d09e5f08f8",
@@ -3996,6 +4008,520 @@
         }
       ],
       "publicRoleCheckedAt": "2026-12-26T11:28:13.184Z"
+    },
+    "observationBeforeV48": {
+      "release": "series-storage-integration-46",
+      "source": "b8a4009e17605702479672aa8b68a630212187cc",
+      "verifiedAt": "2026-12-27T06:54:37.279Z",
+      "eventsSha256": "798b566628e17cb2ddd9956037b88c65c3537ebce92c5a779737007e584a9a73",
+      "resources": {
+        "releases/series-storage-integration-46/index.html": "79a085652391d6f7160bdf7251e5ef900cdf285df3320425f7fb61a5c3eac179",
+        "releases/series-storage-integration-46/vendor/supabase-2.120.1.js": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246",
+        "releases/series-storage-integration-46/v11-ui.js": "c316c12a406c795935681134a03b3922c19b3889e1e3a81a9f1d55620441a602",
+        "releases/series-storage-integration-46/v11-styles.css": "de43001edc96829ff2cd88e4bcc882081002e9baa26751b08a9deaf203d1c67b",
+        "releases/series-storage-integration-46/vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
+        "releases/series-storage-integration-46/spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
+        "releases/series-storage-integration-46/library-core.js": "ecebbae5d0554b6ba7e4b449b9f30d27bc2b34805b35a7ae684ba29f5bbe3c4c",
+        "releases/series-storage-integration-46/library-sources.js": "3eb0566c31cfddfc8dad7d5ef7ce6f1c2b16a8b68a7839924514925c2da55036",
+        "releases/series-storage-integration-46/library-store.js": "a2ff69bf3d87cfe28f19d2744704b1b78dac8f6a9597582ee5299bfef15ee4fe",
+        "releases/series-storage-integration-46/library-books.js": "24ed07a79b9f17cf6db9788e3487c168a653a96985a5e5c86602ed4d120be532",
+        "releases/series-storage-integration-46/library-sync.js": "3760ab7acd1957cacb2649e6100ec2dfde70ef25a21475c6ad22b6a33203c060",
+        "releases/series-storage-integration-46/v11-core.js": "1d35ee0f0c37e687610202b92418a86b5e31fea49a9e00a748f67f2d104509ce",
+        "releases/series-storage-integration-46/library-reader.js": "0b9394233b7389cf2922b952613a2848c8d20d119f15544a6600aaad2b991a87",
+        "releases/series-storage-integration-46/library-explore.js": "87490c14e76375821935dcb8777fdf3c53862e0c4bc70712a92aebe652b8f295",
+        "releases/series-storage-integration-46/cross-media.js": "5366e91377ac972820824b5bb4fa5cf2f8b3421ae5bb6a33d79e0d33e93e4404",
+        "releases/series-storage-integration-46/library-studio.js": "34d26b9611b0d3fc633d3ee1c5090d09cb91ab5e06f705973cf7a28a76c8aed7",
+        "sw.js": "9b66e942d222542163bdb0a2b1e2c85993b1dc5d377889e9ed2a1c139bcaab20",
+        "releases/series-storage-integration-46/library-cloud.js": "c53e21b4eadf75e3fdee5b0223bea75da9f3f254eb57ca560230c622af592e82",
+        "index.html": "c6d59d56067177ce87b6601c6c13aceb01a525059827bd4b407117e5759f41b0",
+        "spotify-config.js": "3fdc7423eba79a77ce7c9332e752a68460c2f267a2afd5b306ebb2c02b2b0392",
+        "library/index.html": "e250ea92e85553b319e35c9fa00b3ca16c6c6980a4c66206c520b6955960b013",
+        "sync-config.js": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+        "icons/app-icon.svg": "662405018be573f4399086a2d0ac11c6f0193f852eb21a04b5e51cde4600c71a",
+        "manifest.webmanifest": "ae92ca0ebd465c39a48665d8d1a31458f7d99822e9ac291ba946f2636047d2ed",
+        "manga-next-chapter-schedules.json": "a550895e41539764703e077630f004ad3364d33b96f323816cfcc59946ad487c",
+        "events.json": "798b566628e17cb2ddd9956037b88c65c3537ebce92c5a779737007e584a9a73"
+      },
+      "count": 26,
+      "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/52064667007",
+      "deltaFromRelease": [
+        "events.json"
+      ]
+    }
+  },
+  "previousV47Release": {
+    "release": "series-storage-integration-47",
+    "productSha": "c7a87d14896ab68a89cff7c4bddf21d6f07bdab9",
+    "mergeSha": "f8908ee5b561857157a2bfa45e40e590ae5953d0",
+    "prHeadSha": "56536408beff75f4e231adb201f787120430e451",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/51",
+    "mergedAt": "2026-12-27T07:12:44Z",
+    "mergedFrom": "b8a4009e17605702479672aa8b68a630212187cc",
+    "releaseTree": "a8a938e080851a6bf76016cfd125d9dd16134b19",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/52073525509",
+    "supplementalHeadAcceptance": {
+      "node": {
+        "revision": "56536408beff75f4e231adb201f787120430e451",
+        "release": "series-storage-integration-47",
+        "routes": 298,
+        "passed": 848,
+        "previousPackageEqual": true,
+        "packageSha256": "dc4ceb0569795302509a2cfe9160b403a3289656a695ceb0f2c94388506fae4e",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52070943320/artifacts/17960666874",
+        "digest": "sha256:e7a1ae437a5158aca7446639d508a711b6ad803955c277c7abc3beaced80087c",
+        "previousArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/52033980407/artifacts/17945766121"
+      },
+      "browser": {
+        "results": {
+          "chromium": 179,
+          "chromium-touch": 179,
+          "firefox": 179,
+          "webkit-mobile": 179
+        },
+        "version": "159.0.4402.72",
+        "engine": "edge",
+        "story": 0,
+        "sync": 24,
+        "retries": 0,
+        "stats": {
+          "startTime": "2026-12-27T06:49:09.105Z",
+          "duration": 1061196.944,
+          "expected": 716,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        },
+        "library": 208,
+        "summary": {
+          "pass": 56,
+          "total": 56
+        },
+        "settings": true,
+        "posters": 5,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52070943320",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52070943320/artifacts/17960688358",
+        "digest": "sha256:3065dc2b51cadd81ec5789472fe5d6db6ef2d936c85b7e3a84ba7d0c1544fc8d",
+        "sha": "56536408beff75f4e231adb201f787120430e451",
+        "attempt": 1,
+        "job": 161005399939
+      },
+      "iosSafari": "https://github.com/Easonlin1018/Anime/actions/runs/52028092933/artifacts/17943441763",
+      "iosHomeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/52032084596/artifacts/17945765573",
+      "allChecks": 8,
+      "candidateMatches": true,
+      "onlyDocsSinceCandidate": [
+        "HANDOFF.md",
+        "qa/handoff-state.json"
+      ]
+    },
+    "deployment": "superseded-before-deploy",
+    "supersededBy": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
+    "pagesConclusion": "cancelled",
+    "releaseNote": "GitHub Pages 在建置時優先執行下一版，沒有單獨的 v47 部署。書房功能及 v47 不可變檔案均隨 v48 上線。",
+    "approval": {
+      "status": "merged-in-v48",
+      "date": "2026-12-27",
+      "pullRequest": 51,
+      "productSha": "c7a87d14896ab68a89cff7c4bddf21d6f07bdab9",
+      "candidateSha": "c7a87d14896ab68a89cff7c4bddf21d6f07bdab9",
+      "productionGitHubPagesUpdate": true,
+      "productionLibraryMigration": false,
+      "scope": "隨年度回顧一起發布書房首頁，依序合併 #51 和 #52。",
+      "mergedAt": "2026-12-27T07:12:44Z",
+      "publishedAt": "2026-12-27T07:14:07Z",
+      "mergeSha": "f8908ee5b561857157a2bfa45e40e590ae5953d0",
+      "prHeadSha": "56536408beff75f4e231adb201f787120430e451"
+    },
+    "earlierCandidate": "previousV47DraftCandidate"
+  },
+  "productionRelease": {
+    "release": "series-storage-integration-48",
+    "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "mergeSha": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
+    "prHeadSha": "d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee",
+    "pullRequest": "https://github.com/Easonlin1018/Anime/pull/52",
+    "mergedAt": "2026-12-27T07:12:58Z",
+    "mergedFrom": "f8908ee5b561857157a2bfa45e40e590ae5953d0",
+    "releaseTree": "4bbd689ff874fb2641b634808c13eb33a5846777",
+    "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/52073550734",
+    "supplementalHeadAcceptance": {
+      "node": {
+        "revision": "d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee",
+        "release": "series-storage-integration-48",
+        "routes": 300,
+        "passed": 858,
+        "previousPackageEqual": true,
+        "packageSha256": "c5dbe449e5e79a38a58175fee34b6a565fdd1b02f5bb96cc9b1d1977482848ff",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52070943414/artifacts/17960701743",
+        "digest": "sha256:ba60835d179d9ff2f07f013a075943be7ca40ad3f3bb9111458e0f644bb505dd",
+        "previousArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/52063653150/artifacts/17957511961"
+      },
+      "browser": {
+        "results": {
+          "chromium": 187,
+          "chromium-touch": 187,
+          "firefox": 187,
+          "webkit-mobile": 187
+        },
+        "version": "159.0.4402.72",
+        "engine": "edge",
+        "story": 28,
+        "sync": 28,
+        "retries": 0,
+        "stats": {
+          "startTime": "2026-12-27T06:48:57.192Z",
+          "duration": 1112249.7079999999,
+          "expected": 748,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        },
+        "library": 240,
+        "summary": {
+          "pass": 58,
+          "total": 58
+        },
+        "settings": true,
+        "posters": 5,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52070943414",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52070943414/artifacts/17961522317",
+        "digest": "sha256:298ee0b258649aaaa8120ba5196360798ecdcff0eee54e8293e26fb938183f25",
+        "sha": "d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee",
+        "attempt": 1,
+        "job": 161005400196
+      },
+      "iosSafari": "https://github.com/Easonlin1018/Anime/actions/runs/52056337785/artifacts/17957191370",
+      "iosHomeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/52056337624/artifacts/17957491443",
+      "allChecks": 8,
+      "candidateMatches": true,
+      "onlyDocsSinceCandidate": [
+        "HANDOFF.md",
+        "qa/handoff-state.json"
+      ]
+    },
+    "url": "https://easonlin1018.github.io/Anime/",
+    "libraryUrl": "https://easonlin1018.github.io/Anime/library/",
+    "publishedAt": "2026-12-27T07:14:07Z",
+    "pagesSha": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
+    "runtimeProof": {
+      "release": "series-storage-integration-48",
+      "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+      "mergeSha": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
+      "mergeTree": "769e8cf7e4896f44deae024759ed98ad086e42e1",
+      "releaseTree": "4bbd689ff874fb2641b634808c13eb33a5846777",
+      "productRuntimeDifference": [
+        "events.json"
+      ],
+      "resources": {
+        "releases/series-storage-integration-48/vendor/supabase-2.120.1.js": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246",
+        "releases/series-storage-integration-48/v11-ui.js": "6c6d7d1ae8a4a2243318b9b4db3f4fb1095a7714c64ecf2a1c5cbb568fa9f189",
+        "releases/series-storage-integration-48/index.html": "fd6abd3ec11ecccc6f4038fefb1679c4c55900e1acbc5070e1326e350deee20c",
+        "releases/series-storage-integration-48/v11-core.js": "1d35ee0f0c37e687610202b92418a86b5e31fea49a9e00a748f67f2d104509ce",
+        "releases/series-storage-integration-48/vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
+        "releases/series-storage-integration-48/v11-styles.css": "e9fbb039d1a8140a8b6e6b3c6e1ee59e4c0d793394106e75eb0104e2a0cc5cef",
+        "releases/series-storage-integration-48/cross-media.js": "5366e91377ac972820824b5bb4fa5cf2f8b3421ae5bb6a33d79e0d33e93e4404",
+        "releases/series-storage-integration-48/spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
+        "releases/series-storage-integration-48/library-core.js": "ecebbae5d0554b6ba7e4b449b9f30d27bc2b34805b35a7ae684ba29f5bbe3c4c",
+        "releases/series-storage-integration-48/library-sources.js": "3eb0566c31cfddfc8dad7d5ef7ce6f1c2b16a8b68a7839924514925c2da55036",
+        "releases/series-storage-integration-48/library-store.js": "a2ff69bf3d87cfe28f19d2744704b1b78dac8f6a9597582ee5299bfef15ee4fe",
+        "releases/series-storage-integration-48/library-books.js": "5b3ba93bf5dd21822f3b5802e6a8561a81fc87a31833b669d1e211e927e6b3b6",
+        "releases/series-storage-integration-48/library-sync.js": "3760ab7acd1957cacb2649e6100ec2dfde70ef25a21475c6ad22b6a33203c060",
+        "releases/series-storage-integration-48/library-cloud.js": "c53e21b4eadf75e3fdee5b0223bea75da9f3f254eb57ca560230c622af592e82",
+        "releases/series-storage-integration-48/library-year-poster.js": "8d3ecdbe648bcd4265ab3c5bbcf49afc1eda228f5e681bde42eaf204905f0fd3",
+        "releases/series-storage-integration-48/library-reader.js": "28b3d9ab20dc744ddf89df031b58da2256669a9b7a1f226bbbf5c8756b53ff60",
+        "releases/series-storage-integration-48/library-story.js": "7f3ea321ea3b5239c0b8287167dc16bef80fcee0ba27a3c3c68ecde5a015efd9",
+        "releases/series-storage-integration-48/library-explore.js": "87490c14e76375821935dcb8777fdf3c53862e0c4bc70712a92aebe652b8f295",
+        "releases/series-storage-integration-48/library-studio.js": "916209e715ceeb786c63a0b55ceb37671b5eea1ad94df5987cbbb004c9cf6a81",
+        "index.html": "25592b1f7dd7e5a3d5143d3e614e7963f855d9948bcfdf8fa5263b6d090a2d85",
+        "sw.js": "a5301dc4ca32bc16e15ff36b4d64d037ae2a8d57aa0749ad154b204c550094df",
+        "icons/app-icon.svg": "662405018be573f4399086a2d0ac11c6f0193f852eb21a04b5e51cde4600c71a",
+        "library/index.html": "e250ea92e85553b319e35c9fa00b3ca16c6c6980a4c66206c520b6955960b013",
+        "sync-config.js": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+        "spotify-config.js": "3fdc7423eba79a77ce7c9332e752a68460c2f267a2afd5b306ebb2c02b2b0392",
+        "manga-next-chapter-schedules.json": "a550895e41539764703e077630f004ad3364d33b96f323816cfcc59946ad487c",
+        "events.json": "798b566628e17cb2ddd9956037b88c65c3537ebce92c5a779737007e584a9a73",
+        "manifest.webmanifest": "ae92ca0ebd465c39a48665d8d1a31458f7d99822e9ac291ba946f2636047d2ed"
+      },
+      "additionalRouteChecks": {
+        "sw.js?v=series-storage-integration-46": "a5301dc4ca32bc16e15ff36b4d64d037ae2a8d57aa0749ad154b204c550094df",
+        "sw.js?v=series-storage-integration-47": "a5301dc4ca32bc16e15ff36b4d64d037ae2a8d57aa0749ad154b204c550094df",
+        "sw.js?v=series-storage-integration-48": "a5301dc4ca32bc16e15ff36b4d64d037ae2a8d57aa0749ad154b204c550094df",
+        "/": "25592b1f7dd7e5a3d5143d3e614e7963f855d9948bcfdf8fa5263b6d090a2d85",
+        "library/": "e250ea92e85553b319e35c9fa00b3ca16c6c6980a4c66206c520b6955960b013"
+      },
+      "priorVersionChecks": {
+        "releases/series-storage-integration-47/index.html": "08d2fee5a66ff2539e72efb2fe2d70d2cd3e68cfceb97489cac808eda8284980",
+        "releases/series-storage-integration-46/index.html": "79a085652391d6f7160bdf7251e5ef900cdf285df3320425f7fb61a5c3eac179",
+        "releases/series-storage-integration-46/v11-core.js": "1d35ee0f0c37e687610202b92418a86b5e31fea49a9e00a748f67f2d104509ce",
+        "releases/series-storage-integration-47/v11-core.js": "1d35ee0f0c37e687610202b92418a86b5e31fea49a9e00a748f67f2d104509ce"
+      },
+      "verifiedResourceCount": 28,
+      "observations": {
+        "index.html": {
+          "status": 200,
+          "age": "0",
+          "cache": "MISS",
+          "contentType": "text/html; charset=utf-8",
+          "lastModified": "Sun, 27 Dec 2026 07:13:57 GMT"
+        },
+        "sw.js": {
+          "status": 200,
+          "age": "0",
+          "cache": "MISS",
+          "contentType": "application/javascript; charset=utf-8",
+          "lastModified": "Sun, 27 Dec 2026 07:13:57 GMT"
+        },
+        "events.json": {
+          "status": 200,
+          "age": "0",
+          "cache": "MISS",
+          "contentType": "application/json; charset=utf-8",
+          "lastModified": "Sun, 27 Dec 2026 07:13:57 GMT"
+        },
+        "/": {
+          "status": 200,
+          "age": "0",
+          "cache": "MISS",
+          "contentType": "text/html; charset=utf-8",
+          "lastModified": "Sun, 27 Dec 2026 07:13:57 GMT"
+        },
+        "library/": {
+          "status": 200,
+          "age": "0",
+          "cache": "MISS",
+          "contentType": "text/html; charset=utf-8",
+          "lastModified": "Sun, 27 Dec 2026 07:13:57 GMT"
+        }
+      },
+      "mismatches": [],
+      "verifiedAt": "2026-12-27T07:14:28.763Z",
+      "rootSha256": "25592b1f7dd7e5a3d5143d3e614e7963f855d9948bcfdf8fa5263b6d090a2d85",
+      "workerSha256": "a5301dc4ca32bc16e15ff36b4d64d037ae2a8d57aa0749ad154b204c550094df",
+      "libraryEntrySha256": "e250ea92e85553b319e35c9fa00b3ca16c6c6980a4c66206c520b6955960b013",
+      "eventsSha256": "798b566628e17cb2ddd9956037b88c65c3537ebce92c5a779737007e584a9a73",
+      "syncConfigSha256": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+      "syncConfig": "configured",
+      "syncConfigByteEqual": true,
+      "mergedFrom": "f8908ee5b561857157a2bfa45e40e590ae5953d0",
+      "pagesDeploymentId": 8876744923
+    },
+    "publicNavigation": {
+      "visits": [
+        {
+          "engine": "webkit",
+          "at": "2026-12-27T07:14:45.122Z",
+          "entry": "/Anime/",
+          "assets": 19,
+          "directory": true,
+          "noInventedHistory": true
+        },
+        {
+          "engine": "chromium",
+          "at": "2026-12-27T07:14:44.973Z",
+          "entry": "/Anime/",
+          "assets": 19,
+          "directory": true,
+          "noInventedHistory": true
+        }
+      ],
+      "automaticUpgrade": [
+        {
+          "engine": "webkit",
+          "at": "2026-12-27T07:15:28.055Z",
+          "priorVersion": "series-storage-integration-46",
+          "priorVisit": "2026-12-27T06:53:46.115Z",
+          "opened": "/Anime/library/",
+          "installedAutomatically": "series-storage-integration-48",
+          "oldAppPreserved": true,
+          "closedOldTabOnce": true,
+          "onlineAssets": 19,
+          "offlineAssets": 19,
+          "onlineStory": {
+            "steps": [
+              "opening",
+              "anime",
+              "manga",
+              "months",
+              "streak",
+              "rhythm",
+              "poster"
+            ],
+            "poster": [
+              1080,
+              1920
+            ],
+            "download": true,
+            "year": 2025
+          },
+          "offlineStory": {
+            "steps": [
+              "opening",
+              "anime",
+              "manga",
+              "months",
+              "streak",
+              "rhythm",
+              "poster"
+            ],
+            "poster": [
+              1080,
+              1920
+            ],
+            "download": true,
+            "year": 2025
+          },
+          "unchanged": true,
+          "collectionsAndHistoryByteEqual": true,
+          "recordsUploaded": false,
+          "coldRestart": [
+            {
+              "offline": true,
+              "assets": 19,
+              "steps": 7,
+              "poster": [
+                1080,
+                1920
+              ],
+              "originalSnapshotMatches": true
+            },
+            {
+              "offline": false,
+              "assets": 19,
+              "steps": 7,
+              "poster": [
+                1080,
+                1920
+              ],
+              "originalSnapshotMatches": true
+            }
+          ],
+          "coldRestartAt": "2026-12-27T07:15:57.215Z"
+        },
+        {
+          "engine": "chromium",
+          "at": "2026-12-27T07:15:28.001Z",
+          "priorVersion": "series-storage-integration-46",
+          "priorVisit": "2026-12-27T06:51:29.838Z",
+          "opened": "/Anime/library/",
+          "installedAutomatically": "series-storage-integration-48",
+          "oldAppPreserved": true,
+          "closedOldTabOnce": true,
+          "onlineAssets": 19,
+          "offlineAssets": 19,
+          "onlineStory": {
+            "steps": [
+              "opening",
+              "anime",
+              "manga",
+              "months",
+              "streak",
+              "rhythm",
+              "poster"
+            ],
+            "poster": [
+              1080,
+              1920
+            ],
+            "download": true,
+            "year": 2025
+          },
+          "offlineStory": {
+            "steps": [
+              "opening",
+              "anime",
+              "manga",
+              "months",
+              "streak",
+              "rhythm",
+              "poster"
+            ],
+            "poster": [
+              1080,
+              1920
+            ],
+            "download": true,
+            "year": 2025
+          },
+          "unchanged": true,
+          "collectionsAndHistoryByteEqual": true,
+          "recordsUploaded": false,
+          "coldRestart": [
+            {
+              "offline": true,
+              "assets": 19,
+              "steps": 7,
+              "poster": [
+                1080,
+                1920
+              ],
+              "originalSnapshotMatches": true
+            },
+            {
+              "offline": false,
+              "assets": 19,
+              "steps": 7,
+              "poster": [
+                1080,
+                1920
+              ],
+              "originalSnapshotMatches": true
+            }
+          ],
+          "coldRestartAt": "2026-12-27T07:15:56.792Z"
+        }
+      ],
+      "personalLogin": false,
+      "physicalPhone": false,
+      "isolatedProfiles": true,
+      "testDataOnly": true,
+      "origin": "https://easonlin1018.github.io/Anime/",
+      "verifiedAt": "2026-12-27T07:15:57.215Z",
+      "observations": [
+        "第一次核對新版時，臨時測試工具在下載尚未確認完成時就去讀取等待中的版本，沒有取得可查詢的物件。改為等實際安裝完成並檢查 19 個資源，不修改網站、不強制啟用。原有兩個瀏覽器設定和額外一份 Chromium 設定均通過。",
+        "WebKit 斷網重開時，背景檢查 sw.js 無法連線。已驗證的本機頁面、七頁播放及海報下載仍可用，恢復網路後該請求正常。",
+        "只測試隔離的本機資料。使用三部動畫及漫畫紀錄，未測本人手機、實際分享對象、VoiceOver 或雲端帳號。"
+      ]
+    },
+    "latestObservation": {
+      "release": "series-storage-integration-48",
+      "source": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
+      "verifiedAt": "2026-12-27T07:14:28.763Z",
+      "eventsSha256": "798b566628e17cb2ddd9956037b88c65c3537ebce92c5a779737007e584a9a73",
+      "resources": {
+        "releases/series-storage-integration-48/vendor/supabase-2.120.1.js": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246",
+        "releases/series-storage-integration-48/v11-ui.js": "6c6d7d1ae8a4a2243318b9b4db3f4fb1095a7714c64ecf2a1c5cbb568fa9f189",
+        "releases/series-storage-integration-48/index.html": "fd6abd3ec11ecccc6f4038fefb1679c4c55900e1acbc5070e1326e350deee20c",
+        "releases/series-storage-integration-48/v11-core.js": "1d35ee0f0c37e687610202b92418a86b5e31fea49a9e00a748f67f2d104509ce",
+        "releases/series-storage-integration-48/vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
+        "releases/series-storage-integration-48/v11-styles.css": "e9fbb039d1a8140a8b6e6b3c6e1ee59e4c0d793394106e75eb0104e2a0cc5cef",
+        "releases/series-storage-integration-48/cross-media.js": "5366e91377ac972820824b5bb4fa5cf2f8b3421ae5bb6a33d79e0d33e93e4404",
+        "releases/series-storage-integration-48/spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
+        "releases/series-storage-integration-48/library-core.js": "ecebbae5d0554b6ba7e4b449b9f30d27bc2b34805b35a7ae684ba29f5bbe3c4c",
+        "releases/series-storage-integration-48/library-sources.js": "3eb0566c31cfddfc8dad7d5ef7ce6f1c2b16a8b68a7839924514925c2da55036",
+        "releases/series-storage-integration-48/library-store.js": "a2ff69bf3d87cfe28f19d2744704b1b78dac8f6a9597582ee5299bfef15ee4fe",
+        "releases/series-storage-integration-48/library-books.js": "5b3ba93bf5dd21822f3b5802e6a8561a81fc87a31833b669d1e211e927e6b3b6",
+        "releases/series-storage-integration-48/library-sync.js": "3760ab7acd1957cacb2649e6100ec2dfde70ef25a21475c6ad22b6a33203c060",
+        "releases/series-storage-integration-48/library-cloud.js": "c53e21b4eadf75e3fdee5b0223bea75da9f3f254eb57ca560230c622af592e82",
+        "releases/series-storage-integration-48/library-year-poster.js": "8d3ecdbe648bcd4265ab3c5bbcf49afc1eda228f5e681bde42eaf204905f0fd3",
+        "releases/series-storage-integration-48/library-reader.js": "28b3d9ab20dc744ddf89df031b58da2256669a9b7a1f226bbbf5c8756b53ff60",
+        "releases/series-storage-integration-48/library-story.js": "7f3ea321ea3b5239c0b8287167dc16bef80fcee0ba27a3c3c68ecde5a015efd9",
+        "releases/series-storage-integration-48/library-explore.js": "87490c14e76375821935dcb8777fdf3c53862e0c4bc70712a92aebe652b8f295",
+        "releases/series-storage-integration-48/library-studio.js": "916209e715ceeb786c63a0b55ceb37671b5eea1ad94df5987cbbb004c9cf6a81",
+        "index.html": "25592b1f7dd7e5a3d5143d3e614e7963f855d9948bcfdf8fa5263b6d090a2d85",
+        "sw.js": "a5301dc4ca32bc16e15ff36b4d64d037ae2a8d57aa0749ad154b204c550094df",
+        "icons/app-icon.svg": "662405018be573f4399086a2d0ac11c6f0193f852eb21a04b5e51cde4600c71a",
+        "library/index.html": "e250ea92e85553b319e35c9fa00b3ca16c6c6980a4c66206c520b6955960b013",
+        "sync-config.js": "5aee81f6ea845b7f6eb25cce4850356a58e193835736a25a145131a2702d637a",
+        "spotify-config.js": "3fdc7423eba79a77ce7c9332e752a68460c2f267a2afd5b306ebb2c02b2b0392",
+        "manga-next-chapter-schedules.json": "a550895e41539764703e077630f004ad3364d33b96f323816cfcc59946ad487c",
+        "events.json": "798b566628e17cb2ddd9956037b88c65c3537ebce92c5a779737007e584a9a73",
+        "manifest.webmanifest": "ae92ca0ebd465c39a48665d8d1a31458f7d99822e9ac291ba946f2636047d2ed"
+      },
+      "count": 28,
+      "pagesRun": "https://github.com/Easonlin1018/Anime/actions/runs/52073550734",
+      "deltaFromRelease": [
+        "events.json"
+      ]
     }
   },
   "previousV39ProductionRelease": {
@@ -4361,14 +4887,42 @@
     "productionLibraryMigration": false,
     "scope": "本次工作為書房介面改善與驗收，維持 Draft。PR #49 的上線授權僅適用 v46。"
   },
+  "prePublicationV48": {
+    "status": "accepted-draft",
+    "branch": "feat/annual-story-v48",
+    "approval": {
+      "status": "not-requested",
+      "pullRequest": 52,
+      "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+      "candidateSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+      "productionGitHubPagesUpdate": false,
+      "productionLibraryMigration": false,
+      "scope": "僅年度回顧開發與驗收。PR #52 以 #51 書房分支為基底，兩件保留草稿，#49 的上線授權僅適用 v46。"
+    },
+    "pendingAcceptance": [
+      "PR #52 以 #51 的書房分支為基底，兩件都保留草稿。本次沒有合併、正式發布或新公開隔離站的授權。",
+      "未以原 iPhone、VoiceOver、真人信箱雙端、系統分享目的地或真實收件端複驗。PR #45 仍獨立。"
+    ],
+    "mainCheck": {
+      "sha": "860951963383dbdc16f1e6d3130885d09e5f08f8",
+      "branch": "main",
+      "merged": false
+    },
+    "record": "https://github.com/Easonlin1018/Anime/blob/d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee/qa/handoff-state.json"
+  },
   "approval": {
-    "status": "not-requested",
+    "status": "released",
+    "date": "2026-12-27",
     "pullRequest": 52,
     "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
     "candidateSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-    "productionGitHubPagesUpdate": false,
+    "productionGitHubPagesUpdate": true,
     "productionLibraryMigration": false,
-    "scope": "僅年度回顧開發與驗收。PR #52 以 #51 書房分支為基底，兩件保留草稿，#49 的上線授權僅適用 v46。"
+    "scope": "維護者批准推送年度回顧與必要的書房首頁，合併 #51 和 #52，透過 GitHub Pages 發布。不變更資料庫或獨立分級網站。",
+    "mergedAt": "2026-12-27T07:12:58Z",
+    "publishedAt": "2026-12-27T07:14:07Z",
+    "mergeSha": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
+    "prHeadSha": "d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee"
   },
   "previousV13Approval": {
     "date": "2026-12-08",
@@ -6625,10 +7179,10 @@
       "title": "目前版本與驗收索引",
       "status": "verified-current-index",
       "evidence": "Current index independently compares differing Web checkout bytes. Release and candidate platform evidence cannot be interchanged.",
-      "release": "series-storage-integration-46",
-      "productSha": "535594e624a6b85deb5349c51ba75e30bec5e662",
-      "mergeSha": "860951963383dbdc16f1e6d3130885d09e5f08f8",
-      "checkedAt": "2026-12-26T11:28:17.986Z"
+      "release": "series-storage-integration-48",
+      "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+      "mergeSha": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
+      "checkedAt": "2026-12-27T07:15:57.215Z"
     },
     {
       "id": "T11",

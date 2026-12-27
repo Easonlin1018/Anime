@@ -1,6 +1,19 @@
 # Anime Tracker 開發交接
 
-## v48 年度回顧 · 同版自動驗收通過，PR #52 保持草稿
+## v48 已上線 · 我的書房與年度回顧
+
+[正式站](https://easonlin1018.github.io/Anime/) · [我的書房](https://easonlin1018.github.io/Anime/library/) → 足跡 → 播放年度回顧。沿用目前裝置原有的動畫與漫畫歷史。安裝過的 v46 開著時會先下載並驗證新版本，儲存後關閉原分頁或主畫面 App 再開即可。無須重新匯入或清除資料。
+
+- 依維護者授權先合併 [#51](https://github.com/Easonlin1018/Anime/pull/51) [`f8908ee5b561857157a2bfa45e40e590ae5953d0`](https://github.com/Easonlin1018/Anime/commit/f8908ee5b561857157a2bfa45e40e590ae5953d0)，再將 [#52](https://github.com/Easonlin1018/Anime/pull/52) 目標切到 `main`，合併 [`74fd1e4d302fa903e655c4f01a156bc3a2a0129c`](https://github.com/Easonlin1018/Anime/commit/74fd1e4d302fa903e655c4f01a156bc3a2a0129c)。GitHub Pages 取消了 [v47 建置](https://github.com/Easonlin1018/Anime/actions/runs/52073525509)，直接發布包含兩項功能的 [v48](https://github.com/Easonlin1018/Anime/actions/runs/52073550734)。沒有單獨部署 v47。#45 保持獨立。這次沒有修改資料庫或同步設定。
+- 年度回顧產品 [`eb55344734e05f4af8c15bf2c31a3181c2727bab`](https://github.com/Easonlin1018/Anime/commit/eb55344734e05f4af8c15bf2c31a3181c2727bab)，審查紀錄 [`d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee`](https://github.com/Easonlin1018/Anime/commit/d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee)，發行目錄 `4bbd689ff874fb2641b634808c13eb33a5846777`。先前的主分支 [`b8a4009e17605702479672aa8b68a630212187cc`](https://github.com/Easonlin1018/Anime/commit/b8a4009e17605702479672aa8b68a630212187cc) 更新了活動資料，合併保留該檔。對照已驗收的產品，網站執行檔案一致。完整的 [驗收過程](#year-story-v48) 和 [目前索引](qa/handoff-state.json) 分開保存。
+- 兩個 PR 各八項檢查通過。解除草稿後，[v47 Node 848 項](https://github.com/Easonlin1018/Anime/actions/runs/52070943320/artifacts/17960666874)、[四組瀏覽器 716 項和升級 56 項](https://github.com/Easonlin1018/Anime/actions/runs/52070943320/artifacts/17960688358)、[v48 Node 858 項](https://github.com/Easonlin1018/Anime/actions/runs/52070943414/artifacts/17960701743)、[四組瀏覽器 748 項和升級 58 項](https://github.com/Easonlin1018/Anime/actions/runs/52070943414/artifacts/17961522317) 全部通過。兩個交接版本分別與對應產品僅差兩份文件，重新建置的網站套件也分別和上次同版的套件一致。兩次瀏覽器複測均沒有跳過或重試，亦驗證容量、海報及設定備份。
+- 原 Sentinel、Scout 和 Palette 的同版驗收已核對。iPhone 17 模擬器 [Safari](https://github.com/Easonlin1018/Anime/actions/runs/52056337785/artifacts/17957191370) 13/13，[主畫面](https://github.com/Easonlin1018/Anime/actions/runs/52056337624/artifacts/17957491443) 完成安裝、獨立模式、離線開啟與海報。歷史對照和失敗重測分列在下方。
+- 2026-12-27T07:14:07Z 正式發布。逐一核對 28 份檔案、5 個入口或離線更新網址及 4 份舊版檔案。Chromium 與 WebKit 的新瀏覽器能進書房及足跡，空收藏沒有虛構活動。另在發行前建立的 v46 隔離環境中，保持舊頁開啟直到背景下載完成，關閉再開後自動使用 v48。斷網完全重開瀏覽器及恢復連線各跑一次，均可播放七頁、下載 1080×1920 PNG。兩類收藏和兩份歷史的儲存內容前後完全相同。
+- 最初測試工具讀取等待中的版本過早，改為等下載完成後核對所有檔案，同一批瀏覽器均通過。離線時 WebKit 無法連線檢查更新，重開、播放及下載仍正常。上線驗收只用獨立測試紀錄，未測實體 iPhone、VoiceOver、真人雙端或實際分享收件。
+
+以下各版的草稿狀態和授權僅描述當時的情況。
+
+## v48 合併前的年度回顧驗收（歷史紀錄）
 
 [PR #52](https://github.com/Easonlin1018/Anime/pull/52) 在 `feat/annual-story-v48`，基於 [PR #51](https://github.com/Easonlin1018/Anime/pull/51) 的 [`56536408beff75f4e231adb201f787120430e451`](https://github.com/Easonlin1018/Anime/commit/56536408beff75f4e231adb201f787120430e451)。年度回顧產品 [`eb55344734e05f4af8c15bf2c31a3181c2727bab`](https://github.com/Easonlin1018/Anime/commit/eb55344734e05f4af8c15bf2c31a3181c2727bab)，發行目錄 `4bbd689ff874fb2641b634808c13eb33a5846777`。正式站維持 v46。兩件 PR 保持草稿，#45 保持獨立。
 
@@ -73,7 +86,7 @@
 
 </details>
 
-## v47 我的書房首頁 · 同版自動驗收通過，PR #51 保持草稿
+## v47 合併前的書房首頁驗收（歷史紀錄）
 
 [PR #51](https://github.com/Easonlin1018/Anime/pull/51) 在 `feat/library-home-v47`，產品 [`c7a87d14896ab68a89cff7c4bddf21d6f07bdab9`](https://github.com/Easonlin1018/Anime/commit/c7a87d14896ab68a89cff7c4bddf21d6f07bdab9)，發行目錄 `a8a938e080851a6bf76016cfd125d9dd16134b19`。正式站維持 v46。PR #49 的既有授權只適用 v46。
 
