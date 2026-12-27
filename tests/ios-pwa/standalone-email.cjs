@@ -2,7 +2,7 @@
 
 // Only attached to the candidate's loopback QA configuration. The app HTML,
 // scripts, manifest and worker remain the shipped files. Keep Safari isolated.
-function standaloneEmailFlow(installProbe) {
+function standaloneEmailFlow(installProbe,yearStory = false) {
     if (location.hostname !== "127.0.0.1" || location.port !== "43277" ||
         !(navigator.standalone || matchMedia("(display-mode: standalone)").matches)) return;
     const core = window.AnimeTrackerV11;
@@ -10,6 +10,8 @@ function standaloneEmailFlow(installProbe) {
     const testId = "standalone-qa-1";
     const localRows = () => JSON.parse(localStorage.getItem(core.STORAGE_KEY) || "[]");
     const hasProgress = rows => rows?.length === 1 && rows[0].id === testId && rows[0].watched === 7 && rows[0].notes === "QA note";
+    const hasYear = history => !yearStory || (history?.length===1 && history[0].animeId===testId && history[0].delta===7);
+    const localHistory = () => JSON.parse(localStorage.getItem(core.HISTORY_KEY) || "[]");
     const addProof = text => {
         const node = document.createElement("p");
         node.textContent = text;
@@ -20,7 +22,7 @@ function standaloneEmailFlow(installProbe) {
         // must still be reachable. Never seed data on this relaunch.
         document.addEventListener("DOMContentLoaded",async () => {
             await window.animeUiReady;
-            if (!window.ANIME_SYNC_CONFIG && hasProgress(localRows())) addProof("QA offline: original progress retained");
+            if (!window.ANIME_SYNC_CONFIG && hasProgress(localRows()) && hasYear(localHistory())) addProof("QA offline: original progress retained");
         },{once:true});
         return;
     }
@@ -33,8 +35,13 @@ function standaloneEmailFlow(installProbe) {
     window.animeStorageReady = window.animeStorageReady.then(async () => {
         if (localRows().length) return;
         const row = core.migrateAnime({id:testId,title:"QA series",category:"watching",watched:7,
-            currentEpisode:7,totalEpisodes:12,notes:"QA note"},"2026-12-01T03:00:00.000Z");
-        await window.withAnimeDurableStorageWrite(commit => commit([{key:core.STORAGE_KEY,value:JSON.stringify([row])}],[]));
+            currentEpisode:7,totalEpisodes:12,notes:"QA note"},yearStory ? "2025-01-20T03:00:00.000Z" : "2026-12-01T03:00:00.000Z");
+        const records = [{key:core.STORAGE_KEY,value:JSON.stringify([row])}];
+        if (yearStory) {
+            const event = core.createWatchRecord(row,7,"2025-02-01T05:00:00.000Z");
+            records.push({key:core.HISTORY_KEY,value:JSON.stringify([event])});
+        }
+        await window.withAnimeDurableStorageWrite(commit => commit(records,[]));
     });
     const originalConfirm = window.confirm.bind(window);
     let accepted = 0;
@@ -65,7 +72,7 @@ function standaloneEmailFlow(installProbe) {
             }
             if (!signedIn || !status.textContent.startsWith("同步完成") || probe.taps.join() !== "login,code,sync" ||
                 probe.reads !== 1 || probe.writes !== 1 || accepted !== 1 || !hasProgress(localRows()) ||
-                !hasProgress(probe.remote?.payload[core.STORAGE_KEY])) return;
+                !hasProgress(probe.remote?.payload[core.STORAGE_KEY]) || !hasYear(probe.remote?.payload?.watchHistory)) return;
             // Finishing the sync also redraws the controls. Stop observing
             // before awaiting storage so the redraw cannot emit a second receipt.
             observer.disconnect();

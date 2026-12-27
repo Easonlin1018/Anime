@@ -2,21 +2,23 @@
 
 const {test,expect}=require("@playwright/test");
 const {installEmailProbe}=require("../ios-pwa/email-probe.cjs");
-const V=require("../../releases/series-storage-integration-47/v11-core.js");
+const V=require("../../releases/series-storage-integration-48/v11-core.js");
 const email="home@example.invalid";
 const key="sb-email-check-auth-token";
 const code="01234567";
 const record=V.migrateAnime({id:"home-one",title:"主畫面收藏",category:"completed",watched:12,currentEpisode:12,totalEpisodes:12,notes:"原始筆記"},"2026-12-01T03:00:00.000Z");
+const watch=V.createWatchRecord(record,12,"2026-12-01T04:00:00.000Z");
 const authURL="/Anime/#v11-sync-controls";
 
 async function isolated(browser,standalone=true) {
     const context=await browser.newContext({hasTouch:true,viewport:{width:390,height:844}});
     await context.route(url=>url.hostname!=="127.0.0.1",route=>route.abort());
-    await context.addInitScript(({key,record,standalone})=>{
+    await context.addInitScript(({key,record,standalone,watch,historyKey})=>{
         if(location.hostname!=="127.0.0.1")return;
         Object.defineProperty(navigator,"standalone",{value:standalone});
         if(standalone && !localStorage.getItem(key))localStorage.setItem(key,JSON.stringify([record]));
-    },{key:V.STORAGE_KEY,record,standalone});
+        if(standalone && !localStorage.getItem(historyKey))localStorage.setItem(historyKey,JSON.stringify([watch]));
+    },{key:V.STORAGE_KEY,record,standalone,watch,historyKey:V.HISTORY_KEY});
     await context.addInitScript(installEmailProbe);
     return context;
 }
@@ -89,6 +91,7 @@ test("another browser can open a link but the original Home app still needs its 
         expect(prompts.every(text=>text.includes(email))).toBe(true);
         expect(await page.evaluate(()=>[emailProbe.reads,emailProbe.writes,emailProbe.unexpected])).toEqual([2,1,0]);
         expect(await page.evaluate(k=>emailProbe.remote.payload[k],V.STORAGE_KEY)).toEqual(JSON.parse(before));
+        expect(await page.evaluate(()=>emailProbe.remote.payload.watchHistory)).toEqual([watch]);
         expect(await page.evaluate(k=>localStorage.getItem(k),V.STORAGE_KEY)).toBe(before);
         expect(await other.evaluate(()=>[emailProbe.reads,emailProbe.writes])).toEqual([0,0]);
         await page.reload();

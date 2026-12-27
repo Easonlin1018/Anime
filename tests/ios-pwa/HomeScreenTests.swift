@@ -175,6 +175,7 @@ final class HomeScreenTests: XCTestCase {
             try verifyLibraryRoom(in: offline)
             print("ANIME_QA_LIBRARY_OFFLINE \(homeScreenExpectedRelease)")
             attach("09-offline-library")
+            if releaseNumber >= 48 { try verifyYearOffline(in: offline) }
             try tapLibraryControl("備份", in: offline, centered: true)
             try verifyLibraryGesture("backup", in: offline)
             let backup = offline.webViews.firstMatch.buttons["下載書房備份"].firstMatch
@@ -276,6 +277,34 @@ final class HomeScreenTests: XCTestCase {
                 .firstMatch.waitForExistence(timeout: 10))
             print("ANIME_QA_LIBRARY_DIRECTORY_RETURN")
         }
+    }
+
+    @MainActor
+    private func verifyYearOffline(in app: XCUIApplication) throws {
+        let web = app.webViews.firstMatch
+        let reader = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "年度回顧")).firstMatch
+        _ = try XCTUnwrap(reader.waitForExistence(timeout: 12) && reader.isHittable ? reader : nil, app.debugDescription)
+        try tapLibraryControl(reader.label, in: app, centered: true)
+        try tapLibraryControl("播放 2025 年度回顧", in: app, centered: true)
+        let exit = web.buttons["關閉回顧"].firstMatch
+        _ = try XCTUnwrap(exit.waitForExistence(timeout: 15) ? exit : nil, app.debugDescription)
+        attach("10-offline-year")
+        // The single-day anime fixture has three pages. The player may already
+        // have advanced while XCTest enumerated the foreground WebView.
+        let download = web.links["下載海報"].firstMatch
+        for label in ["下一頁", "看海報"] {
+            let action = web.buttons[label].firstMatch
+            if action.exists && action.isHittable {
+                try tapLibraryControl(label, in: app, centered: true)
+            }
+        }
+        _ = try XCTUnwrap(download.waitForExistence(timeout: 30) && download.isHittable ? download : nil, app.debugDescription)
+        attach("11-offline-year-poster")
+        try tapLibraryControl("關閉回顧", in: app, centered: true)
+        XCTAssertTrue(web.buttons["播放 2025 年度回顧"].firstMatch.waitForExistence(timeout: 10))
+        try tapLibraryControl("書房首頁", in: app, centered: true)
+        XCTAssertTrue(reader.waitForExistence(timeout: 10))
+        print("ANIME_QA_YEAR_POSTER_OFFLINE")
     }
 
     // The local mail service starts signed out. Native typing drives the

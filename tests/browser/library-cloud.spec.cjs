@@ -334,6 +334,48 @@ test("An imported note unsupported by jsonb remains local with an actionable war
     } finally {await server.close();}
 });
 
+test("An earlier book check completing during a local save cannot drop its next sync",async({browser})=>{
+    const server=await database();
+    try {
+        const {page,errors}=await launch(browser,server);
+        await addPair(page);
+        await enable(page);
+        // Let the automatic return-to-library check read revision 1. Queue its
+        // checkpoint behind the next actual IDB edit. No data or errors are injected.
+        await page.evaluate(()=>{
+            const vault=window.animeStorageVault, db=window.LibraryStudio.cloud;
+            const update=vault.update, checkpoint=db.saveCloud;
+            let editing;
+            const writeStarted=new Promise(resolve=>{editing=resolve;});
+            db.saveCloud=async(...args)=>{
+                db.saveCloud=checkpoint;
+                window.bookCheckReady=true;
+                await writeStarted;
+                return checkpoint(...args);
+            };
+            vault.update=function(...args) {
+                if (args[0]!==window.LibraryStore.KEY) return update.apply(this,args);
+                vault.update=update;
+                editing();
+                return update.apply(this,args);
+            };
+        });
+        await back(page);
+        await page.waitForFunction(()=>window.bookCheckReady,undefined,{timeout:15000});
+        await edit(page,"copies",{cost:"290.50"},true);
+        await expect.poll(async()=>(await server.inspect()).revision).toBe(2);
+        await expect.poll(async()=>(await snapshot(page)).checkpoint.pending).toBeNull();
+        await expect(status(page)).toContainText("書房已同步");
+        const local=await books(page), remote=(await server.inspect()).payload;
+        expect(remote.copies).toEqual(local.copies);
+        expect(remote.copies[0].cents).toBe(29050);
+        expect(remote.bookmarks).toEqual(local.bookmarks);
+        expect(remote.bookmarks[0].location).toBe("49");
+        expect(server.traffic.filter(r=>r.write)).toHaveLength(2);
+        expect(errors).toEqual([]);
+    } finally {await server.close();}
+});
+
 test("Offline bookmark survives a full browser restart and a second device's price edit",async({browser,browserName,playwright,baseURL})=>{
     const server=await database();
     // Use a real disk profile on a different engine. Never re-inject the main

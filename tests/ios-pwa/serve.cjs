@@ -84,7 +84,8 @@ const acceptSync = identity.target === "candidate" && Number(preview.release.spl
 if (acceptSync) {
     const { installEmailProbe } = require("./email-probe.cjs");
     const { standaloneEmailFlow } = require("./standalone-email.cjs");
-    config.body += ";(" + standaloneEmailFlow.toString() + ")(" + installEmailProbe.toString() + ");\n";
+    const yearStory = Number(preview.release.split("-").at(-1)) >= 48;
+    config.body += ";(" + standaloneEmailFlow.toString() + ")(" + installEmailProbe.toString() + "," + yearStory + ");\n";
 }
 
 const app = createServer((request,response) => {

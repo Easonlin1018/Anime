@@ -111,7 +111,7 @@ test("an obsolete PNG cannot start sharing before a storage event arrives",async
     });
     await open(page);
     await openReader(page,"分享圖片");
-    await page.getByRole("button",{name:"製作年度回顧"}).click();
+    await page.getByRole("button",{name:"製作具名年卡"}).click();
     const share = page.getByRole("button",{name:"系統分享"});
     await expect(share).toBeVisible();
     // Writing in this document deliberately produces no storage event here.
@@ -119,7 +119,7 @@ test("an obsolete PNG cannot start sharing before a storage event arrives",async
     await share.click();
     await expect(page.getByText(staleNotice)).toBeVisible();
     await expect(page.getByRole("link",{name:"下載 PNG"})).toHaveCount(0);
-    await expect(page.getByRole("img",{name:"年度回顧預覽"})).toHaveCount(0);
+    await expect(page.getByRole("img",{name:"具名年卡預覽"})).toHaveCount(0);
     await expect(page.getByText("圖片已建立。",{exact:true})).toHaveCount(0);
     expect(await page.evaluate(() => window.readerShareCount)).toBe(0);
 });
@@ -180,7 +180,7 @@ test("the small-screen share result shows success and the PNG actions before the
     const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
     const activate = locator => touch ? locator.tap() : locator.click();
     const name=page.getByLabel("分享暱稱",{exact:true});
-    const create=page.getByRole("button",{name:"製作年度回顧"});
+    const create=page.getByRole("button",{name:"製作具名年卡"});
     for (const [invalid,hint] of [["  ","請先填寫分享暱稱。"],["字".repeat(33),"分享暱稱最多 32 個字。"]]) {
         await name.fill(invalid);
         await activate(create);
@@ -199,15 +199,15 @@ test("the small-screen share result shows success and the PNG actions before the
     const status = page.getByText("圖片已建立。",{exact:true});
     const download = page.getByRole("link",{name:"下載 PNG"});
     const share = page.getByRole("button",{name:"系統分享"});
-    const preview = page.getByRole("img",{name:"年度回顧預覽"});
+    const preview = page.getByRole("img",{name:"具名年卡預覽"});
     await expect(status).toBeInViewport({ratio:1});
     await expect(download).toBeInViewport({ratio:1});
     await expect(share).toBeInViewport({ratio:1});
     await expect(download).toBeFocused();
-    await expect(preview).toBeInViewport();
+    await expect(preview).toBeInViewport({ratio:1});
     expect(await download.evaluate(link => {
         const box = link.getBoundingClientRect();
-        const picture = document.querySelector('img[alt="年度回顧預覽"]').getBoundingClientRect();
+        const picture = document.querySelector('img[alt="具名年卡預覽"]').getBoundingClientRect();
         return box.height >= 44 && box.bottom <= picture.top &&
             link.contains(document.elementFromPoint(box.left + box.width / 2,box.top + box.height / 2));
     })).toBe(true);

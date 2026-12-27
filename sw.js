@@ -1,5 +1,5 @@
-const SHELL_RELEASE = "series-storage-integration-47";
-const CACHE_VERSION = "anime-tracker-v11-series-storage-integration-47";
+const SHELL_RELEASE = "series-storage-integration-48";
+const CACHE_VERSION = "anime-tracker-v11-series-storage-integration-48";
 const SHELL_CACHE_PREFIX = `${CACHE_VERSION}-shell-`;
 const LEGACY_CACHE = "anime-tracker-v11-currently-watching-1";
 const DATA_CACHE = "anime-tracker-runtime-v1";
@@ -14,11 +14,11 @@ const READY_URL = releaseUrl(".shell-ready");
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
     "vendor/supabase-2.120.1.js": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246",
-    "index.html": "08d2fee5a66ff2539e72efb2fe2d70d2cd3e68cfceb97489cac808eda8284980",
+    "index.html": "fd6abd3ec11ecccc6f4038fefb1679c4c55900e1acbc5070e1326e350deee20c",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "1d35ee0f0c37e687610202b92418a86b5e31fea49a9e00a748f67f2d104509ce",
-    "v11-ui.js": "29530bff61b11b19271fbbc1507f687cf267758f973e1fe00f1dc0bc0ec50a03",
-    "v11-styles.css": "84ba254a758224e836fd3ac628da3c509d4ff5989a80a2143d9058b4a7a1aeed",
+    "v11-ui.js": "6c6d7d1ae8a4a2243318b9b4db3f4fb1095a7714c64ecf2a1c5cbb568fa9f189",
+    "v11-styles.css": "e9fbb039d1a8140a8b6e6b3c6e1ee59e4c0d793394106e75eb0104e2a0cc5cef",
     "cross-media.js": "5366e91377ac972820824b5bb4fa5cf2f8b3421ae5bb6a33d79e0d33e93e4404",
     "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
     "library-core.js": "ecebbae5d0554b6ba7e4b449b9f30d27bc2b34805b35a7ae684ba29f5bbe3c4c",
@@ -27,9 +27,11 @@ const SHELL_HASHES = {
     "library-books.js": "5b3ba93bf5dd21822f3b5802e6a8561a81fc87a31833b669d1e211e927e6b3b6",
     "library-sync.js": "3760ab7acd1957cacb2649e6100ec2dfde70ef25a21475c6ad22b6a33203c060",
     "library-cloud.js": "c53e21b4eadf75e3fdee5b0223bea75da9f3f254eb57ca560230c622af592e82",
-    "library-reader.js": "0b9394233b7389cf2922b952613a2848c8d20d119f15544a6600aaad2b991a87",
+    "library-year-poster.js": "8d3ecdbe648bcd4265ab3c5bbcf49afc1eda228f5e681bde42eaf204905f0fd3",
+    "library-story.js": "7f3ea321ea3b5239c0b8287167dc16bef80fcee0ba27a3c3c68ecde5a015efd9",
+    "library-reader.js": "28b3d9ab20dc744ddf89df031b58da2256669a9b7a1f226bbbf5c8756b53ff60",
     "library-explore.js": "87490c14e76375821935dcb8777fdf3c53862e0c4bc70712a92aebe652b8f295",
-    "library-studio.js": "c9f26a7bf6ec17927d5df60dd03e319260e89902759fca41e232e08693fc872f"
+    "library-studio.js": "916209e715ceeb786c63a0b55ceb37671b5eea1ad94df5987cbbb004c9cf6a81"
 };
 
 const shellFiles = Object.keys(SHELL_HASHES);
