@@ -258,8 +258,24 @@ final class HomeScreenTests: XCTestCase {
     @MainActor
     private func verifyLibraryRoom(in app: XCUIApplication) throws {
         try verifyLibraryRoute("/Anime/library/", in: app)
-        XCTAssertTrue(app.webViews.firstMatch.buttons["重新檢查"].firstMatch.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.webViews.firstMatch.buttons["足跡"].firstMatch.exists)
+        let web = app.webViews.firstMatch
+        let directory = (Int(homeScreenExpectedRelease.split(separator: "-").last ?? "") ?? 0) >= 47
+        if directory {
+            let updates = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "續作")).firstMatch
+            _ = try XCTUnwrap(updates.waitForExistence(timeout: 15) && updates.isHittable ? updates : nil, app.debugDescription)
+            for hint in ["原作接續", "查缺冊", "遊戲", "年度回顧"] {
+                XCTAssertTrue(web.buttons.matching(NSPredicate(format: "label CONTAINS %@", hint)).firstMatch.exists, hint)
+            }
+            try tapLibraryControl(updates.label, in: app, centered: true)
+        }
+        XCTAssertTrue(web.buttons["重新檢查"].firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(web.buttons["足跡"].firstMatch.exists)
+        if directory {
+            try tapLibraryControl("書房首頁", in: app, centered: true)
+            XCTAssertTrue(web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "年度回顧"))
+                .firstMatch.waitForExistence(timeout: 10))
+            print("ANIME_QA_LIBRARY_DIRECTORY_RETURN")
+        }
     }
 
     // The local mail service starts signed out. Native typing drives the

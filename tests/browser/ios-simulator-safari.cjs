@@ -1017,7 +1017,7 @@ async function waitForPublishedNovelVolumes(safari) {
 const studio = "#library-studio";
 const sequelNotice = `${studio} [data-notice="related-${sequel.anilistId}"]`;
 const sequelAction = `[data-hub="save-later"][data-hub-key="${sequel.anilistId}"]`;
-const studioTab = name => `${studio} .lib-tabs [data-tab="${name}"]`;
+const studioTab = name => `${studio} [data-tab="${name}"]`;
 
 async function openStudio(safari, dedicated = false) {
     const alreadyOpen = dedicated && await safari.js(
@@ -1314,6 +1314,20 @@ async function acceptLocal(safari, preview, server) {
             return Boolean(window.studioAutomaticLookup && document.querySelector("#library-studio")?.hidden);
         `),15_000);
         await openStudio(safari,checkLibraryRoute);
+        if (releaseNumber>=47) {
+            await waitFor("library directory explains its five destinations",()=>safari.js(`
+                const room = document.querySelector('#library-studio [data-panel="home"]');
+                const rows = [...room.querySelectorAll('.lib-directory > button')];
+                const labels = ["續作","原作接續","缺冊","遊戲","年度回顧"];
+                return room.querySelector(".lib-launch")?.getClientRects().length && !room.querySelector("[data-notice]")
+                    && rows.length===labels.length && rows.every((row,i)=>row.textContent.includes(labels[i])
+                        && row.getBoundingClientRect().height>=44 && row.scrollWidth<=row.clientWidth+1);
+            `),15_000);
+            await screenshot(safari,"12a-library-directory");
+            await safari.domClick(studioTab("reader"),"open the annual review from the library directory",true);
+            await safari.domClick(studio+" .lib-home-link","go back to the library directory",true);
+            await safari.domClick(studio+" .lib-directory [data-tab=feed]","open updates from the library directory",true);
+        }
         await safari.domClick(`${studio} [data-hub="filter"][data-hub-key="related"]`,"show verified sequel notices",true);
         await waitForStudioSequel(safari,"加入想看");
         await safari.domClick(sequelNotice + " " + sequelAction,"save the verified sequel to Want to Watch",true);
@@ -1324,6 +1338,7 @@ async function acceptLocal(safari, preview, server) {
         await verifyNovelCenter(safari);
         await screenshot(safari,"13-novel-work-center");
         return { sourceTransport:"Kitsu, Wikidata/Chinese Wikipedia and MangaBaka fixture replay",
+            ...(releaseNumber>=47 ? {libraryDirectory:true,libraryDirectoryReturn:true} : {}),
             automaticLookupBeforeVisit:true,animeLinkedFromNovel:true,seasonContinuationVolumes:[4,7],
             sequel:sequel.anilistId, publicationRevision:publication.revision, taiwanVolume:publication.volume };
     });

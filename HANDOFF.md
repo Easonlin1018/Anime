@@ -1,6 +1,94 @@
 # Anime Tracker 開發交接
 
-## v46 主站書房與跨裝置同步（PR #49 發布驗收）
+## v47 我的書房首頁 · 同版自動驗收通過，PR #51 保持草稿
+
+[PR #51](https://github.com/Easonlin1018/Anime/pull/51) 在 `feat/library-home-v47`，產品 [`c7a87d14896ab68a89cff7c4bddf21d6f07bdab9`](https://github.com/Easonlin1018/Anime/commit/c7a87d14896ab68a89cff7c4bddf21d6f07bdab9)，發行目錄 `a8a938e080851a6bf76016cfd125d9dd16134b19`。正式站維持 v46。PR #49 的既有授權只適用 v46。
+
+- 新首頁依收藏提供一個主要動作，附五項功能說明。17 則未讀的 320 × 568 首頁由 1,905 px 減為 568 px。從第 13 筆換去年度回顧或挑片再回來，清單可原地接續。「回頂端」可直接從頭看。缺冊存檔就地顯示。
+- Palette 完成設計與走查，Scout 和 Sentinel 獨立驗收通過。挑片原會誤清作品位置，已用同腳本對照修前修後。書房與主收藏、進度、歷史、支出、書籤和同步格式保留，無須手動遷移。
+- [Node](https://github.com/Easonlin1018/Anime/actions/runs/52028092947/artifacts/17943660690) 848/848，WebKit 升級 55/55。[跨瀏覽器](https://github.com/Easonlin1018/Anime/actions/runs/52028092947/artifacts/17945020179) 716/716，升級 56/56。[iPhone 17 模擬器 Safari](https://github.com/Easonlin1018/Anime/actions/runs/52028092933/artifacts/17943441763) 13/13，[主畫面](https://github.com/Easonlin1018/Anime/actions/runs/52032084596/artifacts/17945765573) 安裝、獨立開啟、離線重開通過。實體裝置、真人雙端與正式發布另計。
+- [走查、反例、重測與操作成本](#library-v47) · [目前版本與證據](qa/handoff-state.json)。
+
+<a id="library-v47"></a>
+
+<details>
+<summary>v47 手機操作、歷次反例與驗收證據</summary>
+
+#### 首頁與任務
+
+同一個隔離測試情境含 17 部動畫、1 部漫畫與 17 則未讀。Scout 在 Windows 觸控 WebKit 27.2 的 320 × 568 視窗，以相同資料和起始位置量測 v46 與 v47。畫面及逐步紀錄留在工作機，未放入公開倉庫。距離是畫面像素，沒有折算成使用者滑動次數。
+
+| 想做的事 | v46 觀察 | v47 操作與結果 |
+| --- | --- | --- |
+| 先看書房有什麼 | 首頁 1,905 px，先遇到動態清單和篩選 | 首頁 568 px。主要動作及五個附用途的分區均可直接點，未讀只顯示一次 |
+| 新使用者或只有書 | 先看動態控制項 | 空收藏「找第一部動畫」直達搜尋。已追完顯示「找下一部動畫」。只有漫畫或輕小說時「查新書」直達出版查詢 |
+| 只有半小時 | 要找作品頁再選挑片，4 次點按 | 幫我挑動畫 → 30 分 → 抽一部，共 3 次點按。片長 24 分鐘符合、46 分鐘排除。片長未知可改不限時間，避免猜測 |
+| 查原作接續 | 容易先找新動態 | 作品 → 搜尋片名 → 查看。短螢幕可讀接續答案，返回仍有原查詢和結果 |
+| 找缺冊 | 存檔後還要往下捲約 228 px | 藏書 → 我的藏書。第 1 冊已入藏、目標 3，儲存當下看見「缺 2、3 冊」。長結果可展開 |
+| 查帳或記書籤 | 較難從頁籤名稱判斷 | 藏書入口明示缺冊、支出、書籤。進購書支出記一筆後回清單核對明細 |
+| 逛書或看統計 | 功能藏在分頁內 | 探索列明網漫、遊戲、周邊與巡禮地點。足跡一點看年度回顧，亦可分享書單 |
+
+空收藏和有收藏都測 320 × 568。另量 390 × 844 及 1365 × 900 的所有入口，手機 144 部測試收藏不會撐高首頁。一般字級每列至少 56 px。深色與紙感、離線、長狀態文案及 200% 字級的檢查分開記。窄螢幕 200% 字級下，頁首隨畫面捲動以免遮住內容，使用頁內返回需捲回頂部。
+
+#### 反例及修正
+
+1. 初版由主站重新進入會沿用舊分頁。新進書房先開首頁，瀏覽器返回則保留該段歷史。舊測試兩處誤把回到首頁當成藏書頁，改由可見入口進入，保留草稿、身分和跨分頁還原的原斷言。
+2. [第一輪](https://github.com/Easonlin1018/Anime/commit/9940c6b5427b4553e9d80d7855376d4f65a4bf3b) 查原作時小手機答案底部超出首屏，從第 13 筆要上捲約 1,400 至 1,500 px 才能換任務。縮短內頁頁首，讓清單能直接回書房首頁。先以控制項中心的實際命中測試，再用觸控或滑鼠座標點選，防止測試工具代為捲動。
+3. [第二輪](https://github.com/Easonlin1018/Anime/commit/48498e0f7294477ad00aa26f201cd4a6f65d5e1d) 透過瀏覽器返回可恢復。沒有瀏覽器按鈕時，從首頁點原分區仍回頂端、只剩首批 10 筆。改在同一次瀏覽記錄兩份長清單的卡片、位置、展開批次和動態篩選。切換到「足跡」且看見年度回顧後，320 及 390 各走動態、作品四組，原卡都能直接開啟。
+4. [第三輪](https://github.com/Easonlin1018/Anime/commit/53685819016d59d24315edc976f4887b00088ffd) 的時間挑選器和作品共用分頁。Sentinel 在三引擎重現回首頁時誤清作品位置。增加回歸後，觸控 Chromium 和手機 WebKit 預期保留 17 筆，修正前均只剩 10 筆。修正為正在顯示清單時才能寫入該清單的位置，四組瀏覽器定向通過。
+5. [本輪](https://github.com/Easonlin1018/Anime/commit/c7a87d14896ab68a89cff7c4bddf21d6f07bdab9) 由作品第 13 筆 → 書房首頁 → 幫我挑動畫 → 30 分 → 抽一部 → 書房首頁 → 作品。Scout 在兩尺寸經 6 次點按、0 px 額外手動捲動後，18 筆仍展開，y1266 和 y1217 均精確恢復，可立即開原卡。「回頂端」一點回 y0，再進入從首批開始。Palette 在 320 離線操作，回到 y1343，回頂後同步與備份恢復可用。
+
+頁首只有在下捲越過分頁列後才切換控制項。接續只在本次書房瀏覽有效，回主站或替換書房資料會清除，不寫入網址、備份或雲端。長清單透過可見控制項恢復畫面，若原資料已移除就不聚焦該筆。焦點可能落在同一畫面的相鄰項目。系統鍵盤及 VoiceOver 仍需實機檢查。
+
+#### 分工與完整性
+
+| 續用角色 | 真實工作階段 | 審查範圍 |
+| --- | --- | --- |
+| 主控 | `01a24a60-9aeb-77d1-a43b-b7d10a00ef66` | 整合、重現、互動修復、自動驗收與證據核對 |
+| Palette | `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d` | 從讀者角度試用、版面與樣式設計。末輪確認離線挑片往返，未變動樣式沿用前輪 |
+| Scout | `01a25af0-d43a-74a3-8d40-c074640489ff` | 獨立完成任務、量可見位置及點按、與 Palette 交叉確認。末輪同腳本比對修前修後 |
+| Sentinel | `01a24b97-153e-7322-acae-f1d798c92423` | 獨立讀取差異、提出挑片反例及核對資料。末輪反例 3/3，返回及跨頁還原定向 6/6 |
+
+主畫面失敗由原 iOS 驗收工作階段 `01a24a60-e1bb-71b0-a872-4cd4be398902` 複查。首視窗影像顯示獨立模式與已驗證的 v47，XCTest 只讀到容器，不能靠截圖認定後續功能通過。
+
+Sentinel 以真實表單及 SDK 連到隔離的本機 PostgreSQL。主收藏、歷史、書房、書籤和伺服器資料列相同，雲端寫入次數未增加。自動核對仍會更新本機上次同步時間。切回主站、等值還原及其他分頁換資料的檢查沿用相同保護邏輯的前輪。沒有讀取或變更使用者的實際收藏。以上為 Agent 操作，與真人測試分開記錄。
+
+#### 同版驗收
+
+- [Node 與隔離預覽](https://github.com/Easonlin1018/Anime/actions/runs/52028092947/artifacts/17943660690) 和本機皆 848/848。從 Git 原始換行重建隔離預覽，298 條路徑及完整檔案均一致，套件中伺服器程式 SHA-256 為 `3472e75c68707c1da8e61e80e5b457a1fba896d2ccdbf786a09241d96351ad8c`。入口、書房、離線程式、圖示及 17 份發行資源共 21 份與 Git 內容逐位元相同。舊版檔案保留。
+- Windows WebKit 27.2 升級 55/55。前輪曾有首次啟動或等候下載逾時，保留該輪失敗。新版另以相同步驟從 v46 已安裝書房連續 5/5，自動下載 17 份資源、關閉後切換、停站離線重開、資料一致。沒有手動強迫舊版切換或調寬時限。
+- [先前主畫面失敗](https://github.com/Easonlin1018/Anime/actions/runs/52026422997/artifacts/17942679226) 發生在 `48498e0` 的 Safari 首次載入。等候 40 秒時仍顯示 Safari 起始畫面，逾時後本機服務才收到其餘資源請求。當次尚未進入安裝，和取消的舊候選均不計入本版通過。
+- [iPhone 17 模擬器 Safari](https://github.com/Easonlin1018/Anime/actions/runs/52028092933/artifacts/17943441763) 13/13。Xcode 26.3、iOS 26.2。從正式入口原始檔冷啟動、驗證 17 份快取、新首頁五區、進入和返回、想看與出版、書房和主站往返及停站離線重開均完成。400 筆有效動畫、4,000 筆歷史、3 個還原點與測試帳號的首次同步取消都已核對。
+- [跨瀏覽器](https://github.com/Easonlin1018/Anime/actions/runs/52028092947/artifacts/17945020179) 716/716，升級 56/56。Chromium、觸控 Chromium、Firefox、手機 WebKit 各 179 項，零跳過、零重試。書房五份測試 208 項，含同步 24 項，均已計入。另核對容量不足回滾、還原點與歷史、封面 5 項及設定備份 10 項。
+- [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/52032084596/artifacts/17945765573) 安裝、獨立開啟、離線重開通過。[第一輪原始工件](https://github.com/Easonlin1018/Anime/actions/runs/52028092931/artifacts/17943711841) 已安裝並由主畫面圖示啟動，截圖顯示 v47 和獨立模式，但 XCTest 當時無法讀取視窗內的網頁元素，尚未驗到書房或離線重開。保留該輪失敗，不以畫面替代操作。[第二輪](https://github.com/Easonlin1018/Anime/actions/runs/52028092931/attempts/2) 未分配到主機，改用 macOS 26，維持 iPhone 17、iOS 26.2、Xcode 26.3 與原本的驗收條件。新版兩次線上與一次離線均實際從目錄開啟新動態再回首頁。停站後重開可進備份、回到主站並保留原進度。
+- 另外用 WebKit 在 320 × 568（17 部）與 390 × 844（144 部）逐一選用十二個預設外觀和相片外觀。26 組都能直接點到主操作與五列入口，無水平或垂直溢位。實際開「足跡」再回首頁，主收藏不變。相片用隔離測試圖片，未存取個人相簿。
+
+#### 重跑與範圍
+
+在上述產品提交安裝鎖定依賴後，執行 `npm test`、`npm run check:shell` 和 `npm run test:web`。定向重現用 `npx playwright test tests/browser/library-studio.spec.cjs -g "Back and the visible"` 與 `npx playwright test tests/browser/library-route.spec.cjs`。將環境變數 `POSTER_ENGINE` 設為 `webkit`，以 `node tests/browser/service-worker-upgrade.cjs` 核對舊站更新與離線重開。
+
+模擬器的兩個工作流程分別是 [Safari](https://github.com/Easonlin1018/Anime/actions/runs/52028092933) 及[主畫面](https://github.com/Easonlin1018/Anime/actions/runs/52032084596)。歷史 v7 對照不列入 v47。原 iPhone、系統鍵盤、讀屏及兩台真人裝置的端對端同步未驗。本輪沒有要求重新登入、重新匯入或修改正式帳號。PR #45 仍獨立。
+
+</details>
+
+## v46 我的書房與跨裝置同步已上線
+
+[PR #49](https://github.com/Easonlin1018/Anime/pull/49) 已合併。[我的書房](https://easonlin1018.github.io/Anime/library/) 與[主站](https://easonlin1018.github.io/Anime/) 共用登入、安裝和本機收藏。[GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/51941008026) 於 2026-12-26T11:27:35Z 部署 v46。
+
+- 審查產品 [535594e624a6b85deb5349c51ba75e30bec5e662](https://github.com/Easonlin1018/Anime/commit/535594e624a6b85deb5349c51ba75e30bec5e662)，PR 最終提交 [2b8c24f563db92d2db7aba508ba78a19be63569c](https://github.com/Easonlin1018/Anime/commit/2b8c24f563db92d2db7aba508ba78a19be63569c)，合併與部署 [860951963383dbdc16f1e6d3130885d09e5f08f8](https://github.com/Easonlin1018/Anime/commit/860951963383dbdc16f1e6d3130885d09e5f08f8)。發行目錄 `1273df10d32b3f32945b7d2595963d932047a056`。合併保留主分支 [658257e9d384ae9aef99028773ea863235cf82c3](https://github.com/Easonlin1018/Anime/commit/658257e9d384ae9aef99028773ea863235cf82c3) 的活動檔。最終提交較審查產品只多測試和文件。
+- [Node 與套件](https://github.com/Easonlin1018/Anime/actions/runs/51930172909/artifacts/17905167758) 848/848，隔離預覽 298 條路徑。[四組瀏覽器](https://github.com/Easonlin1018/Anime/actions/runs/51930172909/artifacts/17906470669) 672/672，未跳過或重試。升級 54/54。
+- iPhone 17 模擬器、iOS 26.2 的 [Safari](https://github.com/Easonlin1018/Anime/actions/runs/51933797499/artifacts/17909058009) 13/13 及[主畫面](https://github.com/Easonlin1018/Anime/actions/runs/51930129475/artifacts/17905704763) 都通過。原生點按安裝、獨立開啟、停止測試服務後離線重開、進書房與回主站，原進度仍在。模擬器用隔離的登入回覆。
+- 正式站 26 份資源、4 個額外入口與 4 份舊版檔案逐一符合部署提交。以未登入的獨立瀏覽器驗證舊版 v45 離線重開後連線直達書房、新安裝從主站進入，以及 WebKit 和 Firefox 直接開網址。四次皆核對 17 份快取、藏書、支出、書籤、登入入口與離線備份頁，能返回主站。
+- 正式書房資料表的結構與權限已核對，發布後重驗三項匿名存取均遭拒。登入後在兩邊分別從「我的書房 → 設定書房同步 → 開啟書房同步」確認一次即可。舊收藏不必匯入。真人帳號與兩台實機的端對端同步、原 iPhone Safari 和主畫面仍待驗收。PR #45 保持獨立。
+
+- [正式 PR 網頁驗收](https://github.com/Easonlin1018/Anime/actions/runs/51930172909) 包含四組瀏覽器各六項書房同步測試，共 24/24，均已計入 672 項。同步案例採兩個隔離的瀏覽器、正式 SDK、本機 PostgreSQL 與測試身分。轉為可審查時的完整驗收取代較早觸發的同提交網頁排程。
+- [Safari 首輪](https://github.com/Easonlin1018/Anime/actions/runs/51930129464/artifacts/17905985710) 已顯示漫畫結果，但 WebDriver 等候回覆時逾時，未完成後續步驟。[第二輪](https://github.com/Easonlin1018/Anime/actions/runs/51930129464/artifacts/17905852328) 及[第三輪](https://github.com/Easonlin1018/Anime/actions/runs/51930129464/artifacts/17907055000) 在 macOS 15 的 Safari 建立工作階段前即逾時，尚未進入站台。第三輪截圖仍為 iOS 主畫面，未啟動 Safari。
+- [主畫面首輪](https://github.com/Easonlin1018/Anime/actions/runs/51930129475/attempts/1) 兩組都因 macOS 容量不足未分配到主機。先前 [審查產品的 v7 對照補跑](https://github.com/Easonlin1018/Anime/actions/runs/51927272337/attempts/2) 同樣未分配到主機。該產品的 v46 主畫面已於第一輪通過。最終提交的[主畫面補驗](https://github.com/Easonlin1018/Anime/actions/runs/51930129475/attempts/2) 同時通過 v46 與[歷史 v7 對照](https://github.com/Easonlin1018/Anime/actions/runs/51930129475/artifacts/17906463091)，後者核對的是原 v7 的安裝、獨立模式和離線重開，不列入 v46 功能。
+- [改用 macOS 26 的 Safari 候選工作](https://github.com/Easonlin1018/Anime/actions/runs/51933797499/job/160568619794) 等候 15 分鐘後仍未取得可用 Mac，沒有執行測試。[Intel Mac 的紀錄](https://github.com/Easonlin1018/Anime/actions/runs/51935801689/artifacts/17907941121) 在等待模擬器開機時超過執行機器的 240 秒限制。尚未建立 Safari 工作階段，也沒有執行網站互動。[Intel 排程的 v7 對照](https://github.com/Easonlin1018/Anime/actions/runs/51935801689/job/160574938493) 及[原 PR 第四次 Safari 候選工作](https://github.com/Easonlin1018/Anime/actions/runs/51930129464/job/160577668616) 均因 GitHub 沒有分配主機而取消。
+- 沿用原 iOS 驗收工作階段 `01a24a60-e1bb-71b0-a872-4cd4be398902` 複核失敗工件。產品與最終提交的差異只在五份說明與索引檔案，以及一份獨立的瀏覽器測試。Safari 執行程式、測試資料、隔離預覽、工作流程皆一致。
+- [同一套 Safari 工作流程改用 macOS 26 補測](https://github.com/Easonlin1018/Anime/actions/runs/51933797499/attempts/2)。原 PR 合併頁的 Safari 工作因沒有獲配 Mac 顯示取消，另行執行的工作已經成功。主機上的 Xcode 26.3、iPhone 17、iOS 26.2 不變。最終提交的 v46 通過 13/13，含漫畫搜尋、400 部作品、4,000 筆歷史及 3 個還原點、17 份快取檔案、5 次原生點按及取消首次同步。歷史 v7 獨立對照也通過。
+
+## v46 合併前驗收（歷史紀錄）
 
 [PR #49](https://github.com/Easonlin1018/Anime/pull/49) 接續前輪書房與 v45 的登入機制。[正式站](https://easonlin1018.github.io/Anime/) 合併前核對版本 v45，[Pages](https://github.com/Easonlin1018/Anime/actions/runs/51905460083) 來源 `658257e9d384ae9aef99028773ea863235cf82c3`，16 份線上檔案相符。[交接索引](qa/handoff-state.json) 區分正式版本、候選與前輪驗收。
 

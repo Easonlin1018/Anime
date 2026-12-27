@@ -1,5 +1,24 @@
 # 我的書房專屬網址與跨裝置同步
 
+## v46 我的書房與跨裝置同步已上線
+
+[PR #49](https://github.com/Easonlin1018/Anime/pull/49) 已合併。[我的書房](https://easonlin1018.github.io/Anime/library/) 與[主站](https://easonlin1018.github.io/Anime/) 共用登入、安裝和本機收藏。[GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/51941008026) 於 2026-12-26T11:27:35Z 部署 v46。
+
+- 審查產品 [535594e624a6b85deb5349c51ba75e30bec5e662](https://github.com/Easonlin1018/Anime/commit/535594e624a6b85deb5349c51ba75e30bec5e662)，PR 最終提交 [2b8c24f563db92d2db7aba508ba78a19be63569c](https://github.com/Easonlin1018/Anime/commit/2b8c24f563db92d2db7aba508ba78a19be63569c)，合併與部署 [860951963383dbdc16f1e6d3130885d09e5f08f8](https://github.com/Easonlin1018/Anime/commit/860951963383dbdc16f1e6d3130885d09e5f08f8)。發行目錄 `1273df10d32b3f32945b7d2595963d932047a056`。合併保留主分支 [658257e9d384ae9aef99028773ea863235cf82c3](https://github.com/Easonlin1018/Anime/commit/658257e9d384ae9aef99028773ea863235cf82c3) 的活動檔。最終提交較審查產品只多測試和文件。
+- [Node 與套件](https://github.com/Easonlin1018/Anime/actions/runs/51930172909/artifacts/17905167758) 848/848，隔離預覽 298 條路徑。[四組瀏覽器](https://github.com/Easonlin1018/Anime/actions/runs/51930172909/artifacts/17906470669) 672/672，未跳過或重試。升級 54/54。
+- iPhone 17 模擬器、iOS 26.2 的 [Safari](https://github.com/Easonlin1018/Anime/actions/runs/51933797499/artifacts/17909058009) 13/13 及[主畫面](https://github.com/Easonlin1018/Anime/actions/runs/51930129475/artifacts/17905704763) 都通過。原生點按安裝、獨立開啟、停止測試服務後離線重開、進書房與回主站，原進度仍在。模擬器用隔離的登入回覆。
+- 正式站 26 份資源、4 個額外入口與 4 份舊版檔案逐一符合部署提交。以未登入的獨立瀏覽器驗證舊版 v45 離線重開後連線直達書房、新安裝從主站進入，以及 WebKit 和 Firefox 直接開網址。四次皆核對 17 份快取、藏書、支出、書籤、登入入口與離線備份頁，能返回主站。
+- 正式書房資料表的結構與權限已核對，發布後重驗三項匿名存取均遭拒。登入後在兩邊分別從「我的書房 → 設定書房同步 → 開啟書房同步」確認一次即可。舊收藏不必匯入。真人帳號與兩台實機的端對端同步、原 iPhone Safari 和主畫面仍待驗收。PR #45 保持獨立。
+
+- [正式 PR 網頁驗收](https://github.com/Easonlin1018/Anime/actions/runs/51930172909) 包含四組瀏覽器各六項書房同步測試，共 24/24，均已計入 672 項。同步案例採兩個隔離的瀏覽器、正式 SDK、本機 PostgreSQL 與測試身分。轉為可審查時的完整驗收取代較早觸發的同提交網頁排程。
+- [Safari 首輪](https://github.com/Easonlin1018/Anime/actions/runs/51930129464/artifacts/17905985710) 已顯示漫畫結果，但 WebDriver 等候回覆時逾時，未完成後續步驟。[第二輪](https://github.com/Easonlin1018/Anime/actions/runs/51930129464/artifacts/17905852328) 及[第三輪](https://github.com/Easonlin1018/Anime/actions/runs/51930129464/artifacts/17907055000) 在 macOS 15 的 Safari 建立工作階段前即逾時，尚未進入站台。第三輪截圖仍為 iOS 主畫面，未啟動 Safari。
+- [主畫面首輪](https://github.com/Easonlin1018/Anime/actions/runs/51930129475/attempts/1) 兩組都因 macOS 容量不足未分配到主機。先前 [審查產品的 v7 對照補跑](https://github.com/Easonlin1018/Anime/actions/runs/51927272337/attempts/2) 同樣未分配到主機。該產品的 v46 主畫面已於第一輪通過。最終提交的[主畫面補驗](https://github.com/Easonlin1018/Anime/actions/runs/51930129475/attempts/2) 同時通過 v46 與[歷史 v7 對照](https://github.com/Easonlin1018/Anime/actions/runs/51930129475/artifacts/17906463091)，後者核對的是原 v7 的安裝、獨立模式和離線重開，不列入 v46 功能。
+- [改用 macOS 26 的 Safari 候選工作](https://github.com/Easonlin1018/Anime/actions/runs/51933797499/job/160568619794) 等候 15 分鐘後仍未取得可用 Mac，沒有執行測試。[Intel Mac 的紀錄](https://github.com/Easonlin1018/Anime/actions/runs/51935801689/artifacts/17907941121) 在等待模擬器開機時超過執行機器的 240 秒限制。尚未建立 Safari 工作階段，也沒有執行網站互動。[Intel 排程的 v7 對照](https://github.com/Easonlin1018/Anime/actions/runs/51935801689/job/160574938493) 及[原 PR 第四次 Safari 候選工作](https://github.com/Easonlin1018/Anime/actions/runs/51930129464/job/160577668616) 均因 GitHub 沒有分配主機而取消。
+- 沿用原 iOS 驗收工作階段 `01a24a60-e1bb-71b0-a872-4cd4be398902` 複核失敗工件。產品與最終提交的差異只在五份說明與索引檔案，以及一份獨立的瀏覽器測試。Safari 執行程式、測試資料、隔離預覽、工作流程皆一致。
+- [同一套 Safari 工作流程改用 macOS 26 補測](https://github.com/Easonlin1018/Anime/actions/runs/51933797499/attempts/2)。原 PR 合併頁的 Safari 工作因沒有獲配 Mac 顯示取消，另行執行的工作已經成功。主機上的 Xcode 26.3、iPhone 17、iOS 26.2 不變。最終提交的 v46 通過 13/13，含漫畫搜尋、400 部作品、4,000 筆歷史及 3 個還原點、17 份快取檔案、5 次原生點按及取消首次同步。歷史 v7 獨立對照也通過。
+
+## 合併前候選與驗收範圍
+
 [PR #49](https://github.com/Easonlin1018/Anime/pull/49) 已獲維護者授權發布。從 `40d4c71a6242f26ffa9a663933a85c5a649fd429` 接續。前輪 [v46 交接](LIBRARY-V46-REVIEW.md) 的本機書房和驗證碼測試只屬於當時的產品。正式站、候選和已審查版本請見 [交接索引](handoff-state.json)。[如何啟用及復原](../SYNC_SETUP.md)。
 
 ## 候選與實際報告

@@ -2,7 +2,7 @@
 const { test, expect } = require("@playwright/test");
 const { appReady } = require("./series-category-audit.cjs");
 const { studioResponses, sequel, publication } = require("./ios-library-studio-fixture.cjs");
-const V = require("../../releases/series-storage-integration-46/v11-core.js");
+const V = require("../../releases/series-storage-integration-47/v11-core.js");
 const keys = [V.STORAGE_KEY,V.WORKS_KEY,V.HISTORY_KEY,V.MANGA_HISTORY_KEY];
 const time = "2026-07-20T00:00:00.000Z";
 const title = "秋庭郵局";
@@ -68,6 +68,8 @@ async function boot(page,context,seed = null,enter = true) {
     await appReady(page,release);
     if (!enter) return release;
     await entry(page).click();
+    await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+    await tab(page,"feed").click();
     await expect(studio(page).locator("[data-feed-list]")).toBeVisible();
     return release;
 }
@@ -529,6 +531,8 @@ async function reenableDuringStartup(page,context) {
     await page.waitForFunction(async()=>window.releaseReferenceWrite &&
         (await navigator.locks.query()).held.some(lock=>lock.name==="anime-library-source-check"));
     await entry(page).click();
+    await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+    await tab(page,"feed").click();
     await studio(page).getByText("更新來源與設定").click();
     const toggle=studio(page).locator("[data-hub-autocheck]");
     await toggle.uncheck();
@@ -580,6 +584,8 @@ test("a failed reference write keeps the shelf readable and skips automatic requ
     await expect(page.locator("#toast-box")).toBeHidden({timeout:1200});
     await expect(page.locator("#anime-reference-warning")).toContainText("原收藏仍可查看");
     await entry(page).click();
+    await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+    await tab(page,"feed").click();
     await expect(studio(page).locator("[data-feed-list]")).toContainText(title);
     await expect(studio(page).locator("[data-refresh-state]")).toContainText("已暫停查詢新消息");
     expect(await page.evaluate(()=>window.studioProbes)).toEqual([]);
@@ -619,6 +625,8 @@ test("an existing shelf gets local notices and verified updates before the first
         expect(decodeURIComponent(url)).not.toMatch(/不公開|自訂書名|未公開|test-a|test-m|history-m|1900000404/u);
     }
     await entry(page).click();
+    await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+    await tab(page,"feed").click();
     await expect(studio(page).locator("[data-shelf-count]")).toContainText("動畫 1 · 漫畫 1 · 輕小說 1");
     await expect(studio(page).locator("[data-feed-list]")).toContainText(sequel.title);
 
@@ -674,6 +682,8 @@ test("first library upgrade projects notices offline, reconnects automatically, 
     await reconnect();
     await expect.poll(()=>page.evaluate(()=>window.studioProbes.length)).toBeGreaterThanOrEqual(3);
     await entry(page).click();
+    await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+    await tab(page,"feed").click();
     await expect(studio(page).locator("[data-feed-list]")).toContainText(sequel.title);
     await studio(page).getByText("更新來源與設定").click();
     await studio(page).locator("[data-hub-autocheck]").uncheck();
@@ -688,6 +698,8 @@ test("first library upgrade projects notices offline, reconnects automatically, 
     await expect(entry(page).locator(".lib-unread-badge")).toBeVisible();
     await reconnect();
     await entry(page).click();
+    await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+    await tab(page,"feed").click();
     await expect(studio(page).locator("[data-refresh-state]")).toContainText("已暫停");
     expect(await page.evaluate(()=>window.studioProbes)).toEqual([]);
     expect(await stored(page)).toEqual(before);
@@ -846,7 +858,7 @@ test("a late guide cannot revive a removed novel or discard a draft in another t
     expect(await stored(page)).toEqual(afterRemoval);
 });
 
-test("Back and the visible return control keep an expanded update or collection within reach",async({page,context})=>{
+test("Back and the visible return control keep an expanded update or collection within reach",async({page,context,hasTouch})=>{
     await page.setViewportSize({width:390,height:844});
     const rows=Array.from({length:17},(_,i)=>{
         const name="長清單 "+String(i+1).padStart(2,"0");
@@ -858,6 +870,17 @@ test("Back and the visible return control keep an expanded update or collection 
     const reachable=el=>{
         const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
         return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(x,y));
+    };
+    // Locator clicks can scroll a sticky element back towards its static position.
+    // Hit the center actually visible to the user, before any automatic scrolling.
+    const tapVisible = async target=>{
+        await expect.poll(()=>target.evaluate(reachable)).toBe(true);
+        const coords=await target.evaluate(el=>{
+            const r=el.getBoundingClientRect();
+            return [r.x+r.width/2,r.y+r.height/2];
+        });
+        if (hasTouch) await page.touchscreen.tap(...coords);
+        else await page.mouse.click(...coords);
     };
     for (const area of ["feed","works"]) {
         const feed=area==="feed";
@@ -886,6 +909,35 @@ test("Back and the visible return control keep an expanded update or collection 
             await expect.poll(()=>page.evaluate(prev=>Math.abs(scrollY-prev),y)).toBeLessThan(8);
             await expect(open).toBeFocused();
         }
+        const home=studio(page).getByRole("button",{name:"書房首頁",exact:true});
+        await tapVisible(home);
+        await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+        await page.goBack();
+        await expect(cards).toHaveCount(17);
+        await expect.poll(()=>open.evaluate(reachable)).toBe(true);
+        await expect.poll(()=>page.evaluate(prev=>Math.abs(scrollY-prev),y)).toBeLessThan(8);
+
+        // A Home Screen installation may not expose the browser Back button.
+        await tapVisible(home);
+        await expect(studio(page).locator('[data-panel="home"]')).toBeVisible();
+        await tab(page,"reader").click();
+        await home.click();
+        // The picker and the collection share the works tab, but only the
+        // collection owns its position. A detour must not discard either list.
+        await tapVisible(studio(page).getByRole("button",{name:/幫我挑動畫/}));
+        await expect(hub(page,"budget","30")).toBeVisible();
+        await tapVisible(home);
+        await tapVisible(tab(page,area));
+        await expect(cards).toHaveCount(17);
+        await expect.poll(()=>page.evaluate(prev=>Math.abs(scrollY-prev),y)).toBeLessThan(8);
+        expect(await open.evaluate(reachable)).toBe(true);
+        await tapVisible(hub(page,"list-top"));
+        await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+        await expect(tab(page,area)).toBeFocused();
+        await expect(studio(page).locator(".lib-shelf-backup")).toBeVisible();
+        await home.click();
+        await tab(page,area).click();
+        await expect(cards).toHaveCount(10);
     }
     expect(await stored(page)).toEqual(before);
 });
