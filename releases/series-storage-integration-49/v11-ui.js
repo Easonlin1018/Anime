@@ -1928,7 +1928,11 @@ window.animeUiReady = (async function () {
         const closeDetailHistory = !fromHistory && history.state?.[NAVIGATION_HISTORY_KEY]?.detail
             && !document.getElementById("v11-detail-modal")?.hidden;
         themeSongsApi()?.close();
-        document.querySelectorAll(".v11-modal").forEach(modal => modal.hidden = true);
+        // A redundant hidden assignment notifies the library's detail observer
+        // when Back only dismissed the release notes.
+        document.querySelectorAll(".v11-modal").forEach(modal => {
+            if (!modal.hidden) modal.hidden = true;
+        });
         if (detailOpener?.isConnected) {
             detailOpener.focus({ preventScroll:true });
         } else if (detailOpener) {

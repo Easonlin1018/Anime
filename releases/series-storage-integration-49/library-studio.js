@@ -406,6 +406,9 @@
         refreshNote();
         feedList();
     }
+    // A background refresh can finish between pointerdown and pointerup.
+    // Replacing identical rows would discard the button under that press.
+    const renderedFeeds = new WeakMap();
     function feedList() {
         const seen = new Set(data().read);
         const matching = feed.filter(row => {
@@ -433,10 +436,13 @@
                 <div class="lib-actions">${open}${row.related ? saveLaterButton(row.related) : ""}
                 ${button("read",seenIt?"還原未讀":"標為已讀",row.id,"lib-small lib-quiet")}</div></article>`;
         }).join("");
-        box.innerHTML = content ?
+        const markup = content ?
             content+(matching.length > mode.count ? button("more-feed","再顯示 10 則") : "") :
             !items.length && !feed.length ? empty("收藏作品後，可以在這裡看待看集數、出版消息和續作。",button("add-anime","找第一部動畫","","lib-primary")) :
             empty(blurb,button("works","查看作品"));
+        if (renderedFeeds.get(box) === markup) return;
+        box.innerHTML = markup;
+        renderedFeeds.set(box,markup);
         if (focused) focusListItem(focused,false);
     }
 

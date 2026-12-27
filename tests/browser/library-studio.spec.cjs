@@ -895,6 +895,9 @@ test("Back and the visible return control keep an expanded update or collection 
         await hub(page,feed?"more-feed":"more-items").click();
         await expect(cards).toHaveCount(17);
         const name=await chosen.locator("h4").innerText();
+        // Closing the journal must leave the existing controls in place. A
+        // visually identical replacement can swallow the next pointer-up.
+        const original = await open.elementHandle();
         // A nested overlay and browser Back must not restore just the first ten rows.
         await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
         await tapVisible(studio(page).locator("[data-open-updates]"));
@@ -909,8 +912,16 @@ test("Back and the visible return control keep an expanded update or collection 
         await open.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
         await expect.poll(()=>open.evaluate(reachable)).toBe(true);
         const y=await page.evaluate(()=>scrollY);
+        expect(await original.evaluate(el=>el.isConnected)).toBe(true);
+        await original.dispose();
         for(const back of ["browser","page"]){
-            await open.click();
+            if(feed && back==="browser"){
+                // A no-change background check finishes 180ms after scheduling.
+                // Hold a real press through it and require exactly that card.
+                await open.evaluate(el=>el.addEventListener("pointerdown",
+                    ()=>window.LibraryStudio.publicationChanged(),{once:true}));
+                await open.click({delay:250});
+            } else await open.click();
             await expect(studio(page).locator(".lib-focus-row h3")).toHaveText(name);
             if (back==="browser") await page.goBack();
             else await studio(page).getByRole("button",{name:feed?"‹ 回新動態":"‹ 回作品清單",exact:true}).click();
