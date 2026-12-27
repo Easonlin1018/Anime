@@ -869,7 +869,9 @@ test("Back and the visible return control keep an expanded update or collection 
     const before=await stored(page);
     const reachable=el=>{
         const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
-        return r.top>=0&&r.bottom<=innerHeight&&el.contains(el.getRootNode().elementFromPoint(x,y));
+        // The returning view may redraw between lookup and this sample. A
+        // detached row isn't a hit; poll for its mounted replacement.
+        return el.isConnected && r.top>=0 && r.bottom<=innerHeight && el.contains(el.getRootNode().elementFromPoint(x,y));
     };
     // Locator clicks can scroll a sticky element back towards its static position.
     // Hit the center actually visible to the user, before any automatic scrolling.

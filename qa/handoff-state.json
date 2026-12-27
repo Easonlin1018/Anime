@@ -1,7 +1,7 @@
 {
   "repository": "Easonlin1018/Anime",
-  "branch": "main",
-  "pullRequest": 52,
+  "branch": "feat/release-notes-v49",
+  "pullRequest": 53,
   "handoffSha": "1cce7d843a227ddb02cf1804e3e0cb8047a7245f",
   "checkpointDate": "2026-12-27",
   "previousV46PublishedVerifiedCandidate": {
@@ -25,14 +25,11 @@
     "homeScreenTestSha": "c7a87d14896ab68a89cff7c4bddf21d6f07bdab9"
   },
   "verifiedCandidate": {
-    "release": "series-storage-integration-48",
-    "sha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-    "webPassed": true,
-    "webTestSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-    "simulatorSafariPassed": true,
-    "safariTestSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-    "simulatorHomeScreenPassed": true,
-    "homeScreenTestSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab"
+    "release": "series-storage-integration-49",
+    "sha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+    "webPassed": false,
+    "simulatorSafariPassed": false,
+    "simulatorHomeScreenPassed": false
   },
   "deployedIsolatedRelease": {
     "url": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
@@ -70,8 +67,8 @@
       "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
       "agentPath": "/root/files_review",
       "lastVerifiedDate": "2026-12-27",
-      "lastAction": "獨立抽驗背景核對與本機儲存、停用及切換帳號。年度回顧其餘資料證據已比對不變。",
-      "statusAtCheckpoint": "available-for-follow-up"
+      "lastAction": "驗證 9168c31 分享錨點和篩選提示。其餘依先前實證與產品差異核對。",
+      "statusAtCheckpoint": "completed"
     },
     "candidateAndDeployment": {
       "productCandidate": "nextProductCandidate.sha",
@@ -183,53 +180,47 @@
       ]
     },
     "latestReview": {
-      "sha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+      "sha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+      "checkedSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+      "candidateSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+      "checkedAt": "2026-12-27T08:25:40.231Z",
       "status": "passed",
-      "reviewerSessionId": "01a24b97-153e-7322-acae-f1d798c92423",
-      "reviewedAt": "2026-12-27",
-      "evidence": [
-        "HANDOFF.md#year-story-v48",
-        "https://github.com/Easonlin1018/Anime/pull/52",
-        "tests/library-year-story.test.js",
-        "tests/browser/library-year-story.spec.cjs",
-        "tests/browser/library-privacy.spec.cjs",
-        "tests/browser/service-worker-upgrade.cjs",
-        "tests/browser/ios-simulator-safari.cjs",
-        "tests/ios-pwa/HomeScreenTests.swift",
-        "tests/browser/library-cloud.spec.cjs"
-      ],
       "blockingFindings": [],
-      "scope": "年度歸屬、舊資料相容、時段稱號、海報隱私、歷史變動後失效及個人資料完整性。 另核對書房背景排程更新、暫停和帳號隔離。",
-      "phases": [
+      "evidence": [
+        "HANDOFF.md#updates-v49",
+        "%TEMP%/Anime-Sentinel-updates49-a1a27dd-evidence/review.md",
+        "%TEMP%/Anime-Sentinel-updates49-58b4b31-evidence/review.md",
+        "%TEMP%/Anime-Sentinel-updates49-9168c31-evidence/review.md"
+      ],
+      "reports": [
         {
-          "sha": "4a86ffb9c0d7a9dbbd04525980d3cd27aa7178c4",
-          "notes": "Sentinel 在 Chromium Touch 及手機 WebKit 重現舊動畫和缺歸屬漫畫各將 7 集、8 話錯掛到隔年新增的同編號作品。Scout 重現中央翻頁與年份中斷，Palette 量到 2.95:1 及年度圖片兩條路徑不同。"
+          "ref": "%TEMP%/Anime-Sentinel-updates49-a1a27dd-evidence/review.md",
+          "sha": "a1a27dd0a63c6d02d186763ccceacc72326aaf68",
+          "digest": "6c88803cb5c24236f291836daf416db2bb3a0e4425df9feb5a4cb71fedb3878d",
+          "at": "2026-12-27T08:12:28.872Z"
         },
         {
-          "sha": "49b783a7716c55406320600a5f919ab8f8bf9f8f",
-          "notes": "擋下可證偽的作品和缺失的漫畫父作品，保留總量。中央點按不換頁，失效後重新開啟時沿用仍有紀錄的年份，兩處年度海報都不印暱稱。深色連結 10.94:1。複查發現 1970 年以前作品時間和僅用 reviewEpisode 的舊紀錄仍有落差。"
+          "ref": "%TEMP%/Anime-Sentinel-updates49-58b4b31-evidence/review.md",
+          "sha": "58b4b31218f89140c6c832a3f2bcf5aad32adeb4",
+          "digest": "42a42626964f13e45ee7ac28818bc1f4b54f26c6e078de4b65e97eb408da6b25",
+          "at": "2026-12-27T08:23:25.423Z"
         },
         {
-          "sha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
-          "notes": "只比較有效的建立及重設時間，重看也比對舊集數。台北八個時段邊界、不同日期、並列、較舊日期、同秒重看和匿名分享均獨立通過。"
-        },
-        {
-          "sha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-          "notes": "舊核對在本機編輯後結束會漏排上傳。保留排程請求到最新讀取完成，原帳號核對、暫停、資料比對和衝突選擇照舊。 相同順序修前 2/2 重現，修後 2/2 通過，定向 12/12 及獨立 6/6。連續修改書價與書籤只上傳一次，暫停時不傳、換帳不互寫。年度播放、海報、資料與同步合併檔案一致。"
+          "ref": "%TEMP%/Anime-Sentinel-updates49-9168c31-evidence/review.md",
+          "sha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+          "digest": "7e60a33dd6fcde8ec1463d1f6e0bc0bca666dd9d2b2ae76ad422e5fe83c7c1e9",
+          "at": "2026-12-27T08:25:40.231Z"
         }
       ],
-      "reused": {
-        "sourceSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
-        "checkoutWithEvidence": "2667f2708c53e6872bf3bad684d2f114bf48f074",
-        "record": "https://github.com/Easonlin1018/Anime/blob/2667f2708c53e6872bf3bad684d2f114bf48f074/qa/handoff-state.json",
-        "scope": "原年度播放、選年、統計、分享、操作與隱私規則資源相同。同步排程另作增量驗收。"
-      },
-      "deltaReview": {
-        "summary": "相同順序修前 2/2 重現，修後 2/2 通過，定向 12/12 及獨立 6/6。連續修改書價與書籤只上傳一次，暫停時不傳、換帳不互寫。年度播放、海報、資料與同步合併檔案一致。",
-        "report": "Anime-Sentinel-library-eb55344-evidence/review.md",
-        "at": "2026-12-27T04:29:20.503Z",
-        "digest": "sha256:eb6988a37cf352d4d53a600c9b1dc1917d78001ff36cc68a2a4eceaf2cc7c8d4"
-      }
+      "reused": true,
+      "reviewerSessionId": "01a24b97-153e-7322-acae-f1d798c92423",
+      "reviewedAt": "2026-12-27T08:25:40.231Z",
+      "scope": "公開歷史查核、隱私、閱讀器、離線、草稿、分頁返回及後續版本檢查。未改作品身分、核心或同步。",
+      "phases": [
+        "a1a27dd 獨立驗收，對照 31 則歷史並模擬下一版刪改或漏記被拒。",
+        "58b4b31 複驗 21 筆及重整返回修復，發現無效錨點篩選提示問題。",
+        "9168c31 獨立 4/4、專案定向 6/6。有效版號保留，無效版號移除。原生測試仍需驗證實際篩選結果。"
+      ]
     },
     "previousV46PublishedAcceptance": [
       "修正後定向 Node 與 SQL 122/122，瀏覽器 14/14，另驗證回退、雙鍵交易及帳號隔離。",
@@ -247,10 +238,9 @@
       "開啟同步的本機 PostgreSQL 逐筆對照相同，主收藏、歷史、書房、書籤均保留，沒有新增同步寫入。上次核對時間仍可更新。"
     ],
     "completedAcceptance": [
-      "Chromium Touch 與手機 WebKit 確認舊編號與漫畫歸屬保護，手動名稱和原始資料留存，具名及匿名輸出隔離。",
-      "1964 年 ISO 紀錄顯示正確作品。舊重看兩集與同義副本合計兩集。涵蓋台北八個時段邊界、三日門檻及領先並列。",
-      "最後差異複驗 Node 17/17、定向瀏覽器 9/9、獨立 8/8。檢查畫布輸出和系統分享物件，海報不含暱稱、片名、作息或稱號。",
-      "相同順序修前 2/2 重現，修後 2/2 通過，定向 12/12 及獨立 6/6。連續修改書價與書籤只上傳一次，暫停時不傳、換帳不互寫。年度播放、海報、資料與同步合併檔案一致。"
+      "a1a27dd 獨立驗收，對照 31 則歷史並模擬下一版刪改或漏記被拒。",
+      "58b4b31 複驗 21 筆及重整返回修復，發現無效錨點篩選提示問題。",
+      "9168c31 獨立 4/4、專案定向 6/6。有效版號保留，無效版號移除。原生測試仍需驗證實際篩選結果。"
     ],
     "previousV46PublishedPendingIssues": [
       "未以真人信箱驗收遠端書房端到端、兩台實體裝置、原 iPhone Safari 或已安裝 App。",
@@ -261,8 +251,7 @@
       "前輪實體鍵盤、VoiceOver、相機、系統分享、檔案與獨立分級站收件仍未驗，PR #45 保持獨立。"
     ],
     "pendingIssues": [
-      "未以原 iPhone、VoiceOver、真人信箱雙端、系統分享目的地或真實收件端複驗。PR #45 仍獨立。",
-      "未以真人信箱驗收遠端書房端到端、兩台實體裝置、原 iPhone Safari 或已安裝 App。"
+      "等待 9168c31 對應的完整 Web、iPhone 模擬器及發布決定。"
     ],
     "previousV12Review": {
       "sha": "56e6e0511cb153dd7be10f867192737c64ea77aa",
@@ -1006,7 +995,76 @@
       "首次同步需同意，主收藏與書房資料分離。",
       "壞檔、異類、缺段、延遲讀取、取消及撤銷已驗。",
       "首次升級和取消同步保留原資料。錯檔不阻塞重試，上一頁的延遲結果不覆蓋新預覽或驗證碼。"
-    ]
+    ],
+    "previousV48Publication": {
+      "reviewer": {
+        "sessionId": "01a24b97-153e-7322-acae-f1d798c92423",
+        "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+        "agentPath": "/root/files_review",
+        "lastVerifiedDate": "2026-12-27",
+        "lastAction": "獨立抽驗背景核對與本機儲存、停用及切換帳號。年度回顧其餘資料證據已比對不變。",
+        "statusAtCheckpoint": "available-for-follow-up"
+      },
+      "latestReview": {
+        "sha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "status": "passed",
+        "reviewerSessionId": "01a24b97-153e-7322-acae-f1d798c92423",
+        "reviewedAt": "2026-12-27",
+        "evidence": [
+          "HANDOFF.md#year-story-v48",
+          "https://github.com/Easonlin1018/Anime/pull/52",
+          "tests/library-year-story.test.js",
+          "tests/browser/library-year-story.spec.cjs",
+          "tests/browser/library-privacy.spec.cjs",
+          "tests/browser/service-worker-upgrade.cjs",
+          "tests/browser/ios-simulator-safari.cjs",
+          "tests/ios-pwa/HomeScreenTests.swift",
+          "tests/browser/library-cloud.spec.cjs"
+        ],
+        "blockingFindings": [],
+        "scope": "年度歸屬、舊資料相容、時段稱號、海報隱私、歷史變動後失效及個人資料完整性。 另核對書房背景排程更新、暫停和帳號隔離。",
+        "phases": [
+          {
+            "sha": "4a86ffb9c0d7a9dbbd04525980d3cd27aa7178c4",
+            "notes": "Sentinel 在 Chromium Touch 及手機 WebKit 重現舊動畫和缺歸屬漫畫各將 7 集、8 話錯掛到隔年新增的同編號作品。Scout 重現中央翻頁與年份中斷，Palette 量到 2.95:1 及年度圖片兩條路徑不同。"
+          },
+          {
+            "sha": "49b783a7716c55406320600a5f919ab8f8bf9f8f",
+            "notes": "擋下可證偽的作品和缺失的漫畫父作品，保留總量。中央點按不換頁，失效後重新開啟時沿用仍有紀錄的年份，兩處年度海報都不印暱稱。深色連結 10.94:1。複查發現 1970 年以前作品時間和僅用 reviewEpisode 的舊紀錄仍有落差。"
+          },
+          {
+            "sha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
+            "notes": "只比較有效的建立及重設時間，重看也比對舊集數。台北八個時段邊界、不同日期、並列、較舊日期、同秒重看和匿名分享均獨立通過。"
+          },
+          {
+            "sha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+            "notes": "舊核對在本機編輯後結束會漏排上傳。保留排程請求到最新讀取完成，原帳號核對、暫停、資料比對和衝突選擇照舊。 相同順序修前 2/2 重現，修後 2/2 通過，定向 12/12 及獨立 6/6。連續修改書價與書籤只上傳一次，暫停時不傳、換帳不互寫。年度播放、海報、資料與同步合併檔案一致。"
+          }
+        ],
+        "reused": {
+          "sourceSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
+          "checkoutWithEvidence": "2667f2708c53e6872bf3bad684d2f114bf48f074",
+          "record": "https://github.com/Easonlin1018/Anime/blob/2667f2708c53e6872bf3bad684d2f114bf48f074/qa/handoff-state.json",
+          "scope": "原年度播放、選年、統計、分享、操作與隱私規則資源相同。同步排程另作增量驗收。"
+        },
+        "deltaReview": {
+          "summary": "相同順序修前 2/2 重現，修後 2/2 通過，定向 12/12 及獨立 6/6。連續修改書價與書籤只上傳一次，暫停時不傳、換帳不互寫。年度播放、海報、資料與同步合併檔案一致。",
+          "report": "Anime-Sentinel-library-eb55344-evidence/review.md",
+          "at": "2026-12-27T04:29:20.503Z",
+          "digest": "sha256:eb6988a37cf352d4d53a600c9b1dc1917d78001ff36cc68a2a4eceaf2cc7c8d4"
+        }
+      },
+      "completedAcceptance": [
+        "Chromium Touch 與手機 WebKit 確認舊編號與漫畫歸屬保護，手動名稱和原始資料留存，具名及匿名輸出隔離。",
+        "1964 年 ISO 紀錄顯示正確作品。舊重看兩集與同義副本合計兩集。涵蓋台北八個時段邊界、三日門檻及領先並列。",
+        "最後差異複驗 Node 17/17、定向瀏覽器 9/9、獨立 8/8。檢查畫布輸出和系統分享物件，海報不含暱稱、片名、作息或稱號。",
+        "相同順序修前 2/2 重現，修後 2/2 通過，定向 12/12 及獨立 6/6。連續修改書價與書籤只上傳一次，暫停時不傳、換帳不互寫。年度播放、海報、資料與同步合併檔案一致。"
+      ],
+      "pendingIssues": [
+        "未以原 iPhone、VoiceOver、真人信箱雙端、系統分享目的地或真實收件端複驗。PR #45 仍獨立。",
+        "未以真人信箱驗收遠端書房端到端、兩台實體裝置、原 iPhone Safari 或已安裝 App。"
+      ]
+    }
   },
   "previousV13Candidate": {
     "release": "series-storage-integration-13",
@@ -2229,532 +2287,85 @@
     "originalReleases": "保留 v46 及其歷史版本，未變更同步資料格式。"
   },
   "nextProductCandidate": {
-    "release": "series-storage-integration-48",
-    "sha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-    "baseSha": "56536408beff75f4e231adb201f787120430e451",
-    "pullRequest": 52,
-    "status": "production-verified",
+    "release": "series-storage-integration-49",
+    "sha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+    "baseSha": "32ce4ae9abb4c75e9b789d1124e4731410dc3a62",
+    "pullRequest": 53,
+    "status": "draft-in-acceptance",
     "releaseApproval": {
-      "status": "released",
-      "date": "2026-12-27",
-      "pullRequest": 52,
-      "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-      "candidateSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-      "productionGitHubPagesUpdate": true,
+      "status": "awaiting-approval",
+      "pullRequest": 53,
+      "productSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+      "candidateSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+      "productionGitHubPagesUpdate": false,
       "productionLibraryMigration": false,
-      "scope": "維護者批准推送年度回顧與必要的書房首頁，合併 #51 和 #52，透過 GitHub Pages 發布。不變更資料庫或獨立分級網站。",
-      "mergedAt": "2026-12-27T07:12:58Z",
-      "publishedAt": "2026-12-27T07:14:07Z",
-      "mergeSha": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
-      "prHeadSha": "d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee"
+      "scope": "新增公開更新紀錄和後續發布檢查。v48 的發布批准僅適用 #51 與 #52，#53 尚未合併。"
     },
-    "scope": "我的書房 → 足跡與統計頁共用可播放的年度回顧。依既有歷史提供動畫排行、漫畫閱讀天數、首筆、月份、連續紀錄、私人時段稱號及僅含年度統計的直式海報。 從資料管理返回書房時，背景核對不能取消重疊的本機編輯上傳。",
-    "verification": {
-      "localNode": {
-        "status": "passed",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "passed": 858,
-        "total": 858,
-        "version": "v24.24.0",
-        "environment": "Windows"
-      },
-      "node": {
-        "status": "passed",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "productBytesEqual": true,
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702",
-        "attempt": 1,
-        "job": 160959012999,
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702/artifacts/17955025650",
-        "artifactDigest": "sha256:b98a8de2e3b4a7a8f9150f9c364fc9c8cddc0359521462ba9c7b9c24d3d2526c",
-        "passed": 858,
-        "total": 858,
-        "environment": "GitHub Actions",
-        "version": "v24.22.3",
-        "previewRoutes": 300,
-        "verifiedRuntimeResources": 23,
-        "releaseAssets": 19,
-        "previewBundleSha256": "0da05f070a30549b44ba9dc3956b12f28efdb6fe71793bb24b770c2d5d1e4e11",
-        "reproduciblePreview": true
-      },
-      "localWebKitUpgrade": {
-        "status": "passed",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "engine": "webkit",
-        "version": "27.2",
-        "passed": 57,
-        "total": 57,
-        "offlinePlayback": [
-          {
-            "previous": 46,
-            "autoUpdate": true,
-            "offlineReopen": true,
-            "episodes": 4,
-            "chapters": 1,
-            "volumes": 1,
-            "poster": [
-              1080,
-              1920
-            ],
-            "storageIdentical": true,
-            "privateStoreIdentical": true
-          },
-          {
-            "previous": 47,
-            "autoUpdate": true,
-            "offlineReopen": true,
-            "episodes": 4,
-            "chapters": 1,
-            "volumes": 1,
-            "poster": [
-              1080,
-              1920
-            ],
-            "storageIdentical": true,
-            "privateStoreIdentical": true
-          }
-        ]
-      },
-      "localBrowser": {
-        "status": "passed",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "suite": "tests/browser/library-year-story.spec.cjs",
-        "passed": 28,
-        "total": 28,
-        "projects": [
-          "chromium",
-          "chromium-touch",
-          "webkit-mobile",
-          "firefox"
-        ],
-        "libraryCloud": {
-          "suite": "tests/browser/library-cloud.spec.cjs",
-          "passed": 28,
-          "total": 28
-        },
-        "fromStats": {
-          "pages": 7,
-          "secondsToPoster": 54,
-          "stoppedAtPoster": true,
-          "noAutomaticDownloadOrShare": true,
-          "returnedToStats": true,
-          "originalDataUnchanged": true
-        },
-        "standaloneRehearsal": "WebKit 測試信箱與模擬主畫面，停止服務後從原歷史產生海報，播放前後內容保留。"
-      },
-      "layout": {
-        "status": "passed",
-        "productSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
-        "checkoutSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
-        "snapshots": 64,
-        "viewports": [
-          "320×568",
-          "390×844",
-          "375×667",
-          "360×720",
-          "844×390",
-          "1280×740"
-        ],
-        "baselineHorizontalOverflow": false,
-        "largeText": "320px 200% 下會自動暫停長頁，實際觸控垂直捲動到底，不會換頁。",
-        "gestures": [
-          "long press",
-          "horizontal swipe",
-          "vertical scroll"
-        ],
-        "unchangedFor": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "recheck": "年度回顧、海報和樣式資源一致。保留原始量測 SHA，另於最新 SHA 在 320 和 390 px 實際操作同步中及未設定同步的流程。"
-      },
-      "browser": {
-        "status": "passed",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "productBytesEqual": true,
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702",
-        "attempt": 1,
-        "job": 160959012704,
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702/artifacts/17955816565",
-        "artifactDigest": "sha256:67e6db9925fece00deb36fbe484ca42547a836eb2542834052a10134ea70b514",
-        "passed": 748,
-        "total": 748,
-        "projects": {
-          "chromium": 187,
-          "chromium-touch": 187,
-          "firefox": 187,
-          "webkit-mobile": 187
-        },
-        "skipped": 0,
-        "retried": 0,
-        "flaky": 0,
-        "libraryTests": 240,
-        "librarySyncTests": 28,
-        "yearStoryTests": 28
-      },
-      "webCloud": {
-        "status": "passed",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "productBytesEqual": true,
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702",
-        "attempt": 1,
-        "job": 160959012704,
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702/artifacts/17955816565",
-        "artifactDigest": "sha256:67e6db9925fece00deb36fbe484ca42547a836eb2542834052a10134ea70b514",
-        "passed": 748,
-        "total": 748,
-        "projects": {
-          "chromium": 187,
-          "chromium-touch": 187,
-          "firefox": 187,
-          "webkit-mobile": 187
-        },
-        "skipped": 0,
-        "retried": 0,
-        "flaky": 0,
-        "libraryTests": 240,
-        "librarySyncTests": 28,
-        "yearStoryTests": 28,
-        "sha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "releaseTree": "4bbd689ff874fb2641b634808c13eb33a5846777",
-        "packageArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702/artifacts/17955025650",
-        "resourcesVerified": 23,
-        "nodePassed": 858,
-        "upgradePassed": 58,
-        "quotaVerified": true,
-        "posterScenarios": 5,
-        "settingsPassed": 10,
-        "runtimeProof": "以 Git 內容重建完整預覽，SHA-256 與雲端產物相同，主站、書房、圖示、離線程式及 19 份快取逐一相符。"
-      },
-      "serviceWorkerUpgrade": {
-        "status": "passed",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "productBytesEqual": true,
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702",
-        "attempt": 1,
-        "job": 160959012704,
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702/artifacts/17955816565",
-        "artifactDigest": "sha256:67e6db9925fece00deb36fbe484ca42547a836eb2542834052a10134ea70b514",
-        "passed": 58,
-        "total": 58,
-        "engine": "Edge",
-        "version": "159.0.4402.72"
-      },
-      "iosSafari": {
-        "status": "passed",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "productBytesEqual": true,
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337785",
-        "attempt": 3,
-        "job": 160973252534,
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337785/artifacts/17957191370",
-        "artifactDigest": "sha256:f0979f2fa5dcf61b2a731c7985ed715332325a1b6a5265cd0a5f26022e8eb308",
-        "previewRevision": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "productionEntry": {
-          "pathname": "/Anime/",
-          "rootSha256": "25592b1f7dd7e5a3d5143d3e614e7963f855d9948bcfdf8fa5263b6d090a2d85",
-          "firstSafariPath": "/Anime/",
-          "prepareRequests": 0
-        },
-        "device": "iPhone 17",
-        "runtime": "iOS 26.2",
-        "passed": 13,
-        "total": 13,
-        "verifiedFiles": 19,
-        "libraryDirectory": true,
-        "libraryDirectoryReturn": true,
-        "collectionsAndHistoriesUnchanged": true,
-        "libraryReturnedToMainWhileOffline": true,
-        "sameSimulator": true,
-        "systemCancel": true,
-        "active": 400,
-        "history": 4000,
-        "restorePointsChecked": 3,
-        "trustedRouteTaps": 1,
-        "annualOnline": {
-          "year": "2026",
-          "pages": [
-            "opening",
-            "anime",
-            "poster"
-          ],
-          "preview": [
-            1080,
-            1920
-          ],
-          "unchanged": true
-        },
-        "annualOffline": {
-          "year": "2026",
-          "pages": [
-            "opening",
-            "anime",
-            "poster"
-          ],
-          "preview": [
-            1080,
-            1920
-          ],
-          "unchanged": true
-        }
-      },
-      "iosHomeScreen": {
-        "status": "passed",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "productBytesEqual": true,
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337624",
-        "attempt": 3,
-        "job": 160974440340,
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337624/artifacts/17957491443",
-        "artifactDigest": "sha256:0ca7454c95ed5d862141b4a3bff380e3c72d2a8f892c318fc9bd6cf0c5650352",
-        "yearPosterOffline": true,
-        "previewRevision": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "productionEntry": {
-          "pathname": "/Anime/",
-          "rootSha256": "25592b1f7dd7e5a3d5143d3e614e7963f855d9948bcfdf8fa5263b6d090a2d85",
-          "firstSafariPath": "/Anime/",
-          "prepareRequests": 0
-        },
-        "device": "iPhone 17",
-        "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-2",
-        "ios": "26.2",
-        "xcode": "26.3",
-        "installed": true,
-        "standalone": true,
-        "offlineReopen": true,
-        "originStopped": true,
-        "libraryOffline": true,
-        "libraryOnline": true,
-        "bookSyncSeparate": true,
-        "libraryPath": "/Anime/library/",
-        "directoryChecks": 3,
-        "backupAndReturnTaps": true,
-        "libraryReturnedToMainWhileOffline": true,
-        "retainedProgress": true,
-        "safariSyncTap": true,
-        "standaloneEmail": true,
-        "foreground": [
-          "04-first-web-app-window",
-          "07-offline-web-app-window"
-        ],
-        "sameWindowRechecks": 0,
-        "reboot": false
-      }
-    },
-    "pendingAcceptance": [
-      "未以原 iPhone、VoiceOver、真人信箱雙端、系統分享目的地或真實收件端複驗。PR #45 仍獨立。"
-    ],
+    "releaseTree": "c2301eb2cce53cd254b5362d6fa294298cec4a7c",
     "contributors": {
       "coordinator": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
       "visual_design": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
       "user_experience": "01a25af0-d43a-74a3-8d40-c074640489ff",
       "independent_review": "01a24b97-153e-7322-acae-f1d798c92423"
     },
-    "releaseTree": "4bbd689ff874fb2641b634808c13eb33a5846777",
-    "acceptanceCheckout": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-    "acceptanceToolSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-    "evidence": [
-      "HANDOFF.md#year-story-v48",
-      "https://github.com/Easonlin1018/Anime/pull/52",
-      "tests/library-year-story.test.js",
-      "tests/browser/library-year-story.spec.cjs",
-      "tests/browser/library-privacy.spec.cjs",
-      "tests/browser/service-worker-upgrade.cjs",
-      "tests/browser/ios-simulator-safari.cjs",
-      "tests/ios-pwa/HomeScreenTests.swift",
-      "tests/browser/library-cloud.spec.cjs"
+    "scope": "主站與書房共用更新閱讀器。31 則已上線更新加本次候選，按版本、關鍵字與修復查詢。指定版公開網址無須登入，安裝後可離線重開。發布檢查需有當版變更，保留既有記錄。",
+    "verification": {
+      "localNode": {
+        "status": "passed",
+        "productSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+        "checkoutSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+        "passed": 862,
+        "total": 862,
+        "skipped": 0
+      },
+      "localBrowser": {
+        "status": "passed",
+        "productSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+        "passed": 36,
+        "total": 36,
+        "suite": "更新紀錄及長清單，四種瀏覽器設定。測試若取得剛移出文件的卡片，須等替代卡片可點。Chromium 原情境另外連續 5/5。"
+      }
+    },
+    "pendingAcceptance": [
+      "候選 iPhone 模擬器 Safari、主畫面及完整 Web 回歸",
+      "合併與正式發布需另獲批准"
     ],
+    "originalReleases": "所有舊版不變，正式站仍是 v48。PR #45 獨立。",
     "superseded": [
       {
-        "sha": "4a86ffb9c0d7a9dbbd04525980d3cd27aa7178c4",
-        "notes": "Sentinel 在 Chromium Touch 及手機 WebKit 重現舊動畫和缺歸屬漫畫各將 7 集、8 話錯掛到隔年新增的同編號作品。Scout 重現中央翻頁與年份中斷，Palette 量到 2.95:1 及年度圖片兩條路徑不同。"
+        "sha": "a1a27dd0a63c6d02d186763ccceacc72326aaf68",
+        "findings": [
+          "書房長清單返回縮成十筆",
+          "重整後的舊視窗狀態",
+          "短螢幕固定頁首擋住操作",
+          "指定版本篩選丟失、多關鍵字及手動複製"
+        ],
+        "resolvedBy": "58b4b31218f89140c6c832a3f2bcf5aad32adeb4",
+        "platforms": {
+          "safari": 52079505185,
+          "home": 52079505107,
+          "web": 52079505110
+        },
+        "nativeFailure": "iOS 控制項為 Switch，測試原本查找 Button。實際離線開啟到對話框，原生篩選未完成。改成點擊開關並檢查提示與書價修復。"
       },
       {
-        "sha": "49b783a7716c55406320600a5f919ab8f8bf9f8f",
-        "notes": "擋下可證偽的作品和缺失的漫畫父作品，保留總量。中央點按不換頁，失效後重新開啟時沿用仍有紀錄的年份，兩處年度海報都不印暱稱。深色連結 10.94:1。複查發現 1970 年以前作品時間和僅用 reviewEpisode 的舊紀錄仍有落差。"
-      },
-      {
-        "sha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
-        "releaseTree": "b502d86db23040e00dff9c67e4a4a43fa9bb99e9",
-        "checkoutWithEvidence": "2667f2708c53e6872bf3bad684d2f114bf48f074",
-        "record": "https://github.com/Easonlin1018/Anime/blob/2667f2708c53e6872bf3bad684d2f114bf48f074/qa/handoff-state.json",
-        "notes": "年度回顧、自動升級及模擬器驗收通過。交接版複跑發現書房同步時序反例，改由下一版處理。",
-        "evidence": {
-          "node": "https://github.com/Easonlin1018/Anime/actions/runs/52049646603/artifacts/17951778182",
-          "browser": "https://github.com/Easonlin1018/Anime/actions/runs/52049646603/artifacts/17953370168",
-          "iosSafari": "https://github.com/Easonlin1018/Anime/actions/runs/52049646551/artifacts/17952686399",
-          "iosHomeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/52049646656/artifacts/17952714558"
-        }
-      }
-    ],
-    "priorPlatformAttempts": [
-      {
-        "platform": "iosHomeScreen",
-        "productSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
-        "checkoutSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
-        "status": "failed",
-        "attempt": 1,
-        "job": 160937401115,
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52049646656/artifacts/17952306715",
-        "artifactDigest": "sha256:958e5506858212e399c20f2838bd1ef5574f1a7604feaa8d74cef229adf82f4b",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52049646656",
-        "reason": "macOS 15.8.3 / Xcode 26.3。03:30:13.793 UTC 才送出第一個 /Anime/ 成功回應，03:30:14.260 等待標題逾時，Safari 顯示載入中。之後 19 份候選資源皆 200。未進入安裝及年度回顧。"
-      },
-      {
-        "platform": "iosHomeScreen",
-        "productSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
-        "checkoutSha": "2667f2708c53e6872bf3bad684d2f114bf48f074",
-        "status": "failed",
-        "attempt": 1,
-        "job": 160947800495,
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52052868858/artifacts/17953462917",
-        "artifactDigest": "sha256:40415591d7031ba99f298fc269f777c354755056414a95e2261e95de1b1c4597",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52052868858",
-        "reason": "主畫面已完成安裝、斷網年卡與進度保留，另一 Safari 測試來源卻下載逾時，未載入 19 份快取資源。",
-        "retest": {
-          "attempt": 2,
-          "job": 160954144891,
-          "status": "passed",
-          "url": "https://github.com/Easonlin1018/Anime/actions/runs/52052868858/artifacts/17953489087"
-        }
-      },
-      {
-        "platform": "browser",
-        "productSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
-        "checkoutSha": "2667f2708c53e6872bf3bad684d2f114bf48f074",
-        "status": "failed",
-        "attempt": 1,
-        "job": 160947800360,
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52052868879/artifacts/17954475682",
-        "artifactDigest": "sha256:1b480a155a5ef0d3dff6f6cd72c8a2b6d2e20aa149f87dc778cfa07693121e50",
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52052868879",
-        "reason": "Firefox 返回書房時背景核對遇到儲存新書價，舊讀取結束後漏排上傳。本機已儲存，遠端仍是第 1 版。其餘 743 項通過。",
-        "passed": 743,
-        "total": 744,
-        "yearStoryPassed": 28,
-        "retry": "同版重跑被新產品的檢查取代，未計通過。",
-        "next": "eb55344734e05f4af8c15bf2c31a3181c2727bab"
-      },
-      {
-        "platform": "iosSafari",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "status": "failed",
-        "attempt": 1,
-        "job": 160958917739,
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337785",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337785/artifacts/17955281723",
-        "artifactDigest": "sha256:1cd11d414d1b8f3cffa8c64a1a053d1d7e8255ec966eceb49102bee132bc4ec2",
-        "passed": 12,
-        "total": 13,
-        "annualOnline": true,
-        "annualOffline": true,
-        "reason": "線上與離線回顧通過。Safari 在隔離的首次同步取消流程中，XCTest 已執行「資料管理」的單次點按，但畫面仍在動畫頁，未等到「前往雲端同步」。未收到測試結果。",
-        "diagnostic": "本機 Playwright WebKit 用隔離 400 部、4,000 筆歷史及 3 個還原點，三個寬度的一次點按、取消與資料檢查均通過。另等 iPhone 模擬器原生驗收。"
-      },
-      {
-        "platform": "iosHomeScreen",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "status": "cancelled",
-        "attempt": 1,
-        "job": 160958917521,
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337624/job/160958917521",
-        "reason": "GitHub 無可用 macOS 15 主機，候選零步驟。改在 macOS 26 執行同一流程，Xcode、iPhone 和 iOS 不變。"
-      },
-      {
-        "platform": "iosHomeScreen",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "status": "failed",
-        "attempt": 1,
-        "job": 160964338623,
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52058040572",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52058040572/artifacts/17955980548",
-        "artifactDigest": "sha256:e8dc747ad14a914e37b4d9a8ef352d2f4f2fc2bdb97525fa2f097fe349879c00",
-        "reason": "macOS 26 同版已完成安裝、開啟獨立模式及首窗驗證。點「資料管理」的收據為 touchstart 與 touchcancel，沒有 click。尚未進入離線測試。"
-      },
-      {
-        "platform": "iosSafari",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "status": "failed",
-        "attempt": 2,
-        "job": 160964106626,
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337785",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337785/artifacts/17955528102",
-        "artifactDigest": "sha256:2087893adab73f164ca8da4e7b18ab2fc895aa4635d7bca65772c78f04b0b370",
-        "reason": "WebDriver 等待連上模擬器 Safari 逾時。本次未進入網站，另換 Mac 驗收。"
-      },
-      {
-        "platform": "iosSafari",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "status": "failed",
-        "attempt": 1,
-        "job": 160968312927,
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52059286091",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52059286091/artifacts/17956082375",
-        "artifactDigest": "sha256:5f4ce17edb3a6911a123ab033940502984684b4b2c94ed0aa7e8119454be068a",
-        "reason": "macOS 26 上 Apple 的兩種截圖方式在 11-appearance-photo 都逾時，當輪未進入年度回顧。對照組沒有取得主機，保留原 PR 同 SHA 的獨立對照結果。"
-      },
-      {
-        "platform": "iosHomeScreen",
-        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-        "status": "failed",
-        "attempt": 2,
-        "job": 160968365914,
-        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337624",
-        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337624/artifacts/17956122421",
-        "artifactDigest": "sha256:040a3acd1c21fe2829d0ba3db95f4ef917dce7e4bce5707801d32fc3444ce869",
-        "reason": "macOS 15 已用 Safari 驗證 v48。主畫面安裝面板關閉時，XCTest 無法取得快照，與輔助行程斷線。本輪未驗證獨立模式。"
+        "sha": "58b4b31218f89140c6c832a3f2bcf5aad32adeb4",
+        "findings": [
+          "無效版號切換修復篩選仍顯示全部"
+        ],
+        "resolvedBy": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+        "localWebKit": "58/59。一次 v48 自動下載逾時，同條件獨立重測 5/5。"
       }
     ],
     "limitations": [
-      "輕小說目前只有累計冊數。修改進度的校正操作不會被轉成當年閱讀或觀看。",
-      "舊資料無可靠歸屬時只進總量，不拿片名補猜。早年 ISO 日期可用，既有負數數字時間戳仍不納入。",
-      "只分析本機可讀的帶日期紀錄。下載海報與進一步分享需使用者操作，無串接音樂服務。"
+      "沒有實體 iPhone 或 VoiceOver 驗收。公開網址待正式部署。"
     ],
-    "mainCheck": {
-      "observedMain": "f8908ee5b561857157a2bfa45e40e590ae5953d0",
-      "observedHead": "d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee",
-      "previousProduction": "b8a4009e17605702479672aa8b68a630212187cc",
-      "conflicts": false,
-      "updatedEventFileRetained": true,
-      "eventBlob": "59085727f725a9d37b888b7eea63ac800313ac33",
-      "changedSinceBase": [
-        "events.json"
-      ],
-      "merged": true,
-      "mergeSha": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
-      "preflightTree": "769e8cf7e4896f44deae024759ed98ad086e42e1"
-    },
-    "originalReleases": "保留 v46 與所有先前資源，#51 的 v47、進度、歷史、書房及個人分享格式不變。",
-    "iosDiagnosis": {
-      "sessionId": "01a24a60-e1bb-71b0-a872-4cd4be398902",
-      "agentPath": "/root/iosqa",
-      "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-      "checkedOn": "2026-12-27",
-      "scope": "讀取原生事件與畫面。主畫面點按的收據顯示取消， Safari 當次未留下逐事件收據。兩次原始失敗記錄和同版成功驗收分列。"
-    },
-    "bookSyncRegression": {
-      "initialSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
-      "fixSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-      "firstEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/52052868879/artifacts/17954475682",
-      "case": "An earlier book check completing during a local save cannot drop its next sync",
-      "reproduce": "回到書房，背景讀取雲端版本 1。等本機開始儲存 290.50 元時，讓較早的核對排在後面提交。",
-      "before": "Firefox 及 WebKit 15 秒後仍是遠端版本 1，本機已修改。",
-      "after": "四個瀏覽器設定均自動更新為第 2 版，頁碼 49 不變，初次上傳和修改各一次。另一個離線重開案例驗證了降至 33 頁及書籤筆記並與書價合併。",
-      "test": "tests/browser/library-cloud.spec.cjs",
-      "independent": "相同順序修前 2/2 重現，修後 2/2 通過，定向 12/12 及獨立 6/6。連續修改書價與書籤只上傳一次，暫停時不傳、換帳不互寫。年度播放、海報、資料與同步合併檔案一致。"
-    }
+    "evidence": [
+      "HANDOFF.md#updates-v49",
+      "tests/browser/release-notes.spec.cjs",
+      "tests/release-notes.test.js",
+      "tests/browser/library-studio.spec.cjs"
+    ]
   },
   "openDefects": [
     {
@@ -3114,10 +2725,10 @@
     "latestVerifiedIsolatedRelease": "series-storage-integration-12"
   },
   "gates": {
-    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/52/checks",
-    "productionReleaseApproved": true,
-    "physicalIPhoneSafari": "not-tested-for-v48",
-    "physicalIPhoneHomeScreen": "not-tested-for-v48",
+    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/53/checks",
+    "productionReleaseApproved": false,
+    "physicalIPhoneSafari": "not-tested-for-v49",
+    "physicalIPhoneHomeScreen": "not-tested-for-v49",
     "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
     "latestVerifiedIsolatedRelease": "series-storage-integration-12"
   },
@@ -4911,18 +4522,13 @@
     "record": "https://github.com/Easonlin1018/Anime/blob/d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee/qa/handoff-state.json"
   },
   "approval": {
-    "status": "released",
-    "date": "2026-12-27",
-    "pullRequest": 52,
-    "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-    "candidateSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-    "productionGitHubPagesUpdate": true,
+    "status": "awaiting-approval",
+    "pullRequest": 53,
+    "productSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+    "candidateSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+    "productionGitHubPagesUpdate": false,
     "productionLibraryMigration": false,
-    "scope": "維護者批准推送年度回顧與必要的書房首頁，合併 #51 和 #52，透過 GitHub Pages 發布。不變更資料庫或獨立分級網站。",
-    "mergedAt": "2026-12-27T07:12:58Z",
-    "publishedAt": "2026-12-27T07:14:07Z",
-    "mergeSha": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
-    "prHeadSha": "d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee"
+    "scope": "新增公開更新紀錄和後續發布檢查。v48 的發布批准僅適用 #51 與 #52，#53 尚未合併。"
   },
   "previousV13Approval": {
     "date": "2026-12-08",
@@ -5348,42 +4954,49 @@
     "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
     "agentPath": "/root/art",
     "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
-    "checkedSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-    "candidateSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "candidateSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
     "status": "passed",
-    "blockingFindings": [],
     "evidence": [
-      "HANDOFF.md#year-story-v48",
-      "https://github.com/Easonlin1018/Anime/pull/52",
-      "tests/library-year-story.test.js",
-      "tests/browser/library-year-story.spec.cjs",
-      "tests/browser/library-privacy.spec.cjs"
+      "HANDOFF.md#updates-v49",
+      "%TEMP%/Anime-Palette-v49-a1a27dd/notes.md",
+      "%TEMP%/Anime-Palette-v49-58b4b31/notes.md",
+      "%TEMP%/Anime-Palette-v49-9168c31/notes.md"
     ],
-    "observations": [
-      "320、390 px 兩處匿名入口匯出相同 1080×1920 圖。具名年卡獨立 1080×1440。深色連結對比從 2.95:1 提升至 10.94:1。",
-      "時段頁六組複驗。日間亮日、夜間星月，稱號對比 9.64:1。320 px 放大至 200% 仍能讀取並按上一頁、看海報和關閉，焦點可回播放鍵。",
-      "兩種手機尺寸的完整海報下載成功，320 px 在背景核對期間和完成後皆可操作，沒有跳頁。"
+    "blockingFindings": [],
+    "reused": true,
+    "sha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+    "checkedSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+    "checkedAt": "2026-12-27T08:25:45.030Z",
+    "reports": [
+      {
+        "ref": "%TEMP%/Anime-Palette-v49-a1a27dd/notes.md",
+        "sha": "a1a27dd0a63c6d02d186763ccceacc72326aaf68",
+        "digest": "8d6ebac10d15efe3fe1b384bebd4132dc954eaac74f65f0d64b8e32d94bcb9b7",
+        "at": "2026-12-27T08:16:04.727Z"
+      },
+      {
+        "ref": "%TEMP%/Anime-Palette-v49-58b4b31/notes.md",
+        "sha": "58b4b31218f89140c6c832a3f2bcf5aad32adeb4",
+        "digest": "3690be9c722f1cf4ecce2d1cecdca505e38326958aed0fdaacc20670105bbab7",
+        "at": "2026-12-27T08:20:48.800Z"
+      },
+      {
+        "ref": "%TEMP%/Anime-Palette-v49-9168c31/notes.md",
+        "sha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+        "digest": "3afcfd7970d887c15a9ccf7b9109c556ee2e25e4bf75dc42a9ec9c35d3ff4a1a",
+        "at": "2026-12-27T08:25:45.030Z"
+      }
     ],
-    "scope": "回顧海報設計，日夜畫面、200% 字級、觸控及深色對比。 新版抽驗背景同步進行中及完成後的海報操作。",
     "viewports": [
-      "320×568",
-      "390×844"
+      320,
+      390,
+      1280
     ],
-    "environment": "Windows WebKit 27.2，隔離測試紀錄、觸控介面。",
-    "checkedAt": "2026-12-27",
-    "operatedAt": "2026-12-27T04:26:06.268Z",
-    "reused": {
-      "sourceSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
-      "checkoutWithEvidence": "2667f2708c53e6872bf3bad684d2f114bf48f074",
-      "record": "https://github.com/Easonlin1018/Anime/blob/2667f2708c53e6872bf3bad684d2f114bf48f074/qa/handoff-state.json",
-      "scope": "原年度播放、選年、統計、分享、操作與隱私規則資源相同。同步排程另作增量驗收。"
-    },
-    "deltaReview": {
-      "summary": "兩種手機尺寸的完整海報下載成功，320 px 在背景核對期間和完成後皆可操作，沒有跳頁。",
-      "report": "Anime-Palette-v48-eb55344/notes.md",
-      "at": "2026-12-27T04:26:06.268Z",
-      "digest": "sha256:692a90129774a1ba91238bcaca69e0cc2f55139e9fffd30ce8f7ce2f7b273fdd"
-    }
+    "environment": "isolated WebKit",
+    "scope": "同一工作階段，最後補驗窄螢幕無效連結的篩選提示。",
+    "observations": [
+      "長清單、指定版、剪貼簿被拒與多關鍵字複驗。最小 320×500 深色、320×568 淺色及 390×844 深色，狀態與實際內容一致。"
+    ]
   },
   "previousV46PublishedUserExperience": {
     "role": "user_experience",
@@ -5457,43 +5070,52 @@
     "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
     "agentPath": "/root/usability",
     "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
-    "checkedSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
-    "candidateSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "candidateSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
     "status": "passed",
-    "blockingFindings": [],
     "evidence": [
-      "HANDOFF.md#year-story-v48",
-      "https://github.com/Easonlin1018/Anime/pull/52",
-      "tests/library-year-story.test.js",
-      "tests/browser/library-year-story.spec.cjs",
-      "tests/browser/library-privacy.spec.cjs"
+      "HANDOFF.md#updates-v49",
+      "%TEMP%/Anime-Scout-v49-a1a27dd/review.md",
+      "%TEMP%/Anime-Scout-v49-58b4b31/review.md",
+      "%TEMP%/Anime-Scout-v49-9168c31/review.md"
     ],
-    "observations": [
-      "足跡可播放或直接看海報，從分享圖片也能不填暱稱下載。具名年卡另需暱稱。暫停時中央輕觸留在原頁，兩側可翻。",
-      "另一分頁改歷史會撤下舊圖，足跡重開保留 2025，實測從 5 集更新成 9 集。",
-      "最後抽驗 320／390 共八組，小量及同日多筆不頒稱號，跨三天才有。每種均可繼續到完整海報下載，圖上不含時段稱號。",
-      "320／390 px 自統計進入並儲存海報，回到原年份，未設定同步提示清楚，17 部動畫和漫畫的進度、筆記及兩種歷史一致。"
+    "blockingFindings": [],
+    "reused": true,
+    "sha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+    "checkedSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+    "checkedAt": "2026-12-27T08:25:48.734Z",
+    "reports": [
+      {
+        "ref": "%TEMP%/Anime-Scout-v49-a1a27dd/review.md",
+        "sha": "a1a27dd0a63c6d02d186763ccceacc72326aaf68",
+        "digest": "5e4fef556606cc1fc34722dc0745434f7aa23a31722fdc20138cc5133ea806c0",
+        "at": "2026-12-27T08:16:00.752Z"
+      },
+      {
+        "ref": "%TEMP%/Anime-Scout-v49-58b4b31/review.md",
+        "sha": "58b4b31218f89140c6c832a3f2bcf5aad32adeb4",
+        "digest": "4a5879e8077e59ed87de28ae8c07e4331cf1da974a566176e84e04c33f2cc66b",
+        "at": "2026-12-27T08:21:23.320Z"
+      },
+      {
+        "ref": "%TEMP%/Anime-Scout-v49-9168c31/review.md",
+        "sha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+        "digest": "8ed5d7e6788ec35413d6c5b94b592c4c434eb26d15ac3c85b65aa21b52076896",
+        "at": "2026-12-27T08:25:48.734Z"
+      }
     ],
-    "scope": "依可見入口查找舊年作品、暫停翻頁、變更後恢復、少量紀錄、預覽與下載。 新版抽驗統計和返回、同步未設定的說明及資料保留。",
     "viewports": [
-      "320×568",
-      "390×844"
+      320,
+      390,
+      1280
     ],
-    "environment": "Windows WebKit 27.2，隔離測試紀錄、觸控介面。",
-    "checkedAt": "2026-12-27",
-    "operatedAt": "2026-12-27T04:26:03.765Z",
-    "reused": {
-      "sourceSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
-      "checkoutWithEvidence": "2667f2708c53e6872bf3bad684d2f114bf48f074",
-      "record": "https://github.com/Easonlin1018/Anime/blob/2667f2708c53e6872bf3bad684d2f114bf48f074/qa/handoff-state.json",
-      "scope": "原年度播放、選年、統計、分享、操作與隱私規則資源相同。同步排程另作增量驗收。"
-    },
-    "deltaReview": {
-      "summary": "320／390 px 自統計進入並儲存海報，回到原年份，未設定同步提示清楚，17 部動畫和漫畫的進度、筆記及兩種歷史一致。",
-      "report": "Anime-Scout-v48-eb55344/review.md",
-      "at": "2026-12-27T04:26:03.765Z",
-      "digest": "sha256:1fc9a5db6076f0a25cef318be17c21ea36ff536205b9c1d9b8829655ef09f7ed"
-    }
+    "environment": "isolated WebKit",
+    "scope": "三次在同一工作階段完成。保留前兩階段通過範圍，最後補驗無效分享網址。",
+    "observations": [
+      "第一次使用及既有收藏的主站或書房一點可查看最新版。保留未送出的購書書名。",
+      "320 與 390 的 17 則動態及 18 筆作品保持展開。第 13 筆可操作，回原卡需捲動。",
+      "窄螢幕十次冷開未擋住操作。多關鍵字可查 v16。重整換頁不再誤開。",
+      "9168c31 手機六組操作，無效版號改顯示修復清單、v45 只顯示指定修復、v49 顯示未列修復。"
+    ]
   },
   "previousV17VerifiedCandidate": {
     "release": "series-storage-integration-17",
@@ -15811,5 +15433,650 @@
         "events.json"
       ]
     }
+  },
+  "previousV48PublishedCandidate": {
+    "release": "series-storage-integration-48",
+    "sha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "baseSha": "56536408beff75f4e231adb201f787120430e451",
+    "pullRequest": 52,
+    "status": "production-verified",
+    "releaseApproval": {
+      "status": "released",
+      "date": "2026-12-27",
+      "pullRequest": 52,
+      "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+      "candidateSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+      "productionGitHubPagesUpdate": true,
+      "productionLibraryMigration": false,
+      "scope": "維護者批准推送年度回顧與必要的書房首頁，合併 #51 和 #52，透過 GitHub Pages 發布。不變更資料庫或獨立分級網站。",
+      "mergedAt": "2026-12-27T07:12:58Z",
+      "publishedAt": "2026-12-27T07:14:07Z",
+      "mergeSha": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
+      "prHeadSha": "d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee"
+    },
+    "scope": "我的書房 → 足跡與統計頁共用可播放的年度回顧。依既有歷史提供動畫排行、漫畫閱讀天數、首筆、月份、連續紀錄、私人時段稱號及僅含年度統計的直式海報。 從資料管理返回書房時，背景核對不能取消重疊的本機編輯上傳。",
+    "verification": {
+      "localNode": {
+        "status": "passed",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "passed": 858,
+        "total": 858,
+        "version": "v24.24.0",
+        "environment": "Windows"
+      },
+      "node": {
+        "status": "passed",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "productBytesEqual": true,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702",
+        "attempt": 1,
+        "job": 160959012999,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702/artifacts/17955025650",
+        "artifactDigest": "sha256:b98a8de2e3b4a7a8f9150f9c364fc9c8cddc0359521462ba9c7b9c24d3d2526c",
+        "passed": 858,
+        "total": 858,
+        "environment": "GitHub Actions",
+        "version": "v24.22.3",
+        "previewRoutes": 300,
+        "verifiedRuntimeResources": 23,
+        "releaseAssets": 19,
+        "previewBundleSha256": "0da05f070a30549b44ba9dc3956b12f28efdb6fe71793bb24b770c2d5d1e4e11",
+        "reproduciblePreview": true
+      },
+      "localWebKitUpgrade": {
+        "status": "passed",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "engine": "webkit",
+        "version": "27.2",
+        "passed": 57,
+        "total": 57,
+        "offlinePlayback": [
+          {
+            "previous": 46,
+            "autoUpdate": true,
+            "offlineReopen": true,
+            "episodes": 4,
+            "chapters": 1,
+            "volumes": 1,
+            "poster": [
+              1080,
+              1920
+            ],
+            "storageIdentical": true,
+            "privateStoreIdentical": true
+          },
+          {
+            "previous": 47,
+            "autoUpdate": true,
+            "offlineReopen": true,
+            "episodes": 4,
+            "chapters": 1,
+            "volumes": 1,
+            "poster": [
+              1080,
+              1920
+            ],
+            "storageIdentical": true,
+            "privateStoreIdentical": true
+          }
+        ]
+      },
+      "localBrowser": {
+        "status": "passed",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "suite": "tests/browser/library-year-story.spec.cjs",
+        "passed": 28,
+        "total": 28,
+        "projects": [
+          "chromium",
+          "chromium-touch",
+          "webkit-mobile",
+          "firefox"
+        ],
+        "libraryCloud": {
+          "suite": "tests/browser/library-cloud.spec.cjs",
+          "passed": 28,
+          "total": 28
+        },
+        "fromStats": {
+          "pages": 7,
+          "secondsToPoster": 54,
+          "stoppedAtPoster": true,
+          "noAutomaticDownloadOrShare": true,
+          "returnedToStats": true,
+          "originalDataUnchanged": true
+        },
+        "standaloneRehearsal": "WebKit 測試信箱與模擬主畫面，停止服務後從原歷史產生海報，播放前後內容保留。"
+      },
+      "layout": {
+        "status": "passed",
+        "productSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
+        "checkoutSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
+        "snapshots": 64,
+        "viewports": [
+          "320×568",
+          "390×844",
+          "375×667",
+          "360×720",
+          "844×390",
+          "1280×740"
+        ],
+        "baselineHorizontalOverflow": false,
+        "largeText": "320px 200% 下會自動暫停長頁，實際觸控垂直捲動到底，不會換頁。",
+        "gestures": [
+          "long press",
+          "horizontal swipe",
+          "vertical scroll"
+        ],
+        "unchangedFor": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "recheck": "年度回顧、海報和樣式資源一致。保留原始量測 SHA，另於最新 SHA 在 320 和 390 px 實際操作同步中及未設定同步的流程。"
+      },
+      "browser": {
+        "status": "passed",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "productBytesEqual": true,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702",
+        "attempt": 1,
+        "job": 160959012704,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702/artifacts/17955816565",
+        "artifactDigest": "sha256:67e6db9925fece00deb36fbe484ca42547a836eb2542834052a10134ea70b514",
+        "passed": 748,
+        "total": 748,
+        "projects": {
+          "chromium": 187,
+          "chromium-touch": 187,
+          "firefox": 187,
+          "webkit-mobile": 187
+        },
+        "skipped": 0,
+        "retried": 0,
+        "flaky": 0,
+        "libraryTests": 240,
+        "librarySyncTests": 28,
+        "yearStoryTests": 28
+      },
+      "webCloud": {
+        "status": "passed",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "productBytesEqual": true,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702",
+        "attempt": 1,
+        "job": 160959012704,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702/artifacts/17955816565",
+        "artifactDigest": "sha256:67e6db9925fece00deb36fbe484ca42547a836eb2542834052a10134ea70b514",
+        "passed": 748,
+        "total": 748,
+        "projects": {
+          "chromium": 187,
+          "chromium-touch": 187,
+          "firefox": 187,
+          "webkit-mobile": 187
+        },
+        "skipped": 0,
+        "retried": 0,
+        "flaky": 0,
+        "libraryTests": 240,
+        "librarySyncTests": 28,
+        "yearStoryTests": 28,
+        "sha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "releaseTree": "4bbd689ff874fb2641b634808c13eb33a5846777",
+        "packageArtifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702/artifacts/17955025650",
+        "resourcesVerified": 23,
+        "nodePassed": 858,
+        "upgradePassed": 58,
+        "quotaVerified": true,
+        "posterScenarios": 5,
+        "settingsPassed": 10,
+        "runtimeProof": "以 Git 內容重建完整預覽，SHA-256 與雲端產物相同，主站、書房、圖示、離線程式及 19 份快取逐一相符。"
+      },
+      "serviceWorkerUpgrade": {
+        "status": "passed",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "productBytesEqual": true,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702",
+        "attempt": 1,
+        "job": 160959012704,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337702/artifacts/17955816565",
+        "artifactDigest": "sha256:67e6db9925fece00deb36fbe484ca42547a836eb2542834052a10134ea70b514",
+        "passed": 58,
+        "total": 58,
+        "engine": "Edge",
+        "version": "159.0.4402.72"
+      },
+      "iosSafari": {
+        "status": "passed",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "productBytesEqual": true,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337785",
+        "attempt": 3,
+        "job": 160973252534,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337785/artifacts/17957191370",
+        "artifactDigest": "sha256:f0979f2fa5dcf61b2a731c7985ed715332325a1b6a5265cd0a5f26022e8eb308",
+        "previewRevision": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "25592b1f7dd7e5a3d5143d3e614e7963f855d9948bcfdf8fa5263b6d090a2d85",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "device": "iPhone 17",
+        "runtime": "iOS 26.2",
+        "passed": 13,
+        "total": 13,
+        "verifiedFiles": 19,
+        "libraryDirectory": true,
+        "libraryDirectoryReturn": true,
+        "collectionsAndHistoriesUnchanged": true,
+        "libraryReturnedToMainWhileOffline": true,
+        "sameSimulator": true,
+        "systemCancel": true,
+        "active": 400,
+        "history": 4000,
+        "restorePointsChecked": 3,
+        "trustedRouteTaps": 1,
+        "annualOnline": {
+          "year": "2026",
+          "pages": [
+            "opening",
+            "anime",
+            "poster"
+          ],
+          "preview": [
+            1080,
+            1920
+          ],
+          "unchanged": true
+        },
+        "annualOffline": {
+          "year": "2026",
+          "pages": [
+            "opening",
+            "anime",
+            "poster"
+          ],
+          "preview": [
+            1080,
+            1920
+          ],
+          "unchanged": true
+        }
+      },
+      "iosHomeScreen": {
+        "status": "passed",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "productBytesEqual": true,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337624",
+        "attempt": 3,
+        "job": 160974440340,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337624/artifacts/17957491443",
+        "artifactDigest": "sha256:0ca7454c95ed5d862141b4a3bff380e3c72d2a8f892c318fc9bd6cf0c5650352",
+        "yearPosterOffline": true,
+        "previewRevision": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "productionEntry": {
+          "pathname": "/Anime/",
+          "rootSha256": "25592b1f7dd7e5a3d5143d3e614e7963f855d9948bcfdf8fa5263b6d090a2d85",
+          "firstSafariPath": "/Anime/",
+          "prepareRequests": 0
+        },
+        "device": "iPhone 17",
+        "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-26-2",
+        "ios": "26.2",
+        "xcode": "26.3",
+        "installed": true,
+        "standalone": true,
+        "offlineReopen": true,
+        "originStopped": true,
+        "libraryOffline": true,
+        "libraryOnline": true,
+        "bookSyncSeparate": true,
+        "libraryPath": "/Anime/library/",
+        "directoryChecks": 3,
+        "backupAndReturnTaps": true,
+        "libraryReturnedToMainWhileOffline": true,
+        "retainedProgress": true,
+        "safariSyncTap": true,
+        "standaloneEmail": true,
+        "foreground": [
+          "04-first-web-app-window",
+          "07-offline-web-app-window"
+        ],
+        "sameWindowRechecks": 0,
+        "reboot": false
+      }
+    },
+    "pendingAcceptance": [
+      "未以原 iPhone、VoiceOver、真人信箱雙端、系統分享目的地或真實收件端複驗。PR #45 仍獨立。"
+    ],
+    "contributors": {
+      "coordinator": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+      "visual_design": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
+      "user_experience": "01a25af0-d43a-74a3-8d40-c074640489ff",
+      "independent_review": "01a24b97-153e-7322-acae-f1d798c92423"
+    },
+    "releaseTree": "4bbd689ff874fb2641b634808c13eb33a5846777",
+    "acceptanceCheckout": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "acceptanceToolSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "evidence": [
+      "HANDOFF.md#year-story-v48",
+      "https://github.com/Easonlin1018/Anime/pull/52",
+      "tests/library-year-story.test.js",
+      "tests/browser/library-year-story.spec.cjs",
+      "tests/browser/library-privacy.spec.cjs",
+      "tests/browser/service-worker-upgrade.cjs",
+      "tests/browser/ios-simulator-safari.cjs",
+      "tests/ios-pwa/HomeScreenTests.swift",
+      "tests/browser/library-cloud.spec.cjs"
+    ],
+    "superseded": [
+      {
+        "sha": "4a86ffb9c0d7a9dbbd04525980d3cd27aa7178c4",
+        "notes": "Sentinel 在 Chromium Touch 及手機 WebKit 重現舊動畫和缺歸屬漫畫各將 7 集、8 話錯掛到隔年新增的同編號作品。Scout 重現中央翻頁與年份中斷，Palette 量到 2.95:1 及年度圖片兩條路徑不同。"
+      },
+      {
+        "sha": "49b783a7716c55406320600a5f919ab8f8bf9f8f",
+        "notes": "擋下可證偽的作品和缺失的漫畫父作品，保留總量。中央點按不換頁，失效後重新開啟時沿用仍有紀錄的年份，兩處年度海報都不印暱稱。深色連結 10.94:1。複查發現 1970 年以前作品時間和僅用 reviewEpisode 的舊紀錄仍有落差。"
+      },
+      {
+        "sha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
+        "releaseTree": "b502d86db23040e00dff9c67e4a4a43fa9bb99e9",
+        "checkoutWithEvidence": "2667f2708c53e6872bf3bad684d2f114bf48f074",
+        "record": "https://github.com/Easonlin1018/Anime/blob/2667f2708c53e6872bf3bad684d2f114bf48f074/qa/handoff-state.json",
+        "notes": "年度回顧、自動升級及模擬器驗收通過。交接版複跑發現書房同步時序反例，改由下一版處理。",
+        "evidence": {
+          "node": "https://github.com/Easonlin1018/Anime/actions/runs/52049646603/artifacts/17951778182",
+          "browser": "https://github.com/Easonlin1018/Anime/actions/runs/52049646603/artifacts/17953370168",
+          "iosSafari": "https://github.com/Easonlin1018/Anime/actions/runs/52049646551/artifacts/17952686399",
+          "iosHomeScreen": "https://github.com/Easonlin1018/Anime/actions/runs/52049646656/artifacts/17952714558"
+        }
+      }
+    ],
+    "priorPlatformAttempts": [
+      {
+        "platform": "iosHomeScreen",
+        "productSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
+        "checkoutSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
+        "status": "failed",
+        "attempt": 1,
+        "job": 160937401115,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52049646656/artifacts/17952306715",
+        "artifactDigest": "sha256:958e5506858212e399c20f2838bd1ef5574f1a7604feaa8d74cef229adf82f4b",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52049646656",
+        "reason": "macOS 15.8.3 / Xcode 26.3。03:30:13.793 UTC 才送出第一個 /Anime/ 成功回應，03:30:14.260 等待標題逾時，Safari 顯示載入中。之後 19 份候選資源皆 200。未進入安裝及年度回顧。"
+      },
+      {
+        "platform": "iosHomeScreen",
+        "productSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
+        "checkoutSha": "2667f2708c53e6872bf3bad684d2f114bf48f074",
+        "status": "failed",
+        "attempt": 1,
+        "job": 160947800495,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52052868858/artifacts/17953462917",
+        "artifactDigest": "sha256:40415591d7031ba99f298fc269f777c354755056414a95e2261e95de1b1c4597",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52052868858",
+        "reason": "主畫面已完成安裝、斷網年卡與進度保留，另一 Safari 測試來源卻下載逾時，未載入 19 份快取資源。",
+        "retest": {
+          "attempt": 2,
+          "job": 160954144891,
+          "status": "passed",
+          "url": "https://github.com/Easonlin1018/Anime/actions/runs/52052868858/artifacts/17953489087"
+        }
+      },
+      {
+        "platform": "browser",
+        "productSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
+        "checkoutSha": "2667f2708c53e6872bf3bad684d2f114bf48f074",
+        "status": "failed",
+        "attempt": 1,
+        "job": 160947800360,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52052868879/artifacts/17954475682",
+        "artifactDigest": "sha256:1b480a155a5ef0d3dff6f6cd72c8a2b6d2e20aa149f87dc778cfa07693121e50",
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52052868879",
+        "reason": "Firefox 返回書房時背景核對遇到儲存新書價，舊讀取結束後漏排上傳。本機已儲存，遠端仍是第 1 版。其餘 743 項通過。",
+        "passed": 743,
+        "total": 744,
+        "yearStoryPassed": 28,
+        "retry": "同版重跑被新產品的檢查取代，未計通過。",
+        "next": "eb55344734e05f4af8c15bf2c31a3181c2727bab"
+      },
+      {
+        "platform": "iosSafari",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "status": "failed",
+        "attempt": 1,
+        "job": 160958917739,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337785",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337785/artifacts/17955281723",
+        "artifactDigest": "sha256:1cd11d414d1b8f3cffa8c64a1a053d1d7e8255ec966eceb49102bee132bc4ec2",
+        "passed": 12,
+        "total": 13,
+        "annualOnline": true,
+        "annualOffline": true,
+        "reason": "線上與離線回顧通過。Safari 在隔離的首次同步取消流程中，XCTest 已執行「資料管理」的單次點按，但畫面仍在動畫頁，未等到「前往雲端同步」。未收到測試結果。",
+        "diagnostic": "本機 Playwright WebKit 用隔離 400 部、4,000 筆歷史及 3 個還原點，三個寬度的一次點按、取消與資料檢查均通過。另等 iPhone 模擬器原生驗收。"
+      },
+      {
+        "platform": "iosHomeScreen",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "status": "cancelled",
+        "attempt": 1,
+        "job": 160958917521,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337624/job/160958917521",
+        "reason": "GitHub 無可用 macOS 15 主機，候選零步驟。改在 macOS 26 執行同一流程，Xcode、iPhone 和 iOS 不變。"
+      },
+      {
+        "platform": "iosHomeScreen",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "status": "failed",
+        "attempt": 1,
+        "job": 160964338623,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52058040572",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52058040572/artifacts/17955980548",
+        "artifactDigest": "sha256:e8dc747ad14a914e37b4d9a8ef352d2f4f2fc2bdb97525fa2f097fe349879c00",
+        "reason": "macOS 26 同版已完成安裝、開啟獨立模式及首窗驗證。點「資料管理」的收據為 touchstart 與 touchcancel，沒有 click。尚未進入離線測試。"
+      },
+      {
+        "platform": "iosSafari",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "status": "failed",
+        "attempt": 2,
+        "job": 160964106626,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337785",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337785/artifacts/17955528102",
+        "artifactDigest": "sha256:2087893adab73f164ca8da4e7b18ab2fc895aa4635d7bca65772c78f04b0b370",
+        "reason": "WebDriver 等待連上模擬器 Safari 逾時。本次未進入網站，另換 Mac 驗收。"
+      },
+      {
+        "platform": "iosSafari",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "status": "failed",
+        "attempt": 1,
+        "job": 160968312927,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52059286091",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52059286091/artifacts/17956082375",
+        "artifactDigest": "sha256:5f4ce17edb3a6911a123ab033940502984684b4b2c94ed0aa7e8119454be068a",
+        "reason": "macOS 26 上 Apple 的兩種截圖方式在 11-appearance-photo 都逾時，當輪未進入年度回顧。對照組沒有取得主機，保留原 PR 同 SHA 的獨立對照結果。"
+      },
+      {
+        "platform": "iosHomeScreen",
+        "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "checkoutSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+        "status": "failed",
+        "attempt": 2,
+        "job": 160968365914,
+        "url": "https://github.com/Easonlin1018/Anime/actions/runs/52056337624",
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52056337624/artifacts/17956122421",
+        "artifactDigest": "sha256:040a3acd1c21fe2829d0ba3db95f4ef917dce7e4bce5707801d32fc3444ce869",
+        "reason": "macOS 15 已用 Safari 驗證 v48。主畫面安裝面板關閉時，XCTest 無法取得快照，與輔助行程斷線。本輪未驗證獨立模式。"
+      }
+    ],
+    "limitations": [
+      "輕小說目前只有累計冊數。修改進度的校正操作不會被轉成當年閱讀或觀看。",
+      "舊資料無可靠歸屬時只進總量，不拿片名補猜。早年 ISO 日期可用，既有負數數字時間戳仍不納入。",
+      "只分析本機可讀的帶日期紀錄。下載海報與進一步分享需使用者操作，無串接音樂服務。"
+    ],
+    "mainCheck": {
+      "observedMain": "f8908ee5b561857157a2bfa45e40e590ae5953d0",
+      "observedHead": "d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee",
+      "previousProduction": "b8a4009e17605702479672aa8b68a630212187cc",
+      "conflicts": false,
+      "updatedEventFileRetained": true,
+      "eventBlob": "59085727f725a9d37b888b7eea63ac800313ac33",
+      "changedSinceBase": [
+        "events.json"
+      ],
+      "merged": true,
+      "mergeSha": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
+      "preflightTree": "769e8cf7e4896f44deae024759ed98ad086e42e1"
+    },
+    "originalReleases": "保留 v46 與所有先前資源，#51 的 v47、進度、歷史、書房及個人分享格式不變。",
+    "iosDiagnosis": {
+      "sessionId": "01a24a60-e1bb-71b0-a872-4cd4be398902",
+      "agentPath": "/root/iosqa",
+      "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+      "checkedOn": "2026-12-27",
+      "scope": "讀取原生事件與畫面。主畫面點按的收據顯示取消， Safari 當次未留下逐事件收據。兩次原始失敗記錄和同版成功驗收分列。"
+    },
+    "bookSyncRegression": {
+      "initialSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
+      "fixSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+      "firstEvidence": "https://github.com/Easonlin1018/Anime/actions/runs/52052868879/artifacts/17954475682",
+      "case": "An earlier book check completing during a local save cannot drop its next sync",
+      "reproduce": "回到書房，背景讀取雲端版本 1。等本機開始儲存 290.50 元時，讓較早的核對排在後面提交。",
+      "before": "Firefox 及 WebKit 15 秒後仍是遠端版本 1，本機已修改。",
+      "after": "四個瀏覽器設定均自動更新為第 2 版，頁碼 49 不變，初次上傳和修改各一次。另一個離線重開案例驗證了降至 33 頁及書籤筆記並與書價合併。",
+      "test": "tests/browser/library-cloud.spec.cjs",
+      "independent": "相同順序修前 2/2 重現，修後 2/2 通過，定向 12/12 及獨立 6/6。連續修改書價與書籤只上傳一次，暫停時不傳、換帳不互寫。年度播放、海報、資料與同步合併檔案一致。"
+    }
+  },
+  "previousV48PublishedVerifiedCandidate": {
+    "release": "series-storage-integration-48",
+    "sha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "webPassed": true,
+    "webTestSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "simulatorSafariPassed": true,
+    "safariTestSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "simulatorHomeScreenPassed": true,
+    "homeScreenTestSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab"
+  },
+  "previousV48PublishedDesign": {
+    "role": "visual_design",
+    "sessionId": "01a25aef-0c85-7ec2-95d9-4e4eaa887e9d",
+    "agentPath": "/root/art",
+    "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+    "checkedSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "candidateSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "status": "passed",
+    "blockingFindings": [],
+    "evidence": [
+      "HANDOFF.md#year-story-v48",
+      "https://github.com/Easonlin1018/Anime/pull/52",
+      "tests/library-year-story.test.js",
+      "tests/browser/library-year-story.spec.cjs",
+      "tests/browser/library-privacy.spec.cjs"
+    ],
+    "observations": [
+      "320、390 px 兩處匿名入口匯出相同 1080×1920 圖。具名年卡獨立 1080×1440。深色連結對比從 2.95:1 提升至 10.94:1。",
+      "時段頁六組複驗。日間亮日、夜間星月，稱號對比 9.64:1。320 px 放大至 200% 仍能讀取並按上一頁、看海報和關閉，焦點可回播放鍵。",
+      "兩種手機尺寸的完整海報下載成功，320 px 在背景核對期間和完成後皆可操作，沒有跳頁。"
+    ],
+    "scope": "回顧海報設計，日夜畫面、200% 字級、觸控及深色對比。 新版抽驗背景同步進行中及完成後的海報操作。",
+    "viewports": [
+      "320×568",
+      "390×844"
+    ],
+    "environment": "Windows WebKit 27.2，隔離測試紀錄、觸控介面。",
+    "checkedAt": "2026-12-27",
+    "operatedAt": "2026-12-27T04:26:06.268Z",
+    "reused": {
+      "sourceSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
+      "checkoutWithEvidence": "2667f2708c53e6872bf3bad684d2f114bf48f074",
+      "record": "https://github.com/Easonlin1018/Anime/blob/2667f2708c53e6872bf3bad684d2f114bf48f074/qa/handoff-state.json",
+      "scope": "原年度播放、選年、統計、分享、操作與隱私規則資源相同。同步排程另作增量驗收。"
+    },
+    "deltaReview": {
+      "summary": "兩種手機尺寸的完整海報下載成功，320 px 在背景核對期間和完成後皆可操作，沒有跳頁。",
+      "report": "Anime-Palette-v48-eb55344/notes.md",
+      "at": "2026-12-27T04:26:06.268Z",
+      "digest": "sha256:692a90129774a1ba91238bcaca69e0cc2f55139e9fffd30ce8f7ce2f7b273fdd"
+    }
+  },
+  "previousV48PublishedExperience": {
+    "role": "user_experience",
+    "sessionId": "01a25af0-d43a-74a3-8d40-c074640489ff",
+    "agentPath": "/root/usability",
+    "parentSessionId": "01a24a60-9aeb-77d1-a43b-b7d10a00ef66",
+    "checkedSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "candidateSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "status": "passed",
+    "blockingFindings": [],
+    "evidence": [
+      "HANDOFF.md#year-story-v48",
+      "https://github.com/Easonlin1018/Anime/pull/52",
+      "tests/library-year-story.test.js",
+      "tests/browser/library-year-story.spec.cjs",
+      "tests/browser/library-privacy.spec.cjs"
+    ],
+    "observations": [
+      "足跡可播放或直接看海報，從分享圖片也能不填暱稱下載。具名年卡另需暱稱。暫停時中央輕觸留在原頁，兩側可翻。",
+      "另一分頁改歷史會撤下舊圖，足跡重開保留 2025，實測從 5 集更新成 9 集。",
+      "最後抽驗 320／390 共八組，小量及同日多筆不頒稱號，跨三天才有。每種均可繼續到完整海報下載，圖上不含時段稱號。",
+      "320／390 px 自統計進入並儲存海報，回到原年份，未設定同步提示清楚，17 部動畫和漫畫的進度、筆記及兩種歷史一致。"
+    ],
+    "scope": "依可見入口查找舊年作品、暫停翻頁、變更後恢復、少量紀錄、預覽與下載。 新版抽驗統計和返回、同步未設定的說明及資料保留。",
+    "viewports": [
+      "320×568",
+      "390×844"
+    ],
+    "environment": "Windows WebKit 27.2，隔離測試紀錄、觸控介面。",
+    "checkedAt": "2026-12-27",
+    "operatedAt": "2026-12-27T04:26:03.765Z",
+    "reused": {
+      "sourceSha": "ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae",
+      "checkoutWithEvidence": "2667f2708c53e6872bf3bad684d2f114bf48f074",
+      "record": "https://github.com/Easonlin1018/Anime/blob/2667f2708c53e6872bf3bad684d2f114bf48f074/qa/handoff-state.json",
+      "scope": "原年度播放、選年、統計、分享、操作與隱私規則資源相同。同步排程另作增量驗收。"
+    },
+    "deltaReview": {
+      "summary": "320／390 px 自統計進入並儲存海報，回到原年份，未設定同步提示清楚，17 部動畫和漫畫的進度、筆記及兩種歷史一致。",
+      "report": "Anime-Scout-v48-eb55344/review.md",
+      "at": "2026-12-27T04:26:03.765Z",
+      "digest": "sha256:1fc9a5db6076f0a25cef318be17c21ea36ff536205b9c1d9b8829655ef09f7ed"
+    }
+  },
+  "previousV48PublishedGates": {
+    "workflowResults": "https://github.com/Easonlin1018/Anime/pull/52/checks",
+    "productionReleaseApproved": true,
+    "physicalIPhoneSafari": "not-tested-for-v48",
+    "physicalIPhoneHomeScreen": "not-tested-for-v48",
+    "latestVerifiedIsolatedSite": "https://anime-series-storage-v12-qa.belovedquail1.chatgpt.site/",
+    "latestVerifiedIsolatedRelease": "series-storage-integration-12"
+  },
+  "previousV48PublishedApproval": {
+    "status": "released",
+    "date": "2026-12-27",
+    "pullRequest": 52,
+    "productSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "candidateSha": "eb55344734e05f4af8c15bf2c31a3181c2727bab",
+    "productionGitHubPagesUpdate": true,
+    "productionLibraryMigration": false,
+    "scope": "維護者批准推送年度回顧與必要的書房首頁，合併 #51 和 #52，透過 GitHub Pages 發布。不變更資料庫或獨立分級網站。",
+    "mergedAt": "2026-12-27T07:12:58Z",
+    "publishedAt": "2026-12-27T07:14:07Z",
+    "mergeSha": "74fd1e4d302fa903e655c4f01a156bc3a2a0129c",
+    "prHeadSha": "d977669f0a12c12e2e1a5fb1e94d0aa4c0c84eee"
   }
 }
