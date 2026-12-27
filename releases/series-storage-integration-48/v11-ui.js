@@ -2505,6 +2505,7 @@ window.animeUiReady = (async function () {
     let bookSyncProblem = "";
     let bookSyncNote = "";
     let readingBooks = 0;
+    let scheduleAfterBookRead = false;
     let bookTimer;
     let queuedBooks = false;
     let bookWaitForLogin = Boolean(syncLoginCallback);
@@ -2573,17 +2574,21 @@ window.animeUiReady = (async function () {
     async function refreshBookSync({schedule=false} = {}) {
         const version = ++readingBooks;
         if (!window.LibraryStudio?.ready) return renderBookSync();
+        // A status read finishing an older check can supersede the read started
+        // by a local edit. Only the newest read may consume that edit's request.
+        scheduleAfterBookRead ||= schedule;
         try {
             const info = window.LibraryCloud.inspect(await window.LibraryStudio.cloud.cloudSnapshot());
             if (version !== readingBooks) return;
             bookSyncState = info;
             bookSyncProblem = "";
-            if (schedule && info.enabled) queueBookSync();
+            if (scheduleAfterBookRead && info.enabled) queueBookSync();
         } catch {
             if (version !== readingBooks) return;
             bookSyncState = null;
             bookSyncProblem = "書房資料或同步紀錄無法核對，請先重新開啟書房。";
         }
+        scheduleAfterBookRead = false;
         renderBookSync();
     }
     function queueBookSync() {
