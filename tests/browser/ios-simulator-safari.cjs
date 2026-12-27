@@ -116,29 +116,6 @@ class Safari {
             return location.href;
         `,selector);
         const received = () => this.js("return location.href !== arguments[0] ? 'navigated' : window.simSafariClick;",url);
-        const position = () => this.js(`
-            const node = document.querySelector(arguments[0]);
-            const rect = node?.getBoundingClientRect();
-            if (!rect || !rect.width || !rect.height) return null;
-            const x = rect.left + rect.width/2, y = rect.top + rect.height/2;
-            return {x,y,hit:node.contains(document.elementFromPoint(x,y)),
-                scale:window.visualViewport?.scale || 1,selected:window.getSelection()?.isCollapsed===false};
-        `,selector);
-        // The watching list restores its position just after switching tabs.
-        // Prevent a moving card from sending an increment tap to plain text.
-        if (selector === progress) {
-            let last;
-            await waitFor("visible, stationary progress button",async()=>{
-                const now = await position();
-                if (now && !now.hit && !last?.hit) {
-                    await this.js('document.querySelector(arguments[0])?.scrollIntoView({block:"center",behavior:"instant"});',selector);
-                }
-                const same = now?.hit && last?.hit && Math.abs(now.x-last.x)<1 && Math.abs(now.y-last.y)<1;
-                last = now;
-                return same;
-            },5000);
-            report.progressBefore = last;
-        }
         const element = await this.element(selector);
         // On a fresh iOS 26 device a native Safari tip can consume the first
         // click. Retry only while the target has received no click.
@@ -156,15 +133,10 @@ class Safari {
                 report.interactions.push({ selector, method:"WebDriver click", activation, attempts:attempt });
                 return;
             }
-            const point = await position();
-            (report.missedTaps ??= []).push({selector,attempt,point});
-            if (selector === progress && (!point?.hit || point.scale > 1.01 || point.selected)) {
-                throw Error("Progress tap missed or changed the viewport: " + JSON.stringify(point));
-            }
             console.log(`Safari did not deliver click ${attempt} to ${selector}`);
         }
         console.log("Operating control through the page DOM after unconfirmed WebDriver clicks: " + selector);
-        await this.domClick(selector,"no WebDriver click reached control after three attempts",selector === progress);
+        await this.domClick(selector,"no WebDriver click reached control after three attempts");
     }
 
     async domClick(selector, reason, verifyHitTarget = false) {
@@ -1360,7 +1332,29 @@ async function acceptLocal(safari, preview, server) {
     let updated;
     await check("Progress and history recorded through MobileSafari controls",async () => {
         await safari.click(nav("currently-watching"));
-        await safari.click(progress);
+        // WebDriver's element click selected text on the card instead of the
+        // button. Exercise the control on the first copy after hit testing.
+        // XCTest repeats the increment with a real tap on the same Simulator
+        // after the separate cancellation check has verified the copied data.
+        let previous;
+        const ready = await waitFor("stationary progress control",async()=>{
+            const now = await safari.js(`
+                const node=document.querySelector(arguments[0]);
+                if (!node || node.disabled || !node.getClientRects().length) return null;
+                const r=node.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+                if (!node.contains(document.elementFromPoint(x,y))) {
+                    node.scrollIntoView({block:"center",behavior:"instant"});
+                    return null;
+                }
+                return {x,y,scale:window.visualViewport?.scale || 1};
+            `,progress);
+            const steady=now && previous && Math.abs(previous.x-now.x)<1 && Math.abs(previous.y-now.y)<1;
+            previous=now;
+            return steady && now;
+        },5000);
+        report.progressBefore=ready;
+        assert.ok(ready.scale<=1.01,"Unexpected zoom before progress");
+        await safari.domClick(progress,"verify the visible episode button before repeating by XCTest",true);
         await waitFor("incremented episode and history",async () => {
             updated = await storage(safari);
             const row = JSON.parse(updated.raw).find(row => row.id === watchedId);
@@ -1695,7 +1689,7 @@ async function main() {
                 session.driver.kill("SIGKILL");
                 session = null;
                 await server.stop();
-                await check("Open cloud sync from Data Management, tap once and cancel first sync", async () => {
+                await check("Cancel first sync, verify the intact collection, then record one episode by XCTest", async () => {
                     const result = await runNativeSync(preview,previewWorktree,seed,report.simulator.udid,evidence);
                     report.interactions.push(...result.interactions);
                     return result.details;

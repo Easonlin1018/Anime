@@ -2718,6 +2718,48 @@
         "status": "cancelled",
         "target": "hosted-v7",
         "reason": "GitHub 第三次未能分配 macOS 26。PR 對照改採候選相同的 iPhone 17、iOS 26.2 與 macOS 15，原 macOS 26 對照保留於手動工作。"
+      },
+      {
+        "platform": "iosSafari",
+        "productSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+        "checkoutSha": "e6cebf6e3f547af11b73a20a15973a408956995f",
+        "job": 161061310081,
+        "attempt": 1,
+        "status": "cancelled",
+        "reason": "未取得 Mac，沒有載入網站。"
+      },
+      {
+        "platform": "iosHomeScreen",
+        "productSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+        "checkoutSha": "e6cebf6e3f547af11b73a20a15973a408956995f",
+        "job": 161061309728,
+        "attempt": 1,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52088456660/artifacts/17967924259",
+        "artifactDigest": "sha256:b897ccfc9cfaf6fc3152f55fd3221ffb89c142198ca59e5c6ad7b3612994e5b4",
+        "status": "failed",
+        "reason": "截圖已出現 v49 獨立畫面，XCTest 未取得可辨識的網頁控制，未進到離線步驟。"
+      },
+      {
+        "platform": "referenceHomeScreen",
+        "target": "v7-loopback",
+        "checkoutSha": "e6cebf6e3f547af11b73a20a15973a408956995f",
+        "job": 161061309945,
+        "attempt": 1,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52088456660/artifacts/17968550042",
+        "artifactDigest": "sha256:4b3a8bc427cd0ec5e43cef8c0591aae83055fbbe4f6171f9cdf0ff1811f81d0c",
+        "status": "failed",
+        "reason": "v7 主畫面對照停在 Safari 起始頁，無法點開準備按鈕。"
+      },
+      {
+        "platform": "iosSafari",
+        "productSha": "9168c31d32d6fc9a65822b02ea082a7ee5556023",
+        "checkoutSha": "e6cebf6e3f547af11b73a20a15973a408956995f",
+        "job": 161067024355,
+        "attempt": 2,
+        "artifact": "https://github.com/Easonlin1018/Anime/actions/runs/52088456664/artifacts/17969096155",
+        "artifactDigest": "sha256:6d53761eb9ab9873a2afe846e387daff3ed744c1eb28956c41125249424a4366",
+        "status": "failed",
+        "reason": "第一次 WebDriver 點按進度前位置穩定且按鈕中心可見，比例為 1，沒有選取文字。點按後比例仍為 1，出現文字選取，按鈕未收到 click。中止該輪，改為另外在相同產品的獨立副本用 XCTest 點按。"
       }
     ]
   },

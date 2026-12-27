@@ -77,7 +77,9 @@ function verifyResult(preview, reports, entry) {
     const prefix="/Anime/releases/"+preview.release+"/";
     assert.equal(result.verifiedFiles,Object.keys(preview.files).filter(k=>k.startsWith(prefix)).length);
     const nav='nav [data-v11-page="data"]', to='[data-v11-go-to="sync"]';
-    assert.deepEqual(result.interactions.map(tap=>tap.selector),[nav,to,nav,to,'[data-sync="sync"]']);
+    assert.deepEqual(result.interactions.map(tap=>tap.selector),[nav,to,nav,to,'[data-sync="sync"]',
+        'nav [data-v11-page="currently-watching"]',
+        '#v11-currently-list [data-progress-action=increment][data-anime-id=category-audit-b-2]']);
     for (const tap of result.interactions) {
         assert.equal(tap.method,"XCTest tap");
         assert.equal(tap.activation,"trusted");
@@ -88,6 +90,7 @@ function verifyResult(preview, reports, entry) {
     assert.deepEqual([d.active,d.history,d.restorePointsVerified],[400,4000,3]);
     assert.deepEqual([d.taps,d.trusted,d.reads,d.confirmations,d.unexpected],[1,1,1,1,0]);
     assert.ok(d.unconfiguredVisible && d.inFlightVisible && d.nativeCancellation && d.unchanged && d.unbound);
+    assert.deepEqual(d.progress,{from:5,to:6,historyBefore:4000,historyAfter:4001});
     return result;
 }
 
@@ -112,6 +115,7 @@ async function runNativeSync(preview, worktree, seed, udid, evidence) {
             "-parallel-testing-enabled","NO","-resultBundlePath",bundle],{cwd:dir,timeout:600000,maxBuffer:32*1024*1024});
         writeFileSync(join(evidence,"native-sync.log"),result.stdout + result.stderr);
         assert.ok(result.stdout.includes("ANIME_QA_SAFARI_NATIVE_CANCEL "+preview.release));
+        assert.ok(result.stdout.includes("ANIME_QA_SAFARI_NATIVE_PROGRESS "+preview.release));
         assert.ok(result.stdout.includes("** TEST SUCCEEDED **"));
         return verifyResult(preview,reports,entry);
     } catch (error) {

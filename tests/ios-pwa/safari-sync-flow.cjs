@@ -22,7 +22,9 @@ function nativeSyncFlow(installProbe) {
     const nav='nav [data-v11-page="data"]', to='[data-v11-go-to="sync"]', button='[data-sync="sync"]';
     const status=()=>document.querySelector("#v11-sync-status");
     const target=selector=>document.querySelector(selector);
-    const steps = [nav,to,nav,to,button];
+    const watching = 'nav [data-v11-page="currently-watching"]';
+    const episode = '#v11-currently-list [data-progress-action=increment][data-anime-id=category-audit-b-2]';
+    const steps = [nav,to,nav,to,button,watching,episode];
     const keys = [core.STORAGE_KEY,core.HISTORY_KEY,core.WORKS_KEY,core.MANGA_HISTORY_KEY];
     const load = () => keys.map(k=>localStorage.getItem(k));
     const restore = async () => {
@@ -64,10 +66,10 @@ function nativeSyncFlow(installProbe) {
             requireState(points===JSON.stringify(seed.points),"Restore points differ on replay");
             let unconfigured=false, inFlight=false, next=0;
             const interactions=[];
-            let events=[];
+            let events=[],cancelled;
             const record=async e=>{
                 const selector=steps[next];
-                const control=e.target.closest?.([nav,to,button].join(","));
+                const control=e.target.closest?.([nav,to,button,watching,"[data-progress-action]"].join(","));
                 if (!control) return;
                 requireState(selector && control.matches(selector) && e.isTrusted,"Unexpected control or untrusted event");
                 if (selector===to) requireState(target(nav).getAttribute("aria-current")==="page" &&
@@ -118,11 +120,44 @@ function nativeSyncFlow(installProbe) {
                     const {reads,unexpected,confirmations,taps,trusted}=window.simSyncProbe;
                     requireState(unconfigured && inFlight && interactions.length===5 && reads===1 && !unexpected &&
                         confirmations===1 && taps===1 && trusted===1,"Unexpected requests, prompts or taps");
-                    const result=await send({interactions,release:info.shell,revision:info.revision,verifiedFiles:info.assets.length,details:{reads,unexpected,confirmations,taps,trusted,
+                    cancelled={reads,unexpected,confirmations,taps,trusted,
                         account:"isolated SDK replay",unconfiguredVisible:true,inFlightVisible:true,unchanged:true,
-                        active,history,restorePointsVerified:3,unbound:true,nativeCancellation:true}});
-                    requireState(result.ok,"Missing result acknowledgement");
+                        active,history,restorePointsVerified:3,unbound:true,nativeCancellation:true};
                     marker("QA native sync complete");
+                }
+                // Only exercise progress after recording the unchanged cancellation
+                // snapshot. The separate WebDriver collection remains untouched.
+                if (step===5) {
+                    requireState(cancelled && JSON.stringify(load())===JSON.stringify(before),"Changed before progress");
+                    await waitFor("Missing current episode button",()=>target(episode)?.getClientRects().length);
+                    await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+                    target(episode).scrollIntoView({block:"center",behavior:"instant"});
+                    await waitFor("Episode button obstructed",()=>{
+                        const node=target(episode),r=node?.getBoundingClientRect();
+                        return r && r.height>=44 && !node.disabled && node.contains(
+                            document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+                    });
+                    ready.textContent="QA progress ready";
+                }
+                if (step===6) {
+                    const id=control.dataset.animeId;
+                    const count=data=>JSON.parse(data[0]).find(r=>r.id===id)?.currentEpisode;
+                    const from=count(before);
+                    requireState(cancelled && from===5,"Unexpected starting progress");
+                    await waitFor("Increment not saved",()=>{
+                        const rows=load();
+                        return count(rows)===from+1 && JSON.parse(rows[1]).length===history+1;
+                    });
+                    const after=load(),entries=JSON.parse(after[1]);
+                    const matching=rows=>rows.filter(h=>h.animeId===id && h.episode===from+1).length;
+                    requireState(interactions.length===7 && count(after)===from+1 && entries.length===history+1 &&
+                        matching(entries)===matching(JSON.parse(before[1]))+1 && !window.simSyncProbe.unexpected,
+                        "Expected exactly one matching episode and history entry");
+                    const progress={from,to:count(after),historyBefore:history,historyAfter:entries.length};
+                    const result=await send({interactions,release:info.shell,revision:info.revision,
+                        verifiedFiles:info.assets.length,details:{...cancelled,progress}});
+                    requireState(result.ok,"Missing result acknowledgement");
+                    ready.textContent="QA progress saved";
                 }
             };
             for(const type of ["touchstart","touchend","click"])document.addEventListener(type,e=>record(e).catch(fail),
