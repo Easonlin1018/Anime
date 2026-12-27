@@ -128,6 +128,10 @@ test("an installed reader reopens offline, keeps links clean on denial and suppo
 test("public updates handle malformed fragments, keyboard navigation and entries sharing a version",async({page,baseURL})=>{
     await page.goto("/Anime/updates/index.html#%3Cinvalid%3E");
     await expect(page.locator(".count")).toContainText("找不到指定版本");
+    await tap(page.locator(".filter"));
+    await expect(page.locator(".count")).toContainText("含修復的更新");
+    await expect(page).toHaveURL(baseURL+"/Anime/updates/index.html");
+    await tap(page.locator(".filter"));
     await page.getByRole("searchbox").fill("v38");
     await expect(page.locator("details:visible")).toHaveCount(2);
     await expect(page.locator("#v38-login .added")).toBeVisible();

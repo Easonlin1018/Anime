@@ -548,7 +548,12 @@ function initNotes(root, close) {
     }
     find(".tools").hidden = false;
     search.addEventListener("input",()=>{ clearSelection(); show(); });
-    filter.addEventListener("click",()=>{ limit = pageSize; fixed = !fixed; show(); });
+    filter.addEventListener("click",()=>{
+        if (unavailable) clearSelection();
+        limit = pageSize;
+        fixed = !fixed;
+        show();
+    });
     reset.addEventListener("click",()=>{
         clearSelection();
         search.value = "";

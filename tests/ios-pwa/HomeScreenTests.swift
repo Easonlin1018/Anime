@@ -286,10 +286,13 @@ final class HomeScreenTests: XCTestCase {
         let entry = web.links["更新紀錄"].firstMatch
         _ = try XCTUnwrap(entry.waitForExistence(timeout: 12) && entry.isHittable ? entry : nil, app.debugDescription)
         entry.tap()
-        let filter = web.buttons["只看修復"].firstMatch
+        // iOS exposes an aria-pressed web control as a switch.
+        let filter = web.switches["只看修復"].firstMatch
         _ = try XCTUnwrap(filter.waitForExistence(timeout: 12) && filter.isHittable ? filter : nil, app.debugDescription)
         attach("09a-offline-updates")
-        try tapLibraryControl("只看修復", in: app, centered: true)
+        filter.tap()
+        let filtered = webLabel(containing: "含修復的更新", in: app)
+        _ = try XCTUnwrap(filtered.waitForExistence(timeout: 12) ? filtered : nil, app.debugDescription)
         let issue = webLabel(containing: "書價", in: app)
         _ = try XCTUnwrap(issue.waitForExistence(timeout: 12) ? issue : nil, app.debugDescription)
         attach("09b-offline-updates-fixed")
