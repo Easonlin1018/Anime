@@ -2,7 +2,7 @@
 
 ## v48 年度回顧 · 同版自動驗收通過，PR #52 保持草稿
 
-[PR #52](https://github.com/Easonlin1018/Anime/pull/52) 在 `feat/annual-story-v48`，基於 [PR #51](https://github.com/Easonlin1018/Anime/pull/51) 的 [`56536408beff75f4e231adb201f787120430e451`](https://github.com/Easonlin1018/Anime/commit/56536408beff75f4e231adb201f787120430e451)。年度回顧產品 [`ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae`](https://github.com/Easonlin1018/Anime/commit/ab2fef4063a7e67afa925cee1ae6e654c2a5c6ae)，發行目錄 `b502d86db23040e00dff9c67e4a4a43fa9bb99e9`。正式站維持 v46。兩件 PR 保持草稿，#45 保持獨立。
+[PR #52](https://github.com/Easonlin1018/Anime/pull/52) 在 `feat/annual-story-v48`，基於 [PR #51](https://github.com/Easonlin1018/Anime/pull/51) 的 [`56536408beff75f4e231adb201f787120430e451`](https://github.com/Easonlin1018/Anime/commit/56536408beff75f4e231adb201f787120430e451)。年度回顧產品 [`eb55344734e05f4af8c15bf2c31a3181c2727bab`](https://github.com/Easonlin1018/Anime/commit/eb55344734e05f4af8c15bf2c31a3181c2727bab)，發行目錄 `4bbd689ff874fb2641b634808c13eb33a5846777`。正式站維持 v46。兩件 PR 保持草稿，#45 保持獨立。
 
 - 從「我的書房 → 足跡」選年份播放，統計也有入口。點兩側、左右滑或用方向鍵翻頁，長按暫停。畫面太長、開啟減少動態效果或切去別頁會停下。作品明細及徽章可另外展開。
 - 直接採用既有歷史。標準時區為台北，有紀錄的年份依資料顯示 3 至 7 頁。無須重新匯入。校正進度不產生回顧，輕小說目前僅顯示累計。沒有歷史的年份提供前往動畫及漫畫的入口。
@@ -20,7 +20,7 @@
 
 列片名時要求本機編號唯一、媒體類別正確，漫畫另須對上所屬作品。有建立或重設時間可供比對時，早於該時間的歷史只保留總量。已刪除、找不到或歸屬不清的作品也不猜測名稱。早年 ISO 日期可用。負數數值時間戳仍沿用舊版限制。未更改 v11 核心、本機或同步結構。
 
-### 同一工作階段的獨立檢查
+### 年度回顧的獨立檢查（ab2fef4）
 
 | 角色與工作階段 | 驗證結果 |
 | --- | --- |
@@ -36,7 +36,32 @@
 4. 首輪 WebKit 曾等不到 v46 準備完新書房。隔離重測 3/3，第二版及候選的完整 WebKit 各 57/57。另從 v46、v47 各升級到候選一次，斷網重開、直接播放 4 集與 1 話 1 冊、產生海報，含手動分組、拆組、書籤及兩種歷史的儲存內容保持一致。早期 Firefox 離線重開受測試攔截影響，移除攔截後仍以瀏覽器離線模式重開。具名圖先保留 3:4 版面再捲到預覽，舊控制也能在小手機同屏看到圖及操作。
 主畫面 [首次證據](https://github.com/Easonlin1018/Anime/actions/runs/52049646656/artifacts/17952306715) 顯示第一次 /Anime/ 入口在 03:30:13.793 UTC 才成功回應，約半秒後 XCTest 等待標題逾時。當下仍在載入，19 份發行資源隨後才回傳。未進入安裝。[僅重跑失敗的候選](https://github.com/Easonlin1018/Anime/actions/runs/52049646656/attempts/2)，同一產品與驗收程式碼，未改逾時、安裝或離線條件。第二輪列舉模擬器曾逾時一次，既有選機流程恢復並在 iPhone 17、iOS 26.2、Xcode 26.3 完成驗證。
 
-### 同版驗收
+### 最新產品的驗收與同步修正
+
+1. [`eb55344734e05f4af8c15bf2c31a3181c2727bab`](https://github.com/Easonlin1018/Anime/commit/eb55344734e05f4af8c15bf2c31a3181c2727bab) 只調整書房背景核對排程、資源雜湊及測試。年度回顧、歷史、海報、樣式、同步合併規則和 SQL 一致。前版 [交接複跑](https://github.com/Easonlin1018/Anime/actions/runs/52052868879/artifacts/17954475682) 有 743/744 通過，其中年度回顧 28/28。首次同步後回書房，若舊核對恰好在編輯儲存時結束，會取消後續同步。本機書價已變更，遠端 15 秒後仍在第 1 版。重跑中的舊檢查由新提交取代。
+2. 最新版將排程需求保留到最後一次有效讀取，仍須通過啟用狀態、網路、畫面可見性、帳號和衝突防護。用 `npx playwright test library-cloud.spec.cjs --grep "earlier book check|Offline bookmark survives"` 固定兩次操作的先後順序，並測試另一裝置離線修改書籤。Firefox、WebKit 原本都重現，修後四個設定都自動送出 290.50 元且保留第 49 頁。第二項重開另一個瀏覽器，合併第 33 頁和筆記，沒有重複寫入。
+3. 前版的主畫面 [首次測試](https://github.com/Easonlin1018/Anime/actions/runs/52052868858/artifacts/17953462917) 已完成離線回顧，第二個 Safari 測試來源未載入發行資源便下載逾時。[相同產品重跑](https://github.com/Easonlin1018/Anime/actions/runs/52052868858/artifacts/17953489087) 成功。以下改用新產品的獨立驗收結果。
+
+| 同一工作階段的增量複驗 | 結果 |
+| --- | --- |
+| Sentinel | 原版兩種瀏覽器都能重現，新版兩種都通過。定向 12/12，另有 6/6 獨立案例。連改價格和書籤僅上傳一次。暫停不傳，恢復後才送，切換帳號不互寫。 |
+| Scout | 手機 320／390 px 從統計到 2025 海報，下載及返回原年，毋須捲動。未設定同步說明清楚，17 部動畫及漫畫的進度、筆記與歷史不變。 |
+| Palette | 320 px 同步中及完成後均能使用海報按鍵，未跳頁。320 與 390 px 實際下載 1080×1920 PNG。沿用前版的樣式量測。 |
+
+- [Node 與隔離站套件](https://github.com/Easonlin1018/Anime/actions/runs/52056337702/artifacts/17955025650) 858/858。以 Git 原文重建 300 條路徑，整包 SHA-256 `0da05f070a30549b44ba9dc3956b12f28efdb6fe71793bb24b770c2d5d1e4e11`。核對全部 23 份執行資源。
+- [瀏覽器](https://github.com/Easonlin1018/Anime/actions/runs/52056337702/artifacts/17955816565) 748/748，各 187 項，沒有跳過和重試。書房 240 項，含年度回顧 28 與書房同步 28。Edge 升級 58/58，另核對容量、圖片與設定備份。
+- 本機 Windows 的 Node 858/858、書房同步與回顧 56/56、WebKit 升級 57/57。另從 v46 與 v47 自動升級，斷網重開可直接播放 4 集、1 話、1 冊並產生海報。書房及主收藏維持原內容。從統計進入，完整七頁在 54 秒到海報後停留，無自動分享。
+- [iPhone 17 模擬器 Safari](https://github.com/Easonlin1018/Anime/actions/runs/52056337785/artifacts/17957191370) 13/13。iOS 26.2 線上與離線年度及頁序一致。400 部作品、4,000 筆歷史、3 個還原點，不影響收藏和進度。
+- [同版 iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/52056337624/artifacts/17957491443) 測試安裝、獨立模式、停站離線重開、年度回顧、海報、備份、回主站及隔離的登入操作。保留原本七集進度。實體 iPhone、真人雙端、VoiceOver 和實際分享目的地尚未驗收。
+
+### 模擬器中斷與重跑
+
+- [Safari 第一輪](https://github.com/Easonlin1018/Anime/actions/runs/52056337785/artifacts/17955281723) 線上及離線回顧通過，首次同步取消流程的原生測試點了「資料管理」後未切頁。當次未留下逐事件收據。[第二輪](https://github.com/Easonlin1018/Anime/actions/runs/52056337785/artifacts/17955528102) 在 Apple WebDriver 連線逾時，未進網站。[另一台 Mac](https://github.com/Easonlin1018/Anime/actions/runs/52059286091/artifacts/17956082375) 在外觀頁的系統截圖與 WebDriver 截圖都逾時。維持完整檢查，在原工作流程重跑候選。
+- [主畫面第一輪](https://github.com/Easonlin1018/Anime/actions/runs/52056337624/job/160958917521) 因 GitHub 缺少可用主機，沒有執行任何測試步驟。[換機](https://github.com/Easonlin1018/Anime/actions/runs/52058040572/artifacts/17955980548) 成功安裝並驗證首窗。原生點按「資料管理」後只收到按下及取消，沒有放開和點擊。這輪沒有進入離線測試。[原流程第二輪](https://github.com/Easonlin1018/Anime/actions/runs/52056337624/artifacts/17956122421) 在安裝面板關閉時與 XCTest 輔助行程失去連線，未能進入獨立模式的驗證。
+- iOS 驗收工作階段 `01a24a60-e1bb-71b0-a872-4cd4be398902` 複核。主畫面未收到完整點擊，Safari 第一次失敗的原因仍不確定。兩者沒有改成補點或跳過。以本機 WebKit 另測 320、390 和 402 px，皆能從資料管理進入同步並取消，不綁定、不修改資料。本機結果另計。
+- 原工作流程各自只重跑失敗候選，均在第三輪通過。Safari 5 次原生按鍵都記錄了可信按下、放開及點擊。主畫面點「資料管理」一次就切頁，首窗與離線重開均未另開重試視窗。
+
+### 前一版 `ab2fef4` 的驗收紀錄
 
 - [Node 和隔離站套件](https://github.com/Easonlin1018/Anime/actions/runs/52049646603/artifacts/17951778182) 858/858。以 Git 內容重建 300 條路徑，整包 SHA-256 `cc72b7a441ff6703174e107251363103d48324163d2d708a61d81d6349278497`。主站、書房、離線程式、圖示與 19 個發行資源共 23 份逐一比對。
 - 本機 Windows WebKit 27.2 升級 57/57。四個瀏覽器設定的年度回顧 28/28。320 至 1280 px、橫向及大字共 64 個版面紀錄。從統計進入讓七頁自動播完，54 秒抵達海報並停留，無自動下載或分享，關閉後可返回統計。Chromium 觸控實測長按放開續播、左右滑和長頁停留後垂直捲動，沒有誤翻。
