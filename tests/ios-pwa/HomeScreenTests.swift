@@ -175,6 +175,7 @@ final class HomeScreenTests: XCTestCase {
             try verifyLibraryRoom(in: offline)
             print("ANIME_QA_LIBRARY_OFFLINE \(homeScreenExpectedRelease)")
             attach("09-offline-library")
+            if releaseNumber >= 49 { try verifyUpdatesOffline(in: offline) }
             if releaseNumber >= 48 { try verifyYearOffline(in: offline) }
             try tapLibraryControl("備份", in: offline, centered: true)
             try verifyLibraryGesture("backup", in: offline)
@@ -277,6 +278,25 @@ final class HomeScreenTests: XCTestCase {
                 .firstMatch.waitForExistence(timeout: 10))
             print("ANIME_QA_LIBRARY_DIRECTORY_RETURN")
         }
+    }
+
+    @MainActor
+    private func verifyUpdatesOffline(in app: XCUIApplication) throws {
+        let web = app.webViews.firstMatch
+        let entry = web.links["更新紀錄"].firstMatch
+        _ = try XCTUnwrap(entry.waitForExistence(timeout: 12) && entry.isHittable ? entry : nil, app.debugDescription)
+        entry.tap()
+        let filter = web.buttons["只看修復"].firstMatch
+        _ = try XCTUnwrap(filter.waitForExistence(timeout: 12) && filter.isHittable ? filter : nil, app.debugDescription)
+        attach("09a-offline-updates")
+        try tapLibraryControl("只看修復", in: app, centered: true)
+        let issue = webLabel(containing: "書價", in: app)
+        _ = try XCTUnwrap(issue.waitForExistence(timeout: 12) ? issue : nil, app.debugDescription)
+        attach("09b-offline-updates-fixed")
+        try tapLibraryControl("關閉更新紀錄", in: app, centered: true)
+        XCTAssertTrue(filter.waitForNonExistence(timeout: 10))
+        try verifyLibraryRoute("/Anime/library/", in: app)
+        print("ANIME_QA_RELEASE_NOTES_OFFLINE")
     }
 
     @MainActor

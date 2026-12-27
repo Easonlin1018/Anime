@@ -76,7 +76,7 @@ test("the chosen annual story plays offline with real rankings, a preview, guard
     // so Firefox can let its real service worker handle an offline launch.
     await context.unrouteAll({behavior:"wait"});
     await page.reload({waitUntil:"domcontentloaded"});
-    await appReady(page,"series-storage-integration-48");
+    await appReady(page,"series-storage-integration-49");
     expect(await page.evaluate(()=>navigator.onLine)).toBe(false);
     await page.locator("#integration-preview-banner").evaluate(el=>el.hidden=true);
     await page.locator(".lib-directory,.at-year-cover").first().waitFor({state:"visible"});

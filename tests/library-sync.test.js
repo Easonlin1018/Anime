@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const {test} = require("node:test");
-const Sync = require("../releases/series-storage-integration-48/library-sync.js");
+const Sync = require("../releases/series-storage-integration-49/library-sync.js");
 
 const sample = {id:"fiction-local-copy",key:"",title:"同名收藏",region:"TW",edition:"一般版",volume:2};
 const copy = (changes = {}) => ({...sample,format:"paper",isbn:"9786264453592",cents:25000,purchasedOn:"2026-04-07",...changes});

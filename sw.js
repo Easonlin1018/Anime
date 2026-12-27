@@ -1,5 +1,5 @@
-const SHELL_RELEASE = "series-storage-integration-48";
-const CACHE_VERSION = "anime-tracker-v11-series-storage-integration-48";
+const SHELL_RELEASE = "series-storage-integration-49";
+const CACHE_VERSION = "anime-tracker-v11-series-storage-integration-49";
 const SHELL_CACHE_PREFIX = `${CACHE_VERSION}-shell-`;
 const LEGACY_CACHE = "anime-tracker-v11-currently-watching-1";
 const DATA_CACHE = "anime-tracker-runtime-v1";
@@ -14,11 +14,11 @@ const READY_URL = releaseUrl(".shell-ready");
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
     "vendor/supabase-2.120.1.js": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246",
-    "index.html": "fd6abd3ec11ecccc6f4038fefb1679c4c55900e1acbc5070e1326e350deee20c",
+    "index.html": "6b428227b242c4864350460a4abd6dfa6fad56c01008d16b86ce219417222e27",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "1d35ee0f0c37e687610202b92418a86b5e31fea49a9e00a748f67f2d104509ce",
-    "v11-ui.js": "6c6d7d1ae8a4a2243318b9b4db3f4fb1095a7714c64ecf2a1c5cbb568fa9f189",
-    "v11-styles.css": "e9fbb039d1a8140a8b6e6b3c6e1ee59e4c0d793394106e75eb0104e2a0cc5cef",
+    "v11-ui.js": "13d05ad57de545662b354ccdb0594f7146b387f35a1a936f5dc0d4538b16b0ec",
+    "v11-styles.css": "64f4dfec490ca736761e839093ab737bc1245aeae43fbddf2556c0a91bea9d41",
     "cross-media.js": "5366e91377ac972820824b5bb4fa5cf2f8b3421ae5bb6a33d79e0d33e93e4404",
     "spotify-themes.js": "02da871d9455209d732e66714f9c3509b12e10e793ae1a243993c5df51e2ea10",
     "library-core.js": "ecebbae5d0554b6ba7e4b449b9f30d27bc2b34805b35a7ae684ba29f5bbe3c4c",
@@ -31,7 +31,8 @@ const SHELL_HASHES = {
     "library-story.js": "7f3ea321ea3b5239c0b8287167dc16bef80fcee0ba27a3c3c68ecde5a015efd9",
     "library-reader.js": "28b3d9ab20dc744ddf89df031b58da2256669a9b7a1f226bbbf5c8756b53ff60",
     "library-explore.js": "87490c14e76375821935dcb8777fdf3c53862e0c4bc70712a92aebe652b8f295",
-    "library-studio.js": "916209e715ceeb786c63a0b55ceb37671b5eea1ad94df5987cbbb004c9cf6a81"
+    "release-notes.js": "db45402ad51720e82782e2e0cb71bdc556774d08afe878f431f5be865eeae73d",
+    "library-studio.js": "7a1a72cb8ec1acb7b00e3128f189a99c799d7dbf4678486868d6a9d1c5899820"
 };
 
 const shellFiles = Object.keys(SHELL_HASHES);
@@ -302,6 +303,19 @@ self.addEventListener("fetch", event => {
     const url = new URL(event.request.url);
     if (url.origin !== APP_SCOPE.origin || !url.pathname.startsWith(APP_SCOPE.pathname)) return;
     const navigation = event.request.mode === "navigate";
+    // Online readers should receive newly published notes even when an older
+    // tab still controls the app. Offline, reuse the verified bundled reader.
+    if (navigation && ["updates","updates/","updates/index.html"].some(path =>
+        url.pathname === new URL(appUrl(path)).pathname)) {
+        event.respondWith(fetch(event.request).catch(() => new Response(
+            '<!doctype html><html lang="zh-Hant"><meta charset="utf-8">' +
+            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+            '<title>更新紀錄 · Anime Tracker</title><body><p>離線更新紀錄無法開啟，請連線後再試。</p>' +
+            '<script data-offline-updates src="' + releaseUrl("release-notes.js") + '"></script></body></html>',
+            {headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer"}}
+        )));
+        return;
+    }
     if (navigation && HTML_PATHS.has(url.pathname)) {
         event.respondWith(serveRelease("index.html"));
         return;

@@ -9,7 +9,7 @@ const { buildAuditFrame } = require("./category-audit-renderer.cjs");
 const { readCategoryAuditDom } = require("./category-audit-dom.cjs");
 
 const repo = path.resolve(__dirname, "../..");
-const currentRelease = "series-storage-integration-48";
+const currentRelease = "series-storage-integration-49";
 const workAuditBaseline = "series-storage-integration-5";
 const previousReleases = ["series-storage-integration-45","series-storage-integration-44","series-storage-integration-43","series-storage-integration-42","series-storage-integration-41","series-storage-integration-39","series-storage-integration-38","series-storage-integration-37","series-storage-integration-35","series-storage-integration-34","series-storage-integration-30","series-storage-integration-23","series-storage-integration-22","series-storage-integration-21","series-storage-integration-20","series-storage-integration-19","series-storage-integration-18","series-storage-integration-17","series-storage-integration-16","series-storage-integration-15","series-storage-integration-14","series-storage-integration-13","series-storage-integration-12","series-storage-integration-11","series-storage-integration-10","series-storage-integration-9","series-storage-integration-8","series-storage-integration-7","series-storage-integration-6",workAuditBaseline,"series-storage-integration-4","series-storage-integration-3","series-storage-integration-2","series-storage-integration-1"];
 const base = "/Anime/";
@@ -47,7 +47,7 @@ function buildPreview() {
         for (const previous of previousReleases) {
             const previousFile = `releases/${previous}/${file}`;
             // Book tools first shipped with the v44 candidate. The local sign-in client arrived in v45.
-            if ((file.startsWith("library-") || file.startsWith("vendor/supabase-")) && !existsSync(path.join(repo,previousFile))) continue;
+            if ((file === "release-notes.js" || file.startsWith("library-") || file.startsWith("vendor/supabase-")) && !existsSync(path.join(repo,previousFile))) continue;
             add(base + previousFile,read(previousFile));
         }
     }
@@ -55,6 +55,8 @@ function buildPreview() {
     add(base + "index.html", files[base].body);
     add(base + "library/",read("library/index.html"));
     add(base + "library/index.html",files[base + "library/"].body);
+    add(base + "updates/",read("updates/index.html"));
+    add(base + "updates/index.html",files[base + "updates/"].body);
     add(base + "sw.js",worker);
     add(base + "icons/app-icon.svg",read("icons/app-icon.svg"));
     const integrity = Object.fromEntries(Object.entries(hashes).filter(([file]) => file.endsWith(".js"))
@@ -127,7 +129,7 @@ function respond(preview, method, url) {
     const workerRelease = url.search.match(/^\?v=(series-storage-integration-[1-9]\d*)$/u)?.[1];
     const supportedWorkerVersion = workerRelease && Object.hasOwn(preview.files, "/Anime/releases/" + workerRelease + "/index.html");
     if (url.search && !(workerRequest && supportedWorkerVersion)) return {status:404,headers,body:null};
-    if (url.pathname === "/Anime" || url.pathname === "/Anime/library") return {status:308,headers:{...headers,Location:url.pathname+"/"},body:null};
+    if (url.pathname === "/Anime" || url.pathname === "/Anime/library" || url.pathname === "/Anime/updates") return {status:308,headers:{...headers,Location:url.pathname+"/"},body:null};
     const asset = Object.hasOwn(preview.files,url.pathname) ? preview.files[url.pathname] : null;
     if (!asset) return {status:404,headers,body:null};
     headers["Content-Type"] = asset.type;

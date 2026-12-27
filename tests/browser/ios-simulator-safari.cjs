@@ -1044,6 +1044,41 @@ async function returnFromStudio(safari) {
     `,appPath),15_000);
 }
 
+async function verifyUpdateReader(safari,releaseNumber,fromLibrary) {
+    const source = fromLibrary ? "#library-studio .lib-context" : ".app-brand";
+    const reader = 'document.querySelector(".updates-dialog[open] > div")?.shadowRoot';
+    const from = await safari.js("return location.href;");
+    await safari.domClick(source+" [data-open-updates]","read the release log from the visible header",true);
+    const latest = await safari.js(`
+        const root=${reader};
+        const filter=root.querySelector(".filter");
+        const rect=filter.getBoundingClientRect();
+        const first=root.querySelector(".entry[open]").id;
+        if (rect.height<44 || root.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)!==filter)
+            throw Error("Release filter is not tappable");
+        filter.click();
+        return first;
+    `);
+    assert.equal(latest,"v"+releaseNumber);
+    const issue = await safari.js(`
+        const root=${reader};
+        const input=root.querySelector('input[type="search"]');
+        input.value="v48";
+        input.dispatchEvent(new Event("input",{bubbles:true}));
+        const result=root.querySelector(".entry[open]");
+        return {version:result.id, priceFix:result.querySelector(".fixed").textContent.includes("書價"),
+            onlyFixes:!result.querySelector(".added").getClientRects().length,
+            hasLink:result.querySelector(".copy").getBoundingClientRect().height>=44,
+            fits:root.host.scrollWidth<=root.host.clientWidth+1};
+    `);
+    assert.deepEqual(issue,{version:"v48",priceFix:true,onlyFixes:true,hasLink:true,fits:true});
+    await screenshot(safari,fromLibrary ? "14b-offline-updates" : "01b-release-notes");
+    await safari.js(`${reader}.querySelector(".close").click();`);
+    await waitFor("release log closes on the original page",()=>safari.js(
+        'return !document.querySelector(".updates-dialog") && !history.state?.animeReleaseNotes && location.href===arguments[0];',from));
+    return {latest, ...issue,returned:true};
+}
+
 async function verifyAnnualStory(safari,label) {
     const before=await storage(safari);
     const story="dialog.at-year-player[open]";
@@ -1211,7 +1246,9 @@ async function acceptLocal(safari, preview, server) {
         assert.ok(view.width <= 440, JSON.stringify(view));
         assert.ok(view.scrollWidth <= view.width + 1, JSON.stringify(view));
         await screenshot(safari,"01-first-launch");
+        const updates = releaseNumber >= 49 ? await verifyUpdateReader(safari,releaseNumber,false) : null;
         return { ...view, cache:verified.cacheVersion, verifiedFiles:verified.assets.length,
+            ...(updates ? {updates} : {}),
             ...(server.productionEntry ? { productionEntry:server.productionEntry } : {}) };
     });
 
@@ -1358,7 +1395,7 @@ async function acceptLocal(safari, preview, server) {
             ...(checkNovelPublication ? { publishedVolumes:7,currentVolume:0,totalVolumes:null } : {})};
     });
 
-    let studioBaseline, annualOnline, annualOffline;
+    let studioBaseline, annualOnline, annualOffline, updatesOffline;
     if (checkStudio) await check("My Library verifies sequel and publication and saves Want to Watch",async () => {
         studioBaseline = await studioCollection(safari);
         await waitFor("automatic source check before opening My Library",()=>safari.js(`
@@ -1442,6 +1479,7 @@ async function acceptLocal(safari, preview, server) {
                 await appReady(safari,origin,revision,release,libraryPath);
             }
             await verifyStudioReopen(safari,studioBaseline,updated,checkLibraryRoute);
+            if (releaseNumber >= 49) updatesOffline=await verifyUpdateReader(safari,releaseNumber,true);
             if (releaseNumber>=48) {
                 await safari.domClick(studioTab("reader"),"open the yearly review after offline relaunch",true);
                 annualOffline=await verifyAnnualStory(safari,"offline");
@@ -1459,6 +1497,7 @@ async function acceptLocal(safari, preview, server) {
             ...(checkNovelPublication ? { novelPublishedVolumesRetained:true } : {}),
             ...(checkStudio ? { librarySequelPublicationAndSavedItemRetained:true, novelCenterEditionAndGuideRetained:true, libraryCollectionUnchanged:true } : {}),
             ...(annualOffline ? {annualOffline} : {}),
+            ...(updatesOffline ? {updatesOffline} : {}),
             ...(checkLibraryRoute ? { directLibraryPath:libraryPath, libraryReturnedToMainWhileOffline:true } : {}) };
     });
     if (releaseNumber >= 45) {

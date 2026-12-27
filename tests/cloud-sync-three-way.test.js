@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const V = require("../releases/series-storage-integration-48/v11-core.js");
+const V = require("../releases/series-storage-integration-49/v11-core.js");
 
 const seedTime = "2026-12-01T00:00:00.000Z";
 const firstEdit = "2026-12-01T00:01:00.000Z";

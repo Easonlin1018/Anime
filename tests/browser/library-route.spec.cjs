@@ -3,7 +3,7 @@
 const {test,expect}=require("@playwright/test");
 const {appReady}=require("./series-category-audit.cjs");
 const V=require(require("../release-path.cjs")("v11-core.js"));
-const release="series-storage-integration-48";
+const release="series-storage-integration-49";
 const at="2026-12-01T00:00:00Z";
 const keySet=[V.STORAGE_KEY,V.WORKS_KEY,V.HISTORY_KEY,V.MANGA_HISTORY_KEY];
 const stored=page=>page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),keySet);

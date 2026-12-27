@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, "..");
 const workerPath = path.join(root, "sw.js");
 const worker = fs.readFileSync(workerPath, "utf8").replace(/\r\n/g, "\n");
 const release = worker.match(/^const SHELL_RELEASE = "([a-z0-9-]+)";/m)[1];
+require("./release-notes.cjs").build(root, release, process.argv.includes("--check"));
 const hashBlock = /^const SHELL_HASHES = (\{[\s\S]*?^\});/m;
 const files = Object.keys(JSON.parse(worker.match(hashBlock)[1]));
 const releaseRoot = path.join(root, "releases", release);
