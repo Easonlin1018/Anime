@@ -8,6 +8,13 @@ if (document.currentScript?.hasAttribute("data-offline-updates")) {
 // The app opens the same public reader locally, without navigating away
 // from the active editor. Native modal focus and Escape stay in one document.
 const marker = "animeReleaseNotes";
+// A reload replaces the document and closes its dialog. Other navigation
+// copies history.state, so retire this entry's UI flag before changing pages.
+if (history.state?.[marker]) {
+    const restored = {...history.state};
+    delete restored[marker];
+    try { history.replaceState(restored,""); } catch { /* History is restricted. */ }
+}
 let dialog;
 function openReader(opener, forward) {
     if (dialog) return;

@@ -9,7 +9,16 @@ function initNotes(root, close) {
     const pageSize = 6;
     const local = location.protocol === "file:";
     const site = local ? "https://easonlin1018.github.io" : location.origin;
-    const normalize = text => text.normalize("NFKC").toLowerCase().replace(/\s+/gu,"");
+    const normalize = text => text.normalize("NFKC").toLowerCase().trim();
+    // Index only published text. Button feedback and pasted links never become matches.
+    const records = entries.map(entry=>{
+        const title = entry.querySelector("summary").textContent;
+        const fixes = entry.querySelector(".fixed");
+        const body = [...entry.querySelectorAll(".group,.tip")].map(n=>n.textContent);
+        return {entry, version:entry.querySelector("b").textContent.slice(1),
+            all:normalize([title,...body].join(" ")),
+            fixes:fixes && normalize(title+" "+fixes.textContent)};
+    });
     let limit = pageSize;
     let fixed = false;
     let selected = "";
@@ -46,6 +55,7 @@ function initNotes(root, close) {
                 if (entry.open && !entry.hidden && entry.isConnected) {
                     url.focus();
                     url.select();
+                    url.closest(".sharing").scrollIntoView({block:"nearest",behavior:"instant"});
                 }
             }
         });
@@ -53,19 +63,18 @@ function initNotes(root, close) {
 
     function show(append = false) {
         const term = normalize(search.value);
-        const version = /^v?(\d+)$/u.exec(term)?.[1];
+        const words = term.split(/\s+/u).filter(Boolean);
         let count = 0;
         let firstNew;
-        for (const entry of entries) {
-            const summary = entry.querySelector("summary");
-            const fixes = entry.querySelector(".fixed");
-            const text = fixed ? summary.textContent + (fixes?.textContent || "") :
-                summary.textContent + [...entry.querySelectorAll(".group,.tip")].map(n=>n.textContent).join("");
-            const matches = version ? entry.querySelector("b").textContent === "v"+version : normalize(text).includes(term);
-            const visible = (!selected || entry.id === selected) && (!fixed || fixes) && matches;
+        for (const {entry,version,all,fixes} of records) {
+            const text = fixed ? fixes : all;
+            const visible = (!selected || entry.id === selected) && text && words.every(word=>{
+                const number = /^v?(\d{1,3})$/u.exec(word)?.[1];
+                return number ? version === number : text.includes(word);
+            });
             if (visible) count++;
             const hidden = !visible || count > limit;
-            if (append && !hidden && entry.hidden && !firstNew) firstNew = summary;
+            if (append && !hidden && entry.hidden && !firstNew) firstNew = entry.querySelector('summary');
             entry.hidden = hidden;
             if (!append) {
                 entry.open = !hidden && (count === 1 || fixed || Boolean(term));
@@ -75,8 +84,16 @@ function initNotes(root, close) {
         }
         const active = Boolean(term || fixed || selected || unavailable);
         results.hidden = !active;
-        find(".count").textContent = unavailable ? "找不到指定版本，已顯示全部" : selected ? "正在查看指定版本" :
-            count ? `共 ${count} 則${fixed ? "含修復的" : ""}更新` : "沒有符合條件的更新";
+        const status = find(".count");
+        if (unavailable) status.textContent = "找不到指定版本，已顯示全部";
+        else if (selected) {
+            const item = entries.find(entry => entry.id === selected);
+            const label = item.querySelector("b").textContent + (item.querySelector(".meta span") ? " 補充" : "");
+            status.textContent = !count ? label+" 未列修復" : fixed ? label+" 的修復" : "正在查看 "+label;
+        } else if (!count) {
+            status.textContent = fixed ? "沒有符合的修復，試試關閉「只看修復」" : "沒有符合條件的更新";
+        } else status.textContent = "共 "+count+" 則"+(fixed ? "含修復的" : "")+"更新";
+        search.placeholder = selected ? "搜尋所有版本" : "搜尋功能或版本";
         filter.setAttribute("aria-pressed",String(fixed));
         find(".index").classList.toggle("fixes-only",fixed);
         more.parentNode.hidden = count <= limit;
@@ -104,7 +121,7 @@ function initNotes(root, close) {
     }
     find(".tools").hidden = false;
     search.addEventListener("input",()=>{ clearSelection(); show(); });
-    filter.addEventListener("click",()=>{ clearSelection(); fixed = !fixed; show(); });
+    filter.addEventListener("click",()=>{ limit = pageSize; fixed = !fixed; show(); });
     reset.addEventListener("click",()=>{
         clearSelection();
         search.value = "";

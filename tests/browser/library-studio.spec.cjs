@@ -869,7 +869,7 @@ test("Back and the visible return control keep an expanded update or collection 
     const before=await stored(page);
     const reachable=el=>{
         const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
-        return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(x,y));
+        return r.top>=0&&r.bottom<=innerHeight&&el.contains(el.getRootNode().elementFromPoint(x,y));
     };
     // Locator clicks can scroll a sticky element back towards its static position.
     // Hit the center actually visible to the user, before any automatic scrolling.
@@ -893,6 +893,17 @@ test("Back and the visible return control keep an expanded update or collection 
         await hub(page,feed?"more-feed":"more-items").click();
         await expect(cards).toHaveCount(17);
         const name=await chosen.locator("h4").innerText();
+        // A nested overlay and browser Back must not restore just the first ten rows.
+        await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+        await tapVisible(studio(page).locator("[data-open-updates]"));
+        const journal=page.getByRole("dialog",{name:"更新紀錄"});
+        await expect(journal).toBeVisible();
+        if(feed) await tapVisible(journal.locator(".close"));
+        else await page.goBack();
+        await expect.poll(()=>page.evaluate(()=>!history.state?.animeReleaseNotes)).toBe(true);
+        await expect(journal).toHaveCount(0);
+        expect(await cards.count()).toBe(17);
+        await expect(chosen.locator("h4")).toHaveText(name);
         await open.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
         await expect.poll(()=>open.evaluate(reachable)).toBe(true);
         const y=await page.evaluate(()=>scrollY);

@@ -102,6 +102,9 @@ h1 { margin:2px 0 0; font-size:clamp(23px,4vw,30px); font-weight:800; letter-spa
     scroll-margin-top:calc(100px + env(safe-area-inset-top));
 }
 .entry[open] { border-color:color-mix(in srgb,var(--accent-text) 47%,var(--surface-line)); }
+/* Native fragment scrolling may run after the reader selects an issue.
+   Keep the full toolbar above it, even on short iPhone screens. */
+.entry:target { scroll-margin-top:calc(260px + env(safe-area-inset-top)); }
 summary {
     position:relative; display:block; list-style:none;
     padding:14px calc(var(--side) + 24px) 14px var(--side);

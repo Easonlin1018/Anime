@@ -44,7 +44,7 @@ test("a small phone can open, search, filter, recover and return to an unfinishe
     await search.fill("主題曲");
     await expect(journal.locator("#v14 .fixed")).toBeVisible();
     await search.fill("不存在的功能 987654");
-    await expect(journal.locator(".count")).toHaveText("沒有符合條件的更新");
+    await expect(journal.locator(".count")).toHaveText("沒有符合的修復，試試關閉「只看修復」");
     await tap(journal.locator(".reset"));
     await expect(journal.locator(".entry:visible")).toHaveCount(6);
     for (let i=6;i<log.length;i+=6) await tap(journal.locator(".more"));
@@ -148,4 +148,65 @@ test("old links and release contents still work without scripts or storage",asyn
         await page.locator("#v12 summary").click();
         await expect(page.locator("#v12 .fixed")).toBeVisible();
     } finally { await page.close(); }
+});
+
+test("reloading an open journal does not leak its Back state into later page changes",async({page})=>{
+    await page.goto("/Anime/");
+    await appReady(page,release);
+    await tap(open(page));
+    await expect(notes(page)).toBeVisible();
+    await page.reload();
+    await appReady(page,release);
+    await tap(page.locator('[data-v11-page="manga"]'));
+    await tap(page.locator('[data-v11-page="data"]'));
+    await page.goBack();
+    await expect(page.locator('[data-v11-page="manga"]')).toHaveAttribute("aria-current","page");
+    expect(await notes(page).count()).toBe(0);
+    expect(await page.evaluate(()=>Boolean(history.state?.animeReleaseNotes))).toBe(false);
+});
+
+test("a linked fix stays scoped while filtering, then combined words can find another version",async({page,baseURL})=>{
+    await page.goto("/Anime/updates/#v45");
+    const toggle = page.locator(".filter");
+    await tap(toggle);
+    expect(await page.locator(".entry:visible").evaluateAll(items=>items.map(el=>el.id))).toEqual(["v45"]);
+    await expect(page.locator("#v45 .fixed")).toBeVisible();
+    await expect(page.locator("#v45 .added")).not.toBeVisible();
+    await expect(page).toHaveURL(baseURL+"/Anime/updates/#v45");
+    const search = page.getByRole("searchbox");
+    await search.fill("Netflix 兩次");
+    await expect(page.locator("#v16 .fixed")).toBeVisible();
+    await expect(page).toHaveURL(baseURL+"/Anime/updates/");
+    await search.fill("播放平台 ｖ１６");
+    await expect(page.locator(".entry:visible")).toHaveCount(1);
+    await expect(page.locator("#v16 .fixed")).toBeVisible();
+    await search.fill("16 書價");
+    await expect(page.locator(".count")).toContainText("沒有符合");
+    await page.goto("/Anime/updates/#v41");
+    await tap(toggle);
+    await expect(page.locator(".count")).toContainText("未列修復");
+    await tap(toggle);
+    await expect(page.locator("#v41 .added")).toBeVisible();
+});
+
+test("320px direct link leaves both tools hittable and denied clipboard text entirely in view",async({page})=>{
+    await page.setViewportSize({width:320,height:568});
+    await page.addInitScript(()=>{
+        Object.defineProperty(navigator,"clipboard",{value:{writeText:async()=>{throw Error("user denied");}}});
+    });
+    await page.goto("/Anime/updates/#v45");
+    await expect(page.locator("#v45 .added")).toBeVisible();
+    const visibleCenter = node=>{
+        const b=node.getBoundingClientRect();
+        return b.top>=0 && b.bottom<=innerHeight+1 && node.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+    };
+    await page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))));
+    for (const selector of [".filter",".find input"]) {
+        expect(await page.locator(selector).evaluate(visibleCenter)).toBe(true);
+    }
+    await tap(page.locator("#v45 .copy"));
+    const url=page.locator("#v45 .url");
+    await expect(url).toBeVisible();
+    await expect.poll(()=>url.evaluate(visibleCenter)).toBe(true);
+    expect(await url.evaluate(el=>el.selectionEnd-el.selectionStart===el.value.length)).toBe(true);
 });

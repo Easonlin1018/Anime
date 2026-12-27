@@ -169,6 +169,11 @@
             history[push ? "pushState" : "replaceState"]({...history.state,libraryView:route},"");
         } catch { /* Restoring scroll still works in restricted browser sessions. */ }
     }
+    function updateListSize(count) {
+        // Returning from a modal reads this same history entry. Keep its
+        // pagination current, without putting the search text into history.
+        if (mode.count !== count) navigateState({count});
+    }
     function readRoute() {
         if (history.state?.animeTrackerNavigation?.page !== "library") return;
         const route = history.state?.libraryView || {tab:"home"};
@@ -952,11 +957,11 @@
         }
         if (action === "books" || action === "explore") return switchPanel(action,{focusKey:key},trigger.dataset.launch ? "launch" : "");
         if (action === "subpage") return switchPanel("works",trigger.dataset.launch ? {works:key,budget:0,pick:""} : {works:key},trigger.dataset.launch ? "launch" : "");
-        if (action === "clear") {mode.kind="all";mode.search="";mode.count=10;draw();pane.querySelector("[data-library-search]")?.focus();return;}
-        if (action === "media") { mode.kind=key;mode.count=10;return draw(); }
+        if (action === "clear") {mode.kind="all";mode.search="";updateListSize(10);draw();pane.querySelector("[data-library-search]")?.focus();return;}
+        if (action === "media") { mode.kind=key;updateListSize(10);return draw(); }
         if (action === "filter") { navigateState({filter:key,count:10});return draw(); }
         if (action === "more-feed" || action === "more-items") {
-            mode.count+=10;
+            updateListSize(mode.count+10);
             return action === "more-feed" ? feedList() : showItems();
         }
         if (action === "budget") { mode.budget=Number(key);mode.pick="";return renderWorks(); }
@@ -1350,7 +1355,7 @@
     section.addEventListener("input",event=>{
         if (!event.target.matches("[data-library-search]")) return;
         mode.search=event.target.value;
-        mode.count=10;
+        updateListSize(10);
         showItems();
     });
     section.addEventListener("change",async event=>{
