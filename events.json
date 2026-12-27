@@ -3,29 +3,50 @@
     "schemaVersion": 7,
     "sourceName": "巴哈姆特 GNN＋Google News＋媒體活動索引",
     "sourceUrl": "https://gnn.gamer.com.tw/rss.xml",
-    "updatedAt": "2026-12-26T05:50:13.839Z",
-    "lastSuccessfulUpdateAt": "2026-12-26T05:50:13.839Z",
-    "fetchStatus": "success",
+    "updatedAt": "2026-12-27T05:41:44.017Z",
+    "lastSuccessfulUpdateAt": "2026-12-27T05:41:44.017Z",
+    "fetchStatus": "partial",
     "fetchedRssCount": 30,
     "fetchedTagItemCount": 210,
-    "fetchedExternalItemCount": 434,
-    "uniqueNewsCount": 635,
-    "articleCandidateCount": 232,
-    "articleFetchSuccessCount": 47,
+    "fetchedExternalItemCount": 9,
+    "uniqueNewsCount": 249,
+    "articleCandidateCount": 62,
+    "articleFetchSuccessCount": 62,
     "articleFetchFailureCount": 0,
-    "matchedEventCount": 37,
-    "newEventCount": 2,
-    "cachedEventCount": 64,
+    "matchedEventCount": 24,
+    "newEventCount": 5,
+    "cachedEventCount": 73,
     "rateLimitedCount": 0,
-    "archiveCount": 36,
-    "storedEventCount": 90,
+    "archiveCount": 38,
+    "storedEventCount": 94,
     "expiredRemovedCount": 2,
     "recapRemovedCount": 0,
-    "undatedOldRemovedCount": 59,
+    "undatedOldRemovedCount": 0,
     "missingDateRemovedCount": 0,
-    "foreignRemovedCount": 2,
-    "nonActivityRemovedCount": 124,
-    "sourceErrors": [],
+    "foreignRemovedCount": 0,
+    "nonActivityRemovedCount": 34,
+    "sourceErrors": [
+      {
+        "source": "Google News－台灣動漫活動",
+        "error": "HTTP 503 Service Unavailable"
+      },
+      {
+        "source": "Google News－官方主辦單位",
+        "error": "HTTP 503 Service Unavailable"
+      },
+      {
+        "source": "Google News－漫畫博覽會",
+        "error": "HTTP 503 Service Unavailable"
+      },
+      {
+        "source": "Google News－台中國際動漫節",
+        "error": "HTTP 503 Service Unavailable"
+      },
+      {
+        "source": "Google News－展會作品名單",
+        "error": "HTTP 503 Service Unavailable"
+      }
+    ],
     "note": "只保留正在進行、即將開始，或近期發布但日期待確認的台灣實體動漫活動。舊活動、已落幕文章與被相鄰文章污染的摘要會被排除。"
   },
   "events": [
@@ -130,6 +151,195 @@
       }
     },
     {
+      "id": "ext-84f6f88ce585e8af",
+      "title": "《排球少年！！》動畫 10 週年紀念展 責編東律樹來台受訪 暢談作品魅力",
+      "summary": "為紀念以古館春一老師的排球漫畫為原作的《排球少年！！》動畫開播 10 週年，「排球少年！！動畫 10 週年紀念展 IMMERSIVE EXHIBITION」將於明日（25 日）起在松山文創園區展出。配合本次展覽在台舉行，《排球少年！！》漫畫責任編輯東律樹也特地來台參與活動，接受媒體聯訪分享作品魅力所在。 ※ 展覽部分區域禁止拍照攝影。 主辦單位",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=317410",
+      "source": "巴哈姆特 GNN",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=317410"
+      },
+      "discoverySource": "標籤：展覽",
+      "sourceTag": "展覽",
+      "type": "展覽",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-24T08:01:45.000Z",
+      "eventStartDate": "2026-12-25",
+      "eventEndDate": "2027-03-28",
+      "dateConfidence": "high",
+      "dateSource": "2026.12.25-2027.03.28",
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=317410",
+        "text": "日期: 2026.12.25-2027.03.28",
+        "role": "event"
+      },
+      "eventStatus": "ongoing",
+      "venue": "松山文創園區",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "排球少年!!動畫10週年紀念展IMMERSIVE EXHIBITION",
+        "排球少年！！",
+        "排球少年！！垃圾場的決戰",
+        "排少",
+        "劇場版 排球少年！！VS 小巨人",
+        "排球少年！！怪物們的去向",
+        "排球少年！！動畫 10 週年紀念展 IMMERSIVE EXHIBITION",
+        "《 排球少年！！ 》展覽經過長時間的努力與籌備，很高興終於完成大家心願，讓展覽可以首度來台，台北站也是台灣唯一一站，明年也有《 排球少年！！ 》新的電影即將上映，歡迎大家可以先透過展覽回顧動畫十年來的經典與感動！",
+        "角色專區",
+        "平凡的我啊，你還有閒工夫垂頭喪氣嗎。",
+        "敗者",
+        "HAIKYU!!"
+      ],
+      "searchCorpus": "《排球少年！！》動畫 10 週年紀念展 責編東律樹來台受訪 暢談作品魅力\n為紀念以古館春一老師的排球漫畫為原作的《排球少年！！》動畫開播 10 週年，「排球少年！！動畫 10 週年紀念展 IMMERSIVE EXHIBITION」將於明日（25 日）起在松山文創園區展出。配合本次展覽在台舉行，《排球少年！！》漫畫責任編輯東律樹也特地來台參與活動，接受媒體聯訪分享作品魅力所在。 ※ 展覽部分區域禁止拍照攝影。 主辦單位\n排球少年！！\n排球少年！！垃圾場的決戰\n排少\n劇場版 排球少年！！VS 小巨人\n排球少年！！怪物們的去向\n排球少年！！動畫 10 週年紀念展 IMMERSIVE EXHIBITION\n《 排球少年！！ 》展覽經過長時間的努力與籌備，很高興終於完成大家心願，讓展覽可以首度來台，台北站也是台灣唯一一站，明年也有《 排球少年！！ 》新的電影即將上映，歡迎大家可以先透過展覽回顧動畫十年來的經典與感動！\n角色專區\n平凡的我啊，你還有閒工夫垂頭喪氣嗎。\n敗者\nHAIKYU!!\n日期: 2026.12.25-2027.03.28",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-12-25T05:57:00.009Z",
+      "lastSeenAt": "2026-12-27T05:41:44.017Z",
+      "eventAliasIds": [
+        "ext-84f6f88ce585e8af",
+        "gnn-317410"
+      ],
+      "eventSources": [
+        {
+          "id": "ext-84f6f88ce585e8af",
+          "title": "《排球少年!!動畫10週年紀念展IMMERSIVE EXHIBITION》12/25 松菸登場！oneone 現場直擊，角色牆、各校球衣與展覽限定周邊一次看",
+          "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE5KTGpya205aGFrSGxTS1VrVjBCOGlxX2ZZNjdXQTNsVmxEVzZNQzRrbVZSeVhMLWlDSmFUbWpRaWREY2lZb3JRQ2gzRElvWG9mMms4?oc=5",
+          "discoveryUrl": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE5KTGpya205aGFrSGxTS1VrVjBCOGlxX2ZZNjdXQTNsVmxEVzZNQzRrbVZSeVhMLWlDSmFUbWpRaWREY2lZb3JRQ2gzRElvWG9mMms4?oc=5",
+          "source": "oneone宇宙",
+          "discoverySource": "Google News－官方主辦單位",
+          "articleProvider": {
+            "name": "oneone宇宙",
+            "url": "https://universe.oneone.com.tw/"
+          },
+          "publisherVerification": null,
+          "dateEvidence": {
+            "kind": "discovery",
+            "text": "週年紀念展IMMERSIVE EXHIBITION》 12/25 松菸登場",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-25",
+          "eventEndDate": null,
+          "type": "展覽",
+          "locations": [
+            "台北"
+          ],
+          "venue": "松菸",
+          "workTitles": [
+            "排球少年!!動畫10週年紀念展IMMERSIVE EXHIBITION"
+          ],
+          "publishedAt": "2026-12-24T09:02:50.000Z"
+        },
+        {
+          "id": "gnn-317410",
+          "title": "《排球少年！！》動畫 10 週年紀念展 責編東律樹來台受訪 暢談作品魅力",
+          "url": "https://gnn.gamer.com.tw/detail.php?sn=317410",
+          "source": "巴哈姆特 GNN",
+          "discoverySource": "標籤：展覽",
+          "articleProvider": {
+            "name": "巴哈姆特 GNN",
+            "url": "https://gnn.gamer.com.tw/"
+          },
+          "publisherVerification": {
+            "method": "publisher-page",
+            "role": "media",
+            "publisher": "巴哈姆特 GNN",
+            "url": "https://gnn.gamer.com.tw/detail.php?sn=317410"
+          },
+          "dateEvidence": {
+            "kind": "verified",
+            "url": "https://gnn.gamer.com.tw/detail.php?sn=317410",
+            "text": "日期: 2026.12.25-2027.03.28",
+            "role": "event"
+          },
+          "eventStartDate": "2026-12-25",
+          "eventEndDate": "2027-03-28",
+          "type": "展覽",
+          "locations": [
+            "台北"
+          ],
+          "venue": "松山文創園區",
+          "workTitles": [
+            "排球少年！！",
+            "排球少年！！垃圾場的決戰",
+            "排少",
+            "劇場版 排球少年！！VS 小巨人",
+            "排球少年！！怪物們的去向",
+            "排球少年！！動畫 10 週年紀念展 IMMERSIVE EXHIBITION",
+            "《 排球少年！！ 》展覽經過長時間的努力與籌備，很高興終於完成大家心願，讓展覽可以首度來台，台北站也是台灣唯一一站，明年也有《 排球少年！！ 》新的電影即將上映，歡迎大家可以先透過展覽回顧動畫十年來的經典與感動！",
+            "角色專區",
+            "平凡的我啊，你還有閒工夫垂頭喪氣嗎。",
+            "敗者",
+            "HAIKYU!!"
+          ],
+          "publishedAt": "2026-12-24T08:01:45.000Z"
+        }
+      ],
+      "alternateSourceUrls": [
+        "https://news.google.com/rss/articles/CBMiU0FVX3lxTE5KTGpya205aGFrSGxTS1VrVjBCOGlxX2ZZNjdXQTNsVmxEVzZNQzRrbVZSeVhMLWlDSmFUbWpRaWREY2lZb3JRQ2gzRElvWG9mMms4?oc=5"
+      ]
+    },
+    {
+      "id": "gnn-317420",
+      "title": "「劇場版《鏈鋸人 蕾潔篇》PLAZA」明日起正式於西門開幕 搶先一覽現場樣貌",
+      "summary": "由傑仕登主辦，將在 12 月 25 日於台北西門地下市舉辦的「劇場版《鏈鋸人 蕾潔篇》PLAZA」，於今（24）日舉辦了媒體預覽會，帶領大家搶先一覽現場的樣貌。 「劇場版《鏈鋸人 蕾潔篇》PLAZA」以活動專屬的全新視覺及插畫為概念，從壓克力立牌、徽章，到貼紙、海報等多種周邊商品，帶來具有設計感的《鏈鋸人》。此次快閃店以劇場版《",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=317420",
+      "source": "巴哈姆特 GNN",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=317420"
+      },
+      "discoverySource": "標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-24T08:33:30.000Z",
+      "eventStartDate": "2026-12-25",
+      "eventEndDate": "2027-01-08",
+      "dateConfidence": "high",
+      "dateSource": "2026 年12 月 25 日(五)~ 2027 年1 月 8 日",
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=317420",
+        "text": "活動時間: 2026 年12 月 25 日(五)~ 2027 年1 月 8 日(五)",
+        "role": "event"
+      },
+      "eventStatus": "ongoing",
+      "venue": "",
+      "admissionType": "消費入場",
+      "feeText": "",
+      "workTitles": [
+        "鏈鋸人 蕾潔篇",
+        "鏈鋸人",
+        "由傑仕登主辦，將在 12 月 25 日於台北西門地下市舉辦的「劇場版《 鏈鋸人 蕾潔篇",
+        "劇場版《鏈鋸人 蕾潔篇》PLAZA",
+        "劇場版《 鏈鋸人 蕾潔篇 》PLAZA"
+      ],
+      "searchCorpus": "「劇場版《鏈鋸人 蕾潔篇》PLAZA」明日起正式於西門開幕 搶先一覽現場樣貌\n由傑仕登主辦，將在 12 月 25 日於台北西門地下市舉辦的「劇場版《鏈鋸人 蕾潔篇》PLAZA」，於今（24）日舉辦了媒體預覽會，帶領大家搶先一覽現場的樣貌。 「劇場版《鏈鋸人 蕾潔篇》PLAZA」以活動專屬的全新視覺及插畫為概念，從壓克力立牌、徽章，到貼紙、海報等多種周邊商品，帶來具有設計感的《鏈鋸人》。此次快閃店以劇場版《\n鏈鋸人 蕾潔篇\n鏈鋸人\n由傑仕登主辦，將在 12 月 25 日於台北西門地下市舉辦的「劇場版《 鏈鋸人 蕾潔篇\n劇場版《鏈鋸人 蕾潔篇》PLAZA\n劇場版《 鏈鋸人 蕾潔篇 》PLAZA\n活動時間: 2026 年12 月 25 日(五)~ 2027 年1 月 8 日(五)",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-12-27T05:41:44.017Z",
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
+    },
+    {
       "id": "gnn-317197",
       "title": "《棕色塵埃 2》3.5 週年冬季快閃店於買動漫台北旗艦店登場 多款紀念周邊今起開放線上預購",
       "summary": "由 NEOWIZ 發行、GAMFS N 開發的冒汗心跳 RPG 手機遊戲《棕色塵埃 2》，為慶祝遊戲上市 3.5 週年，攜手買動漫推出「《棕色塵埃 2》 3.5 週年冬季快閃店」。活動已於 12 月 19 日在買動漫台北旗艦店特展空間開幕，並將持續至 2027 年 1 月 3 日，邀請玩家一同感受充滿角色魅力的冬季慶典。 開幕首兩日採 KKTIX 預約制入場，自今（21）日起正式開放",
@@ -181,7 +391,7 @@
       "searchCorpus": "《棕色塵埃 2》3.5 週年冬季快閃店於買動漫台北旗艦店登場 多款紀念周邊今起開放線上預購\n由 NEOWIZ 發行、GAMFS N 開發的冒汗心跳 RPG 手機遊戲《棕色塵埃 2》，為慶祝遊戲上市 3.5 週年，攜手買動漫推出「《棕色塵埃 2》 3.5 週年冬季快閃店」。活動已於 12 月 19 日在買動漫台北旗艦店特展空間開幕，並將持續至 2027 年 1 月 3 日，邀請玩家一同感受充滿角色魅力的冬季慶典。 開幕首兩日採 KKTIX 預約制入場，自今（21）日起正式開放\n棕色塵埃 2\n《棕色塵埃 2》 3.5 週年冬季\n《 棕色塵埃 2 》 3.5 週年冬季\n悠絲緹亞 純白禮盒\n壓克力燈箱_威廉明娜的禮物\n真實約會壓克力板_斐傑\nBoobruta\n純白聖誕 神聖悠絲緹亞\n活動期間: 2026 年 12 月 19 日(六)至 2027 年 1 月 3 日(日)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-22T06:41:53.862Z",
-      "lastSeenAt": "2026-12-22T06:41:53.862Z"
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "ext-587b194a543db278",
@@ -504,7 +714,7 @@
       "searchCorpus": "《真珠美人魚》快閃店 12/18 華山免費入場 巨型粉紅貝殼、變身服裝、經典名場面重現\n回歸線娛樂與優視傳播宣布，將於 2026 年 12 月 18 日至 2027 年 4 月 6 日，在華山 1914 文化創意產業園區中 5B 鍋爐室舉辦「真珠美人魚 POP-UP SHOP」，免費入場。七位人魚公主主牆、巨型粉紅貝殼、變身服裝展示、動畫名場面藝廊一次到齊，還有多款熱門新品同步登場。 走進海浪拱門，潛入《真珠美人魚》的海洋世界，粉色珍珠的露亞、水色\n真珠美人魚\n真珠美人魚 POP-UP SHOP\n變身的人魚公主\n沉睡的人魚公主\n回歸線娛樂\n回歸系\n活動日期: 2026/12/18(五)~2027/4/6(二)※2/5(五)除夕休館",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-11T15:01:20.358Z",
-      "lastSeenAt": "2026-12-26T05:50:13.839Z",
+      "lastSeenAt": "2026-12-27T05:41:44.017Z",
       "eventAliasIds": [
         "ext-4a2b5352397327d5",
         "ext-ff348e12a990a3ea",
@@ -614,40 +824,40 @@
     },
     {
       "id": "ext-db4cc41ef42abdb8",
-      "title": "宅一番「動漫主場」快閃店 2026年12月18日－2027年4月6日 於華山文創開設 - 萌朧動漫情報網",
-      "summary": "IP周邊品牌「宅一番」將於2026年12月18日至2027年4月6日，在華山1914文化創意產業園區西二館推出「動漫主場」期間限定快閃店",
-      "url": "https://www.moelong.com/moelongnews/archives/72338",
-      "source": "萌朧動漫情報網",
+      "title": "宅一番「動漫主場」快閃店 12/18 起至明年 4 月進駐華山 1914 文創園區",
+      "summary": "持續推出各式熱門動漫IP周邊的「宅一番」，12/18 到明年 4/6 在華山 1914 文創園區西二館即將推出「動漫主場」快閃店。現場集結《穹廬下的魔女》、《鋼之鍊金術師》、《魔法少女小圓》、《進擊的巨人》、《JOJO 的奇妙冒險》、《徹夜之歌》、《百姓貴族》及《好想去台玩！台灣旅行同好會》八大 IP 打卡點。現場更推出超過 600 款動漫周",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=316486",
+      "source": "巴哈姆特 GNN",
       "articleProvider": {
-        "name": "萌朧動漫情報網",
-        "url": "https://www.moelong.com/"
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
       },
       "publisherVerification": {
         "method": "publisher-page",
         "role": "media",
-        "publisher": "萌朧動漫情報網",
-        "url": "https://www.moelong.com/moelongnews/archives/72338"
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=316486"
       },
-      "discoverySource": "萌朧動漫情報網－快閃店",
-      "sourceTag": "外部來源",
+      "discoverySource": "標籤：快閃店",
+      "sourceTag": "快閃店",
       "type": "快閃店",
       "locations": [
         "台北"
       ],
       "confidence": "high",
-      "publishedAt": "2026-12-17T16:02:00.000Z",
+      "publishedAt": "2026-12-10T04:09:07.000Z",
       "eventStartDate": "2026-12-18",
       "eventEndDate": "2027-04-06",
       "dateConfidence": "high",
       "dateSource": "2026年12月18日~2027年4月6日",
       "dateEvidence": {
         "kind": "verified",
-        "url": "https://www.moelong.com/moelongnews/archives/72338",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=316486",
         "text": "日期: 2026年12月18日~2027年4月6日",
         "role": "event"
       },
       "eventStatus": "ongoing",
-      "venue": "華山1914文化創意產業園區",
+      "venue": "華山 1914",
       "admissionType": "待確認",
       "feeText": "",
       "workTitles": [
@@ -695,10 +905,10 @@
         "寵物服",
         "以下內容為廠商提供資料原文"
       ],
-      "searchCorpus": "宅一番「動漫主場」快閃店 2026年12月18日－2027年4月6日 於華山文創開設 - 萌朧動漫情報網\nIP周邊品牌「宅一番」將於2026年12月18日至2027年4月6日，在華山1914文化創意產業園區西二館推出「動漫主場」期間限定快閃店\n進擊的巨人\n鋼之鍊金術師\n百姓貴族\n好想去台玩！台灣旅行同好會\n穹廬下的魔女\n魔法少女小圓\nJOJO的奇妙冒險\n徹夜之歌\n星塵遠征軍\n幻影血脈\n動漫主場\n宅一番\n來到台灣\n西裝系列鑰匙圈\n日期: 2026年12月18日~2027年4月6日",
+      "searchCorpus": "宅一番「動漫主場」快閃店 12/18 起至明年 4 月進駐華山 1914 文創園區\n持續推出各式熱門動漫IP周邊的「宅一番」，12/18 到明年 4/6 在華山 1914 文創園區西二館即將推出「動漫主場」快閃店。現場集結《穹廬下的魔女》、《鋼之鍊金術師》、《魔法少女小圓》、《進擊的巨人》、《JOJO 的奇妙冒險》、《徹夜之歌》、《百姓貴族》及《好想去台玩！台灣旅行同好會》八大 IP 打卡點。現場更推出超過 600 款動漫周\n穹廬下的魔女\n鋼之鍊金術師\n魔法少女小圓\n進擊的巨人\nJOJO 的奇妙冒險\n徹夜之歌\n百姓貴族\n好想去台玩！台灣旅行同好會\n動漫主場\nJOJO的奇妙冒險\n星塵遠征軍\n幻影血脈\n不滅鑽石\n黃金之風\n宅一番\nT恤\n側背包\n我不當人類啦！JOJO——！！\n搖搖樂鑰匙圈\n性感手槍\n木杯墊\n毛毯\n地墊\n殺手皇后\nAirPods保護套\n冷水瓶\n吸水杯墊\n迷你掛軸盲抽\n寶石切面鑰匙圈\n金屬鑰匙圈\n貼紙\n滑鼠墊\n組合立牌\n壓克力吊飾\n絨毛玩偶吊飾\n束口袋\n西裝系列鑰匙圈\n發光旅充\n電鍍資料夾\n壓克力存錢筒\n寵物服\n以下內容為廠商提供資料原文\n日期: 2026年12月18日~2027年4月6日",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-18T05:18:47.681Z",
-      "lastSeenAt": "2026-12-26T05:50:13.839Z",
+      "lastSeenAt": "2026-12-27T05:41:44.017Z",
       "address": "臺北市中正區八德路一段1號",
       "eventAliasIds": [
         "ext-db4cc41ef42abdb8",
@@ -863,9 +1073,8 @@
       ],
       "alternateSourceUrls": [
         "https://news.google.com/rss/articles/CBMidEFVX3lxTE9aMVZoQm5yMmV2cmZGOTFNUDhsUXNHaFgtM0JMcTY4SUtkcmtaQzlqbHMtZEJzemxKSlZxUE01STdwblRpQlVQUjFJSkxtMXV6Y0M1OVpvNXpkQXE0STlPS29CdWZjVjhmemFJeVB2eXJCR0xS?oc=5",
-        "https://gnn.gamer.com.tw/detail.php?sn=316486"
-      ],
-      "discoveryUrl": "https://www.moelong.com/moelongnews/archives/72338"
+        "https://www.moelong.com/moelongnews/archives/72338"
+      ]
     },
     {
       "id": "gnn-310633",
@@ -1073,7 +1282,7 @@
       "searchCorpus": "「真珠美人魚 POP-UP SHOP」 2026年12月18日至2027年4月6日 於華山文創開設 - 萌朧動漫情報網\n「回歸線娛樂」與「優視傳播」宣布，將於2026年12月18日至2027年4月6日，在華山1914文化創意產業園區中5B鍋爐室，舉辦「真珠美人魚 POP-UP SHOP」，規劃七位人魚公主主牆、巨型粉紅貝殼、變身服裝展示、動畫名場面藝廊，並將販售多款熱門新品。\n真珠美人魚 POP-UP SHOP\n回歸線娛樂\n優視傳播\n七位人魚公主主牆＋巨型粉紅貝殼\n動畫經典截圖藝廊\n七公主變身服裝\n活動日期: 2026.12.18(五)~2027.04.06(二)※2/5(五)除夕休館",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-17T05:49:09.509Z",
-      "lastSeenAt": "2026-12-26T05:50:13.839Z"
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "ext-d340156953b9e87e",
@@ -1120,7 +1329,7 @@
       "searchCorpus": "「San-X Universe Happiness to You ~ POP-UP SHOP In Taipei」2026年12月18日－2027年4月6日在華山文創開設 - 萌朧動漫情報網\n由勝明文具百貨有限公司、サンエックス株式会社 主辦；日宣ジャパン株式会社、サンミン株式会社協辦的「San-X Universe Happiness to You ~ POP-UP SHOP In Taipei」，將於2026年12月18日－2027年4月6日在華山文創舉辦\nSan-X Universe Happiness to You ~ POP-UP SHOP In Taipei\n2026/12/18-2027/04/06",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-18T05:18:47.681Z",
-      "lastSeenAt": "2026-12-26T05:50:13.839Z"
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "gnn-316918",
@@ -1174,7 +1383,7 @@
       "searchCorpus": "「MUNDO PIXAR 皮克斯世界巡迴展」週末高雄開展 今日舉行開幕典禮與星光紅毯為活動暖身\n「MUNDO PIXAR 皮克斯世界巡迴展」今（16）日於高雄盛大舉行開幕典禮，皮克斯特許經營創意總監 Jay Ward 來到高雄，以致敬《天外奇蹟》經典電影場景的繽紛氣球禮盒揭幕儀式，與現場嘉賓一同為台灣站揭開序幕。展覽由國外原展覽製作團隊與台灣團隊共同打造，融入台灣在地文化的限定特色商品也同步曝光。晚間更將舉辦星光紅毯活動，邀\n天外奇蹟\n可可夜總會\n汽車總動員\nMUNDO PIXAR 皮克斯世界巡迴展\n很多人都是看著皮克斯的電影長大的，這些故事和角色陪伴了好幾個世代。能把『MUNDO PIXAR』帶到熱情的高雄，讓大家重溫第一次看皮克斯電影時的感動，對我們來說是非常特別的事。\n皮克斯系列茄芷袋\n皮克斯系列壓克力胸章盲袋\n免票\nMUNDO PIXAR\n展覽日期: 2026年12月18日至2027年4月18日",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-22T06:41:53.862Z",
-      "lastSeenAt": "2026-12-22T06:41:53.862Z"
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "gnn-317068",
@@ -1221,7 +1430,7 @@
       "searchCorpus": "San-X Universe Happiness to You ~ POP-UP SHOP 海外限定巡迴展今日正式開展\n以「幸福・陪伴」為主題的海外限定巡迴展「San-X Universe Happiness to You ~ POP-UP SHOP」，今日正式於華山文創園區展開，快閃店現場集結多款限定展品、特色打卡景點及全新周邊商品，打造療癒氛圍的幸福空間。 San-X Universe 夢境 夢幻天空與朵朵白雲交織出夢境般的奇幻世界，營造宛如置身雲端般柔軟又夢幻的療癒氛圍。趴趴熊、拉拉熊與角落\n幸福・陪伴\nSan-X Universe Happiness to You ~ POP-UP SHOP\n活動期間: 2026/12/18(五)-2027/04/06(二)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-22T06:41:53.862Z",
-      "lastSeenAt": "2026-12-22T06:41:53.862Z"
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "gnn-317071",
@@ -1279,7 +1488,7 @@
       "searchCorpus": "宅一番「動漫主場」快閃店 今日登場 帶來全新週邊與 《好想去台玩！》等多款 IP 拍照打卡點\n持續推出各式熱門動漫 IP 周邊的「宅一番」，今日起（12/18）到明年 4/6 為止在華山 1914 文創園區西二館推出了「動漫主場」快閃店。現場集結《穹廬下的魔女》、《魔法少女小圓》、《進擊的巨人》、《JOJO 的奇妙冒險》、《徹夜之歌》、《百姓貴族》及《好想去台玩！台灣旅行同好會》IP 打卡點，更推出超過 600 款周邊提供粉絲選購。 IP\n好想去台玩！\n穹廬下的魔女\n魔法少女小圓\n進擊的巨人\nJOJO 的奇妙冒險\n徹夜之歌\n百姓貴族\n好想去台玩！台灣旅行同好會\n星塵遠征軍\n鋼之鍊金術師\n動漫主場\n宅一番\n日期: 2026 年 12 月 18 日~2027 年 4 月 6 日",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-22T06:41:53.862Z",
-      "lastSeenAt": "2026-12-22T06:41:53.862Z"
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "ext-cdd28c5769cd50cb",
@@ -1367,7 +1576,7 @@
       "searchCorpus": "FanFans 粉粉《死亡筆記本》動畫20 週年快閃店 2026年12月17日– 2027年1月24日於西門地下街開設 - 萌朧動漫情報網\n從2026年12月17日– 2027年1月24日，在西門地下街第三廣場將開設《死亡筆記本》動畫20 週年快閃店。除有主題布景打卡區，亦同步推出系列限定周邊。\n死亡筆記本\n2026/12/17(四)- 2027/01/24(日)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-17T05:49:09.509Z",
-      "lastSeenAt": "2026-12-26T05:50:13.839Z"
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "gnn-316979",
@@ -1422,7 +1631,7 @@
       "searchCorpus": "《死亡筆記本》快閃店即日起於西門地下市開幕 限定抽卡機、多重滿額好禮同步登場\n經典懸疑動畫《DEATH NOTE 死亡筆記本》，將推出《死亡筆記本》期間限定快閃店。活動自即日（12/17）起至 2027 年 1 月 24 日（日），在台北「西門地下市第三廣場」（直通捷運西門站）登場。現場以作品經典元素打造主題拍照打卡區，並推出全新角色抽卡機、豐富限定周邊及多重消費滿額贈禮。 跟著龍娘一起來看看這次的快閃店吧！ 本次\n死亡筆記本\nDEATH NOTE 死亡筆記本\n西門地下市第三廣場\n巨大死亡筆記本規則\n機台隨機抽卡機\n隨機角色收藏透卡\n經典名言與名場面視覺牆\n成為新世界的神\n我就是 L\n完全按照我的計畫\n活動日期: 2026 年 12 月 17 日(四)~2027 年 1 月 24 日(日)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-17T05:49:09.509Z",
-      "lastSeenAt": "2026-12-22T06:41:53.862Z"
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "ext-fe3ee37b93f25450",
@@ -2022,47 +2231,6 @@
       }
     },
     {
-      "id": "ext-84f6f88ce585e8af",
-      "title": "《排球少年!!動畫10週年紀念展IMMERSIVE EXHIBITION》12/25 松菸登場！oneone 現場直擊，角色牆、各校球衣與展覽限定周邊一次看",
-      "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE5KTGpya205aGFrSGxTS1VrVjBCOGlxX2ZZNjdXQTNsVmxEVzZNQzRrbVZSeVhMLWlDSmFUbWpRaWREY2lZb3JRQ2gzRElvWG9mMms4?oc=5",
-      "source": "oneone宇宙",
-      "articleProvider": {
-        "name": "oneone宇宙",
-        "url": "https://universe.oneone.com.tw/"
-      },
-      "publisherVerification": null,
-      "discoveryUrl": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE5KTGpya205aGFrSGxTS1VrVjBCOGlxX2ZZNjdXQTNsVmxEVzZNQzRrbVZSeVhMLWlDSmFUbWpRaWREY2lZb3JRQ2gzRElvWG9mMms4?oc=5",
-      "discoverySource": "Google News－官方主辦單位",
-      "sourceTag": "外部來源",
-      "type": "展覽",
-      "locations": [
-        "台北"
-      ],
-      "confidence": "high",
-      "publishedAt": "2026-12-24T09:02:50.000Z",
-      "eventStartDate": "2026-12-25",
-      "eventEndDate": null,
-      "dateConfidence": "medium",
-      "dateSource": "12/25",
-      "dateEvidence": {
-        "kind": "discovery",
-        "text": "週年紀念展IMMERSIVE EXHIBITION》 12/25 松菸登場",
-        "role": "event"
-      },
-      "eventStatus": "ongoing-unconfirmed",
-      "venue": "松菸",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "排球少年!!動畫10週年紀念展IMMERSIVE EXHIBITION"
-      ],
-      "searchCorpus": "《排球少年!!動畫10週年紀念展IMMERSIVE EXHIBITION》12/25 松菸登場！oneone 現場直擊，角色牆、各校球衣與展覽限定周邊一次看\n排球少年!!動畫10週年紀念展IMMERSIVE EXHIBITION\n週年紀念展IMMERSIVE EXHIBITION》 12/25 松菸登場",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-25T05:57:00.009Z",
-      "lastSeenAt": "2026-12-26T05:50:13.839Z"
-    },
-    {
       "id": "gnn-316807",
       "title": "北中南威秀「宅一番」快閃店 12/22 登場 推出《藥師少女的獨語》《名偵探光之美少女》全新周邊",
       "summary": "將熱門動漫 IP 融入日常生活，推出各式各樣實用周邊商品的「宅一番」，這次將《藥師少女的獨語》的古典宮廷風情及《名偵探光之美少女》的夢幻變身魅力帶入商品設計中，12/22 到明年 2/14 將在台北京站、台中 iFG 遠雄廣場及高雄大遠百三間威秀影城宅一番快閃店中，推出超過 50 款全新商品。 宅一番這",
@@ -2384,47 +2552,6 @@
       }
     },
     {
-      "id": "ext-5f31d8f904c7e4cd",
-      "title": "台灣角川全書系活動「2026 秋日璀璨演唱會」11/18 登場",
-      "summary": "",
-      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5lOEU2X3RPUF8zdHg1UEdhSmRpWERiODRDT09SdDBsNjJJajg1cDNkckNaVEZoTUNMWVZaNklGWkVGeWV3RHA5ZTNhellSSUZSOVpuTjlrZTg?oc=5",
-      "source": "GNN 新聞網",
-      "articleProvider": {
-        "name": "GNN 新聞網",
-        "url": "https://gnn.gamer.com.tw/"
-      },
-      "publisherVerification": null,
-      "discoveryUrl": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5lOEU2X3RPUF8zdHg1UEdhSmRpWERiODRDT09SdDBsNjJJajg1cDNkckNaVEZoTUNMWVZaNklGWkVGeWV3RHA5ZTNhellSSUZSOVpuTjlrZTg?oc=5",
-      "discoverySource": "Google News－台灣動漫活動",
-      "sourceTag": "外部來源",
-      "type": "舞台／演出",
-      "locations": [
-        "台灣"
-      ],
-      "confidence": "candidate",
-      "publishedAt": "2026-11-11T08:00:00.000Z",
-      "eventStartDate": "2026-11-18",
-      "eventEndDate": null,
-      "dateConfidence": "medium",
-      "dateSource": "11/18",
-      "dateEvidence": {
-        "kind": "discovery",
-        "text": "台灣角川全書系活動「2026 秋日璀璨演唱會」 11/18 登場",
-        "role": "event"
-      },
-      "eventStatus": "ongoing-unconfirmed",
-      "venue": "",
-      "admissionType": "待確認",
-      "feeText": "",
-      "workTitles": [
-        "2026 秋日璀璨演唱會"
-      ],
-      "searchCorpus": "台灣角川全書系活動「2026 秋日璀璨演唱會」11/18 登場\n2026 秋日璀璨演唱會\n台灣角川全書系活動「2026 秋日璀璨演唱會」 11/18 登場",
-      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
-      "discoveredAt": "2026-12-15T19:30:17.892Z",
-      "lastSeenAt": "2026-12-17T05:49:09.509Z"
-    },
-    {
       "id": "ext-9005e0f7ffef89e9",
       "title": "台灣首度解鎖特殊浴衣造型！《超時空輝耀姬！》聯名咖啡廳 11 月 16 日進駐台北信義松菸",
       "summary": "",
@@ -2512,7 +2639,7 @@
       "searchCorpus": "NIJISANJI EN 元旦快閃松菸 七位 Liver 居家造型亮相 海外限定周邊登場\n「NIJISANJI EN Welcome home, boys! POP UP STORE in 台北!」將於 2027 年 1 月 1 日至 10 日在松山文創園區藝異空間登場，免費入場。這次以 Liver 們回到宿舍的放鬆時光為主題，帶來全新居家造型周邊、會場限定小遊戲和驚喜影片，現場也設有拍照區。 抱著玩偶、捧著泡麵，這次的主視覺畫下 Liver 們回到宿舍後的日常。活動集結 Alban Knox、Claude Clawmark、S\nNIJISANJI EN Welcome home, boys! POP UP STORE in 台北!\n軟綿綿居家套裝\nBIG 壓克力展示板\n怪盜寶石\n活動期間: 2027 年 1 月 1 日(五)至 1 月 10 日(日)",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-15T19:30:17.892Z",
-      "lastSeenAt": "2026-12-22T06:41:53.862Z"
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "gnn-314595",
@@ -2720,6 +2847,117 @@
       }
     },
     {
+      "id": "gnn-315430",
+      "title": "礒部花凜 2027 台北粉絲見面會 宣布 2027 年 1 月 16 日於角落文創舉行",
+      "summary": "橋娛文化宣布，將於 2027 年 1 月 16 日邀請到日本聲優礒部花凜來台舉行粉絲見面會的消息，活動門票目前已正式啟售。 礒部花凜活躍於聲優、音樂及舞台劇等多元領域，《偶像大師 閃耀色彩》月岡戀鐘、《世界計畫 繽紛舞台！ feat. 初音未來》天馬咲希等角色皆是由她詮釋演出。礒部花凜憑藉甜美動人的聲線、充滿感染力的笑容，以及自",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315430",
+      "source": "巴哈姆特 GNN",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315430"
+      },
+      "discoverySource": "標籤：見面會",
+      "sourceTag": "見面會",
+      "type": "見面會",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-23T08:45:08.000Z",
+      "eventStartDate": "2027-01-16",
+      "eventEndDate": null,
+      "dateConfidence": "medium",
+      "dateSource": "2027年1月16日",
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315430",
+        "text": "日期: 2027年1月16日(六)",
+        "role": "event"
+      },
+      "eventStatus": "upcoming",
+      "venue": "",
+      "admissionType": "購票入場",
+      "feeText": "",
+      "workTitles": [
+        "偶像大師 閃耀色彩",
+        "世界計畫 繽紛舞台！ feat. 初音未來"
+      ],
+      "searchCorpus": "礒部花凜 2027 台北粉絲見面會 宣布 2027 年 1 月 16 日於角落文創舉行\n橋娛文化宣布，將於 2027 年 1 月 16 日邀請到日本聲優礒部花凜來台舉行粉絲見面會的消息，活動門票目前已正式啟售。 礒部花凜活躍於聲優、音樂及舞台劇等多元領域，《偶像大師 閃耀色彩》月岡戀鐘、《世界計畫 繽紛舞台！ feat. 初音未來》天馬咲希等角色皆是由她詮釋演出。礒部花凜憑藉甜美動人的聲線、充滿感染力的笑容，以及自\n偶像大師 閃耀色彩\n世界計畫 繽紛舞台！ feat. 初音未來\n日期: 2027年1月16日(六)",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-27T05:41:44.017Z",
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
+    },
+    {
+      "id": "gnn-315569",
+      "title": "《偶像大師》系列台北快閃店 2027「寶島紀行」一月松菸登場 六位偶像展開台灣之旅",
+      "summary": "《偶像大師（THE IDOLM@STER）》系列期間限定快閃店「THE IDOLM@STER Series POP-UP STORE in TAIPEI 2027 寶島紀行」將於 2027 年 1 月 20 日（三）至 1 月 26 日（二），在台北松山文創園區三號倉庫登場。這次活動以「寶島紀行」為主題，邀請來自六個不同系列的偶像踏上台灣之旅，展現她們體驗台灣在地文化、風景與美食的模樣。 本次登場的六位偶像分",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315569",
+      "source": "巴哈姆特 GNN",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315569"
+      },
+      "discoverySource": "標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-25T10:21:30.000Z",
+      "eventStartDate": "2027-01-20",
+      "eventEndDate": "2027-01-26",
+      "dateConfidence": "high",
+      "dateSource": "2027 年 1 月 20 日(三)~1 月 26 日",
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315569",
+        "text": "活動日期: 2027 年 1 月 20 日(三)~1 月 26 日(二)",
+        "role": "event"
+      },
+      "eventStatus": "upcoming",
+      "venue": "松山文創園區",
+      "address": "台北市信義區光復南路133號",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "偶像大師",
+        "偶像大師（THE IDOLM@STER）",
+        "偶像大師 （THE IDOLM@STER）",
+        "偶像大師 灰姑娘女孩",
+        "偶像大師 百萬人演唱會！",
+        "偶像大師 SideM",
+        "偶像大師 閃耀色彩",
+        "學園偶像大師",
+        "寶島紀行",
+        "THE IDOLM@STER Series POP-UP STORE in TAIPEI 2027 寶島紀行",
+        "如月千早",
+        "鹽見周子",
+        "北上麗花",
+        "信玄誠司",
+        "淺倉透",
+        "姫崎莉波",
+        "寶島食光",
+        "Gearbeat Concerto"
+      ],
+      "searchCorpus": "《偶像大師》系列台北快閃店 2027「寶島紀行」一月松菸登場 六位偶像展開台灣之旅\n《偶像大師（THE IDOLM@STER）》系列期間限定快閃店「THE IDOLM@STER Series POP-UP STORE in TAIPEI 2027 寶島紀行」將於 2027 年 1 月 20 日（三）至 1 月 26 日（二），在台北松山文創園區三號倉庫登場。這次活動以「寶島紀行」為主題，邀請來自六個不同系列的偶像踏上台灣之旅，展現她們體驗台灣在地文化、風景與美食的模樣。 本次登場的六位偶像分\n偶像大師\n偶像大師（THE IDOLM@STER）\n偶像大師 （THE IDOLM@STER）\n偶像大師 灰姑娘女孩\n偶像大師 百萬人演唱會！\n偶像大師 SideM\n偶像大師 閃耀色彩\n學園偶像大師\n寶島紀行\nTHE IDOLM@STER Series POP-UP STORE in TAIPEI 2027 寶島紀行\n如月千早\n鹽見周子\n北上麗花\n信玄誠司\n淺倉透\n姫崎莉波\n寶島食光\nGearbeat Concerto\n活動日期: 2027 年 1 月 20 日(三)~1 月 26 日(二)",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-12-27T05:41:44.017Z",
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
+    },
+    {
       "id": "gnn-315635",
       "title": "《黑色五葉草》主題曲歌手 Miyuna 明年 1 月登台開唱 門票現正熱賣中",
       "summary": "曾為人氣動畫《黑色五葉草》、《FAIRY TAIL 魔導少年》獻唱歌曲的日本創作歌手迷悠奈（Miyuna），宣布將於 2027 年 1 月 23 日（六）在台北 Corner House 角落文創展演空間舉辦「Miyuna First Live in Taipei 2027 ～ Memory Frame ～」，首度在台北帶來個人專場演唱會。此次演出以「Memory Frame」為題，希望將與樂迷相聚的回憶，如同一幅永不褪色的畫般珍藏",
@@ -2821,6 +3059,80 @@
         "text": "第 15 屆台北國際動漫節將於 2027 年 1 月 28 起在台北世貿一館熱鬧登場",
         "role": "event"
       }
+    },
+    {
+      "id": "gnn-315651",
+      "title": "【TiCA27】《靈靈總總拍不到》作者コノシマルカ簽名會 活動辦法正式公開",
+      "summary": "「2027 台北國際動漫節」即將於明年一月底熱鬧登場，台灣角川本次邀請到青春靈異漫畫《靈靈總總拍不到》作者コノシマルカ老師來台舉辦特別簽名會。活動將於 2027 年 1 月 29 日（五）在動漫節會場及安利美特台北總店舉辦，除將於動漫節首賣《靈靈總總拍不到 (7)》首刷特裝版外，也同步公開全台限量 220 組「簽名資格套組」資訊，兩者",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315651",
+      "source": "巴哈姆特 GNN",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315651"
+      },
+      "discoverySource": "標籤：動漫節",
+      "sourceTag": "動漫節",
+      "type": "簽名會",
+      "locations": [
+        "台北",
+        "全台"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-26T08:53:38.000Z",
+      "eventStartDate": "2027-01-29",
+      "eventEndDate": null,
+      "dateConfidence": "medium",
+      "dateSource": "2027 年 1 月 29 日",
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315651",
+        "text": ".活動時間: 2027 年 1 月 29 日(五)12:30~14:00",
+        "role": "event"
+      },
+      "eventStatus": "upcoming",
+      "venue": "台北世貿一館",
+      "admissionType": "抽選制",
+      "feeText": "260 元",
+      "workTitles": [
+        "靈靈總總拍不到",
+        "靈靈總總拍不到 (7)",
+        "靈靈總總拍不到 （7）",
+        "2027 台北國際動漫節",
+        "簽名資格套組",
+        "週刊少年 Sunday",
+        "下一部人氣漫畫大賞 2025",
+        "靈柩少女&rsquo;s★棺材風燙金書籤",
+        "Play time★紙杯墊 2 入組",
+        "如月車站車票★雙面壓克力鑰匙圈",
+        "Behold! The Ghost Doesn't Show Up!★壓克力簽名板",
+        "齊聚一堂★棺材風燙金書籤組",
+        "君子附身一時不晚★日下學長搖擺壓克力吊飾",
+        "轉啊轉啊七彩霓虹燈★旋轉壓克力立牌",
+        "靈靈總總著衣品味★『I love 咒物』零錢包",
+        "簽名會環保袋",
+        "I love 咒物",
+        "《 靈靈總總拍不到 》簽名套組",
+        "活動邀請函",
+        "本人身分證正本",
+        "TiCA27",
+        "安利美特台北總店",
+        "收錄內容",
+        "預購說明",
+        "簽名資格套組資訊",
+        "簽名會活動資訊",
+        "問券表單",
+        "購買連結"
+      ],
+      "searchCorpus": "【TiCA27】《靈靈總總拍不到》作者コノシマルカ簽名會 活動辦法正式公開\n「2027 台北國際動漫節」即將於明年一月底熱鬧登場，台灣角川本次邀請到青春靈異漫畫《靈靈總總拍不到》作者コノシマルカ老師來台舉辦特別簽名會。活動將於 2027 年 1 月 29 日（五）在動漫節會場及安利美特台北總店舉辦，除將於動漫節首賣《靈靈總總拍不到 (7)》首刷特裝版外，也同步公開全台限量 220 組「簽名資格套組」資訊，兩者\n靈靈總總拍不到\n靈靈總總拍不到 (7)\n靈靈總總拍不到 （7）\n2027 台北國際動漫節\n簽名資格套組\n週刊少年 Sunday\n下一部人氣漫畫大賞 2025\n靈柩少女&rsquo;s★棺材風燙金書籤\nPlay time★紙杯墊 2 入組\n如月車站車票★雙面壓克力鑰匙圈\nBehold! The Ghost Doesn't Show Up!★壓克力簽名板\n齊聚一堂★棺材風燙金書籤組\n君子附身一時不晚★日下學長搖擺壓克力吊飾\n轉啊轉啊七彩霓虹燈★旋轉壓克力立牌\n靈靈總總著衣品味★『I love 咒物』零錢包\n簽名會環保袋\nI love 咒物\n《 靈靈總總拍不到 》簽名套組\n活動邀請函\n本人身分證正本\nTiCA27\n安利美特台北總店\n收錄內容\n預購說明\n簽名資格套組資訊\n簽名會活動資訊\n問券表單\n購買連結\n.活動時間: 2027 年 1 月 29 日(五)12:30~14:00",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-27T05:41:44.017Z",
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "gnn-315486",
@@ -3355,6 +3667,50 @@
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-19T05:07:56.727Z",
       "lastSeenAt": "2026-12-25T05:57:00.009Z"
+    },
+    {
+      "id": "gnn-315427",
+      "title": "《寶可夢》30 週年主題快閃店全台 8 店 11/25 起陸續展開",
+      "summary": "為了慶祝《寶可夢》30 週年里程碑，自今年 11 月至 2027 年 2 月，將於全台 8 處接力舉辦《寶可夢》30週年主題快閃店，現場由眾多可愛的寶可夢迎接訓練家們來訪，同時設置動畫回憶牆，和大家一起回顧 30 年來的冒險足跡。 配合 30 週年主題，快閃店將帶來多款以30週年全新元素設計的周邊商品，廣受玩家喜愛的皮卡丘、百變怪、伊布家族",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=315427",
+      "source": "巴哈姆特 GNN",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=315427"
+      },
+      "discoverySource": "標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "全台"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-11-23T08:13:03.000Z",
+      "eventStartDate": null,
+      "eventEndDate": null,
+      "dateConfidence": "unknown",
+      "dateSource": "",
+      "dateEvidence": {
+        "kind": "unknown"
+      },
+      "eventStatus": "date-unknown",
+      "venue": "夢時代購物中心",
+      "admissionType": "消費入場",
+      "feeText": "800 元",
+      "workTitles": [
+        "寶可夢",
+        "Mitsui Shopping Park LaLaport 南港"
+      ],
+      "searchCorpus": "《寶可夢》30 週年主題快閃店全台 8 店 11/25 起陸續展開\n為了慶祝《寶可夢》30 週年里程碑，自今年 11 月至 2027 年 2 月，將於全台 8 處接力舉辦《寶可夢》30週年主題快閃店，現場由眾多可愛的寶可夢迎接訓練家們來訪，同時設置動畫回憶牆，和大家一起回顧 30 年來的冒險足跡。 配合 30 週年主題，快閃店將帶來多款以30週年全新元素設計的周邊商品，廣受玩家喜愛的皮卡丘、百變怪、伊布家族\n寶可夢\nMitsui Shopping Park LaLaport 南港",
+      "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
+      "discoveredAt": "2026-12-27T05:41:44.017Z",
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "ext-7aa3aecde0c80786",
@@ -4268,7 +4624,7 @@
       "searchCorpus": "威秀影城「《宅一番》快閃店」將於2026 年 12 月 22 日至 2027 年 2 月 14 日開設《名偵探光之美少女》周邊資訊公開 - 萌朧動漫情報網\n威秀影城「《宅一番》快閃店」將於2026 年 12 月 22 日至 2027 年 2 月 14 日，於台北京站威秀影城、台中iFG遠雄廣場威秀影城與高雄大遠百威秀影城開設，其中之一的IP為《名偵探光之美少女》。\n宅一番\n名偵探光之美少女\n《宅一番》\n海報\n流沙杯墊\n方型木杯墊\n陶瓷杯墊\n滑鼠墊",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-15T19:30:17.892Z",
-      "lastSeenAt": "2026-12-26T05:50:13.839Z"
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "ext-bd0d2fdaab1d24fd",
@@ -4526,7 +4882,7 @@
       "searchCorpus": "「麵包超人 Happy Happy Holiday POP-UP STORE」快閃店 北中南同步登場\n「麵包超人 Happy Happy Holiday POP-UP STORE」即將於全台 MITSUI OUTLET PARK 林口、台中中友百貨、新光三越台南新天地、SKM Park Outlets 高雄草衙登場。本次活動特別打造充滿童趣的主題空間，不僅有拍照打卡牆，2.5 米的麵包超人將首度於台中亮相。現場不僅準備多款周邊，也規劃了專屬消費好禮，凡於活動現場消費，不限金額可獲得「連連看著色畫\n麵包超人 Happy Happy Holiday POP-UP STORE\n連連看著色畫 「麵包超人 Happy Happy Holiday POP-UP STORE\n連連看著色畫\n麵包超人角色明信片\n我的第一個黏土遊戲組\n歡樂夾夾遊戲機\n摩天輪積木遊戲組\n麵包超人連連看著色畫\n以下內容為廠商提供資料原文\n特別企劃活動\n快閃店活動資訊\n角色見面會",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-22T06:41:53.862Z",
-      "lastSeenAt": "2026-12-22T06:41:53.862Z"
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "ext-2c59020d25745397",
@@ -4574,7 +4930,7 @@
       "searchCorpus": "威秀影城「《宅一番》快閃店」公開《藥師少女的獨語》全新周邊資訊 - 萌朧動漫情報網\n將自2026 年 12 月 22 日起，於台北京站威秀影城、台中iFG遠雄廣場威秀影城與高雄大遠百威秀影城，開設的威秀影城「《宅一番》快閃店」，《藥師少女的獨語》IP全新周邊資訊也陸續公開，包含鑰匙圈、壓克力色紙、星砂質感海報組、陶瓷杯墊、短袖厚磅T恤、造型旋轉立牌、滑鼠墊、木杯墊、角色書籤、ID卡套等商品。\n宅一番\n藥師少女的獨語\n《宅一番》",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-20T04:56:51.598Z",
-      "lastSeenAt": "2026-12-26T05:50:13.839Z"
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "ext-1436a6e991946f8a",
@@ -4701,7 +5057,7 @@
       "searchCorpus": "換上城市運動潮裝《名偵探柯南》主題 Café 即日起北中南開跑\n《名偵探柯南》最新主題 Caf&eacute; 自即日起，於台北三創生活園區、高雄夢時代購物中心登場，並於台中 LaLaport 同步開設飲品外帶專門店。本次特別使用海外專屬全新視覺，讓柯南、小蘭、小哀、安室及赤井等人氣角色、換上俐落有型的城市運動風格，展現不同於以往的率性日常魅力。現場除了帶來多款精心設計的主題餐點與特典，更推\n名偵探柯南\nXmas & New Year",
       "verification": "文章近期發布，但程式無法確認完整活動日期，請先查看原文。",
       "discoveredAt": "2026-12-25T05:57:00.009Z",
-      "lastSeenAt": "2026-12-26T05:50:13.839Z"
+      "lastSeenAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "ext-6a70b98557f47ac5",
@@ -4823,6 +5179,62 @@
     }
   ],
   "archive": [
+    {
+      "id": "gnn-316023",
+      "title": "「歡迎光臨自助洗衣店 POP UP in A-BASE 2026」12/11 台北西門快閃活動開幕",
+      "summary": "日本 BL 作品《歡迎光臨自助洗衣店》即將登陸台灣台北西門，自 2026 年 12 月 11 日（五）起，將於台北西門的「A-BASE」舉辦期間限定快閃活動。活動至 12 月 19 日（六）為止。 《歡迎光臨自助洗衣店（みなと商事コインランドリー）》是由椿ゆず擔任原作、缶爪さわ繪製的日本 BL 漫畫。故事描述繼承祖父自助洗衣店的湊晃，與經常造訪洗",
+      "url": "https://gnn.gamer.com.tw/detail.php?sn=316023",
+      "source": "巴哈姆特 GNN",
+      "articleProvider": {
+        "name": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": {
+        "method": "publisher-page",
+        "role": "media",
+        "publisher": "巴哈姆特 GNN",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=316023"
+      },
+      "discoverySource": "標籤：快閃店",
+      "sourceTag": "快閃店",
+      "type": "快閃店",
+      "locations": [
+        "台北"
+      ],
+      "confidence": "high",
+      "publishedAt": "2026-12-03T05:01:07.000Z",
+      "eventStartDate": "2026-12-11",
+      "eventEndDate": "2026-12-19",
+      "dateConfidence": "high",
+      "dateSource": "2026 年 12 月 11 日(五)~2026 年 12 月 19 日",
+      "dateEvidence": {
+        "kind": "verified",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=316023",
+        "text": "活動期間: 2026 年 12 月 11 日(五)~2026 年 12 月 19 日(六)",
+        "role": "event"
+      },
+      "eventStatus": "expired",
+      "venue": "",
+      "admissionType": "消費入場",
+      "feeText": "",
+      "workTitles": [
+        "歡迎光臨自助洗衣店",
+        "歡迎光臨自助洗衣店（みなと商事コインランドリー）",
+        "歡迎光臨自助洗衣店 （みなと商事コインランドリー）",
+        "歡迎光臨自助洗衣店 POP UP in A-BASE 2026",
+        "A-BASE",
+        "22 咖哩",
+        "22咖哩",
+        "販售",
+        "聯名餐點",
+        "注意事項"
+      ],
+      "searchCorpus": "「歡迎光臨自助洗衣店 POP UP in A-BASE 2026」12/11 台北西門快閃活動開幕\n日本 BL 作品《歡迎光臨自助洗衣店》即將登陸台灣台北西門，自 2026 年 12 月 11 日（五）起，將於台北西門的「A-BASE」舉辦期間限定快閃活動。活動至 12 月 19 日（六）為止。 《歡迎光臨自助洗衣店（みなと商事コインランドリー）》是由椿ゆず擔任原作、缶爪さわ繪製的日本 BL 漫畫。故事描述繼承祖父自助洗衣店的湊晃，與經常造訪洗\n歡迎光臨自助洗衣店\n歡迎光臨自助洗衣店（みなと商事コインランドリー）\n歡迎光臨自助洗衣店 （みなと商事コインランドリー）\n歡迎光臨自助洗衣店 POP UP in A-BASE 2026\nA-BASE\n22 咖哩\n22咖哩\n販售\n聯名餐點\n注意事項\n活動期間: 2026 年 12 月 11 日(五)~2026 年 12 月 19 日(六)",
+      "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
+      "discoveredAt": "2026-12-27T05:41:44.017Z",
+      "lastSeenAt": "2026-12-27T05:41:44.017Z",
+      "archivedAt": "2026-12-27T05:41:44.017Z"
+    },
     {
       "id": "ext-acfb6df637f6493b",
       "title": "《我們不可能成為戀人！絕對不行。（※似乎可行？）》台灣首次主題快閃店 12 月 3 日起於台北開設 - 萌朧動漫情報網",
@@ -5302,12 +5714,12 @@
         "Tokyo Revenger s BAKUSO POP UP ASIA TOUR -Taipei",
         "東京リベンジャーズ"
       ],
-      "searchCorpus": "《東京復仇者》亞洲巡迴快閃活動今日起正式於台北 OU-EN 松菸二號店登場 電視動畫《東京復仇者》亞洲巡迴快閃活動「Tokyo Revengers BAKUSO POP UP ASIA TOUR -Taipei-」，今（27）日正式在 OU-EN 信義松菸二號店登場，活動將會持續至 12 月 6 日（日），活動期間每日 11:00 至 21:00 開放，採免費入場。 為紀念《東京復仇者》的系列最終章，電視動畫《東京復仇者 三天戰爭篇》自 2026 年 10 月 3 日（六）起推出，官方將於首爾、",
+      "searchCorpus": "《東京復仇者》亞洲巡迴快閃活動今日起正式於台北 OU-EN 松菸二號店登場\n電視動畫《東京復仇者》亞洲巡迴快閃活動「Tokyo Revengers BAKUSO POP UP ASIA TOUR -Taipei-」，今（27）日正式在 OU-EN 信義松菸二號店登場，活動將會持續至 12 月 6 日（日），活動期間每日 11:00 至 21:00 開放，採免費入場。 為紀念《東京復仇者》的系列最終章，電視動畫《東京復仇者 三天戰爭篇》自 2026 年 10 月 3 日（六）起推出，官方將於首爾、\n東京復仇者\n東京復仇者 三天戰爭篇\nTokyo Revengers BAKUSO POP UP ASIA TOUR -Taipei\nTokyo Revenger s BAKUSO POP UP ASIA TOUR -Taipei\n東京リベンジャーズ\n活動日期: 2026 年 11 月 27 日(五)~12 月 6 日(日)",
       "dateConfidence": "high",
       "dateSource": "2026 年 11 月 27 日(五)~12 月 6 日",
       "verification": "已自動擷取活動期間，仍請以原文與主辦方公告為準。",
       "discoveredAt": "2026-12-08T10:54:47.018Z",
-      "lastSeenAt": "2026-12-08T10:54:47.018Z",
+      "lastSeenAt": "2026-12-27T05:41:44.017Z",
       "articleProvider": {
         "name": "巴哈姆特 GNN",
         "url": "https://gnn.gamer.com.tw/"
@@ -5324,7 +5736,8 @@
         "text": "活動日期: 2026 年 11 月 27 日(五)~12 月 6 日(日)",
         "role": "event"
       },
-      "archivedAt": "2026-12-13T04:52:06.916Z"
+      "archivedAt": "2026-12-27T05:41:44.017Z",
+      "address": "臺北市信義區新仁里忠孝東路四段553巷20-1號1樓"
     },
     {
       "id": "gnn-316471",
@@ -5792,6 +6205,48 @@
         "role": "event"
       },
       "archivedAt": "2026-12-13T04:52:06.916Z"
+    },
+    {
+      "id": "ext-5f31d8f904c7e4cd",
+      "title": "台灣角川全書系活動「2026 秋日璀璨演唱會」11/18 登場",
+      "summary": "",
+      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5lOEU2X3RPUF8zdHg1UEdhSmRpWERiODRDT09SdDBsNjJJajg1cDNkckNaVEZoTUNMWVZaNklGWkVGeWV3RHA5ZTNhellSSUZSOVpuTjlrZTg?oc=5",
+      "source": "GNN 新聞網",
+      "articleProvider": {
+        "name": "GNN 新聞網",
+        "url": "https://gnn.gamer.com.tw/"
+      },
+      "publisherVerification": null,
+      "discoveryUrl": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5lOEU2X3RPUF8zdHg1UEdhSmRpWERiODRDT09SdDBsNjJJajg1cDNkckNaVEZoTUNMWVZaNklGWkVGeWV3RHA5ZTNhellSSUZSOVpuTjlrZTg?oc=5",
+      "discoverySource": "Google News－台灣動漫活動",
+      "sourceTag": "外部來源",
+      "type": "舞台／演出",
+      "locations": [
+        "台灣"
+      ],
+      "confidence": "candidate",
+      "publishedAt": "2026-11-11T08:00:00.000Z",
+      "eventStartDate": "2026-11-18",
+      "eventEndDate": null,
+      "dateConfidence": "medium",
+      "dateSource": "11/18",
+      "dateEvidence": {
+        "kind": "discovery",
+        "text": "台灣角川全書系活動「2026 秋日璀璨演唱會」 11/18 登場",
+        "role": "event"
+      },
+      "eventStatus": "date-unknown",
+      "venue": "",
+      "admissionType": "待確認",
+      "feeText": "",
+      "workTitles": [
+        "2026 秋日璀璨演唱會"
+      ],
+      "searchCorpus": "台灣角川全書系活動「2026 秋日璀璨演唱會」11/18 登場\n2026 秋日璀璨演唱會\n台灣角川全書系活動「2026 秋日璀璨演唱會」 11/18 登場",
+      "verification": "只擷取到開始日期，結束日期請查看原文確認。",
+      "discoveredAt": "2026-12-15T19:30:17.892Z",
+      "lastSeenAt": "2026-12-17T05:49:09.509Z",
+      "archivedAt": "2026-12-27T05:41:44.017Z"
     },
     {
       "id": "gnn-313027",
