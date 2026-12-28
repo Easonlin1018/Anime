@@ -14,7 +14,7 @@ const READY_URL = releaseUrl(".shell-ready");
 // SHA-256 of the immutable UTF-8 release files, normalizing CRLF to LF.
 const SHELL_HASHES = {
     "vendor/supabase-2.120.1.js": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246",
-    "index.html": "7b38788cf53fe425ca438943bbcfb9678f0d9848138a0d14912f400ffb5b1239",
+    "index.html": "a69ed1a5426ac8f86f7d496fb3dc35fdf81236a19620ef58f10680a7a3d9e133",
     "vendor/opencc-js-1.4.1-full.js": "f04e8f700d3a36b01a32bb0f051e6e5aff4b29dd1cb19f0787bb0c959abe36a8",
     "v11-core.js": "1d35ee0f0c37e687610202b92418a86b5e31fea49a9e00a748f67f2d104509ce",
     "v11-ui.js": "2a3144389e0a53e38a04822480f822ba623276e1b5ec5385e0d573b7984b2d62",
@@ -31,7 +31,7 @@ const SHELL_HASHES = {
     "library-story.js": "7f3ea321ea3b5239c0b8287167dc16bef80fcee0ba27a3c3c68ecde5a015efd9",
     "library-reader.js": "28b3d9ab20dc744ddf89df031b58da2256669a9b7a1f226bbbf5c8756b53ff60",
     "library-explore.js": "87490c14e76375821935dcb8777fdf3c53862e0c4bc70712a92aebe652b8f295",
-    "release-notes.js": "24e6a9170bfcebb57c867f65f8e8788e3bf2a1e69b584267dadd88d822f5d98d",
+    "release-notes.js": "9bd33ded3975320aeabfe4f4c191b23fbb72e86a8a90e40925466d4620a27938",
     "library-studio.js": "a2d5ac83219ed42a8c77e91a949cede7b1522c80ecc3941d84c85d52e2922b31"
 };
 
