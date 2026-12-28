@@ -1,9 +1,38 @@
 # Anime Tracker 開發交接
 
 <a id="updates-v49"></a>
-## v49 更新紀錄 · [PR #53](https://github.com/Easonlin1018/Anime/pull/53)
+## v49 更新紀錄已上線 · 2026-12-28
 
-正式站仍為下方 v48。候選 [`5fae30b`](https://github.com/Easonlin1018/Anime/commit/5fae30b426f4cf0e6ad2ff42197c64a8f733a635)，產品 SHA `5fae30b426f4cf0e6ad2ff42197c64a8f733a635`，目錄 `8d30689c2722279bb76d7e6125ea781eb4836d43`。從 `32ce4ae9abb4c75e9b789d1124e4731410dc3a62` 接續。保留 PR #45 和全部既有資源。這次沒有合併或改資料庫。
+已合併 [#53](https://github.com/Easonlin1018/Anime/pull/53) [`7489231`](https://github.com/Easonlin1018/Anime/commit/74892313d38e7ed018ab73cfe934d20abbfa07cb)，正式站由 [GitHub Pages](https://github.com/Easonlin1018/Anime/actions/runs/52269961557) 更新至 v49。[主站](https://easonlin1018.github.io/Anime/)、[我的書房](https://easonlin1018.github.io/Anime/library/)、[v49](https://easonlin1018.github.io/Anime/updates/#v49) 和 [v48](https://easonlin1018.github.io/Anime/updates/#v48) 已實際開啟。
+
+- 合併前 [`ab179d4`](https://github.com/Easonlin1018/Anime/commit/ab179d470b97ef628a62004d1a67230fcf52e6bf) 的活動資料保留。產品與合併結果的檔案差異僅 `events.json`。正式網址 38 項內容與合併提交逐位元相符，包含 20 個當版資源及上一版入口。
+- 兩個未登入瀏覽器各開啟 32 個正式更新連結，主站、書房、只看修復及返回均通過。更新前已安裝 v48 的 WebKit、Chromium 各自在保留原搜尋時讀取 v48 分享頁。待背景更新下載完成，關閉再開即進入 v49。斷網可讀兩版分享頁、回主站並篩選修復。全程使用未登入的隔離設定檔。
+
+產品 `ff9aa2f26ab9ecf6bce82d436280b8c74de4c8a0`，版本目錄 `17ea1a5e92c2bb07d139ce68019d43c2907992b1`。合併 `74892313d38e7ed018ab73cfe934d20abbfa07cb`。獨立的 PR #45 不在本次範圍。最新平台狀態請查 `node .codex/agent-registry.mjs current`。
+
+主站及書房的「更新紀錄」可搜尋全部 32 則已發布的更新，15 則含修復。v49 同時修正書房列表更新時的點按失效。下次上線前請依 [發布規範](AGENTS.md#公開更新紀錄) 在 [更新清單](updates/releases.json) 補上實際異動並重建。
+
+### 本次驗收
+
+- 12 月 27 日草稿 [`5fae30b`](https://github.com/Easonlin1018/Anime/commit/5fae30b426f4cf0e6ad2ff42197c64a8f733a635) 改為台灣實際上線日期 12 月 28 日，重建兩個閱讀器和完整性資料。31 則舊紀錄逐一相同。Sentinel 獨立核對新、舊版各 4 項瀏覽器測試及 33 項 Node 測試。Scout 兩入口與兩個手機寬度 4/4。Palette 確認亮暗模式及窄螢幕，320px 可收合最新卡片比較日期。
+- WebKit 27.2 升級與回滾 59/59。原分頁未完成搜尋、分享頁、新版離線重開在 WebKit 與 Chromium 皆通過。
+- [Node 862/862](https://github.com/Easonlin1018/Anime/actions/runs/52257802897/job/161604048418)（[原始報告](https://github.com/Easonlin1018/Anime/actions/runs/52257802897/artifacts/18034222457)）。隔離套件 303 條路徑與本機重建結果一致。逐一比對 26 個資源與入口，含當版的 20 個離線檔。
+- [瀏覽器 784/784](https://github.com/Easonlin1018/Anime/actions/runs/52257802897/job/161604048205)（[原始報告](https://github.com/Easonlin1018/Anime/actions/runs/52257802897/artifacts/18035394125)）。四種設定各 196 項，含更新紀錄 32 項與書房 244 項。跳過 0 項，重試 0 次。另通過升級與回滾 60/60、備份設定 10 項與海報 5 項。
+- [iPhone 模擬器 Safari 13/13](https://github.com/Easonlin1018/Anime/actions/runs/52257802899/job/161604048860)（[原始報告](https://github.com/Easonlin1018/Anime/actions/runs/52257802899/artifacts/18033889974)）。iPhone 17，iOS 26.2。線上和離線均能讀更新、查修復、返回。取消同步後 400 部作品、4,000 筆歷史及 3 個還原點未變。原生點按一次，進度 5 → 6，歷史 4,000 → 4,001。
+- [iPhone 模擬器主畫面](https://github.com/Easonlin1018/Anime/actions/runs/52257802900/job/161612038229)（[原始報告](https://github.com/Easonlin1018/Anime/actions/runs/52257802900/artifacts/18037072080)）。iPhone 17，iOS 26.2。安裝、獨立開啟、停站後離線重開、更新紀錄、只看修復、書房與年度海報均通過。
+- 對照組 [v7 HTTPS 3/3](https://github.com/Easonlin1018/Anime/actions/runs/52257802899/job/161623758501)（[原始報告](https://github.com/Easonlin1018/Anime/actions/runs/52257802899/artifacts/18036129250)） 和 [v7 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/52257802900/job/161612037852)（[原始報告](https://github.com/Easonlin1018/Anime/actions/runs/52257802900/artifacts/18037431133)） 已單獨核對。對照版只用於確認測試環境。
+- 匿名訪客在 WebKit 和 Chromium 各逐一核對 32 個版本連結與全文。主站和書房可返回原處，複製連結不帶收藏資料。首次本機取樣早於空的作品索引初始化。v48 和 v49 使用相同程式，等 `initialReferencesReady` 後對照，資料逐值相同。
+- 原工作階段 Sentinel `01a24b97-153e-7322-acae-f1d798c92423`、Scout `01a25af0-d43a-74a3-8d40-c074640489ff`、Palette `01a25aef-0c85-7ec2-95d9-4e4eaa887e9d`。未以實體 iPhone、VoiceOver 或系統剪貼簿驗收。
+- Mac 容量不足造成 4 次排隊未分配到執行機器，均未開始測試。僅重排未完成項目。[1](https://github.com/Easonlin1018/Anime/actions/runs/52257802900/job/161604047980) · [2](https://github.com/Easonlin1018/Anime/actions/runs/52257802900/job/161604048386) · [3](https://github.com/Easonlin1018/Anime/actions/runs/52257802899/job/161604048370) · [4](https://github.com/Easonlin1018/Anime/actions/runs/52257802899/job/161612074098)
+- [MobileSafari (hosted v7 reference) 第 3 次](https://github.com/Easonlin1018/Anime/actions/runs/52257802899/job/161620278908)（[原始資料](https://github.com/Easonlin1018/Anime/actions/runs/52257802899/artifacts/18036049704)）。v7 對照組建立 Safari WebDriver 工作階段逾時，尚未開啟 HTTPS 對照站。保留報告並只重排對照工作。
+- 解除草稿後 GitHub 在相同產品上再次執行 [Node 862/862](https://github.com/Easonlin1018/Anime/actions/runs/52265086993/job/161628037689)（[原始報告](https://github.com/Easonlin1018/Anime/actions/runs/52265086993/artifacts/18038685786)） 與 [瀏覽器 784/784](https://github.com/Easonlin1018/Anime/actions/runs/52265086993/job/161628038139)（[原始報告](https://github.com/Easonlin1018/Anime/actions/runs/52265086993/artifacts/18039812184)）。預覽套件雜湊相同。
+
+<details>
+<summary>12 月 27 日的書房點按修正、驗收與重測紀錄</summary>
+
+### 12 月 27 日的 v49 草稿 · [PR #53](https://github.com/Easonlin1018/Anime/pull/53)
+
+此輪驗收時正式站為 v48。候選 [`5fae30b`](https://github.com/Easonlin1018/Anime/commit/5fae30b426f4cf0e6ad2ff42197c64a8f733a635)，產品 SHA `5fae30b426f4cf0e6ad2ff42197c64a8f733a635`，目錄 `8d30689c2722279bb76d7e6125ea781eb4836d43`。從 `32ce4ae9abb4c75e9b789d1124e4731410dc3a62` 接續。保留 PR #45 和全部既有資源。此輪僅驗收，沒有改資料庫。
 
 - 主站和「我的書房」頁首都有「更新紀錄」。搜尋支援多個詞和版號，能只看修復。指定版連結形如 `/Anime/updates/#v48`，不帶登入或搜尋內容。獨立頁不載入收藏、驗證或同步服務，可直接轉傳。安裝過本版後，離線也能打開更新紀錄。
 - 31 則已核對的歷史加上當版。v29 的內容隨 v30、v47 的內容隨 v48 更新。兩次未單獨上線的版本不另列。v18 連結預覽和 v38 開放正式登入各按實際日期補記。歷史由 [更新清單](updates/releases.json) 維護，後續依 [發布規範](AGENTS.md#公開更新紀錄) 編輯。檢查標題、日期、當版三類內容、舊紀錄及產物一致性，仍需以產品差異核對文案。
@@ -22,7 +51,7 @@
 - [iPhone 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/52097607537/job/161105017964)（[原始報告](https://github.com/Easonlin1018/Anime/actions/runs/52097607537/artifacts/17973674393)） 同產品與系統版本，已確認安裝、獨立啟動、離線重開、更新紀錄與只看修復、書房返回、年度海報。
 - 舊版對照 [v7 Safari，iOS 26.5](https://github.com/Easonlin1018/Anime/actions/runs/52104874566/artifacts/17974592686) 和 [v7 主畫面，iOS 26.2](https://github.com/Easonlin1018/Anime/actions/runs/52097607537/artifacts/17974200861) 已獨立核對，沒有計入本版。原 Safari 流程的 v7 對照未取得主機，整體狀態仍是取消。上列 v49 已按成功的候選工作和原始報告逐項核實。
 - 先後有 12 個 Mac 工作在分配前由 GitHub 取消，執行 0 步。[v7 主畫面](https://github.com/Easonlin1018/Anime/actions/runs/52097607537/artifacts/17972976231) v7 對照在主畫面啟動兩次都出現本機儲存暫時無法寫入的保護提示，沒有已驗證標籤，HomeScreenTests.swift:121 失敗。 [Safari](https://github.com/Easonlin1018/Anime/actions/runs/52097607563/artifacts/17971639553) Safari 12/13，含更新紀錄線上與離線。XCTest 顯示已點資料管理，畫面仍停在我的動漫，20 秒未找到前往雲端同步，未取得原生取消結果。 [主畫面](https://github.com/Easonlin1018/Anime/actions/runs/52097607537/artifacts/17972924246) 首個視窗截圖顯示 v49 已載入且在獨立模式。XCTest 在 HomeScreenTests.swift:669 查詢畫面時與輔助程式失聯，尚未進到離線驗收。 [Safari](https://github.com/Easonlin1018/Anime/actions/runs/52104874566/artifacts/17974739219) Intel Mac 在系統開機步驟 simctl bootstatus 等待超過 240 秒。尚未打開 Safari 或網站。 同版另做 12 次資料管理首按對照，均收到完整觸控事件並切到正確頁面。沒有確認前次漏點的原因。交接檔逐筆保留先前嘗試。
-- 兩項發布檢查都通過。尚待維護者授權合併 #53 及更新 GitHub Pages。若發布日期有變，按 [AGENTS.md](AGENTS.md#公開更新紀錄) 更新當版日期並驗收。部署後核對正式站的版本、更新頁、當版連結與舊連結。
+- 12 月 27 日通過兩項檢查。12 月 28 日取得發布授權並以新日期重建，後續驗收另列於本頁最上方。
 
 <details>
 <summary>先前的 v49 候選與測試工具紀錄，最晚至 20fdb7b</summary>
@@ -45,6 +74,8 @@
 - 驗收工具 `e6cebf6e3f547af11b73a20a15973a408956995f` 的 [Node](https://github.com/Easonlin1018/Anime/actions/runs/52088456728/job/161061310123) 862/862、[瀏覽器](https://github.com/Easonlin1018/Anime/actions/runs/52088456728/job/161061309890) 780/780、Edge 60/60。303 個預覽路徑中 302 個內容完全相符，另一個只有驗收工具版本字串不同。[Safari v7 對照](https://github.com/Easonlin1018/Anime/actions/runs/52088456664/artifacts/17967996927) 3/3。候選首輪沒有取得 Mac，主畫面第一次未辨識到已呈現的 v49 控制項，v7 主畫面停在起始頁。兩者都未計入通過。
 - [Safari 點按重現](https://github.com/Easonlin1018/Anime/actions/runs/52088456664/artifacts/17969096155)。按鈕已停止移動且中央可見，第一次點按後卡片文字被選取，畫面比例維持 1，按鈕也沒有收到點擊。之後在原頁檢查中央命中後明確記錄網頁操作。另在同版同模擬器的隔離副本核對取消同步後 400 部、4,000 筆和 3 個還原點均未變，再由 XCTest 點一次「看了 1 集」。須驗證七次操作的真實觸控事件、進度 5 到 6、歷史 4,000 到 4,001 且增加的是對應作品與集數。本機 WebKit 和 Chromium 兩種尺寸共 4/4，刻意移除可信事件或多加歷史均會被拒。模擬器結果另見 [PR 檢查](https://github.com/Easonlin1018/Anime/pull/53/checks)。
 - `20fdb7bc4511d8a9858e40c098d405d5102afd75` 的 [Safari 13/13](https://github.com/Easonlin1018/Anime/actions/runs/52093161405/artifacts/17969653891) 記錄七次真實觸控。原生單次進度 5 → 6，歷史 4,000 → 4,001。主畫面第一次出現[獨立視窗可見但 XCTest 未讀到網頁內容](https://github.com/Easonlin1018/Anime/actions/runs/52093161392/artifacts/17970646555)。v7 對照另出現[儲存警示](https://github.com/Easonlin1018/Anime/actions/runs/52093161392/artifacts/17969592637)。兩個主畫面工作[同版本重測均通過](https://github.com/Easonlin1018/Anime/actions/runs/52093161392/attempts/2)。Safari 的 v7 HTTPS 對照沒有取得 Mac。以上結果只適用於先前的 `9168c31` 產品。
+
+</details>
 
 </details>
 
