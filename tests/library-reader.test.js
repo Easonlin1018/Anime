@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const Reader = require("../releases/series-storage-integration-48/library-reader.js");
+const Reader = require("../releases/series-storage-integration-49/library-reader.js");
 
 const myId = "00000000-0000-4000-8000-000000000001";
 const friendId = "00000000-0000-4000-8000-000000000002";

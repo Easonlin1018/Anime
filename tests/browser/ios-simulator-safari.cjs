@@ -108,19 +108,27 @@ class Safari {
         const url = await this.js(`
             const node = document.querySelector(arguments[0]);
             if (!node) throw Error("Missing control: " + arguments[0]);
-            node.scrollIntoView({block:"center"});
+            node.scrollIntoView({block:"center",behavior:"instant"});
             window.simSafariClick = null;
             node.addEventListener("click",event => {
                 window.simSafariClick = event.isTrusted ? "trusted" : "untrusted";
             },{once:true,capture:true});
             return location.href;
         `,selector);
+        const received = () => this.js("return location.href !== arguments[0] ? 'navigated' : window.simSafariClick;",url);
         const element = await this.element(selector);
         // On a fresh iOS 26 device a native Safari tip can consume the first
         // click. Retry only while the target has received no click.
         for (let attempt = 1; attempt <= 3; attempt++) {
             await this.command(element + "/click","POST",{});
-            const activation = await this.js("return location.href !== arguments[0] ? 'navigated' : window.simSafariClick;",url);
+            let activation = await received();
+            // Consecutive unacknowledged WebDriver commands can be tens of ms
+            // apart. Let iOS finish its gesture and check for a late click
+            // before retrying, including before the existing DOM fallback.
+            if (!activation) {
+                await delay(650);
+                activation = await received();
+            }
             if (activation) {
                 report.interactions.push({ selector, method:"WebDriver click", activation, attempts:attempt });
                 return;
@@ -1044,6 +1052,41 @@ async function returnFromStudio(safari) {
     `,appPath),15_000);
 }
 
+async function verifyUpdateReader(safari,releaseNumber,fromLibrary) {
+    const source = fromLibrary ? "#library-studio .lib-context" : ".app-brand";
+    const reader = 'document.querySelector(".updates-dialog[open] > div")?.shadowRoot';
+    const from = await safari.js("return location.href;");
+    await safari.domClick(source+" [data-open-updates]","read the release log from the visible header",true);
+    const latest = await safari.js(`
+        const root=${reader};
+        const filter=root.querySelector(".filter");
+        const rect=filter.getBoundingClientRect();
+        const first=root.querySelector(".entry[open]").id;
+        if (rect.height<44 || root.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)!==filter)
+            throw Error("Release filter is not tappable");
+        filter.click();
+        return first;
+    `);
+    assert.equal(latest,"v"+releaseNumber);
+    const issue = await safari.js(`
+        const root=${reader};
+        const input=root.querySelector('input[type="search"]');
+        input.value="v48";
+        input.dispatchEvent(new Event("input",{bubbles:true}));
+        const result=root.querySelector(".entry[open]");
+        return {version:result.id, priceFix:result.querySelector(".fixed").textContent.includes("書價"),
+            onlyFixes:!result.querySelector(".added").getClientRects().length,
+            hasLink:result.querySelector(".copy").getBoundingClientRect().height>=44,
+            fits:root.host.scrollWidth<=root.host.clientWidth+1};
+    `);
+    assert.deepEqual(issue,{version:"v48",priceFix:true,onlyFixes:true,hasLink:true,fits:true});
+    await screenshot(safari,fromLibrary ? "14b-offline-updates" : "01b-release-notes");
+    await safari.js(`${reader}.querySelector(".close").click();`);
+    await waitFor("release log closes on the original page",()=>safari.js(
+        'return !document.querySelector(".updates-dialog") && !history.state?.animeReleaseNotes && location.href===arguments[0];',from));
+    return {latest, ...issue,returned:true};
+}
+
 async function verifyAnnualStory(safari,label) {
     const before=await storage(safari);
     const story="dialog.at-year-player[open]";
@@ -1051,11 +1094,17 @@ async function verifyAnnualStory(safari,label) {
     await waitFor("annual story available",()=>safari.js(
         "return document.querySelector(arguments[0])?.getClientRects().length > 0;",play),12_000);
     await safari.domClick(play,"play this year's visible recap",true);
-    const paused = await safari.js(`
+    const frame = await safari.js(`
         const dialog = document.querySelector(arguments[0]);
         if (dialog?.dataset.step!=="opening") throw Error("First story page not visible");
-        return dialog.classList.contains("is-paused");
+        const button = dialog.querySelector('button[aria-label="暫停播放"]')?.getBoundingClientRect();
+        const view = window.visualViewport;
+        return {paused:dialog.classList.contains("is-paused"),scale:view?.scale || 1,
+            top:view?.offsetTop, left:view?.offsetLeft, height:view?.height, width:view?.width,
+            pauseCenter:button ? [button.x+button.width/2, button.y+button.height/2] : null};
     `,story);
+    (report.annualViewports ??= {})[label] = frame;
+    const paused = frame.paused;
     if (!paused) await safari.domClick(story+' button[aria-label="暫停播放"]',"pause the story before reading it",true);
     const year=await safari.js("return document.querySelector(arguments[0])?.textContent;",story+" .at-year-brand span");
     assert.match(year,/^\d{4}$/u);
@@ -1211,7 +1260,9 @@ async function acceptLocal(safari, preview, server) {
         assert.ok(view.width <= 440, JSON.stringify(view));
         assert.ok(view.scrollWidth <= view.width + 1, JSON.stringify(view));
         await screenshot(safari,"01-first-launch");
+        const updates = releaseNumber >= 49 ? await verifyUpdateReader(safari,releaseNumber,false) : null;
         return { ...view, cache:verified.cacheVersion, verifiedFiles:verified.assets.length,
+            ...(updates ? {updates} : {}),
             ...(server.productionEntry ? { productionEntry:server.productionEntry } : {}) };
     });
 
@@ -1281,7 +1332,29 @@ async function acceptLocal(safari, preview, server) {
     let updated;
     await check("Progress and history recorded through MobileSafari controls",async () => {
         await safari.click(nav("currently-watching"));
-        await safari.click(progress);
+        // WebDriver's element click selected text on the card instead of the
+        // button. Exercise the control on the first copy after hit testing.
+        // XCTest repeats the increment with a real tap on the same Simulator
+        // after the separate cancellation check has verified the copied data.
+        let previous;
+        const ready = await waitFor("stationary progress control",async()=>{
+            const now = await safari.js(`
+                const node=document.querySelector(arguments[0]);
+                if (!node || node.disabled || !node.getClientRects().length) return null;
+                const r=node.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+                if (!node.contains(document.elementFromPoint(x,y))) {
+                    node.scrollIntoView({block:"center",behavior:"instant"});
+                    return null;
+                }
+                return {x,y,scale:window.visualViewport?.scale || 1};
+            `,progress);
+            const steady=now && previous && Math.abs(previous.x-now.x)<1 && Math.abs(previous.y-now.y)<1;
+            previous=now;
+            return steady && now;
+        },5000);
+        report.progressBefore=ready;
+        assert.ok(ready.scale<=1.01,"Unexpected zoom before progress");
+        await safari.domClick(progress,"verify the visible episode button before repeating by XCTest",true);
         await waitFor("incremented episode and history",async () => {
             updated = await storage(safari);
             const row = JSON.parse(updated.raw).find(row => row.id === watchedId);
@@ -1358,7 +1431,7 @@ async function acceptLocal(safari, preview, server) {
             ...(checkNovelPublication ? { publishedVolumes:7,currentVolume:0,totalVolumes:null } : {})};
     });
 
-    let studioBaseline, annualOnline, annualOffline;
+    let studioBaseline, annualOnline, annualOffline, updatesOffline;
     if (checkStudio) await check("My Library verifies sequel and publication and saves Want to Watch",async () => {
         studioBaseline = await studioCollection(safari);
         await waitFor("automatic source check before opening My Library",()=>safari.js(`
@@ -1442,6 +1515,7 @@ async function acceptLocal(safari, preview, server) {
                 await appReady(safari,origin,revision,release,libraryPath);
             }
             await verifyStudioReopen(safari,studioBaseline,updated,checkLibraryRoute);
+            if (releaseNumber >= 49) updatesOffline=await verifyUpdateReader(safari,releaseNumber,true);
             if (releaseNumber>=48) {
                 await safari.domClick(studioTab("reader"),"open the yearly review after offline relaunch",true);
                 annualOffline=await verifyAnnualStory(safari,"offline");
@@ -1459,6 +1533,7 @@ async function acceptLocal(safari, preview, server) {
             ...(checkNovelPublication ? { novelPublishedVolumesRetained:true } : {}),
             ...(checkStudio ? { librarySequelPublicationAndSavedItemRetained:true, novelCenterEditionAndGuideRetained:true, libraryCollectionUnchanged:true } : {}),
             ...(annualOffline ? {annualOffline} : {}),
+            ...(updatesOffline ? {updatesOffline} : {}),
             ...(checkLibraryRoute ? { directLibraryPath:libraryPath, libraryReturnedToMainWhileOffline:true } : {}) };
     });
     if (releaseNumber >= 45) {
@@ -1614,7 +1689,7 @@ async function main() {
                 session.driver.kill("SIGKILL");
                 session = null;
                 await server.stop();
-                await check("Open cloud sync from Data Management, tap once and cancel first sync", async () => {
+                await check("Cancel first sync, verify the intact collection, then record one episode by XCTest", async () => {
                     const result = await runNativeSync(preview,previewWorktree,seed,report.simulator.udid,evidence);
                     report.interactions.push(...result.interactions);
                     return result.details;

@@ -2,7 +2,7 @@
 const { test, expect } = require("@playwright/test");
 const { appReady } = require("./series-category-audit.cjs");
 const { studioResponses, sequel, publication } = require("./ios-library-studio-fixture.cjs");
-const V = require("../../releases/series-storage-integration-48/v11-core.js");
+const V = require("../../releases/series-storage-integration-49/v11-core.js");
 const keys = [V.STORAGE_KEY,V.WORKS_KEY,V.HISTORY_KEY,V.MANGA_HISTORY_KEY];
 const time = "2026-07-20T00:00:00.000Z";
 const title = "秋庭郵局";
@@ -858,18 +858,64 @@ test("a late guide cannot revive a removed novel or discard a draft in another t
     expect(await stored(page)).toEqual(afterRemoval);
 });
 
-test("Back and the visible return control keep an expanded update or collection within reach",async({page,context,hasTouch})=>{
-    await page.setViewportSize({width:390,height:844});
+function longLibrarySeed() {
     const rows=Array.from({length:17},(_,i)=>{
         const name="長清單 "+String(i+1).padStart(2,"0");
         return V.migrateAnime({id:"list-"+i,title:name,category:"watching",status:"RELEASING",format:"TV",
             currentEpisode:2,watched:2,releasedEpisodes:6,totalEpisodes:12,createdAt:time,updatedAt:time},time);
     });
-    await boot(page,context,[rows,V.migrateWorks(rows,[],time),[],[]]);
+    return [rows,V.migrateWorks(rows,[],time),[],[]];
+}
+
+test("a publication change on a different row does not interrupt a press in the feed",async({page,context})=>{
+    await page.setViewportSize({width:390,height:844});
+    const release=await boot(page,context,longLibrarySeed());
+    const other=await context.newPage();
+    await other.goto("/Anime/");
+    await appReady(other,release);
+    await page.bringToFront();
+    await hub(page,"filter","all").click();
+    await hub(page,"more-feed").click();
+    const rows=studio(page).locator("[data-notice]");
+    await expect(rows).toHaveCount(17);
+    const first=rows.first(), chosen=rows.nth(12);
+    const changed=await first.locator("h4").innerText();
+    const title=await chosen.locator("h4").innerText();
+    const before=await stored(page);
+    const next=JSON.parse(before[0]);
+    const entry=next.find(a=>a.title===changed);
+    expect(entry.releasedEpisodes).toBe(6);
+    entry.releasedEpisodes=9;
+    const button=chosen.locator('[data-hub="notice"]');
+    const point=await button.evaluate(el=>{
+        el.scrollIntoView({block:"center",behavior:"instant"});
+        const r=el.getBoundingClientRect();
+        return [r.left+r.width/2,r.top+r.height/2];
+    });
+    await page.mouse.move(...point);
+    await page.mouse.down();
+    try {
+        await other.evaluate(([key,value])=>localStorage.setItem(key,value),[keys[0],JSON.stringify(next)]);
+        await expect(rows.filter({hasText:changed})).toContainText("已播 9 集");
+        await expect(chosen.locator("h4")).toHaveText(title);
+        expect(await button.evaluate((el,xy)=>el.contains(document.elementFromPoint(...xy)),point)).toBe(true);
+    } finally { await page.mouse.up(); }
+    await expect(studio(page).locator(".lib-focus-row h3")).toHaveText(title);
+    await page.goBack();
+    await expect(rows).toHaveCount(17);
+    await expect(rows.filter({hasText:changed})).toContainText("已播 9 集");
+    expect(await stored(page)).toEqual([JSON.stringify(next),...before.slice(1)]);
+});
+
+test("Back and the visible return control keep an expanded update or collection within reach",async({page,context,hasTouch})=>{
+    await page.setViewportSize({width:390,height:844});
+    await boot(page,context,longLibrarySeed());
     const before=await stored(page);
     const reachable=el=>{
         const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
-        return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(x,y));
+        // The returning view may redraw between lookup and this sample. A
+        // detached row isn't a hit; poll for its mounted replacement.
+        return el.isConnected && r.top>=0 && r.bottom<=innerHeight && el.contains(el.getRootNode().elementFromPoint(x,y));
     };
     // Locator clicks can scroll a sticky element back towards its static position.
     // Hit the center actually visible to the user, before any automatic scrolling.
@@ -893,11 +939,33 @@ test("Back and the visible return control keep an expanded update or collection 
         await hub(page,feed?"more-feed":"more-items").click();
         await expect(cards).toHaveCount(17);
         const name=await chosen.locator("h4").innerText();
+        // Closing the journal must leave the existing controls in place. A
+        // visually identical replacement can swallow the next pointer-up.
+        const original = await open.elementHandle();
+        // A nested overlay and browser Back must not restore just the first ten rows.
+        await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+        await tapVisible(studio(page).locator("[data-open-updates]"));
+        const journal=page.getByRole("dialog",{name:"更新紀錄"});
+        await expect(journal).toBeVisible();
+        if(feed) await tapVisible(journal.locator(".close"));
+        else await page.goBack();
+        await expect.poll(()=>page.evaluate(()=>!history.state?.animeReleaseNotes)).toBe(true);
+        await expect(journal).toHaveCount(0);
+        expect(await cards.count()).toBe(17);
+        await expect(chosen.locator("h4")).toHaveText(name);
         await open.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
         await expect.poll(()=>open.evaluate(reachable)).toBe(true);
         const y=await page.evaluate(()=>scrollY);
+        expect(await original.evaluate(el=>el.isConnected)).toBe(true);
+        await original.dispose();
         for(const back of ["browser","page"]){
-            await open.click();
+            if(feed && back==="browser"){
+                // A no-change background check finishes 180ms after scheduling.
+                // Hold a real press through it and require exactly that card.
+                await open.evaluate(el=>el.addEventListener("pointerdown",
+                    ()=>window.LibraryStudio.publicationChanged(),{once:true}));
+                await open.click({delay:250});
+            } else await open.click();
             await expect(studio(page).locator(".lib-focus-row h3")).toHaveText(name);
             if (back==="browser") await page.goBack();
             else await studio(page).getByRole("button",{name:feed?"‹ 回新動態":"‹ 回作品清單",exact:true}).click();

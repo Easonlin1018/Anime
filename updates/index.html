@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>更新紀錄 · Anime Tracker</title>
+<meta name="description" content="查看 Anime Tracker 的新功能、使用方式和問題修復，或分享指定版本的更新紀錄。">
+<style>
+:root {
+    color-scheme: dark;
+    --page-ink:#0e1020;
+    --surface-base:#191c30;
+    --surface-raised:#282b45;
+    --surface-inset:#101327;
+    --surface-line:#3d4260;
+    --text-main:#f5f3ff;
+    --text-muted:#b5b9d5;
+    --accent-text:#cfb7ff;
+    --accent-soft:#352759;
+    --manga-text:#94e5c9;
+}
+@media (prefers-color-scheme: light) {
+    :root {
+        color-scheme:light;
+        --page-ink:#f5f4fc;
+        --surface-base:#fff;
+        --surface-raised:#eeedf9;
+        --surface-inset:#fff;
+        --surface-line:#cbc9e0;
+        --text-main:#201b37;
+        --text-muted:#605b78;
+        --accent-text:#6333b6;
+        --accent-soft:#eee7ff;
+        --manga-text:#10705b;
+    }
+}
+*, *::before, *::after { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; background:var(--page-ink); }
+.journal {
+    margin:auto;
+    max-width:760px;
+    min-height:100dvh;
+    color:var(--text-main);
+    background:var(--page-ink);
+    font:16px/1.62 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    text-align:left;
+    overflow-wrap:anywhere;
+    -webkit-text-size-adjust:100%;
+    --gutter:clamp(14px,4.5vw,32px);
+}
+:host .journal { min-height:0; }
+button, input, a { font:inherit; color:inherit; }
+button, a, summary { cursor:pointer; touch-action:manipulation; }
+svg { flex-shrink:0; }
+button:focus-visible, a:focus-visible, summary:focus-visible, .find:focus-within, .url:focus-visible {
+    outline:3px solid var(--accent-text);
+    outline-offset:-3px;
+}
+.action {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:44px;
+    gap:6px;
+    padding:6px 12px;
+    border:1px solid var(--surface-line);
+    border-radius:12px;
+    background:var(--surface-base);
+    font-size:14px;
+    font-weight:650;
+    text-decoration:none;
+}
+.mast {
+    display:flex;
+    position:sticky;
+    top:0;
+    z-index:2;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:calc(14px + env(safe-area-inset-top)) var(--gutter) 12px;
+    background:var(--page-ink);
+}
+.brand { display:flex; gap:10px; align-items:center; line-height:1.15; }
+.brand small { color:var(--accent-text); font-weight:700; font-size:12px; letter-spacing:.045em; }
+h1 { margin:2px 0 0; font-size:clamp(23px,4vw,30px); font-weight:800; letter-spacing:.035em; }
+.close span { font-size:24px; line-height:1; }
+.index { padding:4px var(--gutter) calc(18px + env(safe-area-inset-bottom)); }
+.tools { display:flex; gap:10px; align-items:stretch; margin-bottom:15px; }
+.find {
+    flex:1; display:flex; align-items:center; gap:8px; min-width:0; min-height:46px;
+    padding:0 10px; color:var(--text-muted); background:var(--surface-inset);
+    border-radius:12px; border:1px solid var(--surface-line);
+}
+.find input { border:0; background:none; min-width:0; width:100%; padding:0; color:var(--text-main); line-height:1.4; outline:none; }
+.find input::placeholder { color:var(--text-muted); opacity:1; }
+.filter[aria-pressed="true"] { color:var(--accent-text); border-color:currentColor; background:var(--accent-soft); }
+.filter[aria-pressed="true"]::before { content:"✓"; }
+.results, .sharing, .meta { display:flex; align-items:center; gap:6px 10px; font-size:14px; color:var(--text-muted); }
+.results { justify-content:space-between; margin:-6px 0 10px; }
+.reset { color:var(--accent-text); background:transparent; border-color:transparent; padding-inline:6px; flex-shrink:0; }
+.entries { display:grid; gap:10px; }
+.entry {
+    min-width:0;
+    border:1px solid var(--surface-line);
+    border-radius:17px;
+    background:var(--surface-base);
+    --side:clamp(14px,3vw,22px);
+    scroll-margin-top:calc(100px + env(safe-area-inset-top));
+}
+.entry[open] { border-color:color-mix(in srgb,var(--accent-text) 47%,var(--surface-line)); }
+/* Native fragment scrolling may run after the reader selects an issue.
+   Keep the full toolbar above it, even on short iPhone screens. */
+.entry:target { scroll-margin-top:calc(260px + env(safe-area-inset-top)); }
+summary {
+    position:relative; display:block; list-style:none;
+    padding:14px calc(var(--side) + 24px) 14px var(--side);
+    border-radius:16px;
+}
+summary::-webkit-details-marker { display:none; }
+summary::after {
+    content:""; width:9px; height:9px;
+    position:absolute; right:calc(var(--side) + 2px); top:calc(50% - 7px);
+    border:solid var(--text-muted); border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+[open] > summary::after { transform:rotate(225deg); top:calc(50% - 2px); }
+.meta { font-size:13px; flex-wrap:wrap; font-variant-numeric:tabular-nums; }
+.meta b { font-size:15px; color:var(--accent-text); letter-spacing:.01em; }
+.meta strong { font-size:12px; line-height:1.75; padding:0 8px; border-radius:99px; background:var(--accent-soft); color:var(--accent-text); }
+.headline { display:block; font-size:clamp(17px,3.2vw,20px); font-weight:750; line-height:1.45; margin-top:4px; text-wrap:pretty; }
+[open] .headline { font-size:clamp(19px,3.5vw,23px); }
+.body { padding:0 var(--side) 12px; }
+.group { display:grid; grid-template-columns:auto 1fr; align-items:baseline; gap:12px; }
+.group + .group { margin-top:14px; }
+.group h3 { font-size:13px; line-height:1.7; margin:0; padding:1px 6px; border-radius:6px; background:var(--accent-soft); color:var(--accent-text); }
+.improved h3 { color:var(--manga-text); background:color-mix(in srgb,currentColor 11%,transparent); }
+.fixed h3 { color:#ffce9b; background:#493123; }
+.group ul { padding:0; margin:0; list-style:none; }
+.group li + li { margin-top:8px; }
+.fixes-only :is(.added,.improved,.tip) { display:none; }
+.tip { font-size:14px; font-weight:650; line-height:1.65; padding:10px 12px; border-radius:10px; color:var(--accent-text); background:var(--accent-soft); }
+.sharing { margin-top:14px; padding-top:10px; border-top:1px solid var(--surface-line); flex-wrap:wrap; }
+.copy, .more { color:var(--accent-text); }
+.copy { background:var(--surface-raised); }
+.url { flex-basis:100%; min-width:0; border:1px solid var(--surface-line); border-radius:8px; padding:10px; font-size:16px; background:var(--surface-inset); color:var(--text-main); }
+.next { margin-top:14px; }
+.more { width:100%; min-height:48px; }
+.foot { font-size:13px; text-align:center; color:var(--text-muted); margin:20px 0 0; }
+@media (hover:hover) {
+    .action:hover { border-color:var(--accent-text); }
+    summary:hover { background:color-mix(in srgb,var(--accent-text) 7%,transparent); }
+}
+@media (max-width:380px) {
+    .brand { gap:6px; }
+    .brand svg { width:40px; }
+    .action { padding-inline:9px; }
+    .tools { gap:6px; }
+    .group { gap:8px; }
+    .find { gap:4px; padding:0 6px; }
+    .sharing { gap:6px; }
+}
+@media (orientation:landscape) and (max-height:520px) {
+    .mast { position:static; }
+    .journal { padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); }
+}
+</style>
+</head>
+<body>
+<main class="journal">
+    <header class="mast">
+        <div class="brand">
+            <svg aria-hidden="true" viewBox="0 0 64 64" width="54" height="54" fill="none">
+                <rect x="5" y="14" width="36" height="43" rx="7" transform="rotate(-12 5 14)" fill="#8760ed"/>
+                <rect x="19" y="11" width="34" height="43" rx="6" transform="rotate(9 19 11)" fill="#e5dcff"/>
+                <path d="M26 24l15 2.4M25 31l15 2.4M24 38l8 1.3" stroke="#603bb1" stroke-width="3" stroke-linecap="round"/>
+                <path d="M51 1Q52 12 63 14Q52 15 50 27Q49 15 37 14Q49 12 51 1" fill="#ffcd72" stroke="#392e59" stroke-width="1.4"/>
+            </svg>
+            <div><small>Anime Tracker</small><h1>更新紀錄</h1></div>
+        </div>
+        <a class="home action" href="../">回主站<span aria-hidden="true">↗</span></a>
+        <button type="button" class="close action" aria-label="關閉更新紀錄" hidden><span aria-hidden="true">×</span>關閉</button>
+    </header>
+    <div class="index">
+        <div class="tools" hidden>
+            <label class="find">
+                <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                <input type="search" aria-label="搜尋更新紀錄" placeholder="搜尋功能或版本" autocomplete="off" maxlength="100">
+            </label>
+            <button class="filter action" aria-label="只看修復" aria-pressed="false" type="button">只看修復</button>
+        </div>
+        <div class="results" hidden>
+            <span class="count" role="status"></span>
+            <button class="reset action" type="button">顯示全部</button>
+        </div>
+        <div class="entries">
+<details id="v49" class="entry" open>
+<summary><span class="meta"><b>v49</b><strong>最新</strong><time datetime="2026-12-28">2026.12.28</time></span>
+<span class="headline">更新紀錄可以搜尋和分享</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>主站和書房都能查每一版的新功能，也能「只看修復」。</li><li>點「複製連結」分享這一版。朋友不用登入，也看不到你的收藏。</li></ul></section>
+<section class="group fixed"><h3>修復</h3><ul><li>修正書房在背景檢查新消息時，點「作品中心」偶爾沒反應的問題。</li></ul></section>
+</div>
+</details>
+<details id="v48" class="entry">
+<summary><span class="meta"><b>v48</b><time datetime="2026-12-27">2026.12.27</time></span>
+<span class="headline">書房新首頁與年度回顧</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>用已有的動畫和漫畫歷史，找出最常追的作品、最活躍的月份和年度稱號。</li><li>可下載直式海報，只列統計數字，不印片名、暱稱、筆記或評分。</li></ul></section>
+<section class="group improved"><h3>改善</h3><ul><li>書房首頁改成精簡目錄，找藏書、查缺卷、記支出更方便。回到長清單也能接著看。</li></ul></section>
+<section class="group fixed"><h3>修復</h3><ul><li>修正從資料管理切回書房時，剛改的書價可能漏掉同步的問題。</li></ul></section>
+<p class="tip">我的書房 → 足跡 → 播放年度回顧</p></div>
+</details>
+<details id="v46" class="entry">
+<summary><span class="meta"><b>v46</b><time datetime="2026-12-26">2026.12.26</time></span>
+<span class="headline">你的收藏，有了專屬書房</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>在「我的書房」整理實體藏書、記錄買書支出，並用書籤記下讀到哪裡。</li><li>登入後可跨裝置同步藏書、支出和書籤。書房也有獨立網址。</li></ul></section>
+<section class="group improved"><h3>改善</h3><ul><li>沿用原本的收藏和進度，不必重新匯入。</li></ul></section>
+</div>
+</details>
+<details id="v45" class="entry">
+<summary><span class="meta"><b>v45</b><time datetime="2026-12-20">2026.12.20</time></span>
+<span class="headline">留在主畫面 App 也能登入</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>登入信新增驗證碼，原有登入連結也能用。</li></ul></section>
+<section class="group improved"><h3>改善</h3><ul><li>在資料管理更容易找到「立即同步」和登入狀態。</li></ul></section>
+<section class="group fixed"><h3>修復</h3><ul><li>點登入信被帶到其他瀏覽器時，可在原本有收藏的主畫面 App 輸入驗證碼登入。</li></ul></section>
+</div>
+</details>
+<details id="v43" class="entry">
+<summary><span class="meta"><b>v43</b><time datetime="2026-12-20">2026.12.20</time></span>
+<span class="headline">輕小說已出幾卷，書架直接看</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>能核對到日版書目時，輕小說卡片會帶入已出版卷數，並標明版本。</li></ul></section>
+<section class="group improved"><h3>改善</h3><ul><li>已出版卷數和自己的閱讀進度分開顯示。</li></ul></section>
+</div>
+</details>
+<details id="v42" class="entry">
+<summary><span class="meta"><b>v42</b><time datetime="2026-12-19">2026.12.19</time></span>
+<span class="headline">輕小說搬到主選單</span></summary>
+<div class="body"><section class="group improved"><h3>改善</h3><ul><li>輕小說就在漫畫旁邊，切換書架不用再展開更多頁面。</li></ul></section>
+</div>
+</details>
+<details id="v41" class="entry">
+<summary><span class="meta"><b>v41</b><time datetime="2026-12-19">2026.12.19</time></span>
+<span class="headline">開始收藏日本輕小說</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>搜尋日本輕小說，帶入查得到的繁體中文書名和作品資料，一鍵加入書架。</li><li>分開記錄看過的卷數、評分和筆記。</li></ul></section>
+</div>
+</details>
+<details id="v39" class="entry">
+<summary><span class="meta"><b>v39</b><time datetime="2026-12-14">2026.12.14</time></span>
+<span class="headline">第一次追番，有人帶著走</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>動態新手指導會跟著實際操作，從搜尋、收藏一路帶到記下第一集或第一話。</li></ul></section>
+<section class="group improved"><h3>改善</h3><ul><li>隨時能跳過，想複習時也能再開啟。</li></ul></section>
+<p class="tip">更多頁面 → 新手指導</p></div>
+</details>
+<details id="v38-login" class="entry">
+<summary><span class="meta"><b>v38</b><time datetime="2026-12-14">2026.12.14</time><span>補充</span></span>
+<span class="headline">正式開放電子郵件登入</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>用電子郵件登入 Anime Tracker，開始在自己的裝置之間同步收藏。</li></ul></section>
+</div>
+</details>
+<details id="v38" class="entry">
+<summary><span class="meta"><b>v38</b><time datetime="2026-12-13">2026.12.13</time></span>
+<span class="headline">跨裝置同步，先比對再合併</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>兩台裝置各自編輯不同作品時可合併變更，同一欄位出現衝突時可自行選擇。</li></ul></section>
+<section class="group improved"><h3>改善</h3><ul><li>離線也能先記錄進度，連回網路後再同步。</li></ul></section>
+<section class="group fixed"><h3>修復</h3><ul><li>降低舊裝置把已刪作品加回來、或把刻意下修的進度改回去的風險。</li></ul></section>
+</div>
+</details>
+<details id="v37" class="entry">
+<summary><span class="meta"><b>v37</b><time datetime="2026-12-13">2026.12.13</time></span>
+<span class="headline">漫畫下一話，標明公告來源</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>有核實的公告時，顯示對應版本的下一話日期與消息來源。</li></ul></section>
+<section class="group improved"><h3>改善</h3><ul><li>優先採用你手動設定的日期。公告撤回時，畫面會移除失效的自動日期。</li></ul></section>
+</div>
+</details>
+<details id="v35" class="entry">
+<summary><span class="meta"><b>v35</b><time datetime="2026-12-13">2026.12.13</time></span>
+<span class="headline">同一場活動，報導集中看</span></summary>
+<div class="body"><section class="group improved"><h3>改善</h3><ul><li>一張活動卡可查看多篇來源，原本的想去、去過和手動修正也會保留。</li></ul></section>
+<section class="group fixed"><h3>修復</h3><ul><li>整理同一場展覽重複出現的卡片，不同城市、場次和期次分開顯示。</li></ul></section>
+</div>
+</details>
+<details id="v34" class="entry">
+<summary><span class="meta"><b>v34</b><time datetime="2026-12-13">2026.12.13</time></span>
+<span class="headline">看完的作品，相關活動優先看</span></summary>
+<div class="body"><section class="group improved"><h3>改善</h3><ul><li>看完的作品會優先顯示相關活動。已結束的活動再保留七天，方便回查。</li></ul></section>
+<section class="group fixed"><h3>修復</h3><ul><li>補強快閃店消息的搜尋與作品比對，減少漏掉相關活動的情況。</li></ul></section>
+</div>
+</details>
+<details id="v30" class="entry">
+<summary><span class="meta"><b>v30</b><time datetime="2026-12-13">2026.12.13</time></span>
+<span class="headline">回到上次追到的地方</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>把最近看的動畫和漫畫放在一起，直接記錄下一集或下一話。</li><li>可設定開站首頁，切換頁面時保留清單位置。</li></ul></section>
+<section class="group improved"><h3>改善</h3><ul><li>空收藏可直接搜尋或匯入。資料管理將備份和同步狀態放在前面。</li><li>活動分開顯示原始發布者與消息來源，核實過的主辦方公告才標為官方。</li></ul></section>
+<section class="group fixed"><h3>修復</h3><ul><li>修正截止日被當成開幕日、活動回顧仍顯示舉辦中的問題。</li><li>活動偏好損壞時，仍能開啟網站讀取和備份收藏。</li></ul></section>
+</div>
+</details>
+<details id="v28" class="entry">
+<summary><span class="meta"><b>v28</b><time datetime="2026-12-13">2026.12.13</time></span>
+<span class="headline">換個主題，或用自己的相片</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>從多款配色中選擇主題，也能用裝置裡的照片做背景、調整明暗。</li></ul></section>
+</div>
+</details>
+<details id="v27" class="entry">
+<summary><span class="meta"><b>v27</b><time datetime="2026-12-12">2026.12.12</time></span>
+<span class="headline">下一話日期更好管理</span></summary>
+<div class="body"><section class="group improved"><h3>改善</h3><ul><li>可以修改或清除漫畫的下一話時間，和已讀話數分開管理。</li></ul></section>
+<section class="group fixed"><h3>修復</h3><ul><li>只輸入一部分日期時，不會意外清掉原本的排程。</li></ul></section>
+</div>
+</details>
+<details id="v26" class="entry">
+<summary><span class="meta"><b>v26</b><time datetime="2026-12-12">2026.12.12</time></span>
+<span class="headline">書架上的舊漫畫也有繁中書名</span></summary>
+<div class="body"><section class="group improved"><h3>改善</h3><ul><li>已有的漫畫會自動補上可核對的繁體中文書名，保留自訂名稱和閱讀進度。</li></ul></section>
+<section class="group fixed"><h3>修復</h3><ul><li>補上的書名可跟著備份還原，不用刪除作品再收藏。</li></ul></section>
+</div>
+</details>
+<details id="v25" class="entry">
+<summary><span class="meta"><b>v25</b><time datetime="2026-12-12">2026.12.12</time></span>
+<span class="headline">用繁體中文找漫畫</span></summary>
+<div class="body"><section class="group improved"><h3>改善</h3><ul><li>漫畫搜尋結果和新收藏優先顯示核對過的繁體中文書名。找不到時保留原名。</li></ul></section>
+</div>
+</details>
+<details id="v24" class="entry">
+<summary><span class="meta"><b>v24</b><time datetime="2026-12-12">2026.12.12</time></span>
+<span class="headline">收藏後，直接跳到那本漫畫</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>漫畫卡片可查看下一話時間，也能自己設定日期。</li></ul></section>
+<section class="group improved"><h3>改善</h3><ul><li>從同一個入口搜尋和新增漫畫，加入後直接定位到收藏卡。離線或查不到時仍可手動加入。</li></ul></section>
+</div>
+</details>
+<details id="v23" class="entry">
+<summary><span class="meta"><b>v23</b><time datetime="2026-12-12">2026.12.12</time></span>
+<span class="headline">第一次開啟就用新版</span></summary>
+<div class="body"><section class="group fixed"><h3>修復</h3><ul><li>修正新使用者第一次造訪時看見舊畫面的問題。新版本準備好後會自動開啟，無須手動重新整理。</li></ul></section>
+</div>
+</details>
+<details id="v22" class="entry">
+<summary><span class="meta"><b>v22</b><time datetime="2026-12-12">2026.12.12</time></span>
+<span class="headline">漫畫更新和閱讀進度分開看</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>開站或重新連線後，自動查詢有可靠來源的漫畫已出版話數。</li><li>收藏卡新增刪除入口。</li></ul></section>
+<section class="group fixed"><h3>修復</h3><ul><li>修正部分漫畫無法加入收藏的問題。</li></ul></section>
+</div>
+</details>
+<details id="v21" class="entry">
+<summary><span class="meta"><b>v21</b><time datetime="2026-12-12">2026.12.12</time></span>
+<span class="headline">搜尋漫畫，自動帶入更多資料</span></summary>
+<div class="body"><section class="group improved"><h3>改善</h3><ul><li>優先用 AniList 查找漫畫，帶入可用的封面、作者、年份與完結資訊。查不到時再從其他來源補查。</li></ul></section>
+</div>
+</details>
+<details id="v20" class="entry">
+<summary><span class="meta"><b>v20</b><time datetime="2026-12-11">2026.12.11</time></span>
+<span class="headline">輸入漫畫名稱就能收藏</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>直接在漫畫頁搜尋書名、確認作品，按「加入收藏」就能開始記錄進度。</li></ul></section>
+</div>
+</details>
+<details id="v19" class="entry">
+<summary><span class="meta"><b>v19</b><time datetime="2026-12-11">2026.12.11</time></span>
+<span class="headline">從動畫找到原作漫畫</span></summary>
+<div class="body"><section class="group added"><h3>新增</h3><ul><li>動畫詳情有可核實的原作關係時，會提供漫畫建議。加入後可獨立記錄閱讀進度。</li></ul></section>
+</div>
+</details>
+<details id="v18-preview" class="entry">
+<summary><span class="meta"><b>v18</b><time datetime="2026-12-10">2026.12.10</time><span>補充</span></span>
+<span class="headline">分享首頁，先看網站介紹</span></summary>
+<div class="body"><section class="group improved"><h3>改善</h3><ul><li>補上首頁介紹和連結預覽，讓朋友在支援預覽的通訊軟體裡先認識 Anime Tracker。</li></ul></section>
+</div>
+</details>
+<details id="v18" class="entry">
+<summary><span class="meta"><b>v18</b><time datetime="2026-12-09">2026.12.09</time></span>
+<span class="headline">收藏首頁重新整理</span></summary>
+<div class="body"><section class="group improved"><h3>改善</h3><ul><li>調整深色配色、作品卡片和手機導覽，把搜尋收藏放到更容易找到的位置。</li></ul></section>
+</div>
+</details>
+<details id="v17" class="entry">
+<summary><span class="meta"><b>v17</b><time datetime="2026-12-09">2026.12.09</time></span>
+<span class="headline">手機上的作品卡更精簡</span></summary>
+<div class="body"><section class="group improved"><h3>改善</h3><ul><li>常用的進度與評分操作放在前面，其他選項按需要再展開，減少捲動距離。</li></ul></section>
+</div>
+</details>
+<details id="v16" class="entry">
+<summary><span class="meta"><b>v16</b><time datetime="2026-12-09">2026.12.09</time></span>
+<span class="headline">看清楚作品是否已完播</span></summary>
+<div class="body"><section class="group improved"><h3>改善</h3><ul><li>有可靠資料時，動畫卡片會清楚顯示已完播狀態，也會保留你手動指定的分類。</li></ul></section>
+<section class="group fixed"><h3>修復</h3><ul><li>修正部分作品被誤標為外傳、播放平台重複顯示的問題，例如同一張卡出現兩次 Netflix。</li></ul></section>
+</div>
+</details>
+<details id="v15" class="entry">
+<summary><span class="meta"><b>v15</b><time datetime="2026-12-09">2026.12.09</time></span>
+<span class="headline">找活動時能看到更多場次</span></summary>
+<div class="body"><section class="group improved"><h3>改善</h3><ul><li>改善活動日期與台灣場地的辨識。</li></ul></section>
+<section class="group fixed"><h3>修復</h3><ul><li>修正不同活動報導因網址相似而被誤合併，導致部分消息消失的問題。</li></ul></section>
+</div>
+</details>
+<details id="v14" class="entry">
+<summary><span class="meta"><b>v14</b><time datetime="2026-12-09">2026.12.09</time></span>
+<span class="headline">主題曲查詢多一條路</span></summary>
+<div class="body"><section class="group fixed"><h3>修復</h3><ul><li>原本的來源無法回應時，改用其他來源核對作品，減少查不到片頭曲和片尾曲的情況。</li></ul></section>
+</div>
+</details>
+<details id="v13" class="entry">
+<summary><span class="meta"><b>v13</b><time datetime="2026-12-08">2026.12.08</time></span>
+<span class="headline">恢復封面，少按一次確認</span></summary>
+<div class="body"><section class="group improved"><h3>改善</h3><ul><li>在作品詳情查詢 AniList 後可直接套用，選錯仍能更正。舊收藏自動補圖會先核對來源。</li></ul></section>
+</div>
+</details>
+<details id="v12" class="entry">
+<summary><span class="meta"><b>v12</b><time datetime="2026-12-08">2026.12.08</time></span>
+<span class="headline">系列集中看，每一季仍能單獨追</span></summary>
+<div class="body"><section class="group improved"><h3>改善</h3><ul><li>展開系列就能操作每一張作品卡，保留各季進度、分類和手動分組。</li><li>改善儲存空間不足時的資料保護和復原流程。</li></ul></section>
+<section class="group fixed"><h3>修復</h3><ul><li>修正部分篇章和特別篇沒有歸到同系列，以及等待開播作品被收起的問題。</li></ul></section>
+</div>
+</details>
+        </div>
+        <div class="next" hidden><button type="button" class="more action">更早的更新</button></div>
+        <p class="foot">從 v12 起整理公開更新。日期以台灣時間為準。</p>
+    </div>
+    <template id="sharing">
+        <div class="sharing">
+            <button class="copy action" type="button">
+                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round">
+                    <path d="m10 14 4-4m-6 1-3 3a4.25 4.25 0 0 0 6 6l3-3m2-4 3-3a4.25 4.25 0 0 0-6-6l-3 3"/>
+                </svg>複製連結
+            </button>
+            <span class="outcome" role="status"></span>
+            <input type="text" class="url" readonly aria-label="本版更新連結" hidden>
+        </div>
+    </template>
+</main>
+<script>
+function initNotes(root, close) {
+    const find = selector => root.querySelector(selector);
+    const entries = [...root.querySelectorAll(".entry")];
+    const search = find(".find input");
+    const filter = find(".filter");
+    const reset = find(".reset");
+    const more = find(".more");
+    const results = find(".results");
+    const pageSize = 6;
+    const local = location.protocol === "file:";
+    const site = local ? "https://easonlin1018.github.io" : location.origin;
+    const normalize = text => text.normalize("NFKC").toLowerCase().trim();
+    // Index only published text. Button feedback and pasted links never become matches.
+    const records = entries.map(entry=>{
+        const title = entry.querySelector("summary").textContent;
+        const fixes = entry.querySelector(".fixed");
+        const body = [...entry.querySelectorAll(".group,.tip")].map(n=>n.textContent);
+        return {entry, version:entry.querySelector("b").textContent.slice(1),
+            all:normalize([title,...body].join(" ")),
+            fixes:fixes && normalize(title+" "+fixes.textContent)};
+    });
+    let limit = pageSize;
+    let fixed = false;
+    let selected = "";
+    let unavailable = false;
+    const address = id => site + "/Anime/updates/#" + id;
+
+    if (close) {
+        find(".home").hidden = true;
+        const button = find(".close");
+        button.hidden = false;
+        button.autofocus = true;
+        button.addEventListener("click",close);
+    } else {
+        find(".home").href = site + "/Anime/";
+    }
+
+    for (const entry of entries) {
+        const body = entry.querySelector(".body");
+        body.append(find("#sharing").content.cloneNode(true));
+        const copy = body.querySelector(".copy");
+        const hint = body.querySelector(".outcome");
+        const url = body.querySelector(".url");
+        copy.addEventListener("click",async () => {
+            const link = address(entry.id);
+            hint.textContent = "";
+            url.hidden = true;
+            try {
+                await navigator.clipboard.writeText(link);
+                hint.textContent = "已複製這一版的連結";
+            } catch {
+                hint.textContent = "請選取下方連結，手動複製";
+                url.value = link;
+                url.hidden = false;
+                if (entry.open && !entry.hidden && entry.isConnected) {
+                    url.focus();
+                    url.select();
+                    url.closest(".sharing").scrollIntoView({block:"nearest",behavior:"instant"});
+                }
+            }
+        });
+    }
+
+    function show(append = false) {
+        const term = normalize(search.value);
+        const words = term.split(/\s+/u).filter(Boolean);
+        let count = 0;
+        let firstNew;
+        for (const {entry,version,all,fixes} of records) {
+            const text = fixed ? fixes : all;
+            const visible = (!selected || entry.id === selected) && text && words.every(word=>{
+                const number = /^v?(\d{1,3})$/u.exec(word)?.[1];
+                return number ? version === number : text.includes(word);
+            });
+            if (visible) count++;
+            const hidden = !visible || count > limit;
+            if (append && !hidden && entry.hidden && !firstNew) firstNew = entry.querySelector('summary');
+            entry.hidden = hidden;
+            if (!append) {
+                entry.open = !hidden && (count === 1 || fixed || Boolean(term));
+                entry.querySelector(".outcome").textContent = "";
+                entry.querySelector(".url").hidden = true;
+            }
+        }
+        const active = Boolean(term || fixed || selected || unavailable);
+        results.hidden = !active;
+        const status = find(".count");
+        if (unavailable) status.textContent = "找不到指定版本，已顯示全部";
+        else if (selected) {
+            const item = entries.find(entry => entry.id === selected);
+            const label = item.querySelector("b").textContent + (item.querySelector(".meta span") ? " 補充" : "");
+            status.textContent = !count ? label+" 未列修復" : fixed ? label+" 的修復" : "正在查看 "+label;
+        } else if (!count) {
+            status.textContent = fixed ? "沒有符合的修復，試試關閉「只看修復」" : "沒有符合條件的更新";
+        } else status.textContent = "共 "+count+" 則"+(fixed ? "含修復的" : "")+"更新";
+        search.placeholder = selected ? "搜尋所有版本" : "搜尋功能或版本";
+        filter.setAttribute("aria-pressed",String(fixed));
+        find(".index").classList.toggle("fixes-only",fixed);
+        more.parentNode.hidden = count <= limit;
+        more.textContent = "更早的更新（還有 " + Math.max(0,count-limit) + " 則）";
+        firstNew?.focus();
+    }
+    function clearSelection() {
+        if (!close && location.hash) {
+            try { history.replaceState(null,"",location.pathname); } catch { /* A local file may be read-only. */ }
+        }
+        selected = "";
+        unavailable = false;
+        limit = pageSize;
+    }
+    function followLink() {
+        const id = location.hash.slice(1);
+        selected = entries.some(entry => entry.id === id) ? id : "";
+        unavailable = Boolean(id && !selected);
+        fixed = false;
+        limit = pageSize;
+        search.value = "";
+        show();
+        // An exact version at the beginning of the list replaces native anchor scrolling.
+        requestAnimationFrame(() => window.scrollTo(0,0));
+    }
+    find(".tools").hidden = false;
+    search.addEventListener("input",()=>{ clearSelection(); show(); });
+    filter.addEventListener("click",()=>{
+        if (unavailable) clearSelection();
+        limit = pageSize;
+        fixed = !fixed;
+        show();
+    });
+    reset.addEventListener("click",()=>{
+        clearSelection();
+        search.value = "";
+        fixed = false;
+        show();
+        filter.focus({preventScroll:true});
+    });
+    more.addEventListener("click",()=>{ limit += pageSize; show(true); });
+    if (close) show();
+    else {
+        window.addEventListener("hashchange",followLink);
+        if (location.hash) followLink();
+        else show();
+    }
+}
+initNotes(document);
+</script>
+</body>
+</html>

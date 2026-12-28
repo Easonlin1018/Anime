@@ -69,5 +69,23 @@ final class SafariSyncTests: XCTestCase {
         XCTAssertTrue(web.buttons["立即同步"].firstMatch.isEnabled)
         capture("07-cancelled")
         print("ANIME_QA_SAFARI_NATIVE_CANCEL \(homeScreenExpectedRelease)")
+
+        // Safari WebDriver can select a card's text when it attempts to
+        // increment. Use one native tap and require the actual storage change.
+        try press("正在看", "08-currently-watching")
+        try checkText("QA progress ready")
+        let actions = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "看了 1 集"))
+        XCTAssertTrue(actions.firstMatch.waitForExistence(timeout: 20), safari.debugDescription)
+        // The replay has one visible watching card. Never guess between
+        // multiple same-label actions or change the page's accessibility tree.
+        capture("09-episode-before")
+        let visible = actions.allElementsBoundByIndex.filter { $0.isHittable }
+        XCTAssertEqual(visible.count, 1, safari.debugDescription)
+        let increment = try XCTUnwrap(visible.first, safari.debugDescription)
+        XCTAssertTrue(increment.isEnabled && increment.isHittable, safari.debugDescription)
+        increment.tap()
+        try checkText("QA progress saved")
+        capture("10-episode-after")
+        print("ANIME_QA_SAFARI_NATIVE_PROGRESS \(homeScreenExpectedRelease)")
     }
 }

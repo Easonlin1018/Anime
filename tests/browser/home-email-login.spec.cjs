@@ -2,7 +2,7 @@
 
 const {test,expect}=require("@playwright/test");
 const {installEmailProbe}=require("../ios-pwa/email-probe.cjs");
-const V=require("../../releases/series-storage-integration-48/v11-core.js");
+const V=require("../../releases/series-storage-integration-49/v11-core.js");
 const email="home@example.invalid";
 const key="sb-email-check-auth-token";
 const code="01234567";
